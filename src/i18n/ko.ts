@@ -70,7 +70,6 @@ export const ko: Partial<Record<Key, string>> = {
   'lobby.tutorial': "튜토리얼",
   'lobby.tutorialSub': "봇과 함께 배우고 연습하기",
   'steam.menu': "메인 메뉴",
-  'steam.tagline': "웨이브에서 살아남아라. 도전할 때마다 더 강해져라.",
   'steam.play': "플레이",
   'steam.continueWeapon': "웨이브 {n} · {weapon}",
   'steam.collection': "컬렉션",

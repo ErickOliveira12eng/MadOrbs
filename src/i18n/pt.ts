@@ -447,7 +447,6 @@ export const pt: Record<Key, string> = {
   'lobby.tutorial': 'Tutorial',
   'lobby.tutorialSub': 'Aprenda e treine com bots',
   'steam.menu': 'Menu principal',
-  'steam.tagline': 'Sobreviva às ondas. Fique mais forte a cada partida.',
   'steam.play': 'JOGAR',
   'steam.continueWeapon': 'Onda {n} · {weapon}',
   'steam.collection': 'Coleção',

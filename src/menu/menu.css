@@ -6665,9 +6665,10 @@ html.steam-ui .stats-tiles span {
   display: none;
 }
 
-/* (the ranking a little narrower than the lobby's, 22/11/2026, Erick: room for the Orb and the run in the middle) */
+/* (the menu and the ranking as wide as each other, 22/11/2026, Erick: the middle column in the middle of the screen,
+   the menu narrower) */
 #start.steam .lobby-grid {
-  grid-template-columns: 400px minmax(0, 1fr) 320px;
+  grid-template-columns: 320px minmax(0, 1fr) 320px;
   grid-template-rows: minmax(0, 1fr);
   grid-template-areas: 'menu hero side';
   gap: 18px 26px;
@@ -6694,16 +6695,14 @@ html.steam-ui .stats-tiles span {
 }
 
 .sm-logo {
-  width: 380px;
+  width: 220px;
   height: auto;
-  margin: 0 0 4px;
-  filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.6));
+  margin: 0 0 -10px;
+  filter: drop-shadow(0 8px 20px rgba(0, 0, 0, 0.6));
 }
 
-.sm-tagline {
-  margin: 0 0 14px;
-  color: #c3cbe6;
-  font: 800 16px/1.35 var(--font-ui);
+.sm-logo[hidden] {
+  display: none;
 }
 
 .sm-item {
@@ -6737,7 +6736,7 @@ html.steam-ui .stats-tiles span {
 
 .sm-item b {
   flex: 1;
-  font: 400 23px var(--font-display);
+  font: 400 21px var(--font-display);
   letter-spacing: 0.5px;
 }
 
@@ -6760,7 +6759,7 @@ html.steam-ui .stats-tiles span {
    animation), the name beside Customize under it, then the run */
 #start.steam .hero {
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
   min-width: 0;
 }
 
@@ -6774,11 +6773,11 @@ html.steam-ui .stats-tiles span {
 }
 
 #start.steam .hero .orb-row .orb-stage {
-  zoom: 1.2;
+  zoom: 0.92;
 }
 
 #start.steam .hero .orb-arrow {
-  margin-top: -40px;
+  margin-top: -30px;
 }
 
 /* (the blue light behind the Orb) */
@@ -6905,17 +6904,30 @@ html.steam-ui .stats-tiles span {
   }
 }
 
+/* (Customize under the name, a quiet secondary button: centred under the Orb, the column stays balanced) */
 #start.steam .hero-id {
-  flex-direction: row;
-  flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
-  gap: 4px 14px;
+  gap: 2px;
   min-width: 0;
+}
+
+#start.steam .hero .pill-btn {
+  padding: 4px 12px 4px 8px;
+  border-color: transparent;
+  background: transparent;
+  color: #a3add0;
+  font-size: 13px;
+}
+
+#start.steam .hero .pill-btn:hover {
+  border-color: rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text);
 }
 
 #start.steam .hero .name-input {
   text-align: center;
+  font-size: 34px;
 }
 
 #start.steam .hero .name-hint {
@@ -6930,6 +6942,7 @@ html.steam-ui .stats-tiles span {
 /* The run under the Orb: the wave among the checkpoints on a trail, the five weapons, Play */
 .sm-run {
   width: min(100%, 500px);
+  margin-top: 14px;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -6949,14 +6962,6 @@ html.steam-ui .stats-tiles span {
   background: rgba(12, 14, 38, 0.9);
 }
 
-.sm-run-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 10px;
-  min-width: 0;
-}
-
 .sm-run-label {
   flex: none;
   color: #a3add0;
@@ -6965,90 +6970,91 @@ html.steam-ui .stats-tiles span {
   text-transform: uppercase;
 }
 
-.sm-boss {
-  min-width: 0;
-  overflow: hidden;
-  color: #ffb3b3;
-  font: 800 13px var(--font-ui);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.sm-cps {
-  position: relative;
+.sm-wave-row {
   display: flex;
-  justify-content: space-between;
-  margin-bottom: 4px;
-}
-
-/* (the trail: gold to the last open checkpoint, --open from steamMenu.ts) */
-.sm-cps::before {
-  content: '';
-  position: absolute;
-  left: 13px;
-  right: 13px;
-  top: 11px;
-  height: 4px;
-  border-radius: 2px;
-  background: linear-gradient(90deg, #ffc23a var(--open, 0%), rgba(255, 255, 255, 0.15) var(--open, 0%));
-}
-
-.sm-cp {
-  position: relative;
-  z-index: 1;
-  width: 26px;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 5px;
-  border: 0;
-  background: none;
-  color: #c3cbe6;
-  font: 900 12px var(--font-ui);
+  gap: 14px;
+  min-width: 0;
+}
+
+.sm-step {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sm-arrow {
+  min-width: 40px;
+  height: 40px;
+  padding: 0 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(8, 9, 26, 0.7);
+  color: var(--text);
   cursor: pointer;
 }
 
-.sm-cp i {
-  width: 16px;
-  height: 16px;
-  margin-top: 5px;
-  display: grid;
-  place-items: center;
-  box-sizing: border-box;
-  border-radius: 50%;
-  border: 2px solid #0c0e26;
-  background: #c99a2e;
-  transition: background 0.15s;
+.sm-arrow:hover {
+  border-color: rgba(255, 194, 58, 0.6);
+  color: #ffd877;
 }
 
-.sm-cp:hover i {
-  background: #ffd877;
-}
-
-.sm-cp.on {
-  color: #ffc23a;
-}
-
-.sm-cp.on i {
-  width: 26px;
-  height: 26px;
-  margin-top: 0;
-  background: #ffc23a;
-  box-shadow: 0 0 16px rgba(255, 194, 58, 0.8);
-}
-
-.sm-cp.locked {
-  color: #59618a;
+.sm-arrow[aria-disabled='true'] {
+  opacity: 0.4;
   cursor: default;
 }
 
-.sm-cp.locked i {
-  width: 20px;
-  height: 20px;
-  margin-top: 3px;
-  background: #2a2f55;
-  color: #8d97bf;
+.sm-arrow[aria-disabled='true']:hover {
+  border-color: rgba(255, 255, 255, 0.2);
+  color: var(--text);
+}
+
+/* (past the highest checkpoint: the lock and the wave that opens next) */
+.sm-arrow.locked {
+  opacity: 1;
+  border-color: rgba(255, 255, 255, 0.1);
+  background: #1a1d3d;
+  color: #7f89ad;
+  font: 900 13px var(--font-ui);
+}
+
+.sm-arrow.locked:hover {
+  color: #7f89ad;
+}
+
+.sm-wave {
+  min-width: 112px;
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 6px;
+  color: #ffc23a;
+}
+
+.sm-wave small {
+  color: #c3cbe6;
+  font: 900 12px var(--font-ui);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.sm-wave b {
+  font: 400 34px/1 var(--font-display);
+}
+
+.sm-boss {
+  flex: 1;
+  min-width: 0;
+  color: #ffb3b3;
+  font: 800 13px/1.3 var(--font-ui);
+  text-align: right;
+  text-wrap: balance;
 }
 
 .sm-weapons {
@@ -7207,8 +7213,36 @@ button.sm-gun:hover {
 }
 
 /* The one to pass next, under your numbers */
+#start.steam .ranking-card .perf-body {
+  flex: none;
+  margin-top: 10px;
+}
+
+#start.steam .ranking-card .perf-text {
+  margin-bottom: 8px;
+}
+
+.perf-line {
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 8px;
+}
+
+.perf-line b {
+  color: #5fe27d;
+  font: 400 24px var(--font-display);
+}
+
+.perf-line small {
+  color: #a3add0;
+  font: 800 13px var(--font-ui);
+}
+
 .lr-rival {
-  margin: 12px 0 0;
+  flex: none;
+  margin: 10px 0 0;
   padding: 10px 12px;
   border-radius: 12px;
   border: 1px solid rgba(255, 194, 58, 0.4);
@@ -7672,4 +7706,12 @@ button.sm-gun:hover {
   align-self: stretch;
   height: auto;
   min-height: 58px;
+}
+
+/* Keyboard and controller (src/menu/padNav.ts, Erick, 22/11/2026): the focus always visible on the Steam screen and its
+   windows; moving with the arrows or a controller shows it even where a click left it */
+html.steam-ui :is(button, a, input, select, textarea, [tabindex]):focus-visible,
+html.steam-ui.pad-nav :is(button, a, input, select, textarea, [tabindex]):focus {
+  outline: 3px solid #ffd34d;
+  outline-offset: 3px;
 }

@@ -53,7 +53,7 @@ export class LobbyRanking {
   private reader = '';
   /**
    * The Steam start screen to try (src/menu/steamMenu.ts): the Survival list only (its tab reads "Global", beside the
-   * Friends one that only shows there) and the player to pass next under "Your performance".
+   * Friends one that only shows there), and under it, in the same card, the top share and the player to pass next.
    */
   steam = false;
   /** What the list and the box show now: written again only when it changes (no flicker). */
@@ -274,6 +274,12 @@ export class LobbyRanking {
     // The share of the ranked players ahead of this one (Erick, 24/10/2026: the first of 3 read "Top 34%"): the first
     // is in the top 1%, the 128th of 1,045 in the top 13%
     const share = total > 0 ? Math.min(100, Math.max(1, Math.ceil(((me.rank - 1) / total) * 100))) : 0;
+    // (the Steam screen: inside the ranking's card, where the player's row already says the place, the wave and the
+    // time: only the top share, Erick, 22/11/2026)
+    if (this.steam) {
+      this.setPerf(share ? `<p class="perf-line"><b>${t('lobby.perfTop', { n: share })}</b><small>${t('lobby.perfOf', { n: bigNum(total) })}</small></p>` : '');
+      return;
+    }
     this.setPerf(
       `<div class="perf-grid">` +
       `<span class="perf-cell"><small>${t('lobby.perfPlace')}</small><b>#${bigNum(me.rank)}</b></span>` +

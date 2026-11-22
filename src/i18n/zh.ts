@@ -70,7 +70,6 @@ export const zh: Partial<Record<Key, string>> = {
   'lobby.tutorial': "教程",
   'lobby.tutorialSub': "与机器人一起学习和练习",
   'steam.menu': "主菜单",
-  'steam.tagline': "在波次中活下来。每局都变得更强。",
   'steam.play': "开始",
   'steam.continueWeapon': "第 {n} 波 · {weapon}",
   'steam.collection': "收藏",

@@ -70,7 +70,6 @@ export const fr: Partial<Record<Key, string>> = {
   'lobby.tutorial': "Tutoriel",
   'lobby.tutorialSub': "Apprendre et s'entraîner contre des bots",
   'steam.menu': "Menu principal",
-  'steam.tagline': "Survivez aux vagues. Devenez plus fort à chaque partie.",
   'steam.play': "JOUER",
   'steam.continueWeapon': "Vague {n} · {weapon}",
   'steam.collection': "Collection",

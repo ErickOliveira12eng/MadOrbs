@@ -450,7 +450,6 @@ export const en = {
   'lobby.tutorial': 'Tutorial',
   'lobby.tutorialSub': 'Learn and train with bots',
   'steam.menu': 'Main menu',
-  'steam.tagline': 'Survive the waves. Grow stronger with every run.',
   'steam.play': 'PLAY',
   'steam.continueWeapon': 'Wave {n} · {weapon}',
   'steam.collection': 'Collection',

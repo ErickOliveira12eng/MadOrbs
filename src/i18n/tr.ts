@@ -70,7 +70,6 @@ export const tr: Partial<Record<Key, string>> = {
   'lobby.tutorial': "Eğitim",
   'lobby.tutorialSub': "Öğren ve botlarla antrenman yap",
   'steam.menu': "Ana menü",
-  'steam.tagline': "Dalgalardan sağ çık. Her turda güçlen.",
   'steam.play': "OYNA",
   'steam.continueWeapon': "Dalga {n} · {weapon}",
   'steam.collection': "Koleksiyon",

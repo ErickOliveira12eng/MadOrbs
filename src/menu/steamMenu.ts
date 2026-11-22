@@ -1,18 +1,21 @@
 // The Steam start screen to try (Erick, 18/11/2026: mockup R1 of the canvas "Mad Orbs · telas da Steam", the Waves
-// only; 22/11/2026: its layout 2A, the run chosen on the screen itself): a big logo over a menu down the left (the
-// Workshop, the shop half of its window; the Collection of Orbs, the Stats, the Tutorial), your Orb bigger and floating
-// on its pedestal in the middle with the run under it (the wave among the checkpoints, the starting weapon, Play: until
-// then a Continue and a New run window that Erick found confusing beside the Workshop), the ranking on the right, a
-// little narrower, with Friends and Global (only Global works on the web: the friends are Steam's; a weekly challenge's
-// tab waits for after the launch, Erick, 18/11/2026) and the player to pass next under it (src/menu/lobbyRanking.ts).
-// Opened with ?ui=steam on the start screen's address; the official screen stays as it is. The lobby's own pieces
-// (index.html #steamMenu and #smRun, the lobby's pedestal and ranking; the CSS under #start.steam in menu.css), its
-// buttons calling the lobby's own actions (src/menu/menu.ts).
+// only; 22/11/2026: its layout 2A, the run chosen on the screen itself, then made cleaner the same day): a menu down the
+// left (the Workshop, the shop half of its window; the Collection of Orbs, the Stats, the Tutorial), in the middle of the
+// screen the logo, small, over your Orb floating on its pedestal, the name with Customize under it, and the run (the wave
+// as "< Wave 30 >" among the checkpoints, the starting weapon, Play: until then a Continue and a New run window that Erick
+// found confusing beside the Workshop), the ranking on the right as wide as the menu, with Friends and Global (only Global
+// works on the web: the friends are Steam's; a weekly challenge's tab waits for after the launch, Erick, 18/11/2026), the
+// top share and the player to pass next in the same card (src/menu/lobbyRanking.ts). The arrows and a controller move
+// between the buttons (src/menu/padNav.ts), Enter plays. Opened with ?ui=steam on the start screen's address; the
+// official screen stays as it is. The lobby's own pieces (index.html #steamMenu, #smLogo and #smRun, the lobby's
+// pedestal and ranking; the CSS under #start.steam in menu.css), its buttons calling the lobby's own actions
+// (src/menu/menu.ts).
 import { bossKind, loadWavesRecord, WAVES } from '../client/waves';
 import { weaponLook } from '../client/wavesPrize';
 import { CHECKPOINT, MILESTONES, affordable, checkpoints, loadProgress, saveProgress, startWeapons } from '../client/wavesProgress';
 import { num, t } from '../i18n';
 import { icon } from './icons';
+import { openModal, startPadNav } from './padNav';
 import { SKIN_ORDER, availableSkins } from './settings';
 import { WavesModal } from './wavesModal';
 
@@ -20,9 +23,6 @@ const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as 
 
 /** This page asked for the Steam start screen (?ui=steam). */
 export const steamUi = (): boolean => new URLSearchParams(location.search).get('ui') === 'steam';
-
-/** The checkpoints shown on the trail: a window this long around the chosen one (the locked next one after them). */
-const TRAIL = 11;
 
 export interface SteamMenuActions {
   /** A waves run from `startWave` with the weapon chosen (the first time, the tutorial question first). */
@@ -57,11 +57,26 @@ export class SteamMenu {
     if (p.startWave !== open[open.length - 1]) saveProgress({ ...p, startWave: open[open.length - 1] });
     $('steamMenu').hidden = false;
     $('smRun').hidden = false;
-    $('smPlay').addEventListener('click', () => actions.play(WavesModal.startChoice().startWave));
-    $('smCps').addEventListener('click', (e) => {
-      const b = (e.target as HTMLElement).closest<HTMLElement>('[data-start]');
-      if (b) this.choose({ startWave: Number(b.dataset.start) });
+    $('smLogo').hidden = false;
+    // "Your performance" joins the ranking's card (Erick, 22/11/2026: the place, the wave and the time were the ranking's
+    // own row again): the top share and the one to pass, under the list
+    const rankCard = document.querySelector<HTMLElement>('.ranking-card')!;
+    rankCard.append($('lrPerf'), $('lrRival'));
+    document.querySelector<HTMLElement>('.perf-card')!.hidden = true;
+    const play = () => actions.play(WavesModal.startChoice().startWave);
+    $('smPlay').addEventListener('click', play);
+    $('smPrev').addEventListener('click', () => this.step(-1));
+    $('smNext').addEventListener('click', () => this.step(1));
+    // Enter plays (a button with the focus clicks itself; the name being typed only finishes)
+    window.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' || e.repeat || $('start').hidden || openModal()) return;
+      const el = document.activeElement as HTMLElement | null;
+      if (el && el !== document.body && el.matches('button, a, input, select, textarea, [tabindex]')) return;
+      e.preventDefault();
+      play();
     });
+    // The arrows and a controller move between the buttons (src/menu/padNav.ts); its Start plays
+    startPadNav(play);
     $('smWeapons').addEventListener('click', (e) => {
       const b = (e.target as HTMLElement).closest<HTMLElement>('[data-weapon]');
       if (b) this.choose({ startWeapon: Number(b.dataset.weapon) });
@@ -89,7 +104,7 @@ export class SteamMenu {
     const record = this.record();
     const p = loadProgress();
     const { startWave, startWeapon } = WavesModal.startChoice();
-    this.renderTrail(record, startWave);
+    this.renderWave(record, startWave);
     this.renderWeapons(record, startWeapon);
     // The boss of the stretch the run begins: the checkpoint's own, played again, or the first one's
     const bossWave = Math.max(WAVES.bossEvery, Math.ceil(startWave / WAVES.bossEvery) * WAVES.bossEvery);
@@ -101,24 +116,34 @@ export class SteamMenu {
     $('smOrbsHint').textContent = t('steam.collectionHint', { n: availableSkins().length, m: SKIN_ORDER.length });
   }
 
-  /** The checkpoints on a trail (up to TRAIL around the chosen one), gold up to the next one, still locked. */
-  private renderTrail(record: number, startWave: number): void {
+  /** The checkpoint `d` steps from the chosen one (the arrows: none past the first or the last open). */
+  private step(d: number): void {
+    const options = checkpoints(this.record());
+    const at = options.indexOf(WavesModal.startChoice().startWave);
+    const to = options[Math.max(0, at) + d];
+    if (to !== undefined) this.choose({ startWave: to });
+  }
+
+  /**
+   * The wave as "< Wave 30 >" (Erick, 22/11/2026: the trail of dots grew with the checkpoints), any number of them; past
+   * the highest open one, the next arrow is the lock and the wave that opens next.
+   */
+  private renderWave(record: number, startWave: number): void {
     const options = checkpoints(record);
     const at = Math.max(0, options.indexOf(startWave));
-    const from = Math.max(0, Math.min(at - Math.floor(TRAIL / 2), options.length - TRAIL));
-    const shown = options.slice(from, from + TRAIL);
     const next = options.length * CHECKPOINT;
-    const cps = $('smCps');
-    // (the gold line runs to the last open checkpoint: the locked one is the last stop of the trail)
-    cps.style.setProperty('--open', `${((shown.length - 1) / shown.length) * 100}%`);
-    cps.innerHTML =
-      shown
-        .map(
-          (w) =>
-            `<button type="button" class="sm-cp${w === startWave ? ' on' : ''}" data-start="${w}" aria-pressed="${w === startWave}" aria-label="${t('workshop.waveN', { n: w })}"><i></i><span>${num(w)}</span></button>`,
-        )
-        .join('') +
-      `<span class="sm-cp locked" title="${t('workshop.nextGoal', { n: next })}"><i>${icon('lock', 11)}</i><span>${num(next)}</span></span>`;
+    $('smWave').textContent = num(startWave);
+    const prev = $('smPrev');
+    prev.setAttribute('aria-disabled', String(at === 0));
+    const btn = $('smNext');
+    const locked = at === options.length - 1;
+    btn.classList.toggle('locked', locked);
+    btn.setAttribute('aria-disabled', String(locked));
+    btn.title = locked ? t('workshop.nextGoal', { n: next }) : '';
+    btn.setAttribute('aria-label', locked ? t('workshop.nextGoal', { n: next }) : t('workshop.nextWave'));
+    // (the button stays the same element: the focus stays on it)
+    const html = locked ? `${icon('lock', 15)}<span>${num(next)}</span>` : icon('chevron_right', 22);
+    if (btn.dataset.html !== html) btn.innerHTML = btn.dataset.html = html;
   }
 
   /** The five starting weapons in a row: the ones the record opened, the others locked with the wave that opens them. */
@@ -127,7 +152,10 @@ export class SteamMenu {
       { id: startWeapons(0)[0], at: 0 },
       ...MILESTONES.flatMap((m) => ('weapon' in m ? [{ id: m.weapon, at: m.wave }] : [])),
     ];
-    $('smWeapons').innerHTML = all
+    const box = $('smWeapons');
+    // (written again: the focus goes back to the same weapon)
+    const had = (document.activeElement as HTMLElement | null)?.closest<HTMLElement>('#smWeapons [data-weapon]')?.dataset.weapon;
+    box.innerHTML = all
       .map((w) => {
         const look = weaponLook(w.id);
         const locked = record < w.at;
@@ -137,6 +165,7 @@ export class SteamMenu {
           : `<button type="button" class="sm-gun${on ? ' on' : ''}" data-weapon="${w.id}" aria-pressed="${on}"><img src="${look.picture}" alt="" /><b>${look.name}</b></button>`;
       })
       .join('');
+    if (had) box.querySelector<HTMLElement>(`[data-weapon="${had}"]`)?.focus();
     // (a long name in one word, "Submetralhadora", smaller until it fits its card: never cut in the middle)
     for (const b of $('smWeapons').querySelectorAll<HTMLElement>('b')) {
       if (!b.clientWidth || b.scrollWidth <= b.clientWidth) continue;

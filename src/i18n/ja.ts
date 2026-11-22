@@ -70,7 +70,6 @@ export const ja: Partial<Record<Key, string>> = {
   'lobby.tutorial': "チュートリアル",
   'lobby.tutorialSub': "ボット相手に学んで練習",
   'steam.menu': "メインメニュー",
-  'steam.tagline': "ウェーブを生き延びろ。挑戦するたびに強くなれ。",
   'steam.play': "プレイ",
   'steam.continueWeapon': "ウェーブ {n} · {weapon}",
   'steam.collection': "コレクション",
