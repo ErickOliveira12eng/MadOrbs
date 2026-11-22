@@ -340,3 +340,13 @@ ul.news b {
   font-size: 17px;
   line-height: 1.3;
 }
+
+/* The note on top of the pages about the online modes, paused since 22/11/2026 (tools/make-pages.ts ONLINE_PAGES) */
+p.paused {
+  margin: 0 0 18px;
+  padding: 12px 16px;
+  border: 1px solid rgba(255, 181, 46, 0.45);
+  border-radius: 12px;
+  background: rgba(255, 181, 46, 0.1);
+  font-weight: 700;
+}

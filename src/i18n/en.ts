@@ -5,19 +5,17 @@ export const en = {
   'meta.htmlLang': 'en',
   'meta.locale': 'en_US',
   'meta.url': 'https://madorbs.com/',
-  'meta.title': 'Mad Orbs: free online shooter in your browser',
-  'meta.description':
-    'Free online shooting game in your browser: Deathmatch, Team Deathmatch and Capture the Flag with Orbs. Nothing to install, no sign-up: call your friends and play.',
-  'meta.ogTitle': 'Mad Orbs: online shooter in your browser',
-  'meta.ogDescription': 'Orb deathmatch in your browser. Call your friends and play right away, nothing to install.',
+  'meta.title': "Mad Orbs: free survival shooter in your browser",
+  'meta.description': "Free shooting game in your browser: survive endless waves of Orbs, beat a boss every 10 waves, pick cards and upgrade your Orb in the Workshop. Nothing to install, no sign-up.",
+  'meta.ogTitle': "Mad Orbs: survive the waves in your browser",
+  'meta.ogDescription': "Endless waves of Orbs, a boss every 10 waves, cards and upgrades. Play right away in your browser, nothing to install.",
   /** The link preview picture (tools/make-og-image.mjs); __ORIGIN__ is filled in by the server. */
-  'meta.ogImage': '__ORIGIN__/og-image.jpg?v=2',
+  'meta.ogImage': '__ORIGIN__/og-image.jpg?v=3',
   'meta.ogImageAlt': 'The Mad Orbs logo over a row of colorful Orbs',
-  'meta.ldDescription':
-    'Multiplayer online shooting game in the browser, with Orbs rolling around the arena: Deathmatch, Team Deathmatch and Capture the Flag, plus offline training against bots.',
-  'meta.ldGenres': 'Shooter|Action|Multiplayer',
+  'meta.ldDescription': "Top-down survival shooter in the browser, with Orbs rolling around the arena: endless waves of enemies, a different boss every 10 waves, cards to pick on each level and permanent upgrades in the Workshop.",
+  'meta.ldGenres': "Shooter|Action|Roguelite",
   'meta.ldPlatform': 'Web browser',
-  'meta.noscript': 'Mad Orbs is an online shooting game that runs in the browser and needs JavaScript turned on.',
+  'meta.noscript': "Mad Orbs is a shooting game that runs in the browser and needs JavaScript turned on.",
   'meta.noscriptLink': 'Learn how to play',
 
   // ---- links to the guide pages (tools/make-pages.ts writes them at these addresses)
@@ -422,7 +420,7 @@ export const en = {
   'menu.exitFullscreen': 'Exit full screen',
   'menu.language': 'Language',
   'menu.slogan': 'ROLL. SHOOT. DESTROY.',
-  'menu.tagline': 'Orb deathmatch in your browser',
+  'menu.tagline': "Survive the waves of Orbs",
   'menu.prevStyle': 'Previous style',
   'menu.nextStyle': 'Next style',
   'menu.customize': 'Customize Orb',
