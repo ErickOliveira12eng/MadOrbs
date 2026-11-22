@@ -307,7 +307,7 @@ export class WeaponPicker {
         `<div class="h-ptitle"><span class="h-label">${where}</span><h2>${t('pause.title')}</h2><p class="sub">${t('pause.sub')}</p></div><div class="h-pfoot">` +
         `<button type="button" class="h-ghost danger" data-act="quit">${t('pick.quit')}</button>` +
         this.crosshairButton() +
-        `<button type="button" class="h-play" data-act="back">${t('pick.back')} <span class="h-key">Esc</span></button>` +
+        `<button type="button" class="h-play" data-act="back">${t('pick.back')} <span class="h-key">P</span></button>` +
         `</div>${stats ? `<div class="h-pstats">${this.statsHtml}</div>` : ''}</div></div>`;
       const panel = this.el.querySelector('.h-tools');
       if (panel) panel.scrollTop = scrolled;
@@ -365,7 +365,7 @@ export class WeaponPicker {
       `<button type="button" class="h-ghost danger" data-act="quit">${t('pick.quit')}</button>` +
       (this.canSpectate ? `<button type="button" class="h-ghost" data-act="spectate">${t(this.spectating ? 'pick.playAgain' : 'pick.spectate')}</button>` : '') +
       this.crosshairButton() +
-      `<button type="button" class="h-play" data-act="back">${t(this.joined ? 'pick.back' : 'pick.join')} <span class="h-key">Esc</span></button>` +
+      `<button type="button" class="h-play" data-act="back">${t(this.joined ? 'pick.back' : 'pick.join')} <span class="h-key">P</span></button>` +
       `</div></div>`;
   }
 
@@ -380,7 +380,7 @@ export class WeaponPicker {
       `<div class="h-pickin xhair"><div class="h-xcard">` +
       `<span class="h-label">${where}</span><h2>${t('xhair.title')}</h2><p class="sub">${t('xhair.sub')}</p>${crosshairPicker()}` +
       `<div class="h-pfoot"><button type="button" class="h-ghost" data-act="xdone">${t('xhair.done')}</button>` +
-      `<button type="button" class="h-play" data-act="back">${t(this.pauseOnly || this.joined ? 'pick.back' : 'pick.join')} <span class="h-key">Esc</span></button></div>` +
+      `<button type="button" class="h-play" data-act="back">${t(this.pauseOnly || this.joined ? 'pick.back' : 'pick.join')} <span class="h-key">P</span></button></div>` +
       `</div></div>`;
   }
 
@@ -513,7 +513,7 @@ export class WeaponPicker {
       `</div>` +
       `<div class="h-pfoot">` +
       `<button type="button" class="h-ghost danger" data-act="quit">${t('pick.quit')}</button>` +
-      `<button type="button" class="h-play" data-act="back">${t(this.joined ? 'pick.back' : 'pick.join')} <span class="h-key">Esc</span></button>` +
+      `<button type="button" class="h-play" data-act="back">${t(this.joined ? 'pick.back' : 'pick.join')} <span class="h-key">P</span></button>` +
       `</div></div>`;
   }
 }

@@ -19,6 +19,11 @@ export const bindings = {
   melee: 'Space',
   showScore: 'Tab',
   menuAccess: 'Escape',
+  /**
+   * The pause and the menu, besides Escape (Erick, 22/11/2026: in a full-screen browser Escape also leaves the full
+   * screen). The one the screens show.
+   */
+  pause: 'KeyP',
   chatAll: 'KeyT',
 };
 

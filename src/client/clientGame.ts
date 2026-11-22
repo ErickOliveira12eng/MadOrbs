@@ -1460,7 +1460,7 @@ export class ClientGame {
     if (!this.running) return;
     if (this.paused) {
       // Esc closes the pause screen as its button says (the rest of the tick waited, and the key went unread)
-      if (this.hud.picker.visible && input.rawPressed(bindings.menuAccess) && !this.chat.active) this.hud.picker.hide();
+      if (this.hud.picker.visible && (input.rawPressed(bindings.menuAccess) || input.rawPressed(bindings.pause)) && !this.chat.active) this.hud.picker.hide();
       input.endTick();
       return;
     }
@@ -1472,7 +1472,8 @@ export class ClientGame {
     }
 
     const menuOpen = this.hud.picker.visible;
-    if (input.rawPressed(bindings.menuAccess) && !input.locked && !this.chat.active) {
+    // (P also with the mouse captured: the menu showing frees it, WeaponPicker's onVisibilityChange; Escape frees it itself)
+    if (((input.rawPressed(bindings.menuAccess) && !input.locked) || input.rawPressed(bindings.pause)) && !this.chat.active) {
       this.hud.picker.toggle();
     }
 

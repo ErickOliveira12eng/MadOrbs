@@ -11,7 +11,7 @@ import * as THREE from 'three';
 import { WEAPON_SNIPER } from '../sim/constants';
 import type { Player } from '../sim/player';
 import { Vec3, distance, randRange, rotateAboutAxis } from '../sim/vec';
-import { ORIGINAL_ASPECT, VIEW_ASPECT } from './view';
+import { VIEW_ASPECT } from './view';
 
 const Z_AXIS = new Vec3(0, 0, 1);
 
@@ -77,6 +77,15 @@ export class GameCamera {
     this.camera.updateProjectionMatrix();
   }
 
+  /**
+   * Half the ground the view shows from top to bottom, in cells, at the everyday height (camDest's 7): drawn from
+   * 7 * LENS_HEIGHT * zoom with the RENDER_FOV lens, the same as 7 * zoom with the original's. (The original kept a
+   * 5-cell margin on its 4:3 view, a little less than it showed: a strip past the map's edge.)
+   */
+  private halfView(): number {
+    return 7 * this.zoom * Math.tan((ORIGINAL_FOV * Math.PI) / 360);
+  }
+
   /** Map::setCameraPos */
   setCameraPos(p: Vec3): void {
     this.camLookAt.copy(p);
@@ -112,8 +121,10 @@ export class GameCamera {
       // The original kept its 4:3 view inside the map with a 5-cell margin: a wider view needs a
       // wider one, and a map narrower than the view stays centred
       // (and a higher view, a wider one)
-      const mx = 5 * (this.camera.aspect / ORIGINAL_ASPECT) * this.zoom;
-      const my = 4 * this.zoom;
+      // Since 22/11/2026 (Erick: past the map's edge a black strip showed, the HUD's panels over it as if off the screen):
+      // the margins are what the view really shows of the ground around its middle, so it stops at the map's edge
+      const my = this.halfView();
+      const mx = my * this.camera.aspect;
       if (w <= mx * 2) this.camLookAt.x = w / 2;
       else if (this.camLookAt.x < mx) this.camLookAt.x = mx;
       else if (this.camLookAt.x > w - mx) this.camLookAt.x = w - mx;

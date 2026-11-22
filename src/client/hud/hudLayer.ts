@@ -329,7 +329,7 @@ export class HudLayer {
 <div class="h-abs h-panel h-dead" data-r="deadCard" hidden></div>
 <div class="h-abs h-panel h-respawn" data-r="respawn" hidden></div>
 <div class="h-abs h-panel h-next" data-r="next" hidden>
-  <div class="h-nhead"><span class="h-label">${t('hud.nextLife')}</span><span class="hint">${t('hud.nextHint', { esc: '<span class="h-key">Esc</span>' })}</span></div>
+  <div class="h-nhead"><span class="h-label">${t('hud.nextLife')}</span><span class="hint">${t('hud.nextHint', { esc: '<span class="h-key">P</span>' })}</span></div>
   <div class="h-chips" data-r="chips"></div>
 </div>
 
