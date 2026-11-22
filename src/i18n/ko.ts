@@ -27,6 +27,8 @@ export const ko: Partial<Record<Key, string>> = {
   'footer.privacy': "개인정보 처리방침",
   'footer.terms': "이용약관",
   'footer.cookies': "쿠키",
+  'footer.news': '새 소식',
+  'footer.faq': '자주 묻는 질문',
   'footer.guides': "가이드:",
   'footer.about': "게임 소개",
   'menu.searching': "서버 찾는 중...",

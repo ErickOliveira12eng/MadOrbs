@@ -21,8 +21,12 @@ import { WavesModal } from './wavesModal';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
-/** This page asked for the Steam start screen (?ui=steam). */
-export const steamUi = (): boolean => new URLSearchParams(location.search).get('ui') === 'steam';
+/**
+ * The Steam start screen: the site's own since 22/11/2026 (Erick: "de forma definitiva"; the Waves only for now, the
+ * online rooms off on the server, ONLINE in src/server/index.ts). ?ui=classic still opens the lobby with every mode, to
+ * compare and test; nothing links to it. (Until then ?ui=steam opened this one, and still does.)
+ */
+export const steamUi = (): boolean => new URLSearchParams(location.search).get('ui') !== 'classic';
 
 export interface SteamMenuActions {
   /** A waves run from `startWave` with the weapon chosen (the first time, the tutorial question first). */

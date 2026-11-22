@@ -27,6 +27,8 @@ export const zh: Partial<Record<Key, string>> = {
   'footer.privacy': "隐私",
   'footer.terms': "使用条款",
   'footer.cookies': "Cookie",
+  'footer.news': '更新内容',
+  'footer.faq': '常见问题',
   'footer.guides': "指南:",
   'footer.about': "关于游戏",
   'menu.searching': "正在寻找服务器...",

@@ -27,6 +27,8 @@ export const zhTw: Partial<Record<Key, string>> = {
   'footer.privacy': "隱私權",
   'footer.terms': "使用條款",
   'footer.cookies': "Cookie",
+  'footer.news': '更新內容',
+  'footer.faq': '常見問題',
   'footer.guides': "指南:",
   'footer.about': "關於遊戲",
   'menu.searching': "正在尋找伺服器...",

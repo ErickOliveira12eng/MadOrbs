@@ -27,6 +27,8 @@ export const tr: Partial<Record<Key, string>> = {
   'footer.privacy': "Gizlilik",
   'footer.terms': "Kullanım koşulları",
   'footer.cookies': "Çerezler",
+  'footer.news': 'Yenilikler',
+  'footer.faq': 'Sorular',
   'footer.guides': "Rehberler:",
   'footer.about': "Oyun hakkında",
   'menu.searching': "Sunucu aranıyor...",

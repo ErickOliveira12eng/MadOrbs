@@ -27,6 +27,8 @@ export const it: Partial<Record<Key, string>> = {
   'footer.privacy': "Privacy",
   'footer.terms': "Termini d'uso",
   'footer.cookies': "Cookie",
+  'footer.news': 'Novità',
+  'footer.faq': 'Domande',
   'footer.guides': "Guide:",
   'footer.about': "Il gioco",
   'menu.searching': "Ricerca del server...",

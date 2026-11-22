@@ -27,6 +27,8 @@ export const uk: Partial<Record<Key, string>> = {
   'footer.privacy': "Конфіденційність",
   'footer.terms': "Умови використання",
   'footer.cookies': "Файли cookie",
+  'footer.news': 'Що нового',
+  'footer.faq': 'Питання',
   'footer.guides': "Посібники:",
   'footer.about': "Про гру",
   'menu.searching': "Пошук сервера...",

@@ -307,3 +307,36 @@ footer .social a:hover {
     font-size: 25px;
   }
 }
+
+/* The What's new page (tools/make-pages.ts newsBody): one card a news item, newest first */
+ul.news {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+ul.news li {
+  margin: 0;
+  padding: 12px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+}
+
+ul.news time {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+ul.news b {
+  color: var(--accent);
+  font-size: 17px;
+  line-height: 1.3;
+}

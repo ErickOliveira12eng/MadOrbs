@@ -35,6 +35,7 @@ import { trainingMaps } from './menu/training';
 import { applyAudioSettings, loadSettings, saveSettings, skinInfo, wornCrown } from './menu/settings';
 import type { SkinInfo } from './sim/player';
 import { lang, t, translateDom } from './i18n';
+import { steamUi } from './menu/steamMenu';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -67,8 +68,10 @@ let afterQuit: (() => void) | null = null;
 screen.show();
 void account.restore();
 // A private room's invitation (/r/K7Q2MX): its window, ready to join
+// (the online is off since 22/11/2026: the link only opens the start screen)
 const invite = ROOM_LINK_RE.exec(location.pathname);
-if (invite) screen.openRoom(invite[2].toUpperCase());
+if (invite && !steamUi()) screen.openRoom(invite[2].toUpperCase());
+else if (invite) history.replaceState(null, '', `${lang() === 'en' ? '' : `/${lang()}`}/`);
 
 /** The start page's address in this page's language ('' for English, at the root). */
 const langRoot = () => (lang() === 'en' ? '' : `/${lang()}`);

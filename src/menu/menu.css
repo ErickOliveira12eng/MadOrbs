@@ -6695,10 +6695,10 @@ html.steam-ui .stats-tiles span {
 }
 
 .sm-logo {
-  width: 270px;
+  width: 310px;
   height: auto;
   /* (larger, Erick, 22/11/2026: the Orb a little closer under it, so the column keeps its height) */
-  margin: -6px 0 -26px;
+  margin: -10px 0 -38px;
   filter: drop-shadow(0 8px 20px rgba(0, 0, 0, 0.6));
 }
 
@@ -7257,11 +7257,12 @@ button.sm-gun:hover {
   color: #ffc23a;
 }
 
-/* One column (phones, narrow windows): the menu, your Orb, the ranking */
+/* One column (phones, narrow windows): the logo and your Orb with the run, the menu, the ranking (22/11/2026: the logo
+   on top, now that this is the site's screen) */
 #start.steam.narrow .lobby-grid {
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: none;
-  grid-template-areas: 'menu' 'hero' 'side';
+  grid-template-areas: 'hero' 'menu' 'side';
 }
 
 /* The Workshop's window on the Steam screen (WavesModal.openSteam): the shop alone (the wave, the weapon and Play are

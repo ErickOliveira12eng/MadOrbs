@@ -27,6 +27,8 @@ export const ja: Partial<Record<Key, string>> = {
   'footer.privacy': "プライバシー",
   'footer.terms': "利用規約",
   'footer.cookies': "Cookie",
+  'footer.news': '最新情報',
+  'footer.faq': 'よくある質問',
   'footer.guides': "ガイド:",
   'footer.about': "ゲームについて",
   'menu.searching': "サーバーを検索中...",

@@ -27,6 +27,8 @@ export const esEs: Partial<Record<Key, string>> = {
   'footer.privacy': "Privacidad",
   'footer.terms': "Términos de uso",
   'footer.cookies': "Cookies",
+  'footer.news': 'Novedades',
+  'footer.faq': 'Preguntas',
   'footer.guides': "Guías:",
   'footer.about': "Sobre el juego",
   'menu.searching': "Buscando el servidor...",
