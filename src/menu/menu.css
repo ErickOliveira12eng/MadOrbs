@@ -6695,9 +6695,10 @@ html.steam-ui .stats-tiles span {
 }
 
 .sm-logo {
-  width: 220px;
+  width: 270px;
   height: auto;
-  margin: 0 0 -10px;
+  /* (larger, Erick, 22/11/2026: the Orb a little closer under it, so the column keeps its height) */
+  margin: -6px 0 -26px;
   filter: drop-shadow(0 8px 20px rgba(0, 0, 0, 0.6));
 }
 
@@ -6800,7 +6801,8 @@ html.steam-ui .stats-tiles span {
 #start.steam .hero .orb-row::after {
   content: '';
   position: absolute;
-  z-index: 3;
+  /* (behind the Orb, 2, in front of the glow: Erick, 22/11/2026, the Orb first) */
+  z-index: 1;
   width: 5px;
   height: 5px;
   border-radius: 50%;
@@ -6811,12 +6813,12 @@ html.steam-ui .stats-tiles span {
 }
 
 #start.steam .hero .orb-row::before {
-  left: 32%;
+  left: 27%;
   top: 62%;
 }
 
 #start.steam .hero .orb-row::after {
-  right: 30%;
+  right: 25%;
   top: 48%;
 }
 
