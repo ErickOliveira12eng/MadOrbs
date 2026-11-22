@@ -7718,3 +7718,8 @@ html.steam-ui.pad-nav :is(button, a, input, select, textarea, [tabindex]):focus 
   outline: 3px solid #ffd34d;
   outline-offset: 3px;
 }
+
+/* (before the game's script moves "Your performance" into the ranking's card, src/menu/steamMenu.ts: no empty card) */
+#start.steam .perf-card {
+  display: none;
+}

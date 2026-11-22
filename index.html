@@ -92,7 +92,13 @@
     </noscript>
     <div id="game"></div>
 
-    <div id="start" class="screen">
+    <div id="start" class="screen steam">
+      <script>
+        // The Waves' start screen is the page's own (22/11/2026): marked here, before anything shows, so a reload never
+        // flashes the old lobby while the game's script loads; ?ui=classic is the old one (src/menu/steamMenu.ts)
+        if (/[?&]ui=classic(&|$)/.test(location.search)) document.getElementById('start').classList.remove('steam');
+        else document.documentElement.classList.add('steam-ui');
+      </script>
       <div class="bg" aria-hidden="true">
         <div id="bgScene" class="bg-scene"></div>
         <div id="bgOrbs"></div>
@@ -145,7 +151,7 @@
           <!-- The Steam start screen to try (?ui=steam, src/menu/steamMenu.ts; mockup R1, chosen by Erick on 18/11/2026,
                and its 2A of 22/11/2026: the run chosen under the Orb): the Waves only, a menu down the left; the official
                screen doesn't show it -->
-          <nav id="steamMenu" class="steam-menu" hidden data-i18n-attr="aria-label=steam.menu" aria-label="Main menu">
+          <nav id="steamMenu" class="steam-menu" data-i18n-attr="aria-label=steam.menu" aria-label="Main menu">
             <button id="smShop" class="sm-item hot" type="button"><span data-icon="wrench"></span><b data-i18n="workshop.title">Workshop</b><small id="smShopHint"></small></button>
             <button id="smOrbs" class="sm-item" type="button"><span data-icon="orbs"></span><b data-i18n="steam.collection">Collection</b><small id="smOrbsHint"></small></button>
             <button id="smStats" class="sm-item" type="button"><span data-icon="trophy"></span><b data-i18n="account.stats">Stats</b><small></small></button>
@@ -155,7 +161,7 @@
           <!-- Your Orb on its pedestal (the arrows switch the style, a click or Customize opens the picker), the name -->
           <section class="hero">
             <!-- (the Steam screen's logo, small, over your Orb) -->
-            <img id="smLogo" class="sm-logo" src="/brand/logo-wide.webp?v=1" alt="Mad Orbs" width="469" height="180" loading="lazy" hidden />
+            <img id="smLogo" class="sm-logo" src="/brand/logo-wide.webp?v=1" alt="Mad Orbs" width="469" height="180" />
             <div class="orb-row">
               <button id="orbPrev" class="orb-arrow" type="button" data-i18n-attr="title=menu.prevStyle;aria-label=menu.prevStyle" title="Previous style" aria-label="Previous style"><span data-icon="chevron_left"></span></button>
               <button id="orbButton" class="orb-stage" type="button" data-i18n-attr="title=menu.customize" title="Customize Orb">
@@ -175,7 +181,7 @@
               <div id="heroChips" class="hero-chips"></div>
             </div>
             <!-- The Steam screen's run (src/menu/steamMenu.ts): the wave among the checkpoints, the weapon, Play -->
-            <div id="smRun" class="sm-run" hidden>
+            <div id="smRun" class="sm-run">
               <div class="sm-run-box">
                 <span id="smWaveLabel" class="sm-run-label" data-i18n="workshop.startWave">Start on wave</span>
                 <div class="sm-wave-row">

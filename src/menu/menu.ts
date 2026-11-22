@@ -253,6 +253,9 @@ export class StartScreen {
         tutorial: () => tutorial('waves'),
       });
       this.lobbyRanking.steam = true;
+    } else {
+      // (the page comes as the Waves' screen, index.html: ?ui=classic takes its pieces off)
+      for (const id of ['steamMenu', 'smLogo', 'smRun']) $(id).hidden = true;
     }
     for (const id of ['orbButton', 'orbCustomize']) $(id).addEventListener('click', () => this.picker.open());
     $('orbPrev').addEventListener('click', () => this.cycleSkin(-1));
