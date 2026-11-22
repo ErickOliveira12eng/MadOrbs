@@ -246,8 +246,7 @@ export class StartScreen {
             }
           });
         },
-        newRun: () => this.waves.openSteam('run'),
-        workshop: () => this.waves.openSteam('shop'),
+        workshop: () => this.waves.openSteam(),
         orbs: () => this.picker.open(),
         stats: () => $('btnStats').click(),
         // (the Waves only: its tutorial, no training window with the online modes)
@@ -529,7 +528,7 @@ export class StartScreen {
   openWaves(mode: 'waves' | 'vesuvius' | 'horde' = 'waves'): void {
     this.lobbyRanking.showTab(mode === 'horde' ? 'waves' : mode);
     // (the Steam screen to try: its Workshop, the shop half)
-    if (this.steamMenu && mode === 'waves') this.waves.openSteam('shop');
+    if (this.steamMenu && mode === 'waves') this.waves.openSteam();
     else this.waves.open(mode);
   }
 

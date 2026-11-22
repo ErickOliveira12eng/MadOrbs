@@ -142,16 +142,12 @@
           <small id="touchCopied" class="touch-copied" hidden data-i18n="pc.copied">Link copied: open it on your computer.</small>
         </div>
         <form id="startForm" class="lobby-grid" autocomplete="off">
-          <!-- The Steam start screen to try (?ui=steam, src/menu/steamMenu.ts; mockup R1, chosen by Erick on 18/11/2026):
-               the Waves only, a menu down the left; the official screen doesn't show it -->
+          <!-- The Steam start screen to try (?ui=steam, src/menu/steamMenu.ts; mockup R1, chosen by Erick on 18/11/2026,
+               and its 2A of 22/11/2026: the run chosen under the Orb): the Waves only, a menu down the left; the official
+               screen doesn't show it -->
           <nav id="steamMenu" class="steam-menu" hidden data-i18n-attr="aria-label=steam.menu" aria-label="Main menu">
             <img class="sm-logo" src="/brand/logo-wide.webp?v=1" alt="Mad Orbs" width="469" height="180" />
             <p class="sm-tagline" data-i18n="steam.tagline">Survive the waves. Grow stronger with every run.</p>
-            <button id="smContinue" class="sm-continue" type="button">
-              <span data-icon="play"></span>
-              <span class="sm-cont-text"><b id="smContinueLabel" data-i18n="steam.continue">CONTINUE</b><small id="smContinueSub"></small></span>
-            </button>
-            <button id="smNew" class="sm-item" type="button"><span data-icon="sparkles"></span><b data-i18n="steam.newRun">New run</b><small data-i18n="steam.newRunHint">pick the wave and the weapon</small></button>
             <button id="smShop" class="sm-item hot" type="button"><span data-icon="wrench"></span><b data-i18n="workshop.title">Workshop</b><small id="smShopHint"></small></button>
             <button id="smOrbs" class="sm-item" type="button"><span data-icon="orbs"></span><b data-i18n="steam.collection">Collection</b><small id="smOrbsHint"></small></button>
             <button id="smStats" class="sm-item" type="button"><span data-icon="trophy"></span><b data-i18n="account.stats">Stats</b><small></small></button>
@@ -177,6 +173,19 @@
               <p id="nameHint" class="name-hint" hidden></p>
               <button id="orbCustomize" class="pill-btn" type="button"><span data-icon="palette"></span><span data-i18n="menu.customize">Customize Orb</span></button>
               <div id="heroChips" class="hero-chips"></div>
+            </div>
+            <!-- The Steam screen's run (src/menu/steamMenu.ts): the wave among the checkpoints, the weapon, Play -->
+            <div id="smRun" class="sm-run" hidden>
+              <div class="sm-run-box">
+                <div class="sm-run-head"><span id="smWaveLabel" class="sm-run-label" data-i18n="workshop.startWave">Start on wave</span><span id="smBoss" class="sm-boss"></span></div>
+                <div id="smCps" class="sm-cps" role="group" aria-labelledby="smWaveLabel"></div>
+                <span id="smWeaponLabel" class="sm-run-label" data-i18n="workshop.weapon">Starting weapon</span>
+                <div id="smWeapons" class="sm-weapons" role="group" aria-labelledby="smWeaponLabel"></div>
+              </div>
+              <button id="smPlay" class="sm-play" type="button">
+                <span data-icon="play"></span>
+                <span class="sm-play-text"><b data-i18n="steam.play">PLAY</b><small id="smPlaySub"></small></span>
+              </button>
             </div>
           </section>
 
@@ -611,8 +620,6 @@
           </section>
           <section id="wvDetail" class="wv-detail" aria-live="polite"></section>
           <aside class="wv-side">
-            <!-- The boss of the stretch the run begins (only the Steam screen's run choice shows it, src/menu/steamMenu.ts) -->
-            <div id="wvBoss" class="wv-boss"></div>
             <div class="wv-box">
               <h3 data-i18n="workshop.startWave">Start on wave</h3>
               <div id="wvStarts" class="wv-starts"></div>

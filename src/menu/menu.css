@@ -6665,8 +6665,9 @@ html.steam-ui .stats-tiles span {
   display: none;
 }
 
+/* (the ranking a little narrower than the lobby's, 22/11/2026, Erick: room for the Orb and the run in the middle) */
 #start.steam .lobby-grid {
-  grid-template-columns: 400px minmax(0, 1fr) 390px;
+  grid-template-columns: 400px minmax(0, 1fr) 320px;
   grid-template-rows: minmax(0, 1fr);
   grid-template-areas: 'menu hero side';
   gap: 18px 26px;
@@ -6703,54 +6704,6 @@ html.steam-ui .stats-tiles span {
   margin: 0 0 14px;
   color: #c3cbe6;
   font: 800 16px/1.35 var(--font-ui);
-}
-
-.sm-continue {
-  height: 84px;
-  margin-bottom: 10px;
-  padding: 0 22px;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  border: 0;
-  border-radius: 18px;
-  background: linear-gradient(180deg, #ffd34d, #ff9c1f);
-  box-shadow: 0 6px 0 #b85e00, 0 16px 34px rgba(255, 150, 30, 0.35);
-  color: #2a1600;
-  text-align: left;
-  cursor: pointer;
-}
-
-.sm-continue:hover {
-  filter: brightness(1.06);
-}
-
-.sm-continue:active {
-  transform: translateY(3px);
-  box-shadow: 0 3px 0 #b85e00, 0 10px 24px rgba(255, 150, 30, 0.3);
-}
-
-.sm-continue .icon {
-  width: 28px;
-  height: 28px;
-  fill: currentColor;
-}
-
-.sm-cont-text {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.sm-cont-text b {
-  font: 400 32px/1 var(--font-display);
-  letter-spacing: 1px;
-}
-
-.sm-cont-text small {
-  margin-top: 4px;
-  color: rgba(42, 22, 0, 0.82);
-  font: 800 13.5px var(--font-ui);
 }
 
 .sm-item {
@@ -6803,23 +6756,426 @@ html.steam-ui .stats-tiles span {
   color: #ffc23a;
 }
 
-/* Your Orb bigger, the name under it */
+/* Your Orb bigger and floating over its pulsing pedestal (layout 2A, Erick, 22/11/2026: more presence, a subtle
+   animation), the name beside Customize under it, then the run */
 #start.steam .hero {
   flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+#start.steam .hero::before {
+  display: none;
+}
+
+#start.steam .hero .orb-row {
+  position: relative;
   gap: 10px;
 }
 
 #start.steam .hero .orb-row .orb-stage {
-  zoom: 1.05;
+  zoom: 1.2;
+}
+
+#start.steam .hero .orb-arrow {
+  margin-top: -40px;
+}
+
+/* (the blue light behind the Orb) */
+#start.steam .hero .orb-stage::before {
+  content: '';
+  position: absolute;
+  z-index: 0;
+  left: 50%;
+  top: 44%;
+  width: 330px;
+  height: 330px;
+  margin: -165px 0 0 -165px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(62, 140, 255, 0.34), rgba(62, 140, 255, 0));
+  pointer-events: none;
+}
+
+/* (two sparks rising beside it) */
+#start.steam .hero .orb-row::before,
+#start.steam .hero .orb-row::after {
+  content: '';
+  position: absolute;
+  z-index: 3;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #9cc7ff;
+  box-shadow: 0 0 8px #6aa8ff;
+  opacity: 0;
+  pointer-events: none;
+}
+
+#start.steam .hero .orb-row::before {
+  left: 32%;
+  top: 62%;
+}
+
+#start.steam .hero .orb-row::after {
+  right: 30%;
+  top: 48%;
+}
+
+@keyframes smFloat {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -9px;
+  }
+}
+
+@keyframes smShadow {
+  0%,
+  100% {
+    scale: 1;
+    opacity: 1;
+  }
+  50% {
+    scale: 0.78;
+    opacity: 0.5;
+  }
+}
+
+@keyframes smGlow {
+  0%,
+  100% {
+    scale: 1;
+    opacity: 0.75;
+  }
+  50% {
+    scale: 1.08;
+    opacity: 1;
+  }
+}
+
+@keyframes smRim {
+  0%,
+  100% {
+    box-shadow: 0 0 0 2px #52c2ff, 0 0 18px 3px rgba(82, 194, 255, 0.6), inset 0 0 16px rgba(82, 194, 255, 0.35), inset 0 -6px 10px rgba(0, 0, 0, 0.35);
+  }
+  50% {
+    box-shadow: 0 0 0 2px #7fd4ff, 0 0 30px 7px rgba(82, 194, 255, 0.85), inset 0 0 24px rgba(82, 194, 255, 0.6), inset 0 -6px 10px rgba(0, 0, 0, 0.35);
+  }
+}
+
+@keyframes smSpark {
+  0% {
+    translate: 0 0;
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    translate: 0 -90px;
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  #start.steam .hero .orb-stage canvas {
+    animation: smFloat 3.2s ease-in-out infinite;
+  }
+
+  #start.steam .hero .orb-shadow {
+    animation: smShadow 3.2s ease-in-out infinite;
+  }
+
+  #start.steam .hero .pedestal::before {
+    animation: smRim 3.2s ease-in-out infinite;
+  }
+
+  #start.steam .hero .orb-stage::before {
+    animation: smGlow 4s ease-in-out infinite;
+  }
+
+  #start.steam .hero .orb-row::before {
+    animation: smSpark 4s ease-out infinite;
+  }
+
+  #start.steam .hero .orb-row::after {
+    animation: smSpark 4s ease-out 2s infinite;
+  }
 }
 
 #start.steam .hero-id {
+  flex-direction: row;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: center;
+  gap: 4px 14px;
   min-width: 0;
 }
 
 #start.steam .hero .name-input {
   text-align: center;
+}
+
+#start.steam .hero .name-hint {
+  flex-basis: 100%;
+  text-align: center;
+}
+
+#start.steam .hero-chips {
+  display: none;
+}
+
+/* The run under the Orb: the wave among the checkpoints on a trail, the five weapons, Play */
+.sm-run {
+  width: min(100%, 500px);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sm-run[hidden] {
+  display: none;
+}
+
+.sm-run-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 16px 14px;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(12, 14, 38, 0.9);
+}
+
+.sm-run-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+
+.sm-run-label {
+  flex: none;
+  color: #a3add0;
+  font: 900 11px var(--font-ui);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.sm-boss {
+  min-width: 0;
+  overflow: hidden;
+  color: #ffb3b3;
+  font: 800 13px var(--font-ui);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sm-cps {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+
+/* (the trail: gold to the last open checkpoint, --open from steamMenu.ts) */
+.sm-cps::before {
+  content: '';
+  position: absolute;
+  left: 13px;
+  right: 13px;
+  top: 11px;
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #ffc23a var(--open, 0%), rgba(255, 255, 255, 0.15) var(--open, 0%));
+}
+
+.sm-cp {
+  position: relative;
+  z-index: 1;
+  width: 26px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  border: 0;
+  background: none;
+  color: #c3cbe6;
+  font: 900 12px var(--font-ui);
+  cursor: pointer;
+}
+
+.sm-cp i {
+  width: 16px;
+  height: 16px;
+  margin-top: 5px;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 2px solid #0c0e26;
+  background: #c99a2e;
+  transition: background 0.15s;
+}
+
+.sm-cp:hover i {
+  background: #ffd877;
+}
+
+.sm-cp.on {
+  color: #ffc23a;
+}
+
+.sm-cp.on i {
+  width: 26px;
+  height: 26px;
+  margin-top: 0;
+  background: #ffc23a;
+  box-shadow: 0 0 16px rgba(255, 194, 58, 0.8);
+}
+
+.sm-cp.locked {
+  color: #59618a;
+  cursor: default;
+}
+
+.sm-cp.locked i {
+  width: 20px;
+  height: 20px;
+  margin-top: 3px;
+  background: #2a2f55;
+  color: #8d97bf;
+}
+
+.sm-weapons {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.sm-gun {
+  min-height: 72px;
+  padding: 6px 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  box-sizing: border-box;
+  border-radius: 12px;
+  border: 1.5px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
+  color: #d6dcf2;
+  text-align: center;
+  cursor: pointer;
+}
+
+button.sm-gun:hover {
+  border-color: rgba(255, 255, 255, 0.3);
+}
+
+.sm-gun img {
+  width: 62px;
+  height: 32px;
+  object-fit: contain;
+}
+
+.sm-gun b {
+  display: block;
+  width: 100%;
+  font: 800 11px/1.1 var(--font-ui);
+  word-break: keep-all;
+}
+
+.sm-gun.on {
+  border-color: #ffc23a;
+  background: rgba(255, 194, 58, 0.14);
+  color: #ffc23a;
+}
+
+.sm-gun.locked {
+  color: #7f89ad;
+  cursor: default;
+}
+
+.sm-gun.locked img {
+  opacity: 0.3;
+  filter: grayscale(1);
+}
+
+.sm-gun.locked b {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 3px;
+}
+
+.sm-play {
+  height: 74px;
+  padding: 0 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  border: 0;
+  border-radius: 18px;
+  background: linear-gradient(180deg, #ffd34d, #ff9c1f);
+  box-shadow: 0 6px 0 #b85e00, 0 16px 34px rgba(255, 150, 30, 0.35);
+  color: #2a1600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sm-play:hover {
+  filter: brightness(1.06);
+}
+
+.sm-play:active {
+  transform: translateY(3px);
+  box-shadow: 0 3px 0 #b85e00, 0 10px 24px rgba(255, 150, 30, 0.3);
+}
+
+.sm-play .icon {
+  width: 30px;
+  height: 30px;
+  fill: currentColor;
+}
+
+.sm-play-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.sm-play-text b {
+  font: 400 34px/1 var(--font-display);
+  letter-spacing: 1px;
+}
+
+.sm-play-text small {
+  margin-top: 4px;
+  color: rgba(42, 22, 0, 0.82);
+  font: 800 13.5px var(--font-ui);
+}
+
+/* The ranking a little narrower: tighter rows (the names cut with an ellipsis) */
+#start.steam .lobby-side .side-card {
+  padding: 16px 14px;
+}
+
+#start.steam .lr-row.timed {
+  grid-template-columns: 28px 22px minmax(0, 1fr) auto 42px 42px;
+  gap: 5px;
+  padding: 0 6px 0 2px;
+}
+
+#start.steam .lr-row .orb {
+  width: 22px;
+  height: 22px;
 }
 
 /* The ranking's tabs: Friends only says when it comes; Global (the Survival list) in the menu's gold */
@@ -6872,22 +7228,10 @@ html.steam-ui .stats-tiles span {
   grid-template-areas: 'menu' 'hero' 'side';
 }
 
-/* The Workshop's window on the Steam screen (WavesModal.openSteam): the shop half alone (the wave, the weapon and Play
-   are the menu's), or the run's choice alone, narrow, with the boss of the stretch it begins; the Waves only */
-.wv-boss {
-  display: none;
-}
-
+/* The Workshop's window on the Steam screen (WavesModal.openSteam): the shop alone (the wave, the weapon and Play are
+   the start screen's, under the Orb); the Waves only */
 .waves-modal.steam-shop #wvModes,
-.waves-modal.steam-run #wvModes,
-.waves-modal.steam-shop .wv-side > .wv-box,
-.waves-modal.steam-run .wv-list,
-.waves-modal.steam-run .wv-detail,
-.waves-modal.steam-run .wv-milestones,
-.waves-modal.steam-run #wvDaily,
-.waves-modal.steam-run .wv-guide,
-.waves-modal.steam-run #wvPower,
-.waves-modal.steam-run #wvCores {
+.waves-modal.steam-shop .wv-side > .wv-box {
   display: none;
 }
 
@@ -7328,38 +7672,4 @@ html.steam-ui .stats-tiles span {
   align-self: stretch;
   height: auto;
   min-height: 58px;
-}
-
-.waves-modal.steam-run {
-  width: min(620px, 100%);
-}
-
-.waves-modal.steam-run .wv-body {
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.waves-modal.steam-run .wv-boss {
-  display: block;
-  position: relative;
-  overflow: hidden;
-  border-radius: 14px;
-  border: 1px solid rgba(255, 90, 90, 0.5);
-}
-
-.wv-boss img {
-  display: block;
-  width: 100%;
-  height: 210px;
-  object-fit: cover;
-}
-
-.wv-boss span {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  padding: 26px 14px 10px;
-  background: linear-gradient(180deg, rgba(8, 9, 26, 0), rgba(8, 9, 26, 0.92));
-  color: #ffd0d0;
-  font: 800 15px var(--font-ui);
 }

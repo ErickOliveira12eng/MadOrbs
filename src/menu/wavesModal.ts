@@ -6,7 +6,7 @@
 // the milestones' track. Since 15/11/2026 also the Horde's tab (src/client/hordeProgress.ts): the same upgrades bought
 // with its own Essence, its best and PLAY on the right.
 import { prizeArt, prizeName, prizeText, weaponLook } from '../client/wavesPrize';
-import { bossKind, loadWavesRecord, WAVES } from '../client/waves';
+import { loadWavesRecord, WAVES } from '../client/waves';
 import { wavesPower } from '../client/wavesPower';
 import {
   BREATHER,
@@ -143,8 +143,7 @@ const LATER_LEVELS = 3;
  * width below which it is a phone's single column instead.
  */
 const FIT_FULL_WIDTH = 1200;
-const FIT_RUN_WIDTH = 620;
-/** The Steam screen's Workshop (openSteam('shop')): every upgrade at once, in cards, and the chosen one beside them. */
+/** The Steam screen's Workshop (openSteam()): every upgrade at once, in cards, and the chosen one beside them. */
 const FIT_SHOP_WIDTH = 1460;
 /** The Steam shop takes the screen's width up to this (Erick, 20/11/2026: at 1460 it felt cramped). */
 const SHOP_MAX_WIDTH = 1800;
@@ -376,28 +375,27 @@ export class WavesModal {
   }
 
   /**
-   * The Steam start screen to try (src/menu/steamMenu.ts, Erick, 18/11/2026): the window in two halves. 'shop' is the
-   * Workshop alone (the wave, the weapon and Play are the menu's Continue and New run there); 'run' is the run's choice
-   * alone, narrower (the wave among the checkpoints, the weapon, the boss of that stretch, Play). The Waves only.
+   * The Steam start screen to try (src/menu/steamMenu.ts, Erick, 18/11/2026): the Workshop alone, the shop (the wave,
+   * the weapon and Play are the start screen's own, under the Orb: layout 2A, Erick, 22/11/2026). The Waves only.
    */
-  private steamView: 'shop' | 'run' | null = null;
+  private steamView: 'shop' | null = null;
 
-  openSteam(view: 'shop' | 'run'): void {
-    this.steamView = view;
-    const card = this.root.querySelector<HTMLElement>('.waves-modal')!;
-    card.classList.toggle('steam-shop', view === 'shop');
-    card.classList.toggle('steam-run', view === 'run');
+  openSteam(): void {
+    this.steamView = 'shop';
+    this.root.querySelector<HTMLElement>('.waves-modal')!.classList.add('steam-shop');
     this.open('waves');
   }
 
   /** Opens on the Waves' Workshop, or on the Vesuvius or the Horde (back from a run there that asked for its Workshop). */
   open(mode: Mode = 'waves'): void {
     // The run starts on the highest checkpoint open, whatever was chosen last time (Erick, 04/11/2026); changed here, it
-    // stays until the window opens again
-    const open = checkpoints(loadWavesRecord()?.wave ?? 0);
-    const last = open[open.length - 1] ?? 1;
-    const p = loadProgress();
-    if (p.startWave !== last) saveProgress({ ...p, startWave: last });
+    // stays until the window opens again (the Steam screen chooses it under the Orb: its choice kept)
+    if (!this.steamView) {
+      const open = checkpoints(loadWavesRecord()?.wave ?? 0);
+      const last = open[open.length - 1] ?? 1;
+      const p = loadProgress();
+      if (p.startWave !== last) saveProgress({ ...p, startWave: last });
+    }
     this.root.hidden = false;
     this.selected = null;
     this.weaponView = null;
@@ -425,7 +423,7 @@ export class WavesModal {
     this.root.hidden = true;
     if (this.steamView) {
       this.steamView = null;
-      this.root.querySelector('.waves-modal')!.classList.remove('steam-shop', 'steam-run');
+      this.root.querySelector('.waves-modal')!.classList.remove('steam-shop');
     }
   }
 
@@ -506,8 +504,8 @@ export class WavesModal {
     this.renderDaily(p);
     $('wvPlay').innerHTML =
       this.steamView === 'shop'
-        ? // The Steam shop: the menu's Continue, the highest checkpoint with the last weapon (Erick, 20/11/2026)
-          `${icon('play', 22)}<span class="wv-cont">${t(startWave > 1 ? 'steam.continue' : 'steam.play')}<small>${startWave > 1 ? t('steam.continueWeapon', { n: startWave, weapon: weaponLook(startWeapon).name }) : t('steam.fromOne')}</small></span>`
+        ? // The Steam shop: the start screen's Play, the wave and the weapon chosen under the Orb (Erick, 20/11/2026)
+          `${icon('play', 22)}<span class="wv-cont">${t('steam.play')}<small>${t('steam.continueWeapon', { n: startWave, weapon: weaponLook(startWeapon).name })}</small></span>`
         : `${icon('play', 22)}${horde ? t('horde.play') : t('workshop.play', { n: startWave })}`;
     // The Horde's side: its best wave and level, its runs
     if (h) {
@@ -570,7 +568,7 @@ export class WavesModal {
     $('vsObsidian').hidden = !ves || !open;
     $('wvVesuvius').hidden = !ves;
     $('wvKicker').textContent = t(ves ? 'vesuvius.kicker' : horde ? 'horde.name' : 'menu.waves');
-    $('wvHeading').textContent = t(ves ? 'vesuvius.name' : this.steamView === 'run' ? 'steam.newRun' : 'workshop.title');
+    $('wvHeading').textContent = t(ves ? 'vesuvius.name' : 'workshop.title');
     if (ves) this.renderVesuvius(record);
   }
 
@@ -648,11 +646,6 @@ export class WavesModal {
       `<div class="wv-facts"><div><small>${t('workshop.timeShort')}</small><b>${time}</b></div><div><small>${t('workshop.permsShort')}</small><b class="gain">${perms}</b></div><div><small>${t('workshop.cardsShort')}</small><b class="gain">${cards}</b></div></div>` +
       `<div class="wv-cps">${dots}</div>`;
     const about = startWave === 1 ? '' : ` ${t(build ? 'workshop.buildNote' : 'workshop.noBuild', { n: startWave })} ${t('workshop.skipped')}`;
-    // The boss of the stretch it begins (the Steam screen's run choice shows its picture): the checkpoint's own, played
-    // again, or the first one's
-    const bossWave = Math.max(WAVES.bossEvery, Math.ceil(startWave / WAVES.bossEvery) * WAVES.bossEvery);
-    const kind = bossKind(bossWave);
-    $('wvBoss').innerHTML = `<img src="${versioned(`/menu/card-waves-${kind}.webp`)}" alt="" /><span>${t('lobby.nextBoss', { name: t(`boss.${kind}`), n: num(bossWave) })}</span>`;
     $('wvStartNote').textContent = (open.length > 1 ? t('workshop.nextGoal', { n: next }) : t('workshop.startLocked')) + about;
   }
 
@@ -667,8 +660,8 @@ export class WavesModal {
     card.style.maxHeight = '';
     card.style.width = '';
     if (this.root.hidden || window.innerWidth < FIT_MIN_WIDTH) return;
-    // (the Steam screen's run choice is the narrow half)
-    const FIT_WIDTH = this.steamView === 'run' ? FIT_RUN_WIDTH : this.steamView === 'shop' ? FIT_SHOP_WIDTH : FIT_FULL_WIDTH;
+    // (the Steam screen's shop is wider)
+    const FIT_WIDTH = this.steamView === 'shop' ? FIT_SHOP_WIDTH : FIT_FULL_WIDTH;
     const pad = getComputedStyle(this.root);
     const roomW = window.innerWidth - parseFloat(pad.paddingLeft) - parseFloat(pad.paddingRight);
     const roomH = window.innerHeight - parseFloat(pad.paddingTop) - parseFloat(pad.paddingBottom);
