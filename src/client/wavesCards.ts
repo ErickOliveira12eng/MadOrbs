@@ -41,7 +41,8 @@ export const CARDS: CardDef[] = [
   { id: 'fan', rarity: 'common', max: 5 },
   { id: 'pierce', rarity: 'common', max: 5 },
   { id: 'crit', rarity: 'common', max: 5 },
-  { id: 'vampire', rarity: 'common', max: 5 },
+  // (3 levels since 22/11/2026, Erick: too strong at 5)
+  { id: 'vampire', rarity: 'common', max: 3 },
   { id: 'rage', rarity: 'common', max: 5 },
   { id: 'dodge', rarity: 'common', max: 5 },
   { id: 'grenadier', rarity: 'common', max: 5 },
@@ -119,12 +120,13 @@ export const CARD_LEVELS: Record<CardID, number[]> = {
   // (18/10/2026, Erick: 6% a level was too little to feel)
   crit: [0, 0.15, 0.22, 0.29, 0.37, 0.45],
   // (points of life a kill; half since 05/11/2026, Erick: 2 to 10 until then)
-  vampire: [0, 0.01, 0.02, 0.03, 0.04, 0.05],
+  vampire: [0, 0.01, 0.02, 0.03],
   rage: [0, 0.2, 0.4, 0.6, 0.8, 1],
   // (5% to 25% until 19/10/2026: Erick, too weak)
   dodge: [0, 0.08, 0.14, 0.2, 0.26, 0.32],
   grenadier: [0, 20, 16, 12, 9, 6],
-  blast: [0, 0.5, 0.6, 0.7, 0.85, 1],
+  // (0.5 to 1 until 22/11/2026, Erick: too strong; 20% less)
+  blast: [0, 0.4, 0.48, 0.56, 0.68, 0.8],
   ricochet: [0, 1, 2, 3, 4, 5],
   missiles: [0, 3, 5, 7],
   // The share of the player's bonuses the one ally takes (01/11/2026, Erick: one ally, the level raises its share;
@@ -169,6 +171,8 @@ export const MISSILE_EVERY = 15;
 export const MISSILE_RANGE = 14;
 /** Missiles: the least room between two of a volley's landing spots (cells). */
 export const MISSILE_GAP = 1.3;
+/** Missiles: each rocket's blast against a bazooka rocket's (22/11/2026, Erick: too weak at 1). */
+export const MISSILE_DAMAGE = 2;
 /** Reflector: seconds between the end of a shield and the next one. */
 export const REFLECT_EVERY = 10;
 /**
