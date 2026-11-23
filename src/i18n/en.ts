@@ -325,7 +325,7 @@ export const en = {
   'home.news27': "Grenades now get half of your damage bonuses (Damage from the Workshop and the crates, Fury and Berserker), and neither grenades nor molotovs are critical hits any more: with every damage upgrade one grenade cleared whole groups well past wave 20. The crates' bomb reaches 10 blocks instead of 6 and drops the ordinary enemies at any wave. The Reflector Shield stays up twice as long (4 to 8 seconds) and a counter shows when it comes. Shadow Allies now fight with half of your upgrades instead of 80%. And the boss got scary: bigger, with the chain gun and the best aim of the wave, it hits hard enough to make you run for cover.",
   'home.news26Date': 'October 18, 2026',
   'home.news26Title': 'Mad Orbs on social media',
-  'home.news26': 'Follow Mad Orbs for clips of the matches and the news: @madorbs on TikTok, @playmadorbs on YouTube and Instagram. The links are at the bottom of this page.',
+  'home.news26': 'Follow Mad Orbs for clips of the matches and the news: @playmadorbs on TikTok, @playmadorbs on YouTube and Instagram. The links are at the bottom of this page.',
   'home.news25Date': 'October 18, 2026',
   'home.news25Title': 'Waves: a Workshop that takes you further',
   'home.news25': 'Each Workshop level now counts: Damage +25%, Attack speed +20%, Defence −12% and Speed +10% a level, so a level you buy takes you past where you fell. Shadow Allies fight with 80% of your upgrades, the Critical card hits from 15% up to 45%, and poison and ice now come only from bullets. On top of the Workshop, a new Power number shows how strong you start: 100 for a new player, and each upgrade shows what it adds.',

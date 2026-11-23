@@ -323,7 +323,7 @@ export const pt: Record<Key, string> = {
   'home.news27': 'As granadas agora recebem metade dos seus bônus de dano (o Dano da Oficina e das caixas, a Fúria e o Berserker), e granada e molotov não dão mais crítico: com todas as melhorias de dano, uma granada limpava grupos inteiros bem depois da onda 20. A bomba das caixas alcança 10 blocos em vez de 6 e derruba os inimigos comuns em qualquer onda. O Escudo Refletor fica de pé o dobro do tempo (4 a 8 segundos) e um contador mostra quando ele vem. E a Sombra Aliada agora luta com metade das suas melhorias, em vez de 80%. E o chefão ficou cabuloso: maior, com a chain gun e a melhor mira da onda, ele bate forte a ponto de você ter que correr para se proteger.',
   'home.news26Date': '18 de outubro de 2026',
   'home.news26Title': 'Mad Orbs nas redes sociais',
-  'home.news26': 'Siga o Mad Orbs para ver vídeos das partidas e as novidades: @madorbs no TikTok, @playmadorbs no YouTube e no Instagram. Os links estão no fim desta página.',
+  'home.news26': 'Siga o Mad Orbs para ver vídeos das partidas e as novidades: @playmadorbs no TikTok, @playmadorbs no YouTube e no Instagram. Os links estão no fim desta página.',
   'home.news25Date': '18 de outubro de 2026',
   'home.news25Title': 'Ondas: a Oficina leva você mais longe',
   'home.news25': 'Cada nível da Oficina agora pesa: Dano +25%, Velocidade de ataque +20%, Defesa −12% e Velocidade +10% por nível, para a melhoria que você compra levar além de onde você caiu. A Sombra Aliada luta com 80% das suas melhorias, a carta Crítico vai de 15% a 45%, e veneno e gelo agora vêm só das balas. No topo da Oficina, o novo número de Poder mostra a sua força ao começar: 100 para quem começa, e cada melhoria mostra quanto soma.',
