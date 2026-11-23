@@ -417,7 +417,8 @@ export const BOSS_MOVE = {
   every: 7,
   faster: 0.5,
   minEvery: 4.5,
-  missiles: { count: 3, windup: 1.5, radius: 1.3, spread: 3.5, gap: 1.4, speed: 12, height: 9, share: 0.45, size: 0.65 },
+  // (share 0.45 until 22/11/2026, Erick: the missiles from the sky, the bosses' and the bombardment's, too weak)
+  missiles: { count: 3, windup: 1.5, radius: 1.3, spread: 3.5, gap: 1.4, speed: 12, height: 9, share: 0.9, size: 0.65 },
   fire: { reach: 9, mortars: 3, flight: 1.4, radius: 1.1, spread: 2.5, burn: 0.25, seconds: 4.5 },
   ring: { windup: 1.2, count: 24, gap: 4, speed: 3.2, share: 0.25, size: 0.6 },
   beam: { windup: 1.3, sweep: 3.4, turn: 55, before: 70, width: 0.42, length: 14, dps: 0.5, every: 0.15 },

@@ -171,8 +171,6 @@ export const MISSILE_EVERY = 15;
 export const MISSILE_RANGE = 14;
 /** Missiles: the least room between two of a volley's landing spots (cells). */
 export const MISSILE_GAP = 1.3;
-/** Missiles: each rocket's blast against a bazooka rocket's (22/11/2026, Erick: too weak at 1). */
-export const MISSILE_DAMAGE = 2;
 /** Reflector: seconds between the end of a shield and the next one. */
 export const REFLECT_EVERY = 10;
 /**
