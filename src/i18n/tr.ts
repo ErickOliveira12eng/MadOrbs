@@ -545,7 +545,7 @@ export const tr: Partial<Record<Key, string>> = {
   'card.missiles': "Füze Yağmuru",
   'card.missiles.desc': "Her 15 sn'de çevrendeki düşmanlara {v} füze düşer",
   'card.shadow': "Gölge Müttefik",
-  'card.shadow.desc': "Bir gölge Orb, geliştirmelerinin {v} kadarıyla yanında savaşır (düştükten 8 sn sonra döner)",
+  'card.shadow.desc': "Bir gölge Orb, geliştirmelerinin bir kısmıyla yanında savaşır, her seviyede daha fazla (düştükten 8 sn sonra döner)",
   'waves.allyName': "Gölge",
   'waves.undeadName': "Ölümsüz",
   'card.reflect': "Yansıtıcı Kalkan",

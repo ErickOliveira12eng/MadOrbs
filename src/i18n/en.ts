@@ -958,7 +958,7 @@ export const en = {
   'card.missiles': 'Missile Rain',
   'card.missiles.desc': 'Every 15 s, {v} missiles fall on the enemies around you',
   'card.shadow': 'Shadow Ally',
-  'card.shadow.desc': 'A shadow Orb fights at your side with {v} of your upgrades (back 8 s after falling)',
+  'card.shadow.desc': 'A shadow Orb fights at your side with part of your upgrades, more at each level (back 8 s after falling)',
   'waves.allyName': 'Shadow',
   'waves.undeadName': 'Undead',
   'card.reflect': 'Reflector Shield',

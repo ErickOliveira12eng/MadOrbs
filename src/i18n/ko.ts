@@ -545,7 +545,7 @@ export const ko: Partial<Record<Key, string>> = {
   'card.missiles': "미사일 비",
   'card.missiles.desc': "15초마다 주변의 적에게 미사일이 떨어짐: {v}발",
   'card.shadow': "그림자 동료",
-  'card.shadow.desc': "내 강화의 {v}를 가진 그림자 오브가 함께 싸워요 (쓰러지면 8초 뒤 복귀)",
+  'card.shadow.desc': "내 강화의 일부(레벨마다 더 많이)를 가진 그림자 오브가 함께 싸워요 (쓰러지면 8초 뒤 복귀)",
   'waves.allyName': "그림자",
   'waves.undeadName': "언데드",
   'card.reflect': "반사 보호막",

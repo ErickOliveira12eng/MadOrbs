@@ -545,7 +545,7 @@ export const pl: Partial<Record<Key, string>> = {
   'card.missiles': "Deszcz rakiet",
   'card.missiles.desc': "Co 15 s na wrogów wokół ciebie spadają rakiety: {v}",
   'card.shadow': "Cienisty sojusznik",
-  'card.shadow.desc': "Cienisty Orb walczy u twego boku z {v} twoich ulepszeń (wraca 8 s po upadku)",
+  'card.shadow.desc': "Cienisty Orb walczy u twego boku z częścią twoich ulepszeń, większą z każdym poziomem (wraca 8 s po upadku)",
   'waves.allyName': "Cień",
   'waves.undeadName': "Nieumarły",
   'card.reflect': "Tarcza odbijająca",

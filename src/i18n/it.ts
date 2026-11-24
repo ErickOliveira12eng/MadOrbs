@@ -545,7 +545,7 @@ export const it: Partial<Record<Key, string>> = {
   'card.missiles': "Pioggia di missili",
   'card.missiles.desc': "Ogni 15 s, {v} missili cadono sui nemici intorno a te",
   'card.shadow': "Ombra alleata",
-  'card.shadow.desc': "Un'Orb d'ombra combatte al tuo fianco con il {v} dei tuoi potenziamenti (torna 8 s dopo essere caduta)",
+  'card.shadow.desc': "Un'Orb d'ombra combatte al tuo fianco con parte dei tuoi potenziamenti, di più a ogni livello (torna 8 s dopo essere caduta)",
   'waves.allyName': "Ombra",
   'waves.undeadName': "Non morto",
   'card.reflect': "Scudo riflettente",

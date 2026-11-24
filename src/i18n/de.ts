@@ -545,7 +545,7 @@ export const de: Partial<Record<Key, string>> = {
   'card.missiles': "Raketenregen",
   'card.missiles.desc': "Alle 15 s fallen {v} Raketen auf die Gegner um dich herum",
   'card.shadow': "Schattenverbündeter",
-  'card.shadow.desc': "Ein Schatten-Orb kämpft an deiner Seite mit {v} deiner Verbesserungen (kommt 8 s nach dem Fall zurück)",
+  'card.shadow.desc': "Ein Schatten-Orb kämpft an deiner Seite mit einem Teil deiner Verbesserungen, mehr mit jedem Level (kommt 8 s nach dem Fall zurück)",
   'waves.allyName': "Schatten",
   'waves.undeadName': "Untoter",
   'card.reflect': "Reflektorschild",

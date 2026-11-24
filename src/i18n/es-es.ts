@@ -545,7 +545,7 @@ export const esEs: Partial<Record<Key, string>> = {
   'card.missiles': "Lluvia de Misiles",
   'card.missiles.desc': "Cada 15 s, caen {v} misiles sobre los enemigos alrededor",
   'card.shadow': "Sombra Aliada",
-  'card.shadow.desc': "Una Orb sombra lucha a tu lado con el {v} de tus mejoras (vuelve 8 s después de caer)",
+  'card.shadow.desc': "Una Orb sombra lucha a tu lado con parte de tus mejoras, más en cada nivel (vuelve 8 s después de caer)",
   'waves.allyName': "Sombra",
   'waves.undeadName': "No-muerto",
   'card.reflect': "Escudo Reflector",

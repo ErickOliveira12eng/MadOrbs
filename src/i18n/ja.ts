@@ -545,7 +545,7 @@ export const ja: Partial<Record<Key, string>> = {
   'card.missiles': "ミサイルの雨",
   'card.missiles.desc': "15 秒ごとに周りの敵へミサイルが降る: {v} 発",
   'card.shadow': "シャドウの味方",
-  'card.shadow.desc': "あなたの強化の {v} を持つシャドウのオーブが一緒に戦う(倒れても 8 秒で戻る)",
+  'card.shadow.desc': "あなたの強化の一部(レベルが上がるほど多く)を持つシャドウのオーブが一緒に戦う(倒れても 8 秒で戻る)",
   'waves.allyName': "シャドウ",
   'waves.undeadName': "アンデッド",
   'card.reflect': "反射シールド",

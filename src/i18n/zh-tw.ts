@@ -545,7 +545,7 @@ export const zhTw: Partial<Record<Key, string>> = {
   'card.missiles': "飛彈雨",
   'card.missiles.desc': "每 15 秒飛彈落向你周圍的敵人:{v} 枚",
   'card.shadow': "暗影盟友",
-  'card.shadow.desc': "一個擁有你 {v} 強化的暗影球球在你身邊作戰(倒下 8 秒後回來)",
+  'card.shadow.desc': "一個擁有你部分強化(等級越高越多)的暗影球球在你身邊作戰(倒下 8 秒後回來)",
   'waves.allyName': "暗影",
   'waves.undeadName': "亡靈",
   'card.reflect': "反射護盾",

@@ -545,7 +545,7 @@ export const ptPt: Partial<Record<Key, string>> = {
   'card.missiles': "Chuva de Mísseis",
   'card.missiles.desc': "A cada 15 s, {v} mísseis caem sobre os inimigos em volta",
   'card.shadow': "Sombra Aliada",
-  'card.shadow.desc': "Uma Orb sombra luta do seu lado com {v} das suas melhorias (volta 8 s depois de cair)",
+  'card.shadow.desc': "Uma Orb sombra luta do seu lado com parte das suas melhorias, mais a cada nível (volta 8 s depois de cair)",
   'waves.allyName': "Sombra",
   'waves.undeadName': "Morto-vivo",
   'card.reflect': "Escudo Refletor",

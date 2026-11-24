@@ -545,7 +545,7 @@ export const zh: Partial<Record<Key, string>> = {
   'card.missiles': "导弹雨",
   'card.missiles.desc': "每 15 秒导弹落向你周围的敌人:{v} 枚",
   'card.shadow': "暗影盟友",
-  'card.shadow.desc': "一个拥有你 {v} 强化的暗影球球在你身边作战(倒下 8 秒后回来)",
+  'card.shadow.desc': "一个拥有你部分强化(等级越高越多)的暗影球球在你身边作战(倒下 8 秒后回来)",
   'waves.allyName': "暗影",
   'waves.undeadName': "亡灵",
   'card.reflect': "反射护盾",
