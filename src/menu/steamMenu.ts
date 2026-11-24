@@ -54,11 +54,7 @@ export class SteamMenu {
         el.dataset.i18n = steam;
         el.textContent = t(steam);
       }
-    // The run starts on the highest checkpoint open, whatever was chosen last time (Erick, 04/11/2026); changed under
-    // the Orb, it stays until the page opens again
-    const open = checkpoints(this.record());
-    const p = loadProgress();
-    if (p.startWave !== open[open.length - 1]) saveProgress({ ...p, startWave: open[open.length - 1] });
+    this.toHighest();
     $('steamMenu').hidden = false;
     $('smRun').hidden = false;
     $('smLogo').hidden = false;
@@ -92,6 +88,17 @@ export class SteamMenu {
     this.render();
     // (again with the fonts in: the weapons' names are measured)
     void document.fonts.ready.then(() => this.render());
+  }
+
+  /**
+   * The run on the highest checkpoint open, whatever was chosen last time (Erick, 04/11/2026): when the page opens and
+   * back from every run (22/11/2026, Erick: died on wave 17, the 10 just opened, and the screen still said wave 1).
+   * Changed under the Orb, it stays until then.
+   */
+  toHighest(): void {
+    const open = checkpoints(this.record());
+    const p = loadProgress();
+    if (p.startWave !== open[open.length - 1]) saveProgress({ ...p, startWave: open[open.length - 1] });
   }
 
   private record(): number {

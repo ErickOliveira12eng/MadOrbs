@@ -371,6 +371,8 @@ export class StartScreen {
     cancelAnimationFrame(this.rafId);
     this.rafId = requestAnimationFrame((t) => this.frame(t));
     void this.refreshStatus();
+    // (back from a run: the highest checkpoint open, maybe one the run just opened)
+    this.steamMenu?.toHighest();
     this.renderProgress();
     // Back from a run: the ranking of the mode just played
     this.lobbyRanking.refresh(this.playedTab ?? undefined);
