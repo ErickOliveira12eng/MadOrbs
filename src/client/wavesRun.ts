@@ -322,6 +322,10 @@ export class WavesRun {
   private readonly size: number;
   private readonly leveling: boolean;
   private readonly summoned = new Set<number>();
+  /** The Swarm's and the Giants' enemies standing: their form (WAVE_MODS.giant.forms, the smallest 0). */
+  private readonly forms = new Map<number, number>();
+  /** A giant or a medium one fallen: its pieces, up on the next tick (WAVE_MODS.giant). */
+  private pieces: { at: Vec3; form: number }[] = [];
   /** The Horde: the enemies' damage (HORDE.enemyHit; 1 elsewhere). */
   private readonly enemyHit: number;
   private energyFloor: FloorEnergy[] = [];
@@ -707,6 +711,14 @@ export class WavesRun {
     // In the wave: standing, or with a life left to spawn. A fallen bot with no life left keeps
     // "pressing" to respawn (spawnRequested stays on, the game refuses): it must not count, else
     // the fallen ones filled the wave's limit and nobody came any more (the wave 3 that never began)
+    // The pieces of the giants fallen (WAVE_MODS.giant), a little apart where it fell
+    for (const s of this.pieces.splice(0)) {
+      const a = Math.random() * Math.PI * 2;
+      const x = s.at.x + Math.cos(a) * 0.35;
+      const y = s.at.y + Math.sin(a) * 0.35;
+      const open = this.ctx.game.map.cellAt(Math.floor(x), Math.floor(y))?.passable;
+      this.spawnBot(undefined, open ? new Vec3(x, y, 0) : s.at, s.form);
+    }
     const standing = reds.filter(inWave).length;
     // Bots join a few each second, all of them (only the game's player slots can hold some back); faster when many are
     // left: all of them in by WAVES.spawnWithin of the wave's time, up to SPAWN_BURST in a tick
@@ -754,9 +766,10 @@ export class WavesRun {
   /**
    * One more bot for the wave: a fallen one comes back with new weapons and skill, or a new one.
    * `escort`: it walks beside that one (the boss), on that side. `at`: a Summoner's call, up right there, plain and not
-   * one of the wave's count.
+   * one of the wave's count. `split`: a Giants' wave piece (its form, WAVE_MODS.giant.forms), up at `at` where the
+   * bigger one fell, standing in the wave (not counted among the ones to come).
    */
-  private spawnBot(escort?: { of: Player; side: number }, at?: Vec3): Player | null {
+  private spawnBot(escort?: { of: Player; side: number }, at?: Vec3, split?: number): Player | null {
     const { game, bots } = this.ctx;
     // The wave's nuke bot (WAVES.nuke), never one of the boss's escorts
     const nuke = !escort && !at && this.nukeSlots.has(this.waveSpawns);
@@ -773,9 +786,18 @@ export class WavesRun {
       p.teamID = PLAYER_TEAM_RED;
       i = bots.length;
     }
+    // (a fallen giant's Orb taken again before its fall was counted, a Kill Blast's chain: its pieces come all the same)
+    const stale = this.forms.get(p.playerID);
+    if (stale !== undefined && !p.isAlive) {
+      this.forms.delete(p.playerID);
+      if (stale > 0) for (let k = 0; k < WAVE_MODS.giant.split; k++) this.pieces.push({ at: p.currentCF.position.clone(), form: stale - 1 });
+    }
     // (a Summoner's: no energy when it falls)
-    if (at) this.summoned.add(p.playerID);
+    if (at && split === undefined) this.summoned.add(p.playerID);
     else this.summoned.delete(p.playerID);
+    // The Swarm's and the Giants' (WAVE_MODS): its form, the smallest 0 (a Giants' wave's start as giants)
+    const mod = this.events?.mod;
+    const form = split ?? (!escort && !at && !nuke && !mini && !kami ? (mod === 'swarm' ? 0 : mod === 'giant' ? WAVE_MODS.giant.forms.length - 1 : -1) : -1);
     // Hurt the moment it spawns (Erick, 26/10/2026; also a reused Orb)
     p.spawnImmune = false;
     p.skin = this.ctx.randomSkin();
@@ -802,7 +824,7 @@ export class WavesRun {
     p.edgeSpawn = true;
     // An elite, maybe (waves.ts): its traits on top of the wave's numbers (the nuke bot: none, its own mark)
     // (the Elite modifier: every one of them)
-    const traits = nuke || at || mini || kami ? [] : rollElite(this.wave, this.events?.mod === 'elite');
+    const traits = nuke || at || mini || kami || form >= 0 ? [] : rollElite(this.wave, this.events?.mod === 'elite');
     const strength = eliteStrength(this.wave);
     p.badges = nuke ? ['nuke'] : traits;
     p.radius = 0.25;
@@ -827,8 +849,20 @@ export class WavesRun {
       p.radius = 0.33;
     }
     if (traits.includes('tank')) p.damageScale *= strength.tough;
-    // The Fast modifier: all of them quicker
-    if (this.events?.mod === 'fast') p.speedBoost *= WAVE_MODS.fast.speed;
+    // The Fast modifier: all of them quicker, and the ice shots don't slow them
+    p.iceImmune = mod === 'fast';
+    if (mod === 'fast') p.speedBoost = Math.min(WAVE_MODS.fast.top, p.speedBoost * WAVE_MODS.fast.speed);
+    // The Swarm's and the Giants' forms: life, damage, size, speed
+    if (form >= 0) {
+      const f = WAVE_MODS.giant.forms[form];
+      p.damageScale /= f.life;
+      p.damageBoost *= f.hit;
+      p.radius = 0.25 * f.scale;
+      p.speedBoost *= f.speed;
+      // (a giant slides along the walls as an Orb does: else it got stuck in the corners, as the boss)
+      if (p.radius > 0.3) p.wallRadius = 0.3;
+      this.forms.set(p.playerID, form);
+    } else this.forms.delete(p.playerID);
     // (the Horde's Orbs are smaller)
     p.radius *= this.size;
     bots[i] = new BotController(p, traits.includes('sniper') ? 1 : this.spec.skill, loadout);
@@ -1170,6 +1204,8 @@ export class WavesRun {
     const mod = this.events?.mod;
     if (mod === 'elite') return { ...spec, total: Math.max(1, Math.ceil(spec.total * WAVE_MODS.elite.share)) };
     if (mod === 'snipers') return { ...spec, weapons: n >= 20 ? [WEAPON_SNIPER, WEAPON_PHOTON_RIFLE] : [WEAPON_SNIPER] };
+    if (mod === 'swarm') return { ...spec, total: Math.round(spec.total * WAVE_MODS.swarm.count) };
+    if (mod === 'giant') return { ...spec, total: Math.max(1, Math.ceil(spec.total * WAVE_MODS.giant.share)) };
     return spec;
   }
 
@@ -1530,7 +1566,16 @@ export class WavesRun {
     const { game, me } = this.ctx;
     // Whoever brought it down, an enemy leaves its energy there (not one a Summoner called)
     const fallen = game.players[victimID];
-    if (this.leveling && !this.over && fallen?.teamID === PLAYER_TEAM_RED && !this.summoned.has(victimID)) this.dropEnergy(fallen, position);
+    // (the Swarm's smallest: a third of them, there are three times as many)
+    // (its Orb up again already as another one: its pieces went then, spawnBot)
+    const form = fallen?.isAlive ? undefined : this.forms.get(victimID);
+    const light = form === 0 && Math.random() >= WAVE_MODS.swarm.energy;
+    if (this.leveling && !this.over && fallen?.teamID === PLAYER_TEAM_RED && !this.summoned.has(victimID) && !light) this.dropEnergy(fallen, position);
+    // A giant or a medium one breaks into the smaller form (the next tick: its Orb may come back as one of them)
+    if (form !== undefined) {
+      this.forms.delete(victimID);
+      if (form > 0 && !this.over) for (let k = 0; k < WAVE_MODS.giant.split; k++) this.pieces.push({ at: position.clone(), form: form - 1 });
+    }
     if (this.over || fromID !== me.playerID) return;
     const victim = game.players[victimID];
     if (!victim || victim.teamID !== PLAYER_TEAM_RED) return;
@@ -2066,7 +2111,8 @@ export class WavesRun {
       record: this.script || this.ctx.horde ? null : (this.record?.wave ?? null),
       // How much tougher and harder hitting the wave's bots are than on wave 1
       scale: this.script ? { life: 1, hit: 1 } : { life: 1 / this.spec.toughness, hit: this.spec.hitBoost },
-      swarm: !!this.ctx.horde,
+      // (the Swarm's and the Giants' waves too: no names over a crowd of small ones)
+      swarm: !!this.ctx.horde || this.events?.mod === 'swarm' || this.events?.mod === 'giant',
       horde: this.leveling
         ? { level: this.level, energy: this.energy, need: this.need(this.level), essence: this.tested || !this.ctx.horde ? 0 : runEssence(Math.max(1, this.wave), me.kills, this.bosses, this.level, false).total }
         : null,

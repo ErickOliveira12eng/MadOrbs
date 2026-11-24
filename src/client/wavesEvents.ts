@@ -55,6 +55,8 @@ export interface EventsHud {
 
 export class WaveEvents {
   mod: WaveMod | null = null;
+  /** The last special wave's modifier: the next one is another (rollWaveMod). */
+  private lastMod: WaveMod | null = null;
   goal: Goal | null = null;
   /** Cores of the challenges done and the modifiers' waves gone by. */
   cores = 0;
@@ -68,7 +70,8 @@ export class WaveEvents {
 
   /** A wave begins: its modifier (WAVE_MODS), maybe a challenge (GOALS) when it has none. */
   rollMod(n: number): WaveMod | null {
-    this.mod = rollWaveMod(n);
+    this.mod = rollWaveMod(n, this.lastMod);
+    if (this.mod) this.lastMod = this.mod;
     this.bombClock = WAVE_MODS.bombard.every * 0.6;
     return this.mod;
   }

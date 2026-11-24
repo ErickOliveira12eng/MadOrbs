@@ -2330,6 +2330,8 @@ const MOD_ICON: Record<WaveMod, string> = {
   kamikaze: '<svg class="h-wevico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2s5.5 4.6 5.5 10.2A5.6 5.6 0 0 1 12 18a5.6 5.6 0 0 1-5.5-5.8c0-2.4 1.2-4.4 2.3-5.6.2 1.7 1 3 2.2 3.4C11 7.6 12 2 12 2m0 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4"/></svg>',
   bombard: '<svg class="h-wevico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 3l4 8M12 2l3 8M18 4l2 7"/><circle cx="12" cy="17" r="4.5" fill="currentColor"/></svg>',
   dark: '<svg class="h-wevico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20.3 14.6A8.5 8.5 0 0 1 9.4 3.7a8.5 8.5 0 1 0 10.9 10.9"/></svg>',
+  swarm: '<svg class="h-wevico" viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor"><circle cx="6" cy="7" r="3"/><circle cx="15" cy="5" r="2.4"/><circle cx="18.5" cy="12.5" r="3"/><circle cx="9.5" cy="14" r="2.6"/><circle cx="5" cy="19.5" r="2.2"/><circle cx="14.5" cy="20" r="2.4"/></g></svg>',
+  giant: '<svg class="h-wevico" viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor"><circle cx="9.5" cy="10" r="7.5"/><circle cx="19.5" cy="15" r="3"/><circle cx="17" cy="21" r="2"/></g></svg>',
 };
 const GOAL_ICON = '<svg class="h-wevico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5 21V3h1.6l.4 1h11.3l-2.6 4.5 2.6 4.5H7.4v8z"/></svg>';
 

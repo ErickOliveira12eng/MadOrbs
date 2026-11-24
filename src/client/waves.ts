@@ -257,16 +257,19 @@ export function waveSpec(n: number, rhythm = true): WaveSpec {
  * - a challenge (GOALS) from wave GOALS.from, the waves left.
  * Only in the waves (not the Horde, nor a tutorial). Their bonus Cores: WavesRun.challengeCores.
  */
-export type WaveMod = 'fast' | 'elite' | 'snipers' | 'kamikaze' | 'bombard' | 'dark';
-export const WAVE_MOD_KINDS: readonly WaveMod[] = ['fast', 'elite', 'snipers', 'kamikaze', 'bombard', 'dark'];
+export type WaveMod = 'fast' | 'elite' | 'snipers' | 'kamikaze' | 'bombard' | 'dark' | 'swarm' | 'giant';
+export const WAVE_MOD_KINDS: readonly WaveMod[] = ['fast', 'elite', 'snipers', 'kamikaze', 'bombard', 'dark', 'swarm', 'giant'];
 export const WAVE_MODS = {
   from: 11,
   full: 20,
   chance: [0.3, 0.7] as const,
   /** Cores for a modifier's wave gone by, on top of the wave's own: this share of them (waveCores). */
   cores: 0.5,
-  /** Fast: every bot this much quicker. */
-  fast: { speed: 1.35 },
+  /**
+   * Fast: every bot this much quicker (1.35 until 22/11/2026, Erick: quicker, and the player's ice shots don't slow
+   * them), never past `top`.
+   */
+  fast: { speed: 1.6, top: 2.6 },
   /** Elite: this share of the enemies, every one an elite (two traits from wave `double`). */
   elite: { share: 0.5 },
   /** Kamikazes: this share of the wave's bots, unarmed and quick, armed at `arm` cells from the player in sight, a grenade's blast after `fuse` seconds. */
@@ -275,15 +278,42 @@ export const WAVE_MODS = {
   bombard: { every: 3.2, n: 3, share: 1.5 },
   /** Darkness: the light around the player (stage pixels of the 900 tall HUD): clear within `clear`, black past `dark`. */
   dark: { clear: 170, dark: 300 },
+  /**
+   * Swarm (Erick, 22/11/2026): `count` times the enemies, each with `life` of the life and `hit` of the damage,
+   * smaller (`scale` of the radius) and quicker (`speed`); no elites among them. Each leaves its energy at `energy`
+   * chance (three times as many: the levels as usual).
+   */
+  swarm: { count: 3, life: 0.5, hit: 0.5, scale: 0.75, speed: 1.25, energy: 1 / 3 },
+  /**
+   * Giants (Erick, 22/11/2026, with the Splitters: not as big as a boss, they break until the swarm's size): `share` of
+   * the wave's enemies, each a giant that falls into `split` medium ones, each of those into `split` of the swarm's.
+   * `forms`, the smallest first: life, damage, radius (of an Orb's) and speed of each.
+   */
+  giant: {
+    share: 0.25,
+    split: 2,
+    forms: [
+      { life: 0.5, hit: 0.5, scale: 0.75, speed: 1.25 },
+      { life: 1.5, hit: 1, scale: 1.4, speed: 1 },
+      { life: 4, hit: 1.5, scale: 2, speed: 0.75 },
+    ],
+  },
 };
 
-/** The modifier of wave n (none on a boss's, a mini-boss's, before WAVE_MODS.from), at random. */
-export function rollWaveMod(n: number): WaveMod | null {
+/** The most enemies a modifier can make of a wave's (the Swarm's three times; a giant and its six pieces, 1.75): the server's check of the kills. */
+export const MOD_MOST = 3;
+
+/**
+ * The modifier of wave n (none on a boss's, a mini-boss's, before WAVE_MODS.from), at random; never `last`, the one
+ * the special wave before had (Erick, 22/11/2026: no two alike in a row).
+ */
+export function rollWaveMod(n: number, last: WaveMod | null = null): WaveMod | null {
   const M = WAVE_MODS;
   if (n < M.from || n % WAVES.bossEvery === 0 || isMiniWave(n)) return null;
   const k = Math.min(1, (n - M.from) / Math.max(1, M.full - M.from));
   if (Math.random() >= M.chance[0] + (M.chance[1] - M.chance[0]) * k) return null;
-  return WAVE_MOD_KINDS[Math.floor(Math.random() * WAVE_MOD_KINDS.length)];
+  const kinds = WAVE_MOD_KINDS.filter((m) => m !== last);
+  return kinds[Math.floor(Math.random() * kinds.length)];
 }
 
 /**
@@ -292,7 +322,9 @@ export function rollWaveMod(n: number): WaveMod | null {
  */
 export function leastTotal(n: number): number {
   const s = waveSpec(n);
-  return n >= WAVE_MODS.from && !s.boss && !isMiniWave(n) ? Math.max(1, Math.ceil(s.total * WAVE_MODS.elite.share)) : s.total;
+  // (the Giants' share, the fewest that spawn: their pieces come where they fall)
+  const least = Math.min(WAVE_MODS.elite.share, WAVE_MODS.giant.share);
+  return n >= WAVE_MODS.from && !s.boss && !isMiniWave(n) ? Math.max(1, Math.ceil(s.total * least)) : s.total;
 }
 
 /**

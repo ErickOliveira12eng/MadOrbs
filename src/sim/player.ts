@@ -306,6 +306,8 @@ export class Player {
    */
   poisonShot = 0;
   iceShot = 0;
+  /** The waves' ice shots don't slow it (the Fast wave's enemies, WAVE_MODS.fast). */
+  iceImmune = false;
   /** The waves' second wind: blows that would kill that leave half the life instead (each one used up). */
   secondWind = 0;
   poisonLeft = 0;
@@ -1075,7 +1077,7 @@ export class Player {
           this.poisonDps = Math.max(this.poisonDps, from.poisonShot);
           this.poisonFrom = from;
         }
-        if (from.iceShot > 0) {
+        if (from.iceShot > 0 && !this.iceImmune) {
           this.chillLeft = CHILL_SECONDS;
           this.chill = Math.max(this.chill, from.iceShot);
         }
