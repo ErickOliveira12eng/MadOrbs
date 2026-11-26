@@ -6,7 +6,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <!-- Cookie banner (public/consent.js): outside Europe statistics and ads run until refused; in Europe only after the visitor agrees -->
-    <script src="/consent.js?v=10" defer></script>
+    <script src="/consent.js?v=11" defer></script>
     <script>
       // At "/" (and at a private room's invitation, "/r/<code>"), visitors who picked another language
       // before (the language button), or whose browser asks for one first, go to that version before
@@ -156,6 +156,9 @@
             <button id="smOrbs" class="sm-item" type="button"><span data-icon="orbs"></span><b data-i18n="steam.collection">Collection</b><small id="smOrbsHint"></small></button>
             <button id="smStats" class="sm-item" type="button"><span data-icon="trophy"></span><b data-i18n="account.stats">Stats</b><small></small></button>
             <button id="smTutorial" class="sm-item" type="button"><span data-icon="gamepad"></span><b data-i18n="lobby.tutorial">Tutorial</b><small></small></button>
+            <!-- The desktop program's (src/client/desktop.ts): its Settings, and quitting it -->
+            <button id="smSettings" class="sm-item desktop-only" type="button"><span data-icon="settings"></span><b data-i18n="settings.title">Settings</b><small></small></button>
+            <button id="smQuit" class="sm-item desktop-only" type="button"><span data-icon="log_out"></span><b data-i18n="settings.quit">Quit</b><small></small></button>
           </nav>
 
           <!-- Your Orb on its pedestal (the arrows switch the style, a click or Customize opens the picker), the name -->
@@ -376,6 +379,34 @@
           <button class="btn-ghost" type="button" data-close data-i18n="adblock.keep">Continue anyway</button>
           <button id="adblockReload" class="btn-play adblock-reload" type="button"><span data-icon="check"></span><span data-i18n="adblock.reload">I turned it off</span></button>
         </div>
+      </div>
+    </div>
+
+    <!-- Settings, the desktop program's (src/menu/settingsModal.ts): the screen, the sound, the language -->
+    <div id="settingsModal" class="modal" hidden>
+      <div class="modal-card settings-modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+        <header class="modal-head">
+          <h2 id="settingsTitle" data-i18n="settings.title">Settings</h2>
+          <button class="icon-btn modal-close" type="button" data-close data-i18n-attr="aria-label=controls.close" aria-label="Close"><span data-icon="x"></span></button>
+        </header>
+        <section class="set-block">
+          <h3 data-i18n="settings.display">Display</h3>
+          <div id="setScreen" class="set-row">
+            <button type="button" class="set-opt" data-screen="full" data-i18n="settings.fullscreen">Full screen</button>
+            <button type="button" class="set-opt" data-screen="window" data-i18n="settings.windowed">Window</button>
+          </div>
+          <h4 data-i18n="settings.size">Window size</h4>
+          <div id="setSizes" class="set-row"></div>
+          <p id="setSizesNote" class="set-note"></p>
+        </section>
+        <section class="set-block">
+          <h3 data-i18n="settings.sound">Sound</h3>
+          <div id="setSound"></div>
+        </section>
+        <section class="set-block">
+          <h3 data-i18n="settings.language">Language</h3>
+          <select id="setLang" class="set-select" data-i18n-attr="aria-label=settings.language" aria-label="Language"></select>
+        </section>
       </div>
     </div>
 

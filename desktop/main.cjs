@@ -1,0 +1,179 @@
+// Mad Orbs for the desktop (Steam, 25/11/2026): the same game as madorbs.com, its built page (dist/, `npm run build`)
+// served from inside the program through the app:// scheme, so it plays with no network. The window remembers its size
+// and full screen; the progress is mirrored into a file (preload.cjs) that Steam's Auto-Cloud keeps. No Steamworks SDK
+// here (the GPL: CLAUDE.md "Lançamento na Steam"). Links to the web open in the system's browser.
+//   npm run desktop        build the page and open it
+//   npm run desktop:pack   the program for Windows, in release/
+const { app, BrowserWindow, ipcMain, Menu, net, protocol, shell } = require('electron');
+const fs = require('node:fs');
+const path = require('node:path');
+const { pathToFileURL } = require('node:url');
+
+app.setName('Mad Orbs');
+// The tests (tools/test-desktop.mjs): their own folder, the window hidden and never full screen (it took over the screen)
+const TEST = process.env.MADORBS_TEST === '1';
+if (process.env.MADORBS_USER_DATA) app.setPath('userData', process.env.MADORBS_USER_DATA);
+// (the page's own pointer lock, audio and fonts: as in a browser tab, never slowed down behind another window)
+app.commandLine.appendSwitch('disable-renderer-backgrounding');
+
+const ROOT = path.join(__dirname, '..', 'dist');
+const HOME = 'app://madorbs/';
+
+protocol.registerSchemesAsPrivileged([
+  { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, corsEnabled: true, codeCache: true } },
+]);
+
+// ---------------------------------------------------------------- files kept in the user's folder
+
+const userFile = (...parts) => path.join(app.getPath('userData'), ...parts);
+/** Writes `text` to `file` whole or not at all (a crash mid-write never leaves half a save). */
+function writeSafe(file, text) {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  const tmp = `${file}.tmp`;
+  fs.writeFileSync(tmp, text);
+  fs.renameSync(tmp, file);
+}
+const readJson = (file) => {
+  try {
+    return JSON.parse(fs.readFileSync(file, 'utf8'));
+  } catch {
+    return null;
+  }
+};
+
+/** The progress (preload.cjs): one file in save/, the folder Steam's Auto-Cloud is set to keep. */
+const SAVE = () => userFile('save', 'madorbs.json');
+ipcMain.on('save:load', (e) => {
+  try {
+    e.returnValue = fs.readFileSync(SAVE(), 'utf8');
+  } catch {
+    e.returnValue = null;
+  }
+});
+ipcMain.on('save:store', (e, text) => {
+  try {
+    writeSafe(SAVE(), text);
+    e.returnValue = true;
+  } catch (err) {
+    console.error('[save]', err);
+    e.returnValue = false;
+  }
+});
+
+// ---------------------------------------------------------------- the window
+
+const WINDOW = () => userFile('window.json');
+const SIZES = [
+  [1280, 720],
+  [1600, 900],
+  [1920, 1080],
+];
+let win = null;
+let state = { fullscreen: true, width: 1600, height: 900 };
+
+/** The window's state into its file; `measure`: the size from the window itself (a resize by hand). */
+function saveState(measure = false) {
+  if (!win) return;
+  state.fullscreen = win.isFullScreen();
+  if (measure && !state.fullscreen) [state.width, state.height] = win.getContentSize();
+  try {
+    writeSafe(WINDOW(), JSON.stringify(state));
+  } catch {
+    /* the next start opens with the defaults */
+  }
+}
+
+function createWindow() {
+  state = { ...state, ...(readJson(WINDOW()) ?? {}) };
+  if (TEST) state.fullscreen = false;
+  win = new BrowserWindow({
+    width: state.width,
+    height: state.height,
+    useContentSize: true,
+    minWidth: 960,
+    minHeight: 540,
+    fullscreen: !!state.fullscreen,
+    backgroundColor: '#07061a',
+    title: 'Mad Orbs',
+    icon: path.join(ROOT, 'icon-192.png'),
+    show: false,
+    autoHideMenuBar: true,
+    ...(TEST ? { x: -4000, y: 0, skipTaskbar: true, focusable: false } : {}),
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.cjs'),
+      contextIsolation: true,
+      sandbox: true,
+      backgroundThrottling: false,
+      spellcheck: false,
+    },
+  });
+  // (the tests' window off the screen and without the focus: hidden, Windows never measured its frame)
+  win.once('ready-to-show', () => (TEST ? win.showInactive() : win.show()));
+  win.on('enter-full-screen', () => saveState());
+  win.on('leave-full-screen', () => saveState());
+  win.on('resized', () => saveState(true));
+  win.on('close', () => saveState());
+  // The web outside the game (a profile, the source code): the system's browser
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^https?:/.test(url)) void shell.openExternal(url);
+    return { action: 'deny' };
+  });
+  win.webContents.on('will-navigate', (e, url) => {
+    if (url.startsWith('app://')) return;
+    e.preventDefault();
+    if (/^https?:/.test(url)) void shell.openExternal(url);
+  });
+  // F11 and Alt+Enter: full screen or a window; Ctrl+Shift+I the developer tools, only out of the package
+  win.webContents.on('before-input-event', (e, input) => {
+    if (input.type !== 'keyDown') return;
+    if (input.key === 'F11' || (input.alt && input.key === 'Enter')) {
+      e.preventDefault();
+      win.setFullScreen(!win.isFullScreen());
+    } else if (!app.isPackaged && input.control && input.shift && input.key.toLowerCase() === 'i') {
+      e.preventDefault();
+      win.webContents.toggleDevTools();
+    }
+  });
+  void win.loadURL(HOME);
+}
+
+ipcMain.on('win:get', (e) => {
+  e.returnValue = { fullscreen: !!win?.isFullScreen(), size: win ? win.getContentSize() : [state.width, state.height], sizes: SIZES };
+});
+ipcMain.on('win:fullscreen', (_e, on) => !TEST && win?.setFullScreen(!!on));
+ipcMain.on('win:size', (_e, w, h) => {
+  if (!win || win.isFullScreen()) return;
+  state.width = Math.round(w);
+  state.height = Math.round(h);
+  win.setContentSize(state.width, state.height);
+  win.center();
+  // (the size asked, not one read back: an unseen window, the tests', reads its frame as nothing after a resize)
+  try {
+    writeSafe(WINDOW(), JSON.stringify(state));
+  } catch {
+    /* the next start opens with the defaults */
+  }
+});
+ipcMain.on('app:quit', () => app.quit());
+
+// ---------------------------------------------------------------- the game's files
+
+/** app://madorbs/<path>: dist/<path>, a folder's index.html, a page without ".html" (the guides' addresses). */
+async function serve(req) {
+  const url = new URL(req.url);
+  let rel = decodeURIComponent(url.pathname);
+  if (rel.endsWith('/')) rel += 'index.html';
+  let file = path.normalize(path.join(ROOT, rel));
+  if (file !== ROOT && !file.startsWith(ROOT + path.sep)) return new Response('Forbidden', { status: 403 });
+  if (!fs.existsSync(file) && fs.existsSync(`${file}.html`)) file += '.html';
+  if (!fs.existsSync(file) || fs.statSync(file).isDirectory()) return new Response('Not found', { status: 404 });
+  // (the request's Range goes along: the music streams in an <audio>)
+  return net.fetch(pathToFileURL(file).toString(), { headers: req.headers, bypassCustomProtocolHandlers: true });
+}
+
+app.whenReady().then(() => {
+  Menu.setApplicationMenu(null);
+  protocol.handle('app', serve);
+  createWindow();
+});
+app.on('window-all-closed', () => app.quit());

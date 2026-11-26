@@ -18,6 +18,8 @@
     "@supabase/supabase-js": "^2.117.2",
     "@types/node": "^26.6.3",
     "@types/three": "^0.180.0",
+    "electron": "45.3.0",
+    "electron-builder": "26.18.1",
     "three": "^0.180.0",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
@@ -25,6 +27,62 @@
   },
   "engines": {
     "node": ">=22"
+  },
+  "main": "desktop/main.cjs",
+  "description": "Mad Orbs: a top-down Orb shooter, the Waves",
+  "author": "Mad Orbs",
+  "build": {
+    "appId": "com.madorbs.game",
+    "productName": "Mad Orbs",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "desktop/**",
+      "dist/**",
+      "package.json"
+    ],
+    "asar": true,
+    "win": {
+      "target": [
+        {
+          "target": "dir",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "public/brand/icon.png"
+    },
+    "linux": {
+      "target": [
+        {
+          "target": "dir",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "public/brand/icon.png"
+    },
+    "electronLanguages": [
+      "en-US",
+      "pt-BR",
+      "pt-PT",
+      "es",
+      "es-419",
+      "fr",
+      "de",
+      "it",
+      "pl",
+      "tr",
+      "ru",
+      "uk",
+      "ja",
+      "ko",
+      "zh-CN",
+      "zh-TW"
+    ]
   },
   "license": "GPL-3.0-only",
   "repository": "github:ErickOliveira12eng/MadOrbs"

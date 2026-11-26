@@ -7750,3 +7750,108 @@ html.steam-ui.pad-nav :is(button, a, input, select, textarea, [tabindex]):focus 
 #start.steam .perf-card {
   display: none;
 }
+
+/* ------------------------------------------------------------------ the desktop program (src/client/desktop.ts)
+   Its own menu items (Settings, Quit) only there; on it no sign-in, top right buttons (they are in Settings), footer,
+   text under the lobby, nor the ranking's and the run's sign-in invitations (no Google sign-in in the program) */
+html:not(.desktop) .desktop-only {
+  display: none !important;
+}
+
+html.desktop .topbar-right,
+html.desktop #start > .footer,
+html.desktop #about,
+html.desktop .perf-signin,
+html.desktop .save.signin {
+  display: none !important;
+}
+
+.settings-modal {
+  width: min(520px, 100%);
+}
+
+.set-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.set-block h3 {
+  margin: 0;
+  font: 400 20px var(--font-display);
+}
+
+.set-block h4 {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font: 800 12px var(--font-ui);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.set-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.set-opt {
+  padding: 8px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text);
+  font: 800 14px var(--font-ui);
+  cursor: pointer;
+}
+
+.set-opt:hover:not(:disabled) {
+  border-color: rgba(255, 194, 58, 0.6);
+}
+
+.set-opt.on {
+  border-color: #ffc23a;
+  background: rgba(255, 194, 58, 0.16);
+  color: #ffd877;
+}
+
+.set-opt:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.set-note {
+  margin: 0;
+  color: var(--muted);
+  font: 700 12px var(--font-ui);
+}
+
+.set-note:empty {
+  display: none;
+}
+
+.set-select {
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: #141a38;
+  color: var(--text);
+  font: 800 14px var(--font-ui);
+}
+
+/* The sound panel docked in Settings (AudioPanel.dock): in the window's flow, not a popover */
+#audioPanel.docked {
+  position: static;
+  width: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+/* (its own heading says Sound already) */
+#audioPanel.docked .audio-title {
+  display: none;
+}

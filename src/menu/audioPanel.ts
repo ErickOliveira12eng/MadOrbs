@@ -19,6 +19,8 @@ export class AudioPanel {
   private readonly gameButton = $('gameAudioBtn');
   private readonly toast = $('toast');
   private toastTimer = 0;
+  /** Inside the desktop program's Settings window (dock): always open, never a popover. */
+  private docked = false;
 
   constructor(
     private readonly settings: Settings,
@@ -61,10 +63,11 @@ export class AudioPanel {
     // Clicking elsewhere or Escape closes the panel
     document.addEventListener('pointerdown', (e) => {
       const t = e.target as Node;
+      if (this.docked) return;
       if (!this.panel.hidden && !this.panel.contains(t) && !this.startButton.contains(t) && !this.gameButton.contains(t)) this.panel.hidden = true;
     });
     window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') this.panel.hidden = true;
+      if (e.key === 'Escape' && !this.docked) this.panel.hidden = true;
     });
     this.refresh();
   }
@@ -72,7 +75,15 @@ export class AudioPanel {
   /** In game the button is shown while the Esc menu is open (the mouse is free). */
   setInGame(menuOpen: boolean): void {
     this.gameButton.hidden = !menuOpen;
-    if (!menuOpen) this.panel.hidden = true;
+    if (!menuOpen && !this.docked) this.panel.hidden = true;
+  }
+
+  /** The desktop program's Settings window (src/menu/settingsModal.ts): the panel moves into `slot`, always open. */
+  dock(slot: HTMLElement): void {
+    this.docked = true;
+    slot.append(this.panel);
+    this.panel.classList.add('docked');
+    this.panel.hidden = false;
   }
 
   /** M key: music on/off, with a short notice. */

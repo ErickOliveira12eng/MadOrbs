@@ -10,6 +10,11 @@
 // again (window.madorbsConsent.open()). Texts in English, Portuguese and Spanish (from the address).
 (function () {
   'use strict';
+  // The desktop program (Steam, desktop/preload.cjs): no Google at all, no banner
+  if (window.madorbsDesktop) {
+    window.madorbsConsent = { open: function () {}, allows: function () { return false; } };
+    return;
+  }
   var KEY = 'madorbs.consent';
   /** Bump when what is asked changes: everybody is asked again. */
   var VERSION = 2;
