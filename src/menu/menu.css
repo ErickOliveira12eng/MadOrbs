@@ -6760,6 +6760,29 @@ html.steam-ui .stats-tiles span {
   color: #ffc23a;
 }
 
+/* Nothing bought yet with Cores enough (SteamMenu.render): the Workshop glows */
+.sm-item.nudge {
+  border-color: #ffc23a;
+  background: rgba(255, 194, 58, 0.16);
+  animation: sm-nudge 1.6s ease-in-out infinite;
+}
+
+@keyframes sm-nudge {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(255, 194, 58, 0.5);
+  }
+  50% {
+    box-shadow: 0 0 0 8px rgba(255, 194, 58, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sm-item.nudge {
+    animation: none;
+  }
+}
+
 /* Your Orb bigger and floating over its pulsing pedestal (layout 2A, Erick, 22/11/2026: more presence, a subtle
    animation), the name beside Customize under it, then the run */
 #start.steam .hero {

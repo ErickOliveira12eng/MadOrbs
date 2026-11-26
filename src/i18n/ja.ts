@@ -746,6 +746,7 @@ export const ja: Partial<Record<Key, string>> = {
   'wend.balance': "コアの残高: {n}",
   'wend.canBuy': "強化 {n} 個購入可能",
   'wend.canBuyOne': "強化 1 個購入可能",
+  'wend.shopTip': "コアをワークショップで使おう。強化はずっと残り、次のランはもっと先へ進める。",
   'wend.unlocked': "解放",
   'wend.atWave': "ウェーブ {n} のマイルストーン",
   'wend.next': "次のマイルストーン",

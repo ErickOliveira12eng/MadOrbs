@@ -746,6 +746,7 @@ export const ptPt: Partial<Record<Key, string>> = {
   'wend.balance': "Saldo: {n} Núcleos",
   'wend.canBuy': "{n} melhorias ao seu alcance",
   'wend.canBuyOne': "1 melhoria ao seu alcance",
+  'wend.shopTip': "Gasta os Núcleos na Oficina: as melhorias ficam para sempre, e a próxima partida vai mais longe.",
   'wend.unlocked': "Desbloqueado",
   'wend.atWave': "marco da vaga {n}",
   'wend.next': "Próximo marco",

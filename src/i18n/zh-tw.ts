@@ -746,6 +746,7 @@ export const zhTw: Partial<Record<Key, string>> = {
   'wend.balance': "核心餘額:{n}",
   'wend.canBuy': "可購買 {n} 個強化",
   'wend.canBuyOne': "可購買 1 個強化",
+  'wend.shopTip': "在工坊裡花掉核心:強化永久保留,下一局能走得更遠。",
   'wend.unlocked': "已解鎖",
   'wend.atWave': "第 {n} 波里程碑",
   'wend.next': "下一個里程碑",

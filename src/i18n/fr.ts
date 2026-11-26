@@ -746,6 +746,7 @@ export const fr: Partial<Record<Key, string>> = {
   'wend.balance': "Solde : {n} Noyaux",
   'wend.canBuy': "{n} améliorations à portée",
   'wend.canBuyOne': "1 amélioration à portée",
+  'wend.shopTip': "Dépensez vos Noyaux à l'Atelier : les améliorations sont permanentes, et la prochaine partie ira plus loin.",
   'wend.unlocked': "Débloqué",
   'wend.atWave': "palier de la vague {n}",
   'wend.next': "Prochain palier",

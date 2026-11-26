@@ -746,6 +746,7 @@ export const ru: Partial<Record<Key, string>> = {
   'wend.balance': "Баланс Ядер: {n}",
   'wend.canBuy': "Доступно улучшений: {n}",
   'wend.canBuyOne': "Доступно 1 улучшение",
+  'wend.shopTip': "Потрать Ядра в Мастерской: улучшения остаются навсегда, и следующий забег зайдёт дальше.",
   'wend.unlocked': "Открыто",
   'wend.atWave': "веха волны {n}",
   'wend.next': "Следующая веха",

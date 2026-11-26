@@ -711,15 +711,23 @@ export class HudLayer {
     const checkpoint = newCheckpoint ? `<div class="wu-cp">${t('wend.checkpoint', { n: newCheckpoint })}</div>` : '';
 
     const wait = `<span class="wait">${CAMPAIGN_NEXT_WAIT}</span>`;
+    // Nothing bought yet and the Cores pay for some (Erick, 25/11/2026: a player ran five times on Power 100, never in
+    // the Workshop): the Workshop is the panel's main button, Enter, with a line on why; else it shows how many
+    const nudge = canBuy > 0 && !e.test && Object.values(e.progress.levels).every((v) => !v);
+    const count = canBuy > 0 ? `<b class="cnt">${canBuy}</b>` : '';
     const buttons =
       `<button type="button" data-a="menu"><span class="h-key">Esc</span>${t('waves.menu')}</button>` +
-      `<button type="button" class="shop" data-a="shop"><span class="h-key">W</span>${t('waves.shop')}</button>` +
-      `<button type="button" class="primary" data-a="retry" disabled><span class="h-key">Enter</span>${t('waves.retry')}${wait}</button>`;
+      (nudge
+        ? `<button type="button" data-a="retry" disabled><span class="h-key">R</span>${t('waves.retry')}${wait}</button>` +
+          `<button type="button" class="shop primary nudge" data-a="shop"><span class="h-key">Enter</span>${t('waves.shop')}${count}</button>`
+        : `<button type="button" class="shop" data-a="shop"><span class="h-key">W</span>${t('waves.shop')}${count}</button>` +
+          `<button type="button" class="primary" data-a="retry" disabled><span class="h-key">Enter</span>${t('waves.retry')}${wait}</button>`);
+    const tip = nudge ? `<div class="wend-tip">${t('wend.shopTip')}</div>` : '';
     this.openEndPanel(
       // (no "you reached wave n" line: the big wave number under it says it; Erick, 20/11/2026: the panel was too tall)
       `<div class="t lost">${t('waves.over')}</div>${head}` +
-        `<div class="wend-split"><div class="wu-side">${cores}${checkpoint}</div><div class="wu-side">${side}</div></div>${band}<div class="btns">${buttons}</div>`,
-      'retry',
+        `<div class="wend-split"><div class="wu-side">${cores}${checkpoint}</div><div class="wu-side">${side}</div></div>${band}${tip}<div class="btns">${buttons}</div>`,
+      nudge ? 'shop' : 'retry',
       (a) => e.onAction(a === 'menu' ? 'menu' : a === 'shop' ? 'shop' : a === 'signin' ? 'signin' : 'retry'),
       { KeyW: 'shop' },
     );

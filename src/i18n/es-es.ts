@@ -746,6 +746,7 @@ export const esEs: Partial<Record<Key, string>> = {
   'wend.balance': "Saldo: {n} Núcleos",
   'wend.canBuy': "{n} mejoras a tu alcance",
   'wend.canBuyOne': "1 mejora a tu alcance",
+  'wend.shopTip': "Gasta tus Núcleos en el Taller: las mejoras son para siempre, y la próxima partida llega más lejos.",
   'wend.unlocked': "Desbloqueado",
   'wend.atWave': "hito de la oleada {n}",
   'wend.next': "Siguiente hito",

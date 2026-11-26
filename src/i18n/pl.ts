@@ -746,6 +746,7 @@ export const pl: Partial<Record<Key, string>> = {
   'wend.balance': "Saldo Rdzeni: {n}",
   'wend.canBuy': "Ulepszenia w zasięgu: {n}",
   'wend.canBuyOne': "1 ulepszenie w zasięgu",
+  'wend.shopTip': "Wydaj Rdzenie w Warsztacie: ulepszenia zostają na zawsze, a następna gra zajdzie dalej.",
   'wend.unlocked': "Odblokowane",
   'wend.atWave': "kamień milowy fali {n}",
   'wend.next': "Następny kamień milowy",

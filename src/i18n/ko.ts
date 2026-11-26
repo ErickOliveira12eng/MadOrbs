@@ -746,6 +746,7 @@ export const ko: Partial<Record<Key, string>> = {
   'wend.balance': "코어 잔액: {n}",
   'wend.canBuy': "강화 {n}개 구매 가능",
   'wend.canBuyOne': "강화 1개 구매 가능",
+  'wend.shopTip': "공방에서 코어를 쓰세요. 강화는 영구적이고, 다음 판은 더 멀리 갈 수 있어요.",
   'wend.unlocked': "해금",
   'wend.atWave': "웨이브 {n} 마일스톤",
   'wend.next': "다음 마일스톤",

@@ -124,6 +124,9 @@ export class SteamMenu {
     // The Workshop: how many upgrades the Cores pay for (no daily reward on Steam: Erick, 20/11/2026)
     const canBuy = affordable(p);
     $('smShopHint').textContent = canBuy > 0 ? t(canBuy === 1 ? 'menu.wavesCanBuyOne' : 'menu.wavesCanBuy', { n: canBuy }) : '';
+    // Nothing bought yet and the Cores pay for some (Erick, 25/11/2026: five runs on Power 100, the Workshop never
+    // opened): it glows
+    $('smShop').classList.toggle('nudge', canBuy > 0 && Object.values(p.levels).every((v) => !v));
     $('smOrbsHint').textContent = t('steam.collectionHint', { n: availableSkins().length, m: SKIN_ORDER.length });
   }
 

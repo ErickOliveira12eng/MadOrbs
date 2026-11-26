@@ -746,6 +746,7 @@ export const de: Partial<Record<Key, string>> = {
   'wend.balance': "Guthaben: {n} Kerne",
   'wend.canBuy': "{n} Verbesserungen in Reichweite",
   'wend.canBuyOne': "1 Verbesserung in Reichweite",
+  'wend.shopTip': "Gib deine Kerne in der Werkstatt aus: Verbesserungen bleiben für immer, und der nächste Lauf kommt weiter.",
   'wend.unlocked': "Freigeschaltet",
   'wend.atWave': "Meilenstein von Welle {n}",
   'wend.next': "Nächster Meilenstein",

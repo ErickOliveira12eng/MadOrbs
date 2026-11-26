@@ -746,6 +746,7 @@ export const tr: Partial<Record<Key, string>> = {
   'wend.balance': "Bakiye: {n} Çekirdek",
   'wend.canBuy': "Alınabilir {n} geliştirme",
   'wend.canBuyOne': "Alınabilir 1 geliştirme",
+  'wend.shopTip': "Çekirdeklerini Atölye'de harca: geliştirmeler kalıcıdır ve sonraki oyun daha ileri gider.",
   'wend.unlocked': "Açıldı",
   'wend.atWave': "dalga {n} kilometre taşı",
   'wend.next': "Sıradaki kilometre taşı",
