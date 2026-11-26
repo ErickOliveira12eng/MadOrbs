@@ -47,6 +47,8 @@ window.addEventListener('pagehide', () => store());
 window.addEventListener('beforeunload', () => store());
 
 contextBridge.exposeInMainWorld('madorbsDesktop', {
+  /** The program's version (package.json), shown in Settings. */
+  version: ipcRenderer.sendSync('app:version'),
   /** The window: full screen, its size, the sizes offered. */
   window: () => ipcRenderer.sendSync('win:get'),
   setFullscreen: (on) => ipcRenderer.send('win:fullscreen', !!on),

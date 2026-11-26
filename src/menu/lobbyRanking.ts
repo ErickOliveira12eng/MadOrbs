@@ -4,6 +4,7 @@
 // player's own place, the player's row lit; "See all" opens the ranking window on that mode. Under it, "Your
 // performance": the place, the number it goes by and the top share ("Top 12%"); guests are asked to sign in.
 // From Supabase's leaderboard_near (Account.rankingNear).
+import { desktop } from '../client/desktop';
 import { modeName } from '../client/modes';
 import { bigNum, t, type Key } from '../i18n';
 import type { RoomMode } from '../net/protocol';
@@ -260,6 +261,8 @@ export class LobbyRanking {
   /** "Your performance": the place, the number, the top share; a guest is asked to sign in. */
   private renderPerf(mode: RankingMode, me: RankingRow | null, total: number): void {
     if (!this.account.signedIn) {
+      // (the desktop program has no sign-in yet: no invitation to it)
+      if (desktop) return this.setPerf('');
       this.setPerf(
         `<p class="perf-text">${t('lobby.perfGuest')}</p>` +
           `<button type="button" class="pill-btn perf-signin" data-signin>${icon('user', 16)}${t('account.signIn')}</button>`,

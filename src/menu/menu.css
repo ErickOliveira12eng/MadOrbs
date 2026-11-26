@@ -7758,6 +7758,19 @@ html:not(.desktop) .desktop-only {
   display: none !important;
 }
 
+/* (a game, not a page: no text to select, no picture to drag; the fields still take typing) */
+html.desktop body {
+  user-select: none;
+}
+
+html.desktop :is(input, textarea, select, [contenteditable]) {
+  user-select: text;
+}
+
+html.desktop img {
+  -webkit-user-drag: none;
+}
+
 html.desktop .topbar-right,
 html.desktop #start > .footer,
 html.desktop #about,
@@ -7821,6 +7834,13 @@ html.desktop .save.signin {
   border-color: rgba(255, 194, 58, 0.5);
   background: linear-gradient(90deg, rgba(255, 194, 58, 0.2), rgba(255, 194, 58, 0.04));
   color: #ffd877;
+}
+
+.set-version {
+  margin: auto 0 0;
+  padding: 0 14px;
+  color: rgba(195, 203, 230, 0.45);
+  font: 700 12px var(--font-ui);
 }
 
 .set-panels {

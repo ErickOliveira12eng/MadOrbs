@@ -5,6 +5,7 @@
 // phases by its life (2/3 and 1/3: the volcano erupts between them and gets worse); it ends when it falls (the time is
 // the result) or when the lives run out. Its own currency and Forge (src/client/vesuviusProgress.ts): nothing of the
 // Waves' Workshop counts here. Driven by ClientGame every tick, like the waves' run.
+import { desktopApi } from './desktop';
 import * as THREE from 'three';
 import { BotController } from '../sim/bot';
 import {
@@ -285,6 +286,7 @@ export class VesuviusRun {
     if (this.over) return;
     const end = this.leave();
     if (end) this.ctx.onClosed(end);
+    desktopApi?.save();
   };
 
   /** The volcano in its place, looking at the player. */

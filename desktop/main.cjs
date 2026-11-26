@@ -13,6 +13,28 @@ app.setName('Mad Orbs');
 // The tests (tools/test-desktop.mjs): their own folder, the window hidden and never full screen (it took over the screen)
 const TEST = process.env.MADORBS_TEST === '1';
 if (process.env.MADORBS_USER_DATA) app.setPath('userData', process.env.MADORBS_USER_DATA);
+
+// One copy at a time (two would write the same save file over each other): a second start brings the first one forward
+if (!TEST && !app.requestSingleInstanceLock()) app.exit(0);
+app.on('second-instance', () => {
+  if (!win) return;
+  if (win.isMinimized()) win.restore();
+  win.focus();
+});
+
+/** What went wrong, for a player who writes in: <user folder>/logs/main.log (the last ~200 KB). */
+function log(...parts) {
+  try {
+    const file = path.join(app.getPath('userData'), 'logs', 'main.log');
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    if (fs.existsSync(file) && fs.statSync(file).size > 200_000) fs.renameSync(file, `${file}.old`);
+    fs.appendFileSync(file, `${new Date().toISOString()} ${parts.map((p) => (p instanceof Error ? p.stack : String(p))).join(' ')}
+`);
+  } catch {
+    /* nowhere to write: nothing more to do */
+  }
+}
+process.on('uncaughtException', (err) => log('[main]', err));
 // (the page's own pointer lock, audio and fonts: as in a browser tab, never slowed down behind another window)
 app.commandLine.appendSwitch('disable-renderer-backgrounding');
 
@@ -52,10 +74,12 @@ ipcMain.on('save:load', (e) => {
 });
 ipcMain.on('save:store', (e, text) => {
   try {
+    // (the one before kept beside it: a save gone bad can be put back by hand)
+    if (fs.existsSync(SAVE())) fs.copyFileSync(SAVE(), `${SAVE()}.bak`);
     writeSafe(SAVE(), text);
     e.returnValue = true;
   } catch (err) {
-    console.error('[save]', err);
+    log('[save]', err);
     e.returnValue = false;
   }
 });
@@ -109,6 +133,14 @@ function createWindow() {
   });
   // (the tests' window off the screen and without the focus: hidden, Windows never measured its frame)
   win.once('ready-to-show', () => (TEST ? win.showInactive() : win.show()));
+  // The window's title is the game's, not the page's (the site's long title for search engines)
+  win.on('page-title-updated', (e) => e.preventDefault());
+  // The page's process gone (a crash, the GPU lost): written down, and the game opened again
+  win.webContents.on('render-process-gone', (_e, details) => {
+    log('[page gone]', details.reason, details.exitCode);
+    if (details.reason !== 'clean-exit') void win.loadURL(HOME);
+  });
+  win.webContents.on('console-message', (_e, level, message) => level >= 3 && log('[page]', message));
   win.on('enter-full-screen', () => saveState());
   win.on('leave-full-screen', () => saveState());
   win.on('resized', () => saveState(true));
@@ -155,6 +187,9 @@ ipcMain.on('win:size', (_e, w, h) => {
   }
 });
 ipcMain.on('app:quit', () => app.quit());
+ipcMain.on('app:version', (e) => {
+  e.returnValue = app.getVersion();
+});
 
 // ---------------------------------------------------------------- the game's files
 

@@ -9,6 +9,7 @@ export interface DesktopWindow {
 }
 
 export interface DesktopApi {
+  version: string;
   window(): DesktopWindow;
   setFullscreen(on: boolean): void;
   setSize(width: number, height: number): void;

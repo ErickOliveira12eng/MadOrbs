@@ -5,6 +5,7 @@
 // Workshop; the Campaign card left on 26/10/2026, Erick); the ranking on the right (src/menu/lobbyRanking.ts);
 // the stats, a room with friends and the tutorial below; a banner in a gutter on the left. The background is a
 // picture of a fight rendered by the game itself (tools/make-menu-bg.mjs), with drifting orbs and sparks on top.
+import { desktop } from '../client/desktop';
 import * as THREE from 'three';
 import { modeName, modeShort, modeTagline } from '../client/modes';
 import { bestKills } from '../client/records';
@@ -686,7 +687,8 @@ export class StartScreen {
   /** The game server of this page: is it up, and who plays in each mode. */
   private async refreshStatus(): Promise<void> {
     clearTimeout(this.statusTimer);
-    if (this.root.hidden) return;
+    // (the desktop program has no game server to ask: the Waves are played in it)
+    if (this.root.hidden || desktop) return;
     try {
       const res = await fetch('/health', { cache: 'no-store', signal: AbortSignal.timeout(4000) });
       if (!res.ok) throw new Error(String(res.status));

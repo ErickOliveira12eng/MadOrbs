@@ -44,6 +44,8 @@ export class SettingsModal {
 
   constructor(audio: AudioPanel) {
     audio.dock($('setSound'));
+    // (the program's version, for a player who writes in)
+    $('setVersion').textContent = desktopApi ? `Mad Orbs ${desktopApi.version}` : '';
     $('setTabs').addEventListener('click', (e) => {
       const b = (e.target as HTMLElement).closest<HTMLElement>('[data-tab]');
       if (b) this.show(b.dataset.tab as Tab);

@@ -1,6 +1,7 @@
 // One run of the waves mode (src/client/waves.ts), driven by ClientGame every tick: the waves (bots
 // joining a few at a time, a boss every 5th), the breaks between them, the crates (new ones at each
 // break and now and then), the power-ups they drop and their effects, the lives and the end.
+import { desktopApi } from './desktop';
 import * as THREE from 'three';
 import { BotController } from '../sim/bot';
 import { PLAYER_STATUS_DEAD, PLAYER_TEAM_BLUE, PLAYER_TEAM_RED, PROJECTILE_DROPED_WEAPON, PROJECTILE_ROCKET, TICK, WEAPON_BAZOOKA, WEAPON_COCKTAIL_MOLOTOV, WEAPON_GRENADE, WEAPON_KNIVES, WEAPON_NUCLEAR, WEAPON_PHOTON_RIFLE, WEAPON_SNIPER } from '../sim/constants';
@@ -429,6 +430,8 @@ export class WavesRun {
   /** The page closes mid-run: the wave reached and the Cores stay in this browser (the account gets them at the next sign-in). */
   private readonly onPageHide = (): void => {
     if (!this.over) this.leave();
+    // (the desktop program: the Cores just saved go into its save file now, the page is going)
+    desktopApi?.save();
   };
 
   /** A permanent power-up at the limit the Workshop allows. */
