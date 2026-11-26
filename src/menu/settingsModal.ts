@@ -18,7 +18,9 @@ import {
   type CrosshairSize,
 } from '../client/crosshair';
 import { SENSITIVITY, mouseSensitivity, setMouseSensitivity } from '../client/mouse';
+import { REBINDABLE, bindings, defaultBindings, keyLabel, resetBindings, setBinding, type Action } from '../client/input';
 import { LANGS, lang, num, switchLang, t, type Lang } from '../i18n';
+import type { Key } from '../i18n/en';
 import { versioned } from '../sim/assetVersion';
 import type { AudioPanel } from './audioPanel';
 import { icon } from './icons';
@@ -37,6 +39,8 @@ export class SettingsModal {
   private tab: Tab = 'screen';
   /** The try pad's crosshair, in px from its top left. */
   private pad = { x: 0, y: 0 };
+  /** The action waiting for its new key or mouse button. */
+  private waiting: Action | null = null;
 
   constructor(audio: AudioPanel) {
     audio.dock($('setSound'));
@@ -46,6 +50,7 @@ export class SettingsModal {
     });
     this.setupScreen();
     this.setupControls();
+    this.setupKeys();
     this.setupCrosshair();
     this.setupLanguages();
     for (const el of this.root.querySelectorAll('[data-close]')) el.addEventListener('click', () => this.close());
@@ -53,7 +58,7 @@ export class SettingsModal {
       if (e.target === this.root) this.close();
     });
     window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && !this.root.hidden) this.close();
+      if (e.key === 'Escape' && !this.root.hidden && !this.waiting) this.close();
     });
     // F11 or Alt+Enter changes it behind the window's back
     window.addEventListener('resize', () => {
@@ -67,6 +72,7 @@ export class SettingsModal {
   }
 
   close(): void {
+    this.waiting = null;
     this.root.hidden = true;
   }
 
@@ -79,7 +85,11 @@ export class SettingsModal {
     }
     for (const p of this.root.querySelectorAll<HTMLElement>('[data-panel]')) p.hidden = p.dataset.panel !== tab;
     if (tab === 'screen') this.renderScreen();
-    if (tab === 'controls') this.renderControls();
+    if (tab !== 'controls') this.waiting = null;
+    if (tab === 'controls') {
+      this.renderControls();
+      this.renderKeys();
+    }
     if (tab === 'crosshair') this.renderCrosshair();
   }
 
@@ -167,6 +177,73 @@ export class SettingsModal {
     $('setSensValue').textContent = `${num(v, 2)}×`;
     $('setSensReset').hidden = v === SENSITIVITY.default;
     $('setSensDot').innerHTML = xhSvg(crosshair(), 44);
+  }
+
+  // ---------------------------------------------------------------- controls: the keys (src/client/input.ts)
+
+  private setupKeys(): void {
+    $('setKeys').addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLElement>('[data-bind]');
+      if (!b) return;
+      const a = b.dataset.bind as Action;
+      this.waiting = this.waiting === a ? null : a;
+      this.renderKeys();
+    });
+    $('setKeysReset').addEventListener('click', () => {
+      this.waiting = null;
+      resetBindings();
+      this.renderKeys();
+    });
+    // The next key or mouse button goes to the action waiting (Escape gives up); nothing else hears it
+    const take = (code: string) => {
+      const a = this.waiting;
+      if (!a) return;
+      this.waiting = null;
+      setBinding(a, code);
+      this.renderKeys();
+    };
+    window.addEventListener(
+      'keydown',
+      (e) => {
+        if (!this.waiting || this.root.hidden) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        if (e.code === 'Escape') {
+          this.waiting = null;
+          this.renderKeys();
+        } else if (e.code) take(e.code);
+      },
+      true,
+    );
+    window.addEventListener(
+      'mousedown',
+      (e) => {
+        if (!this.waiting || this.root.hidden) return;
+        // (a click on another action's button or the tabs moves on instead of taking the left button: only on the list's
+        // waiting button, or anywhere for the other buttons)
+        const own = (e.target as HTMLElement).closest('[data-bind]');
+        if (e.button === 0 && own && (own as HTMLElement).dataset.bind !== this.waiting) return;
+        if (e.button === 0 && !own) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        take(`Mouse${e.button}`);
+      },
+      true,
+    );
+    // (the right button over the list: no context menu while it is taken)
+    $('setKeys').addEventListener('contextmenu', (e) => e.preventDefault());
+  }
+
+  private renderKeys(): void {
+    $('setKeys').innerHTML = REBINDABLE.map((a) => {
+      const wait = this.waiting === a;
+      const own = bindings[a] !== undefined && keyLabel(bindings[a]);
+      return (
+        `<div class="set-key${wait ? ' wait' : ''}"><span>${t(`settings.k.${a}` as Key)}</span>` +
+        `<button type="button" data-bind="${a}" aria-pressed="${wait}">${wait ? t('settings.press') : own}</button></div>`
+      );
+    }).join('');
+    $('setKeysReset').hidden = defaultBindings();
   }
 
   // ---------------------------------------------------------------- the crosshair

@@ -36,6 +36,7 @@ import { bigNum, capitalize, num, t, type Key } from '../../i18n';
 import type { ViewRect } from '../view';
 import { HudArt, type OrbPictureFn } from './hudArt';
 import { esc, mouseIcon, pingColor, plain, signalIcon, weaponIcon } from './icons';
+import { bindings, keyLabel } from '../input';
 import { WeaponPicker } from './weaponPicker';
 import { CROSSHAIR_SIZES, crosshair as crosshairLook, crosshairShapes, type Crosshair } from '../crosshair';
 import { enabledPrimaries, enabledSecondaries, weaponInfo } from './weaponInfo';
@@ -316,12 +317,12 @@ export class HudLayer {
   <div class="h-panel h-wbox"><div class="h-wtop"><span data-r="wicon"></span><span class="h-wextra" data-r="wextra"></span></div><div class="name" data-r="wname"></div></div>
   <div class="h-panel h-slot" data-r="sec">
     <div class="h-cd"><svg class="ring" viewBox="0 0 38 38" aria-hidden="true"><circle cx="19" cy="19" r="17" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="3"/><circle data-r="secRing" cx="19" cy="19" r="17" fill="none" stroke="#7aa2ff" stroke-width="3" stroke-linecap="round" stroke-dasharray="${RING_C}" stroke-dashoffset="0"/></svg><span data-r="secIcon"></span></div>
-    <span class="h-key">${t('hud.space')}</span>
+    <span class="h-key">${keyLabel(bindings.melee)}</span>
   </div>
-  <div class="h-panel h-slot" data-r="gren"><img data-r="grenImg" alt="${t('hud.grenades')}"><div class="cnt"><span data-r="grenN"></span>${mouseIcon('right')}</div><i class="h-cool" data-r="grenCool" hidden></i></div>
-  <div class="h-panel h-slot" data-r="molo"><img data-r="moloImg" alt="Molotov"><div class="cnt"><span data-r="moloN"></span>${mouseIcon('middle')}</div><i class="h-cool" data-r="moloCool" hidden></i></div>
-  <div class="h-panel h-slot h-abil" data-r="dash" hidden title="${t('up.dash')}">${ABILITY_ICON.dash}<span class="h-key">Shift</span><i class="h-cool" data-r="dashCool" hidden></i></div>
-  <div class="h-panel h-slot h-abil" data-r="shock" hidden title="${t('up.shock')}">${ABILITY_ICON.shock}<span class="h-key">Q</span><i class="h-cool" data-r="shockCool" hidden></i></div>
+  <div class="h-panel h-slot" data-r="gren"><img data-r="grenImg" alt="${t('hud.grenades')}"><div class="cnt"><span data-r="grenN"></span>${slotKey(bindings.throwGrenade)}</div><i class="h-cool" data-r="grenCool" hidden></i></div>
+  <div class="h-panel h-slot" data-r="molo"><img data-r="moloImg" alt="Molotov"><div class="cnt"><span data-r="moloN"></span>${slotKey(bindings.throwMolotov)}</div><i class="h-cool" data-r="moloCool" hidden></i></div>
+  <div class="h-panel h-slot h-abil" data-r="dash" hidden title="${t('up.dash')}">${ABILITY_ICON.dash}<span class="h-key">${keyLabel(bindings.dash)}</span><i class="h-cool" data-r="dashCool" hidden></i></div>
+  <div class="h-panel h-slot h-abil" data-r="shock" hidden title="${t('up.shock')}">${ABILITY_ICON.shock}<span class="h-key">${keyLabel(bindings.shock)}</span><i class="h-cool" data-r="shockCool" hidden></i></div>
   <div class="h-panel h-slot h-abil h-refl" data-r="refl" hidden title="${t('card.reflect')}">${cardIcon('reflect', 'h-abico')}<span class="h-key" data-r="reflLeft"></span><i class="h-cool" data-r="reflCool" hidden></i></div>
 </div>
 <div class="h-abs h-panel h-spec" data-r="spec" hidden>${t('hud.spectating')} <span>${t('hud.specHint')}</span></div>
@@ -329,7 +330,7 @@ export class HudLayer {
 <div class="h-abs h-panel h-dead" data-r="deadCard" hidden></div>
 <div class="h-abs h-panel h-respawn" data-r="respawn" hidden></div>
 <div class="h-abs h-panel h-next" data-r="next" hidden>
-  <div class="h-nhead"><span class="h-label">${t('hud.nextLife')}</span><span class="hint">${t('hud.nextHint', { esc: '<span class="h-key">P</span>' })}</span></div>
+  <div class="h-nhead"><span class="h-label">${t('hud.nextLife')}</span><span class="hint">${t('hud.nextHint', { esc: `<span class="h-key">${keyLabel(bindings.pause)}</span>` })}</span></div>
   <div class="h-chips" data-r="chips"></div>
 </div>
 
@@ -1385,7 +1386,7 @@ export class HudLayer {
     }
     if (id === this.pickHintFor) return;
     this.pickHintFor = id;
-    if (id >= 0) setHTML(this.r.pickHint, `<span class="h-key">F</span>${t('hud.pickup', { weapon: weaponInfo(id).name })}`);
+    if (id >= 0) setHTML(this.r.pickHint, `<span class="h-key">${keyLabel(bindings.pickUp)}</span>${t('hud.pickup', { weapon: weaponInfo(id).name })}`);
     show(this.r.pickHint, id >= 0);
   }
 
@@ -1514,7 +1515,7 @@ export class HudLayer {
     const top = rows.slice(0, 4);
     const mine = rows.indexOf(f.me);
     if (mine >= 4) top[3] = f.me;
-    let html = `<div class="h-bhead"><span class="h-label">${t('board.title')}</span><span class="h-key">Tab</span><span class="sp"></span>`;
+    let html = `<div class="h-bhead"><span class="h-label">${t('board.title')}</span><span class="h-key">${keyLabel(bindings.showScore)}</span><span class="sp"></span>`;
     if (f.online && f.pingMs !== null) {
       const ms = Math.round(f.pingMs);
       html += `<span class="h-ping" style="color:${pingColor(ms)}">${signalIcon(ms)} ${ms} ms</span>`;
@@ -2083,7 +2084,7 @@ export class HudLayer {
     setHTML(
       r.tfoot,
       `<span>${t('table.spectators', { list: specs.length ? esc(specs.join(', ')) : t('table.nobody') })}</span>` +
-        (playing ? `<span>${t('table.releaseTab', { tab: '<span class="h-key">Tab</span>' })}</span>` : ''),
+        (playing ? `<span>${t('table.releaseTab', { tab: `<span class="h-key">${keyLabel(bindings.showScore)}</span>` })}</span>` : ''),
     );
     r.scores.classList.toggle('over', !playing);
   }
@@ -2329,6 +2330,14 @@ const BADGE_ICON: Record<string, string> = {
   sniper: '<svg class="h-trait sniper" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M22 12h-4M6 12H2M12 6V2M12 22v-4"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>',
   tank: '<svg class="h-trait tank" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></svg>',
 };
+
+/** A thrown weapon's slot: the mouse button's picture while it is on one (as the original), else its key. */
+function slotKey(code: string): string {
+  if (code === 'Mouse2') return mouseIcon('right');
+  if (code === 'Mouse1') return mouseIcon('middle');
+  if (code === 'Mouse0') return mouseIcon('left');
+  return `<span class="h-key">${keyLabel(code)}</span>`;
+}
 
 /** The waves' modifiers in the header (WAVE_MODS), and a challenge's flag. */
 const MOD_ICON: Record<WaveMod, string> = {

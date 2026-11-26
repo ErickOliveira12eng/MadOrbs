@@ -10,8 +10,10 @@ import type { HostAction } from '../../net/protocol';
 import { teamName } from '../modes';
 import type { HudArt } from './hudArt';
 import { CHECK, esc, mouseIcon, plain, weaponIcon } from './icons';
+import { SENSITIVITY, mouseSensitivity, setMouseSensitivity } from '../mouse';
+import { bindings, keyLabel } from '../input';
 import { enabledPrimaries, enabledSecondaries, weaponInfo } from './weaponInfo';
-import { t } from '../../i18n';
+import { num, t } from '../../i18n';
 import { crosshairPicker, pickCrosshair } from '../crosshair';
 
 /** A private room as its tab shows it (src/client/clientGame.ts roomView). */
@@ -131,6 +133,14 @@ export class WeaponPicker {
     this.el.className = 'h-abs h-pick';
     this.el.hidden = true;
     parent.appendChild(this.el);
+    // The mouse's sensitivity on the crosshair view: kept as it moves
+    this.el.addEventListener('input', (e) => {
+      const s = (e.target as HTMLElement).closest<HTMLInputElement>('[data-sens]');
+      if (!s) return;
+      setMouseSensitivity(+s.value);
+      const v = this.el.querySelector('[data-sens-v]');
+      if (v) v.textContent = `${num(mouseSensitivity(), 2)}×`;
+    });
     this.el.addEventListener('click', (e) => {
       const b = (e.target as HTMLElement).closest<HTMLElement>('[data-act]');
       if (!b) return;
@@ -307,7 +317,7 @@ export class WeaponPicker {
         `<div class="h-ptitle"><span class="h-label">${where}</span><h2>${t('pause.title')}</h2><p class="sub">${t('pause.sub')}</p></div><div class="h-pfoot">` +
         `<button type="button" class="h-ghost danger" data-act="quit">${t('pick.quit')}</button>` +
         this.crosshairButton() +
-        `<button type="button" class="h-play" data-act="back">${t('pick.back')} <span class="h-key">P</span></button>` +
+        `<button type="button" class="h-play" data-act="back">${t('pick.back')} <span class="h-key">${keyLabel(bindings.pause)}</span></button>` +
         `</div>${stats ? `<div class="h-pstats">${this.statsHtml}</div>` : ''}</div></div>`;
       const panel = this.el.querySelector('.h-tools');
       if (panel) panel.scrollTop = scrolled;
@@ -360,12 +370,12 @@ export class WeaponPicker {
       `<span class="sub">${t('pick.sub')}</span></div><div class="h-panel h-loadout">${loadout}</div></div>` +
       `<div class="h-shead"><span class="h-label">${t('pick.primary')}</span><span class="hint">${mouseIcon('left')} ${t('pick.shoot')}</span></div>` +
       `<div class="h-grid">${cards}</div>` +
-      (scards ? `<div class="h-shead"><span class="h-label">${t('pick.secondary')}</span><span class="hint"><span class="h-key">${t('hud.space')}</span> ${t('pick.use')}</span></div><div class="h-srow">${scards}</div>` : '') +
+      (scards ? `<div class="h-shead"><span class="h-label">${t('pick.secondary')}</span><span class="hint"><span class="h-key">${keyLabel(bindings.melee)}</span> ${t('pick.use')}</span></div><div class="h-srow">${scards}</div>` : '') +
       `<div class="h-pfoot">` +
       `<button type="button" class="h-ghost danger" data-act="quit">${t('pick.quit')}</button>` +
       (this.canSpectate ? `<button type="button" class="h-ghost" data-act="spectate">${t(this.spectating ? 'pick.playAgain' : 'pick.spectate')}</button>` : '') +
       this.crosshairButton() +
-      `<button type="button" class="h-play" data-act="back">${t(this.joined ? 'pick.back' : 'pick.join')} <span class="h-key">P</span></button>` +
+      `<button type="button" class="h-play" data-act="back">${t(this.joined ? 'pick.back' : 'pick.join')} <span class="h-key">${keyLabel(bindings.pause)}</span></button>` +
       `</div></div>`;
   }
 
@@ -379,8 +389,12 @@ export class WeaponPicker {
     this.el.innerHTML =
       `<div class="h-pickin xhair"><div class="h-xcard">` +
       `<span class="h-label">${where}</span><h2>${t('xhair.title')}</h2><p class="sub">${t('xhair.sub')}</p>${crosshairPicker()}` +
+      // The mouse's sensitivity, there too (Erick, 26/11/2026: in the game itself, not only in the desktop's Settings)
+      `<div class="h-sens"><span class="xh-label">${t('settings.sensitivity')}</span>` +
+      `<input type="range" data-sens min="${SENSITIVITY.min}" max="${SENSITIVITY.max}" step="${SENSITIVITY.step}" value="${mouseSensitivity()}" aria-label="${t('settings.sensitivity')}" />` +
+      `<b data-sens-v>${num(mouseSensitivity(), 2)}×</b></div>` +
       `<div class="h-pfoot"><button type="button" class="h-ghost" data-act="xdone">${t('xhair.done')}</button>` +
-      `<button type="button" class="h-play" data-act="back">${t(this.pauseOnly || this.joined ? 'pick.back' : 'pick.join')} <span class="h-key">P</span></button></div>` +
+      `<button type="button" class="h-play" data-act="back">${t(this.pauseOnly || this.joined ? 'pick.back' : 'pick.join')} <span class="h-key">${keyLabel(bindings.pause)}</span></button></div>` +
       `</div></div>`;
   }
 
@@ -513,7 +527,7 @@ export class WeaponPicker {
       `</div>` +
       `<div class="h-pfoot">` +
       `<button type="button" class="h-ghost danger" data-act="quit">${t('pick.quit')}</button>` +
-      `<button type="button" class="h-play" data-act="back">${t(this.joined ? 'pick.back' : 'pick.join')} <span class="h-key">P</span></button>` +
+      `<button type="button" class="h-play" data-act="back">${t(this.joined ? 'pick.back' : 'pick.join')} <span class="h-key">${keyLabel(bindings.pause)}</span></button>` +
       `</div></div>`;
   }
 }

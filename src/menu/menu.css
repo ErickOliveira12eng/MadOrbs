@@ -8006,6 +8006,65 @@ html.desktop .save.signin {
   opacity: 1;
 }
 
+/* The keys (SettingsModal.renderKeys): each action beside its key, two columns; the one waiting for a key pulses */
+.set-keys-head {
+  margin-top: 14px;
+}
+
+.set-keys {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 14px;
+}
+
+.set-key {
+  min-height: 42px;
+  padding: 0 6px 0 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.set-key span {
+  min-width: 0;
+  color: #c3cbe6;
+  font: 800 14px var(--font-ui);
+}
+
+.set-key button {
+  min-width: 92px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-bottom-width: 3px;
+  background: #1e2550;
+  color: var(--text);
+  font: 900 13px var(--font-ui);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.set-key button:hover {
+  border-color: rgba(255, 194, 58, 0.6);
+}
+
+.set-key.wait button {
+  border-color: #ffc23a;
+  background: rgba(255, 194, 58, 0.18);
+  color: #ffd877;
+  animation: set-wait 1s ease-in-out infinite;
+}
+
+@keyframes set-wait {
+  50% {
+    opacity: 0.55;
+  }
+}
+
 /* The crosshair: two real scenes of the game with it in the middle, then the shapes (drawn in the colour chosen), the
    colours as round swatches and the sizes */
 .set-xh-prev {

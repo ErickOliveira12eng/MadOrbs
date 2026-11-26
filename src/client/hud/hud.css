@@ -4887,3 +4887,31 @@
 .h-trait.kami {
   color: #ff8a1c;
 }
+
+/* The mouse's sensitivity under the crosshair's choices (WeaponPicker.renderCrosshair, 26/11/2026) */
+.h-sens {
+  margin: 14px 0 16px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.h-sens .xh-label {
+  flex: none;
+}
+
+.h-sens input {
+  flex: 1;
+  accent-color: #ffc23a;
+  cursor: pointer;
+}
+
+.h-sens b {
+  min-width: 52px;
+  color: #ffd877;
+  font: 400 20px var(--h-display);
+  text-align: right;
+}
+

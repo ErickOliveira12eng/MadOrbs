@@ -1510,8 +1510,10 @@ export class ClientGame {
     for (const e of game.events.drain()) this.handleEvent(e, false);
     this.updateCampaign();
     // The Workshop's abilities: Shift dashes, Q sends a shock wave
-    this.waves?.update({ dash: input.wasPressed('ShiftLeft') || input.wasPressed('ShiftRight'), shock: input.wasPressed('KeyQ') });
-    this.vesuvius?.update({ dash: input.wasPressed('ShiftLeft') || input.wasPressed('ShiftRight') });
+    // (the keys the player chose, src/client/input.ts; either Shift for the dash while it is the default)
+    const dash = input.wasPressed(bindings.dash) || (bindings.dash === 'ShiftLeft' && input.wasPressed('ShiftRight'));
+    this.waves?.update({ dash, shock: input.wasPressed(bindings.shock) });
+    this.vesuvius?.update({ dash });
     this.tutorial?.update();
 
     if (this.conn) {

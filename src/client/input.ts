@@ -5,11 +5,12 @@
 // pointer lock the real cursor position is used.
 
 import { mouseSensitivity } from './mouse';
+import { capitalize, t } from '../i18n';
 
 export type KeyBinding = string; // KeyboardEvent.code, or "Mouse0" / "Mouse1" / "Mouse2"
 
 /** Default bindings from GameVar.cpp (W A S D, Mouse1 shoot, Mouse2 grenade, Mouse3 molotov...). */
-export const bindings = {
+export const DEFAULT_BINDINGS = {
   moveUp: 'KeyW',
   moveDown: 'KeyS',
   moveLeft: 'KeyA',
@@ -19,6 +20,9 @@ export const bindings = {
   throwMolotov: 'Mouse1',
   pickUp: 'KeyF',
   melee: 'Space',
+  /** The waves' Workshop abilities: the dash (either Shift, while it is the default) and the shock wave. */
+  dash: 'ShiftLeft',
+  shock: 'KeyQ',
   showScore: 'Tab',
   menuAccess: 'Escape',
   /**
@@ -27,7 +31,90 @@ export const bindings = {
    */
   pause: 'KeyP',
   chatAll: 'KeyT',
-};
+} as const;
+export type Action = keyof typeof DEFAULT_BINDINGS;
+
+/**
+ * The actions the player may put on other keys or mouse buttons (Erick, 26/11/2026: the desktop program's Settings,
+ * Controls: the arrows instead of W A S D, anything, and back to the defaults), in the order the Settings list them.
+ */
+export const REBINDABLE: readonly Action[] = ['moveUp', 'moveDown', 'moveLeft', 'moveRight', 'shoot', 'throwGrenade', 'throwMolotov', 'melee', 'pickUp', 'dash', 'shock', 'showScore', 'pause'];
+const KEYS = 'madorbs.keys';
+
+function loadKeys(): Partial<Record<Action, string>> {
+  try {
+    const raw = JSON.parse(typeof localStorage === 'undefined' ? 'null' : (localStorage.getItem(KEYS) ?? 'null')) as Record<string, unknown> | null;
+    const out: Partial<Record<Action, string>> = {};
+    for (const a of REBINDABLE) if (typeof raw?.[a] === 'string' && raw[a]) out[a] = raw[a] as string;
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+/** The bindings in use: the defaults, with the player's own on top. */
+export const bindings: Record<Action, string> = { ...DEFAULT_BINDINGS, ...loadKeys() };
+
+function saveKeys(): void {
+  const own: Partial<Record<Action, string>> = {};
+  for (const a of REBINDABLE) if (bindings[a] !== DEFAULT_BINDINGS[a]) own[a] = bindings[a];
+  try {
+    if (Object.keys(own).length) localStorage.setItem(KEYS, JSON.stringify(own));
+    else localStorage.removeItem(KEYS);
+  } catch {
+    /* storage unavailable: this visit keeps them */
+  }
+}
+
+/** `action` on `code`; the action that had it takes this one's old key (never an action without one). */
+export function setBinding(action: Action, code: string): void {
+  const other = REBINDABLE.find((a) => a !== action && bindings[a] === code);
+  if (other) bindings[other] = bindings[action];
+  bindings[action] = code;
+  saveKeys();
+}
+
+export function resetBindings(): void {
+  for (const a of REBINDABLE) bindings[a] = DEFAULT_BINDINGS[a];
+  saveKeys();
+}
+
+/** The bindings are the defaults. */
+export const defaultBindings = (): boolean => REBINDABLE.every((a) => bindings[a] === DEFAULT_BINDINGS[a]);
+
+/** A key or a mouse button as the screens write it: W, ↑, Space, Shift, Left button... */
+export function keyLabel(code: string): string {
+  const mouse: Record<string, string> = { Mouse0: t('settings.mouseLeft'), Mouse1: t('controls.middleButton'), Mouse2: t('controls.rightButton') };
+  if (code in mouse) return capitalize(mouse[code]);
+  if (/^Mouse\d$/.test(code)) return `${t('settings.mouseButton')} ${Number(code.slice(5)) + 1}`;
+  const named: Record<string, string> = {
+    Space: t('hud.space'),
+    ArrowUp: '↑',
+    ArrowDown: '↓',
+    ArrowLeft: '←',
+    ArrowRight: '→',
+    ShiftLeft: 'Shift',
+    ShiftRight: 'Shift',
+    ControlLeft: 'Ctrl',
+    ControlRight: 'Ctrl',
+    AltLeft: 'Alt',
+    AltRight: 'Alt',
+    Backquote: '`',
+    Minus: '-',
+    Equal: '=',
+    BracketLeft: '[',
+    BracketRight: ']',
+    Backslash: '\\',
+    Semicolon: ';',
+    Quote: "'",
+    Comma: ',',
+    Period: '.',
+    Slash: '/',
+    IntlBackslash: '\\',
+  };
+  if (code in named) return named[code];
+  return code.replace(/^Key|^Digit/, '').replace(/^Numpad/, 'Num ');
+}
 
 /** The keys go to a text box (the chat), not to the game. */
 const isTyping = (t: EventTarget | null): boolean =>
