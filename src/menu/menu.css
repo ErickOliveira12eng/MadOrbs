@@ -7766,79 +7766,355 @@ html.desktop .save.signin {
   display: none !important;
 }
 
+/* Settings (src/menu/settingsModal.ts; 26/11/2026, Erick: a game's options menu): the tabs on the left, the tab's
+   options on the right, a fixed height so moving between tabs never jumps */
 .settings-modal {
-  width: min(520px, 100%);
+  width: min(860px, 100%);
 }
 
-.set-block {
+.set-body {
+  margin-top: 14px;
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 20px;
+  height: min(560px, calc(100vh - 170px));
+}
+
+.set-tabs {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 12px 0;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  gap: 6px;
+  padding-right: 16px;
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
 }
 
-.set-block h3 {
-  margin: 0;
-  font: 400 20px var(--font-display);
-}
-
-.set-block h4 {
-  margin: 6px 0 0;
-  color: var(--muted);
-  font: 800 12px var(--font-ui);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.set-row {
+.set-tabs button {
+  height: 48px;
+  padding: 0 14px;
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.set-opt {
-  padding: 8px 14px;
-  border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: rgba(255, 255, 255, 0.05);
-  color: var(--text);
-  font: 800 14px var(--font-ui);
+  align-items: center;
+  gap: 12px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  background: none;
+  color: #c3cbe6;
+  text-align: left;
   cursor: pointer;
 }
 
-.set-opt:hover:not(:disabled) {
-  border-color: rgba(255, 194, 58, 0.6);
+.set-tabs button .icon {
+  width: 20px;
+  height: 20px;
 }
 
-.set-opt.on {
-  border-color: #ffc23a;
-  background: rgba(255, 194, 58, 0.16);
+.set-tabs button b {
+  font: 400 19px var(--font-display);
+  letter-spacing: 0.4px;
+}
+
+.set-tabs button:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text);
+}
+
+.set-tabs button.on {
+  border-color: rgba(255, 194, 58, 0.5);
+  background: linear-gradient(90deg, rgba(255, 194, 58, 0.2), rgba(255, 194, 58, 0.04));
   color: #ffd877;
 }
 
-.set-opt:disabled {
-  opacity: 0.4;
-  cursor: default;
+.set-panels {
+  min-width: 0;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.set-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.set-panel[hidden] {
+  display: none;
+}
+
+.set-panel h3 {
+  margin: 0;
+  color: var(--text);
+  font: 400 24px var(--font-display);
+  letter-spacing: 0.4px;
+  text-transform: none;
+}
+
+.set-panel h4 {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font: 900 12px var(--font-ui);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.set-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
 }
 
 .set-note {
   margin: 0;
   color: var(--muted);
-  font: 700 12px var(--font-ui);
+  font: 700 13px/1.4 var(--font-ui);
 }
 
 .set-note:empty {
   display: none;
 }
 
-.set-select {
-  padding: 8px 10px;
-  border-radius: 10px;
+/* A row of choices, one on (the screen, the window size, the crosshair's size) */
+.set-seg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.set-seg button {
+  min-height: 44px;
+  padding: 0 18px;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text);
+  font: 800 15px var(--font-ui);
+  cursor: pointer;
+}
+
+.set-seg button .icon {
+  width: 18px;
+  height: 18px;
+}
+
+.set-seg button:hover:not(:disabled) {
+  border-color: rgba(255, 194, 58, 0.55);
+}
+
+.set-seg button.on {
+  border-color: #ffc23a;
+  background: rgba(255, 194, 58, 0.16);
+  color: #ffd877;
+}
+
+.set-seg button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.set-reset {
+  padding: 6px 12px;
+  border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.16);
-  background: #141a38;
+  background: none;
+  color: #c3cbe6;
+  font: 800 13px var(--font-ui);
+  cursor: pointer;
+}
+
+.set-reset:hover {
+  border-color: rgba(255, 255, 255, 0.35);
+  color: var(--text);
+}
+
+.set-reset[hidden] {
+  display: none;
+}
+
+/* The mouse's sensitivity: the slider, its value, and a pad to try it with the crosshair chosen */
+.set-slider {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.set-slider input {
+  --fill: 50%;
+  flex: 1;
+  height: 8px;
+  appearance: none;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ffc23a var(--fill), rgba(255, 255, 255, 0.14) var(--fill));
+  cursor: pointer;
+}
+
+.set-slider input::-webkit-slider-thumb {
+  width: 22px;
+  height: 22px;
+  appearance: none;
+  border-radius: 50%;
+  border: 3px solid #1a1440;
+  background: #ffd877;
+  box-shadow: 0 0 0 2px #ffc23a;
+}
+
+.set-slider output {
+  min-width: 64px;
+  color: #ffd877;
+  font: 400 24px var(--font-display);
+  text-align: right;
+}
+
+.set-pad {
+  position: relative;
+  height: 220px;
+  overflow: hidden;
+  border-radius: 14px;
+  border: 1px dashed rgba(255, 255, 255, 0.22);
+  background: linear-gradient(rgba(7, 6, 26, 0.45), rgba(7, 6, 26, 0.45)), var(--scene, none) 50% 50% / cover, rgba(0, 0, 0, 0.25);
+  cursor: none;
+}
+
+.set-pad em {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #e8ecff;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
+  font: 800 14px var(--font-ui);
+  font-style: normal;
+  pointer-events: none;
+}
+
+.set-pad.live em {
+  opacity: 0;
+}
+
+.set-pad-xh {
+  position: absolute;
+  top: -22px;
+  left: -22px;
+  width: 44px;
+  height: 44px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.set-pad.live .set-pad-xh {
+  opacity: 1;
+}
+
+/* The crosshair: two real scenes of the game with it in the middle, then the shapes (drawn in the colour chosen), the
+   colours as round swatches and the sizes */
+.set-xh-prev {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.set-xh-scene {
+  height: 150px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background-size: cover;
+  background-position: 62% 45%;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+}
+
+.set-xh-scene:last-child {
+  background-position: 50% 55%;
+}
+
+.set-xh-shapes {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.set-xh-shapes button {
+  padding: 10px 6px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(0, 0, 0, 0.28);
+  color: #c3cbe6;
+  font: 800 13px var(--font-ui);
+  cursor: pointer;
+}
+
+.set-xh-shapes button:hover {
+  border-color: rgba(255, 194, 58, 0.55);
+}
+
+.set-xh-shapes button.on {
+  border-color: #ffc23a;
+  background: rgba(255, 194, 58, 0.14);
+  color: #ffd877;
+}
+
+.set-xh-colors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.set-xh-colors button {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 3px solid rgba(255, 255, 255, 0.12);
+  background: var(--c);
+  color: #10122a;
+  cursor: pointer;
+}
+
+.set-xh-colors button:hover {
+  transform: scale(1.08);
+}
+
+.set-xh-colors button.on {
+  border-color: #fff;
+  box-shadow: 0 0 0 3px var(--c), 0 0 14px var(--c);
+}
+
+/* The languages: a grid of buttons, the one in use ticked */
+.set-langs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.set-langs button {
+  min-height: 42px;
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.04);
   color: var(--text);
   font: 800 14px var(--font-ui);
+  text-align: left;
+  cursor: pointer;
+}
+
+.set-langs button:hover {
+  border-color: rgba(255, 194, 58, 0.55);
+}
+
+.set-langs button.on {
+  border-color: #ffc23a;
+  background: rgba(255, 194, 58, 0.14);
+  color: #ffd877;
 }
 
 /* The sound panel docked in Settings (AudioPanel.dock): in the window's flow, not a popover */

@@ -4,6 +4,8 @@
 // browser we emulate it with pointer lock and a virtual cursor clamped to the canvas; without
 // pointer lock the real cursor position is used.
 
+import { mouseSensitivity } from './mouse';
+
 export type KeyBinding = string; // KeyboardEvent.code, or "Mouse0" / "Mouse1" / "Mouse2"
 
 /** Default bindings from GameVar.cpp (W A S D, Mouse1 shoot, Mouse2 grenade, Mouse3 molotov...). */
@@ -86,8 +88,10 @@ export class Input {
         // Chrome on Windows now and then reports a huge false move with the pointer locked, and the cursor jumped to the
         // edge of the screen (Erick, 26/10/2026): a move past half the screen in one event is dropped
         if (Math.abs(e.movementX) > rect.width / 2 || Math.abs(e.movementY) > rect.height / 2) return;
-        this.mouseX = Math.max(0, Math.min(rect.width - 1, this.mouseX + e.movementX));
-        this.mouseY = Math.max(0, Math.min(rect.height - 1, this.mouseY + e.movementY));
+        // (the sensitivity chosen in the desktop program's Settings, 1 elsewhere unless chosen there: src/client/mouse.ts)
+        const k = mouseSensitivity();
+        this.mouseX = Math.max(0, Math.min(rect.width - 1, this.mouseX + e.movementX * k));
+        this.mouseY = Math.max(0, Math.min(rect.height - 1, this.mouseY + e.movementY * k));
       } else {
         this.mouseX = e.clientX - rect.left;
         this.mouseY = e.clientY - rect.top;

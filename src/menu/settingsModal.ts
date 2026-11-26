@@ -1,47 +1,53 @@
 // Settings, the desktop program's (src/client/desktop.ts; Erick, 22/11/2026: on the Steam build the top right's sound,
-// language and full-screen buttons go into a Settings window in the menu): the screen (full screen or a window, and its
-// size), the sound (the same panel as the start screen's speaker, docked here) and the language.
+// language and full-screen buttons go into a Settings window in the menu; 26/11/2026: a game's options menu, tabs on the
+// left, the crosshair's choice back and better than the site's, and the mouse's sensitivity): the display (full screen
+// or a window, and its size), the sound (the start screen's own panel, docked), the controls (the mouse's sensitivity,
+// with a pad to try it), the crosshair (a big preview over two real scenes of the game, shapes, colours, sizes) and the
+// language.
 import { desktopApi } from '../client/desktop';
-import { LANGS, lang, switchLang, type Lang } from '../i18n';
-import { t } from '../i18n';
+import {
+  CROSSHAIR_COLORS,
+  CROSSHAIR_SHAPES,
+  CROSSHAIR_SIZES,
+  crosshair,
+  crosshairShapes,
+  setCrosshair,
+  type Crosshair,
+  type CrosshairColor,
+  type CrosshairShape,
+  type CrosshairSize,
+} from '../client/crosshair';
+import { SENSITIVITY, mouseSensitivity, setMouseSensitivity } from '../client/mouse';
+import { LANGS, lang, num, switchLang, t, type Lang } from '../i18n';
+import { versioned } from '../sim/assetVersion';
 import type { AudioPanel } from './audioPanel';
+import { icon } from './icons';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+type Tab = 'screen' | 'sound' | 'controls' | 'crosshair' | 'language';
+
+/** The crosshair's preview: a light scene (the sand of the Giant Eye's) and a dark one (the Vesuvius's lava). */
+const SCENES = ['/menu/card-waves-eye.webp', '/menu/card-vesuvius.webp'];
+const DEFAULT_XH: Crosshair = { shape: 'circle', color: 'green', size: 'm' };
+
+const xhSvg = (c: Crosshair, px: number) => `<svg viewBox="-28 -28 56 56" width="${px}" height="${px}" aria-hidden="true">${crosshairShapes(c)}</svg>`;
 
 export class SettingsModal {
   private readonly root = $('settingsModal');
+  private tab: Tab = 'screen';
+  /** The try pad's crosshair, in px from its top left. */
+  private pad = { x: 0, y: 0 };
 
   constructor(audio: AudioPanel) {
     audio.dock($('setSound'));
-    // The languages, named as the language button's menu names them
-    const select = $<HTMLSelectElement>('setLang');
-    for (const a of document.querySelectorAll<HTMLAnchorElement>('#langMenu a[data-lang]')) {
-      const l = a.dataset.lang as Lang;
-      if (!LANGS.includes(l)) continue;
-      const o = document.createElement('option');
-      o.value = l;
-      o.textContent = a.textContent?.trim() || l;
-      o.selected = l === lang();
-      select.append(o);
-    }
-    select.addEventListener('change', () => {
-      desktopApi?.save();
-      switchLang(select.value as Lang);
+    $('setTabs').addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLElement>('[data-tab]');
+      if (b) this.show(b.dataset.tab as Tab);
     });
-    $('setScreen').addEventListener('click', (e) => {
-      const b = (e.target as HTMLElement).closest<HTMLElement>('[data-screen]');
-      if (!b) return;
-      desktopApi?.setFullscreen(b.dataset.screen === 'full');
-      // (the window answers a moment later)
-      setTimeout(() => this.render(), 350);
-    });
-    $('setSizes').addEventListener('click', (e) => {
-      const b = (e.target as HTMLButtonElement).closest<HTMLButtonElement>('[data-size]');
-      if (!b || b.disabled) return;
-      const [w, h] = b.dataset.size!.split('x').map(Number);
-      desktopApi?.setSize(w, h);
-      setTimeout(() => this.render(), 350);
-    });
+    this.setupScreen();
+    this.setupControls();
+    this.setupCrosshair();
+    this.setupLanguages();
     for (const el of this.root.querySelectorAll('[data-close]')) el.addEventListener('click', () => this.close());
     this.root.addEventListener('pointerdown', (e) => {
       if (e.target === this.root) this.close();
@@ -51,12 +57,12 @@ export class SettingsModal {
     });
     // F11 or Alt+Enter changes it behind the window's back
     window.addEventListener('resize', () => {
-      if (!this.root.hidden) this.render();
+      if (!this.root.hidden) this.renderScreen();
     });
   }
 
   open(): void {
-    this.render();
+    this.show(this.tab);
     this.root.hidden = false;
   }
 
@@ -64,7 +70,39 @@ export class SettingsModal {
     this.root.hidden = true;
   }
 
-  private render(): void {
+  private show(tab: Tab): void {
+    this.tab = tab;
+    for (const b of $('setTabs').querySelectorAll<HTMLElement>('[data-tab]')) {
+      const on = b.dataset.tab === tab;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-selected', String(on));
+    }
+    for (const p of this.root.querySelectorAll<HTMLElement>('[data-panel]')) p.hidden = p.dataset.panel !== tab;
+    if (tab === 'screen') this.renderScreen();
+    if (tab === 'controls') this.renderControls();
+    if (tab === 'crosshair') this.renderCrosshair();
+  }
+
+  // ---------------------------------------------------------------- display
+
+  private setupScreen(): void {
+    $('setScreen').addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLElement>('[data-screen]');
+      if (!b) return;
+      desktopApi?.setFullscreen(b.dataset.screen === 'full');
+      // (the window answers a moment later)
+      setTimeout(() => this.renderScreen(), 350);
+    });
+    $('setSizes').addEventListener('click', (e) => {
+      const b = (e.target as HTMLButtonElement).closest<HTMLButtonElement>('[data-size]');
+      if (!b || b.disabled) return;
+      const [w, h] = b.dataset.size!.split('x').map(Number);
+      desktopApi?.setSize(w, h);
+      setTimeout(() => this.renderScreen(), 350);
+    });
+  }
+
+  private renderScreen(): void {
     const w = desktopApi?.window();
     if (!w) return;
     for (const b of $('setScreen').querySelectorAll<HTMLElement>('[data-screen]')) {
@@ -75,9 +113,120 @@ export class SettingsModal {
     $('setSizes').innerHTML = w.sizes
       .map(([sw, sh]) => {
         const on = !w.fullscreen && w.size[0] === sw && w.size[1] === sh;
-        return `<button type="button" class="set-opt${on ? ' on' : ''}" data-size="${sw}x${sh}" aria-pressed="${on}"${w.fullscreen ? ' disabled' : ''}>${sw} × ${sh}</button>`;
+        return `<button type="button" class="${on ? 'on' : ''}" data-size="${sw}x${sh}" aria-pressed="${on}"${w.fullscreen ? ' disabled' : ''}>${sw} × ${sh}</button>`;
       })
       .join('');
     $('setSizesNote').textContent = w.fullscreen ? t('settings.sizeNote') : '';
+  }
+
+  // ---------------------------------------------------------------- controls: the mouse's sensitivity
+
+  private setupControls(): void {
+    const slider = $<HTMLInputElement>('setSens');
+    slider.min = String(SENSITIVITY.min);
+    slider.max = String(SENSITIVITY.max);
+    slider.step = String(SENSITIVITY.step);
+    slider.addEventListener('input', () => {
+      setMouseSensitivity(+slider.value);
+      this.renderControls();
+    });
+    $('setSensReset').addEventListener('click', () => {
+      setMouseSensitivity(SENSITIVITY.default);
+      this.renderControls();
+    });
+    // The try pad: the crosshair goes as far as in the game, each move times the sensitivity
+    const pad = $('setSensPad');
+    const dot = $('setSensDot');
+    // (a scene of the game behind it: the Giant Eye's sand)
+    pad.style.setProperty('--scene', `url('${versioned(SCENES[0])}')`);
+    const place = () => {
+      dot.style.transform = `translate(${this.pad.x}px, ${this.pad.y}px)`;
+    };
+    pad.addEventListener('pointerenter', (e) => {
+      const r = pad.getBoundingClientRect();
+      this.pad = { x: e.clientX - r.left, y: e.clientY - r.top };
+      pad.classList.add('live');
+      place();
+    });
+    pad.addEventListener('pointerleave', () => pad.classList.remove('live'));
+    pad.addEventListener('pointermove', (e) => {
+      const r = pad.getBoundingClientRect();
+      const k = mouseSensitivity();
+      // (round and round inside the pad: a fast hand goes in and out again)
+      this.pad.x = (((this.pad.x + e.movementX * k) % r.width) + r.width) % r.width;
+      this.pad.y = (((this.pad.y + e.movementY * k) % r.height) + r.height) % r.height;
+      place();
+    });
+  }
+
+  private renderControls(): void {
+    const v = mouseSensitivity();
+    const slider = $<HTMLInputElement>('setSens');
+    slider.value = String(v);
+    slider.style.setProperty('--fill', `${((v - SENSITIVITY.min) / (SENSITIVITY.max - SENSITIVITY.min)) * 100}%`);
+    $('setSensValue').textContent = `${num(v, 2)}×`;
+    $('setSensReset').hidden = v === SENSITIVITY.default;
+    $('setSensDot').innerHTML = xhSvg(crosshair(), 44);
+  }
+
+  // ---------------------------------------------------------------- the crosshair
+
+  private setupCrosshair(): void {
+    const pick = (e: Event) => {
+      const b = (e.target as HTMLElement).closest<HTMLElement>('[data-xh]');
+      if (!b) return;
+      const v = b.dataset.v!;
+      if (b.dataset.xh === 'shape') setCrosshair({ shape: v as CrosshairShape });
+      else if (b.dataset.xh === 'color') setCrosshair({ color: v as CrosshairColor });
+      else if (b.dataset.xh === 'size') setCrosshair({ size: v as CrosshairSize });
+      this.renderCrosshair();
+    };
+    for (const id of ['setXhShapes', 'setXhColors', 'setXhSizes']) $(id).addEventListener('click', pick);
+    $('setXhReset').addEventListener('click', () => {
+      setCrosshair(DEFAULT_XH);
+      this.renderCrosshair();
+    });
+  }
+
+  private renderCrosshair(): void {
+    const c = crosshair();
+    const px = Math.round(56 * 1.6 * CROSSHAIR_SIZES[c.size]);
+    $('setXhPrev').innerHTML = SCENES.map((src) => `<span class="set-xh-scene" style="background-image:url('${versioned(src)}')">${xhSvg(c, px)}</span>`).join('');
+    $('setXhShapes').innerHTML = CROSSHAIR_SHAPES.map((shape) => {
+      const on = shape === c.shape;
+      return `<button type="button" class="${on ? 'on' : ''}" data-xh="shape" data-v="${shape}" aria-pressed="${on}">${xhSvg({ ...c, shape, size: 'm' }, 46)}<span>${t(`xhair.s.${shape}`)}</span></button>`;
+    }).join('');
+    $('setXhColors').innerHTML = (Object.keys(CROSSHAIR_COLORS) as CrosshairColor[])
+      .map((color) => {
+        const on = color === c.color;
+        return `<button type="button" class="${on ? 'on' : ''}" data-xh="color" data-v="${color}" aria-pressed="${on}" title="${t(`xhair.c.${color}`)}" aria-label="${t(`xhair.c.${color}`)}" style="--c:${CROSSHAIR_COLORS[color]}">${on ? icon('check', 18) : ''}</button>`;
+      })
+      .join('');
+    $('setXhSizes').innerHTML = (Object.keys(CROSSHAIR_SIZES) as CrosshairSize[])
+      .map((size) => {
+        const on = size === c.size;
+        return `<button type="button" class="${on ? 'on' : ''}" data-xh="size" data-v="${size}" aria-pressed="${on}">${t(`xhair.z.${size}`)}</button>`;
+      })
+      .join('');
+    $('setXhReset').hidden = c.shape === DEFAULT_XH.shape && c.color === DEFAULT_XH.color && c.size === DEFAULT_XH.size;
+  }
+
+  // ---------------------------------------------------------------- the language
+
+  private setupLanguages(): void {
+    // The languages, named as the language button's menu names them
+    const names = new Map<string, string>();
+    for (const a of document.querySelectorAll<HTMLAnchorElement>('#langMenu a[data-lang]')) names.set(a.dataset.lang!, a.textContent?.trim() || a.dataset.lang!);
+    const box = $('setLangs');
+    box.innerHTML = LANGS.map((l) => {
+      const on = l === lang();
+      return `<button type="button" class="${on ? 'on' : ''}" data-lang="${l}" aria-pressed="${on}">${on ? icon('check', 16) : ''}<span>${names.get(l) ?? l}</span></button>`;
+    }).join('');
+    box.addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLElement>('[data-lang]');
+      if (!b || b.dataset.lang === lang()) return;
+      desktopApi?.save();
+      switchLang(b.dataset.lang as Lang);
+    });
   }
 }

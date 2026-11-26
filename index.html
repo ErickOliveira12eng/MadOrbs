@@ -382,31 +382,66 @@
       </div>
     </div>
 
-    <!-- Settings, the desktop program's (src/menu/settingsModal.ts): the screen, the sound, the language -->
+    <!-- Settings, the desktop program's (src/menu/settingsModal.ts; redone 26/11/2026, Erick: a game's options menu, the
+         crosshair's choice back and better, the mouse's sensitivity): tabs on the left, the tab's options on the right -->
     <div id="settingsModal" class="modal" hidden>
       <div class="modal-card settings-modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
         <header class="modal-head">
           <h2 id="settingsTitle" data-i18n="settings.title">Settings</h2>
           <button class="icon-btn modal-close" type="button" data-close data-i18n-attr="aria-label=controls.close" aria-label="Close"><span data-icon="x"></span></button>
         </header>
-        <section class="set-block">
-          <h3 data-i18n="settings.display">Display</h3>
-          <div id="setScreen" class="set-row">
-            <button type="button" class="set-opt" data-screen="full" data-i18n="settings.fullscreen">Full screen</button>
-            <button type="button" class="set-opt" data-screen="window" data-i18n="settings.windowed">Window</button>
+        <div class="set-body">
+          <nav id="setTabs" class="set-tabs" role="tablist">
+            <button type="button" role="tab" data-tab="screen"><span data-icon="monitor"></span><b data-i18n="settings.display">Display</b></button>
+            <button type="button" role="tab" data-tab="sound"><span data-icon="volume_2"></span><b data-i18n="settings.sound">Sound</b></button>
+            <button type="button" role="tab" data-tab="controls"><span data-icon="mouse_pointer_click"></span><b data-i18n="settings.controls">Controls</b></button>
+            <button type="button" role="tab" data-tab="crosshair"><span data-icon="crosshair"></span><b data-i18n="xhair.title">Crosshair</b></button>
+            <button type="button" role="tab" data-tab="language"><span data-icon="globe"></span><b data-i18n="settings.language">Language</b></button>
+          </nav>
+          <div class="set-panels">
+            <section class="set-panel" data-panel="screen">
+              <h3 data-i18n="settings.display">Display</h3>
+              <div id="setScreen" class="set-seg">
+                <button type="button" data-screen="full"><span data-icon="maximize"></span><span data-i18n="settings.fullscreen">Full screen</span></button>
+                <button type="button" data-screen="window"><span data-icon="app_window"></span><span data-i18n="settings.windowed">Window</span></button>
+              </div>
+              <h4 data-i18n="settings.size">Window size</h4>
+              <div id="setSizes" class="set-seg"></div>
+              <p id="setSizesNote" class="set-note"></p>
+            </section>
+            <section class="set-panel" data-panel="sound">
+              <h3 data-i18n="settings.sound">Sound</h3>
+              <div id="setSound"></div>
+            </section>
+            <section class="set-panel" data-panel="controls">
+              <h3 data-i18n="settings.sensitivity">Mouse sensitivity</h3>
+              <p class="set-note" data-i18n="settings.sensHint">How far the crosshair goes for each move of the mouse.</p>
+              <div class="set-slider">
+                <input id="setSens" type="range" data-i18n-attr="aria-label=settings.sensitivity" aria-label="Mouse sensitivity" />
+                <output id="setSensValue"></output>
+                <button id="setSensReset" type="button" class="set-reset" data-i18n="settings.reset">Default</button>
+              </div>
+              <div id="setSensPad" class="set-pad"><span id="setSensDot" class="set-pad-xh"></span><em data-i18n="settings.tryHere">Move the mouse here to try it</em></div>
+            </section>
+            <section class="set-panel" data-panel="crosshair">
+              <div class="set-head">
+                <h3 data-i18n="xhair.title">Crosshair</h3>
+                <button id="setXhReset" type="button" class="set-reset" data-i18n="settings.reset">Default</button>
+              </div>
+              <div id="setXhPrev" class="set-xh-prev"></div>
+              <h4 data-i18n="xhair.shape">Shape</h4>
+              <div id="setXhShapes" class="set-xh-shapes"></div>
+              <h4 data-i18n="xhair.color">Colour</h4>
+              <div id="setXhColors" class="set-xh-colors"></div>
+              <h4 data-i18n="xhair.size">Size</h4>
+              <div id="setXhSizes" class="set-seg"></div>
+            </section>
+            <section class="set-panel" data-panel="language">
+              <h3 data-i18n="settings.language">Language</h3>
+              <div id="setLangs" class="set-langs"></div>
+            </section>
           </div>
-          <h4 data-i18n="settings.size">Window size</h4>
-          <div id="setSizes" class="set-row"></div>
-          <p id="setSizesNote" class="set-note"></p>
-        </section>
-        <section class="set-block">
-          <h3 data-i18n="settings.sound">Sound</h3>
-          <div id="setSound"></div>
-        </section>
-        <section class="set-block">
-          <h3 data-i18n="settings.language">Language</h3>
-          <select id="setLang" class="set-select" data-i18n-attr="aria-label=settings.language" aria-label="Language"></select>
-        </section>
+        </div>
       </div>
     </div>
 
