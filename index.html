@@ -393,6 +393,7 @@
         <div class="set-body">
           <nav id="setTabs" class="set-tabs" role="tablist">
             <button type="button" role="tab" data-tab="screen"><span data-icon="monitor"></span><b data-i18n="settings.display">Display</b></button>
+            <button type="button" role="tab" data-tab="graphics"><span data-icon="sparkles"></span><b data-i18n="settings.graphics">Graphics</b></button>
             <button type="button" role="tab" data-tab="sound"><span data-icon="volume_2"></span><b data-i18n="settings.sound">Sound</b></button>
             <button type="button" role="tab" data-tab="controls"><span data-icon="mouse_pointer_click"></span><b data-i18n="settings.controls">Controls</b></button>
             <button type="button" role="tab" data-tab="crosshair"><span data-icon="crosshair"></span><b data-i18n="xhair.title">Crosshair</b></button>
@@ -409,6 +410,23 @@
               <h4 data-i18n="settings.size">Window size</h4>
               <div id="setSizes" class="set-seg"></div>
               <p id="setSizesNote" class="set-note"></p>
+            </section>
+            <section class="set-panel" data-panel="graphics">
+              <div class="set-head">
+                <h3 data-i18n="settings.graphics">Graphics</h3>
+                <button id="setGfxReset" type="button" class="set-reset" data-i18n="settings.reset">Default</button>
+              </div>
+              <p class="set-note" data-i18n="settings.perfHint">On a slower computer, a lower image quality and reduced effects keep the game smooth.</p>
+              <h4 data-i18n="settings.blood">Blood</h4>
+              <div id="setBlood" class="set-seg"></div>
+              <h4 data-i18n="settings.quality">Image quality</h4>
+              <div id="setQuality" class="set-seg"></div>
+              <h4 data-i18n="settings.effects">Effects</h4>
+              <div id="setEffects" class="set-seg"></div>
+              <h4 data-i18n="settings.fpsLimit">Frame rate limit</h4>
+              <div id="setFps" class="set-seg"></div>
+              <h4 data-i18n="settings.showFps">Show FPS</h4>
+              <div id="setShowFps" class="set-seg"></div>
             </section>
             <section class="set-panel" data-panel="sound">
               <h3 data-i18n="settings.sound">Sound</h3>

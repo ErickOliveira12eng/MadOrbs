@@ -5,6 +5,7 @@
 //  - offline: the whole simulation runs here, against bots;
 //  - online:  the simulation runs in 'client' mode: our babo is driven here and sent to the server
 //             every 2 frames, the server's snapshots and events drive everything else.
+import { QUALITY_SCALE, graphics, graphicsVersion } from './graphics';
 import type { CrownTier } from '../sim/crowns';
 import * as THREE from 'three';
 import {
@@ -1173,6 +1174,43 @@ export class ClientGame {
     }
   }
 
+  /** The image's resolution (graphics.ts quality): the screen's pixels, at most twice the page's, times its share. */
+  private gfxVersion = -1;
+  private applyGraphics(): void {
+    this.gfxVersion = graphicsVersion;
+    const ratio = Math.min(window.devicePixelRatio || 1, 2) * QUALITY_SCALE[graphics().quality];
+    if (this.renderer.getPixelRatio() !== ratio) {
+      this.renderer.setPixelRatio(ratio);
+      this.resize();
+    }
+  }
+
+  /** The frames a second in the view's top left (graphics.ts showFps), counted over each second. */
+  private fpsMeter: HTMLElement | null = null;
+  private fpsCount = 0;
+  private fpsSince = 0;
+  private updateFpsMeter(now: number, show: boolean): void {
+    if (!show) {
+      this.fpsMeter?.remove();
+      this.fpsMeter = null;
+      return;
+    }
+    if (!this.fpsMeter) {
+      this.fpsMeter = document.createElement('div');
+      this.fpsMeter.className = 'fps-meter';
+      this.container.append(this.fpsMeter);
+      this.fpsSince = now;
+      this.fpsCount = 0;
+    }
+    this.fpsCount++;
+    if (now - this.fpsSince < 1000) return;
+    this.fpsMeter.textContent = `${Math.round((this.fpsCount * 1000) / (now - this.fpsSince))} FPS`;
+    this.fpsMeter.style.left = `${this.view.x + 10}px`;
+    this.fpsMeter.style.top = `${this.view.y + 10}px`;
+    this.fpsSince = now;
+    this.fpsCount = 0;
+  }
+
   private resize(): void {
     const w = this.container.clientWidth;
     const h = Math.max(1, this.container.clientHeight);
@@ -1238,6 +1276,7 @@ export class ClientGame {
     this.overlay.dispose();
     this.renderer.dispose();
     this.renderer.domElement.remove();
+    this.fpsMeter?.remove();
     this.opts.onQuit?.(reason);
   }
 
@@ -1403,7 +1442,13 @@ export class ClientGame {
   private frame(now: number): void {
     if (!this.running) return;
     this.rafId = requestAnimationFrame((t) => this.frame(t));
+    // The graphics options (src/client/graphics.ts): a frame too soon for the cap is skipped whole (the clock carries
+    // on to the next one); the resolution again when it changed
+    const gfx = graphics();
+    if (gfx.fps && now - this.lastTime < 1000 / gfx.fps - 1) return;
+    if (this.gfxVersion !== graphicsVersion) this.applyGraphics();
     this.frames++;
+    this.updateFpsMeter(now, gfx.showFps);
     let dt = (now - this.lastTime) / 1000;
     this.lastTime = now;
     if (dt > 0.25) dt = 0.25;

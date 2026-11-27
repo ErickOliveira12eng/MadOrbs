@@ -19,8 +19,9 @@ export class AudioPanel {
   private readonly gameButton = $('gameAudioBtn');
   private readonly toast = $('toast');
   private toastTimer = 0;
-  /** Inside the desktop program's Settings window (dock): always open, never a popover. */
+  /** Inside the desktop program's Settings window (dock): always open, never a popover; its buttons open that window. */
   private docked = false;
+  private openDocked: (() => void) | null = null;
 
   constructor(
     private readonly settings: Settings,
@@ -57,6 +58,7 @@ export class AudioPanel {
     for (const b of [this.startButton, this.gameButton]) {
       b.addEventListener('click', (e) => {
         e.stopPropagation();
+        if (this.openDocked) return this.openDocked();
         this.panel.hidden = !this.panel.hidden;
       });
     }
@@ -79,8 +81,9 @@ export class AudioPanel {
   }
 
   /** The desktop program's Settings window (src/menu/settingsModal.ts): the panel moves into `slot`, always open. */
-  dock(slot: HTMLElement): void {
+  dock(slot: HTMLElement, open: () => void): void {
     this.docked = true;
+    this.openDocked = open;
     slot.append(this.panel);
     this.panel.classList.add('docked');
     this.panel.hidden = false;

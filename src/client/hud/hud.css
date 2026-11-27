@@ -4915,3 +4915,15 @@
   text-align: right;
 }
 
+/* The frames a second (graphics.ts showFps, ClientGame.updateFpsMeter): over the game, in the view's top left */
+.fps-meter {
+  position: absolute;
+  z-index: 30;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #9dff9f;
+  font: 800 13px/1.2 ui-monospace, Consolas, monospace;
+  pointer-events: none;
+}
+

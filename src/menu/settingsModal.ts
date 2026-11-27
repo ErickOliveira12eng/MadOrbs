@@ -18,6 +18,7 @@ import {
   type CrosshairSize,
 } from '../client/crosshair';
 import { SENSITIVITY, mouseSensitivity, setMouseSensitivity } from '../client/mouse';
+import { FPS_CAPS, defaultGraphics, graphics, resetGraphics, setGraphics, type Graphics } from '../client/graphics';
 import { REBINDABLE, bindings, defaultBindings, keyLabel, resetBindings, setBinding, type Action } from '../client/input';
 import { LANGS, lang, num, switchLang, t, type Lang } from '../i18n';
 import type { Key } from '../i18n/en';
@@ -26,7 +27,7 @@ import type { AudioPanel } from './audioPanel';
 import { icon } from './icons';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-type Tab = 'screen' | 'sound' | 'controls' | 'crosshair' | 'language';
+type Tab = 'screen' | 'graphics' | 'sound' | 'controls' | 'crosshair' | 'language';
 
 /** The crosshair's preview: a light scene (the sand of the Giant Eye's) and a dark one (the Vesuvius's lava). */
 const SCENES = ['/menu/card-waves-eye.webp', '/menu/card-vesuvius.webp'];
@@ -43,7 +44,8 @@ export class SettingsModal {
   private waiting: Action | null = null;
 
   constructor(audio: AudioPanel) {
-    audio.dock($('setSound'));
+    // (the pause's sound button opens this window on its Sound tab: the panel lives here now, 26/11/2026, Erick)
+    audio.dock($('setSound'), () => this.open('sound'));
     // (the program's version, for a player who writes in)
     $('setVersion').textContent = desktopApi ? `Mad Orbs ${desktopApi.version}` : '';
     $('setTabs').addEventListener('click', (e) => {
@@ -51,6 +53,7 @@ export class SettingsModal {
       if (b) this.show(b.dataset.tab as Tab);
     });
     this.setupScreen();
+    this.setupGraphics();
     this.setupControls();
     this.setupKeys();
     this.setupCrosshair();
@@ -59,17 +62,24 @@ export class SettingsModal {
     this.root.addEventListener('pointerdown', (e) => {
       if (e.target === this.root) this.close();
     });
-    window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && !this.root.hidden && !this.waiting) this.close();
-    });
+    // Escape closes this window and nothing else (in a run, the pause under it stays)
+    window.addEventListener(
+      'keydown',
+      (e) => {
+        if (e.key !== 'Escape' || this.root.hidden || this.waiting) return;
+        e.stopImmediatePropagation();
+        this.close();
+      },
+      true,
+    );
     // F11 or Alt+Enter changes it behind the window's back
     window.addEventListener('resize', () => {
       if (!this.root.hidden) this.renderScreen();
     });
   }
 
-  open(): void {
-    this.show(this.tab);
+  open(tab: Tab = this.tab): void {
+    this.show(tab);
     this.root.hidden = false;
   }
 
@@ -87,6 +97,7 @@ export class SettingsModal {
     }
     for (const p of this.root.querySelectorAll<HTMLElement>('[data-panel]')) p.hidden = p.dataset.panel !== tab;
     if (tab === 'screen') this.renderScreen();
+    if (tab === 'graphics') this.renderGraphics();
     if (tab !== 'controls') this.waiting = null;
     if (tab === 'controls') {
       this.renderControls();
@@ -129,6 +140,55 @@ export class SettingsModal {
       })
       .join('');
     $('setSizesNote').textContent = w.fullscreen ? t('settings.sizeNote') : '';
+  }
+
+  // ---------------------------------------------------------------- graphics (src/client/graphics.ts)
+
+  private setupGraphics(): void {
+    const panel = this.root.querySelector<HTMLElement>('[data-panel="graphics"]')!;
+    panel.addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLElement>('[data-gfx]');
+      if (!b) return;
+      const k = b.dataset.gfx as keyof Graphics;
+      const v = b.dataset.v!;
+      setGraphics({ [k]: k === 'fps' ? Number(v) : k === 'blood' || k === 'showFps' ? v === '1' : v } as Partial<Graphics>);
+      this.renderGraphics();
+    });
+    $('setGfxReset').addEventListener('click', () => {
+      resetGraphics();
+      this.renderGraphics();
+    });
+  }
+
+  private renderGraphics(): void {
+    const g = graphics();
+    const seg = (key: keyof Graphics, options: [string, string][]) =>
+      options
+        .map(([v, label]) => {
+          const on = String(key === 'blood' || key === 'showFps' ? (g[key] ? '1' : '0') : g[key]) === v;
+          return `<button type="button" class="${on ? 'on' : ''}" data-gfx="${key}" data-v="${v}" aria-pressed="${on}">${label}</button>`;
+        })
+        .join('');
+    const onOff: [string, string][] = [
+      ['1', t('settings.on')],
+      ['0', t('settings.off')],
+    ];
+    $('setBlood').innerHTML = seg('blood', onOff);
+    $('setQuality').innerHTML = seg('quality', [
+      ['high', t('settings.q.high')],
+      ['medium', t('settings.q.medium')],
+      ['low', t('settings.q.low')],
+    ]);
+    $('setEffects').innerHTML = seg('effects', [
+      ['full', t('settings.fx.full')],
+      ['low', t('settings.fx.low')],
+    ]);
+    $('setFps').innerHTML = seg(
+      'fps',
+      FPS_CAPS.map((c) => [String(c), c ? String(c) : t('settings.fpsNone')]),
+    );
+    $('setShowFps').innerHTML = seg('showFps', onOff);
+    $('setGfxReset').hidden = defaultGraphics();
   }
 
   // ---------------------------------------------------------------- controls: the mouse's sensitivity

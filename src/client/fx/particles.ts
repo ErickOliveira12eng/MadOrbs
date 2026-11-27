@@ -14,6 +14,7 @@
 //  - multi-frame textures (textureFrameCount > 1): two quads cross-fading between frames.
 //
 // Everything is drawn with a handful of instanced draw calls (see quadBatch.ts) — no per-particle Mesh.
+import { PARTICLES, graphics } from '../graphics';
 import * as THREE from 'three';
 import { Vec3, rotateAboutAxis, randRange, crand, cross } from '../../sim/vec';
 import type { FxTexture, FxTextureArray } from './fxTextures';
@@ -337,7 +338,9 @@ export class ParticleEngine {
     srcBlend: number,
     dstBlend: number,
   ): void {
-    const total = randInt(particleCountFrom, particleCountTo);
+    // (the graphics options' reduced effects: a share of the particles, never none of an effect that had some)
+    const all = randInt(particleCountFrom, particleCountTo);
+    const total = all > 1 ? Math.max(1, Math.round(all * PARTICLES[graphics().effects])) : all;
     const { right } = createRightUpVectors(direction);
     const frames = texture === null ? null : Array.isArray(texture) ? texture : [texture];
     for (let n = 0; n < total; n++) {

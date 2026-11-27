@@ -7,6 +7,7 @@
 // Timing: `update(delay, camera)` once per sim tick (delay = 1/30) AFTER the game logic of that tick
 // (the original runs Game::update then dkpUpdate); `render(camera, alpha)` once per rendered frame
 // before renderer.render().
+import { graphics } from '../graphics';
 import * as THREE from 'three';
 import { Vec3, rotateAboutAxis, randRange, crand, cross, dot } from '../../sim/vec';
 import { SOUND_GAP, SOUND_VARY, audio, type SoundHandle } from '../audio/audio';
@@ -760,6 +761,8 @@ export class Effects {
 
   /** Game::spawnBlood */
   spawnBlood(position: Vec3, damage: number): void {
+    // (the graphics options' blood off: no splash, no mark on the floor)
+    if (!graphics().blood) return;
     if (damage > 2.0) damage = 2.0;
     const n = intTimes10(damage);
     for (let i = 0; i < n; ++i) {
