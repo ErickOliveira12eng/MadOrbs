@@ -87,6 +87,7 @@ export class AudioPanel {
     slot.append(this.panel);
     this.panel.classList.add('docked');
     this.panel.hidden = false;
+    this.refresh();
   }
 
   /** M key: music on/off, with a short notice. */
@@ -126,6 +127,14 @@ export class AudioPanel {
     $('audioChannels').classList.toggle('dimmed', s.muted);
     const silent = s.muted || CHANNELS.every((k) => s[MUTED[k]] || s[k] === 0);
     for (const b of [this.startButton, this.gameButton]) {
+      // (docked, the desktop program's: the pause's button is the Settings', a gear, 26/11/2026, Erick)
+      if (this.docked && b === this.gameButton) {
+        b.innerHTML = icon('settings', 20);
+        b.classList.remove('off');
+        b.title = t('settings.title');
+        b.setAttribute('aria-label', t('settings.title'));
+        continue;
+      }
       b.innerHTML = icon(silent ? 'volume_x' : 'volume_2', 20);
       b.classList.toggle('off', silent);
       b.title = t(silent ? 'audio.soundOff' : 'audio.title');

@@ -44,8 +44,8 @@ export class SettingsModal {
   private waiting: Action | null = null;
 
   constructor(audio: AudioPanel) {
-    // (the pause's sound button opens this window on its Sound tab: the panel lives here now, 26/11/2026, Erick)
-    audio.dock($('setSound'), () => this.open('sound'));
+    // (the pause's button, a gear, opens this window on its first tab: the sound panel lives here now, 26/11/2026, Erick)
+    audio.dock($('setSound'), () => this.open('screen'));
     // (the program's version, for a player who writes in)
     $('setVersion').textContent = desktopApi ? `Mad Orbs ${desktopApi.version}` : '';
     $('setTabs').addEventListener('click', (e) => {
