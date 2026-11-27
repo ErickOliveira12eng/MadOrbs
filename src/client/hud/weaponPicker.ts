@@ -307,14 +307,14 @@ export class WeaponPicker {
       return;
     }
     if (this.pauseOnly) {
-      const where = [this.modeName, this.mapName].filter(Boolean).map(esc).join(' · ');
       // The tools' list stays where it was scrolled to (every click draws it again)
       const scrolled = this.el.querySelector('.h-tools')?.scrollTop ?? 0;
       this.statsHtml = this.pauseStats?.() ?? null;
       const stats = this.statsHtml !== null;
       this.el.innerHTML =
         `<div class="h-pickin pause${this.tools ? ' tools' : ''}${stats ? ' stats' : ''}">${this.toolsPanel()}<div class="h-pausecard">` +
-        `<div class="h-ptitle"><span class="h-label">${where}</span><h2>${t('pause.title')}</h2><p class="sub">${t('pause.sub')}</p></div><div class="h-pfoot">` +
+        // (no mode and map over it, 26/11/2026, Erick: the Waves' pause said "Team Deathmatch · CTF-Invaders")
+        `<div class="h-ptitle"><h2>${t('pause.title')}</h2><p class="sub">${t('pause.sub')}</p></div><div class="h-pfoot">` +
         `<button type="button" class="h-ghost danger" data-act="quit">${t('pick.quit')}</button>` +
         this.crosshairButton() +
         `<button type="button" class="h-play" data-act="back">${t('pick.back')} <span class="h-key">${keyLabel(bindings.pause)}</span></button>` +
@@ -385,10 +385,11 @@ export class WeaponPicker {
 
   /** The crosshair's look (crosshairPicker): every click saves it, and the HUD draws it from then on. */
   private renderCrosshair(): void {
-    const where = [this.modeName, this.mapName].filter(Boolean).map(esc).join(' · ');
+    // (the pause's: no mode and map, the Waves' read "Team Deathmatch · CTF-Invaders"; the online menu's keeps them)
+    const where = this.pauseOnly ? '' : [this.modeName, this.mapName].filter(Boolean).map(esc).join(' · ');
     this.el.innerHTML =
       `<div class="h-pickin xhair"><div class="h-xcard">` +
-      `<span class="h-label">${where}</span><h2>${t('xhair.title')}</h2><p class="sub">${t('xhair.sub')}</p>${crosshairPicker()}` +
+      `${where ? `<span class="h-label">${where}</span>` : ''}<h2>${t('xhair.title')}</h2><p class="sub">${t('xhair.sub')}</p>${crosshairPicker()}` +
       // The mouse's sensitivity, there too (Erick, 26/11/2026: in the game itself, not only in the desktop's Settings)
       `<div class="h-sens"><span class="xh-label">${t('settings.sensitivity')}</span>` +
       `<input type="range" data-sens min="${SENSITIVITY.min}" max="${SENSITIVITY.max}" step="${SENSITIVITY.step}" value="${mouseSensitivity()}" aria-label="${t('settings.sensitivity')}" />` +
