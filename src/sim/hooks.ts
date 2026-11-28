@@ -156,7 +156,57 @@ export interface NextStanding {
   captureLimit: number;
 }
 
+/** A face of the map met at a point (a falling item's bounce). */
+export interface NextFace {
+  x: number;
+  y: number;
+  z: number;
+  nx: number;
+  ny: number;
+  nz: number;
+}
+
+export interface NextRayHit {
+  x: number;
+  y: number;
+  z: number;
+  nx: number;
+  ny: number;
+  nz: number;
+  /** It starts inside a wall. */
+  inside: boolean;
+}
+
+export interface NextClock {
+  matchLeft: number;
+  roundLeft: number;
+  changeIn: number;
+}
+
 export interface NextSim {
+  /** A match starting: its time, no map change waiting. */
+  freshClock(matchTime: number, roundTime: number): NextClock;
+  /** One tick of the end screen's wait: true when it runs out (change the map, then count down). */
+  waitOut(c: NextClock, dt: number): boolean;
+  /** One tick of the match's and the round's time. */
+  countDown(c: NextClock, dt: number): void;
+  /** The match's time is up (where there is a limit). */
+  timeUp(c: NextClock, matchTime: number): boolean;
+  /** The speed an item leaves a dying Orb with (dice: the tilt, then the turn). */
+  toss(vx: number, vy: number, vz: number, dice: () => number): { vx: number; vy: number; vz: number };
+  /** One tick of a falling item (changes it); the face it bounced off, or null. */
+  fall(
+    b: { x: number; y: number; z: number; vx: number; vy: number; vz: number },
+    dt: number,
+    hit: (a: { x: number; y: number; z: number }, b: { x: number; y: number; z: number }) => NextFace | null,
+  ): NextFace | null;
+  /** The first Orb walking onto a health pack or a grenade (-1: none). */
+  takerOf(item: { x: number; y: number }, orbs: readonly { x: number; y: number; z: number; r: number; takes: boolean }[]): number;
+  /** The first weapon on the floor an Orb there can swap for (-1: none). */
+  swapFor(x: number, y: number, weapons: readonly { x: number; y: number }[]): number;
+  readonly ITEMS: { seconds: Record<'life' | 'weapon' | 'grenade', number> };
+  /** The first face of the map from a to b, in 3D (floor, wall side, wall top), or null. */
+  rayHit(grid: NextGrid, a: { x: number; y: number; z: number }, b: { x: number; y: number; z: number }): NextRayHit | null;
   /** The flags (flag i is side i's): changes them, and says who took, returned or captured which, in order. */
   touchFlags(
     flags: [NextFlag, NextFlag],

@@ -179,6 +179,7 @@ export class Game {
 
   /** The walls as the installed simulation sees them (src/sim/hooks.ts), made once. */
   private nextWalls: NextGrid | null = null;
+  private readonly nextRayOf = (a: Vec3, b: Vec3) => nextSim!.rayHit(this.nextGrid, a, b);
   get nextGrid(): NextGrid {
     if (!this.nextWalls) {
       const map = this.map;
@@ -575,6 +576,8 @@ export class Game {
 
   update(delay: number): void {
     this.frame++;
+    // The installed simulation's segment through the map, for everything that asks the map (offline only)
+    this.map.nextRay = this.usesNext ? this.nextRayOf : null;
     if (this.mode === 'client') {
       this.updateClient(delay);
       return;
@@ -763,7 +766,21 @@ export class Game {
 
   /** Server::update timing, the flags, the team balance and the end conditions of each game type. */
   private updateServerRules(delay: number): void {
-    if (this.changeMapDelay > 0) {
+    if (this.usesNext) {
+      // The installed simulation's clock: the end screen's wait (the map changes first), then the times
+      const sim = nextSim!;
+      const clock = { matchLeft: this.gameTimeLeft, roundLeft: this.roundTimeLeft, changeIn: this.changeMapDelay };
+      if (sim.waitOut(clock, delay)) {
+        this.changeMapDelay = 0;
+        if (this.opts.onMapChangeRequest) this.opts.onMapChangeRequest(this.map.name);
+        else this.changeMap(this.map);
+        Object.assign(clock, { matchLeft: this.gameTimeLeft, roundLeft: this.roundTimeLeft, changeIn: this.changeMapDelay });
+      }
+      sim.countDown(clock, delay);
+      this.gameTimeLeft = clock.matchLeft;
+      this.roundTimeLeft = clock.roundLeft;
+      this.changeMapDelay = clock.changeIn;
+    } else if (this.changeMapDelay > 0) {
       this.changeMapDelay -= delay;
       if (this.changeMapDelay <= 0) {
         this.changeMapDelay = 0;
@@ -771,16 +788,20 @@ export class Game {
         else this.changeMap(this.map);
       }
     }
-    if (this.gameTimeLeft > 0) this.gameTimeLeft -= delay;
-    if (this.roundTimeLeft > 0) this.roundTimeLeft -= delay;
-    if (this.gameTimeLeft < 0) this.gameTimeLeft = 0;
-    if (this.roundTimeLeft < 0) this.roundTimeLeft = 0;
+    if (!this.usesNext) {
+      if (this.gameTimeLeft > 0) this.gameTimeLeft -= delay;
+      if (this.roundTimeLeft > 0) this.roundTimeLeft -= delay;
+      if (this.gameTimeLeft < 0) this.gameTimeLeft = 0;
+      if (this.roundTimeLeft < 0) this.roundTimeLeft = 0;
+    }
 
     if (this.roundState !== GAME_PLAYING) return;
     if (this.gameType === GAME_TYPE_CTF) this.updateCTF();
     this.updateAutoBalance(delay);
 
-    const timeUp = this.gameTimeLeft === 0 && sv.sv_gameTimeLimit > 0;
+    const timeUp = this.usesNext
+      ? nextSim!.timeUp({ matchLeft: this.gameTimeLeft, roundLeft: this.roundTimeLeft, changeIn: this.changeMapDelay }, sv.sv_gameTimeLimit)
+      : this.gameTimeLeft === 0 && sv.sv_gameTimeLimit > 0;
     let state = GAME_PLAYING;
     if (this.usesNext) {
       const mode = this.gameType === GAME_TYPE_CTF ? 'ctf' : this.gameType === GAME_TYPE_TDM ? 'tdm' : 'dm';
@@ -824,15 +845,23 @@ export class Game {
 
   /** Loads a new map (after the end-of-map delay): scores reset, everybody respawns. */
   changeMap(map: GameMap): void {
+    if (this.map !== map) this.map.nextRay = null;
     this.map = map;
+    this.nextWalls = null;
     this.projectiles = [];
     this.blueScore = 0;
     this.redScore = 0;
     this.blueWin = 0;
     this.redWin = 0;
     this.resetFlags();
-    this.gameTimeLeft = sv.sv_gameTimeLimit;
-    this.roundTimeLeft = sv.sv_roundTimeLimit;
+    if (this.usesNext) {
+      const c = nextSim!.freshClock(sv.sv_gameTimeLimit, sv.sv_roundTimeLimit);
+      this.gameTimeLeft = c.matchLeft;
+      this.roundTimeLeft = c.roundLeft;
+    } else {
+      this.gameTimeLeft = sv.sv_gameTimeLimit;
+      this.roundTimeLeft = sv.sv_roundTimeLimit;
+    }
     this.roundState = GAME_PLAYING;
     this.firstBloodDone = false;
     for (const p of this.players) {
@@ -1600,6 +1629,17 @@ export class Game {
       return;
     }
     if (!player.isAlive || !player.weapon) return;
+    if (this.usesNext) {
+      const weapons = this.projectiles.filter((q) => q.projectileType === PROJECTILE_DROPED_WEAPON && !q.needToBeDeleted);
+      const i = nextSim!.swapFor(player.currentCF.position.x, player.currentCF.position.y, weapons.map((q) => q.currentCF.position));
+      if (i < 0) return;
+      const projectile = weapons[i];
+      this.spawnProjectile(player.currentCF.position.clone(), player.currentCF.vel.clone(), player.playerID, PROJECTILE_DROPED_WEAPON, player.weapon.weaponID);
+      player.switchWeapon(projectile.weaponID);
+      this.events.push({ type: 'pickup', playerID: player.playerID, itemType: ITEM_WEAPON, itemFlag: projectile.weaponID });
+      projectile.needToBeDeleted = true;
+      return;
+    }
     for (const projectile of this.projectiles) {
       if (projectile.projectileType !== PROJECTILE_DROPED_WEAPON || projectile.needToBeDeleted) continue;
       const a = new Vec3(projectile.currentCF.position.x, projectile.currentCF.position.y, 0);

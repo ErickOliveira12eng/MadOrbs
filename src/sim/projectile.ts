@@ -19,6 +19,7 @@ import { sv } from './gameVar';
 import { angleFromDir, reflect } from './helpers';
 import { Vec3, randRange, randVec } from './vec';
 import type { Game } from './game';
+import type { Player } from './player';
 import { nextSim, type NextCircle, type NextRocket, type NextThrow } from './hooks';
 
 /**
@@ -49,6 +50,13 @@ export function throwPower(projectileType: number, origin: Vec3, target: Vec3): 
   const distance = Math.hypot(target.x - origin.x, target.y - origin.y);
   return Math.max(MIN_THROW, Math.min(1, distance / reach));
 }
+
+/** What lies on the floor, by kind (the installed simulation's names). */
+const DROP_KIND: Partial<Record<number, 'life' | 'weapon' | 'grenade'>> = {
+  [PROJECTILE_LIFE_PACK]: 'life',
+  [PROJECTILE_DROPED_WEAPON]: 'weapon',
+  [PROJECTILE_DROPED_GRENADE]: 'grenade',
+};
 
 export class Projectile {
   readonly uniqueID: number;
@@ -96,6 +104,8 @@ export class Projectile {
   private next: NextRocket | NextThrow | null = null;
   /** A flame that only shows the installed simulation's fire (its damage is the fire's: Game.nextFires). */
   shownOnly = false;
+  /** Lies on the floor under the installed simulation (its time set from it). */
+  private nextDrop = false;
 
   constructor(position: Vec3, vel: Vec3, fromID: number, projectileType: number, uniqueID: number, weaponID = 0) {
     this.fromID = fromID;
@@ -228,6 +238,42 @@ export class Projectile {
     }
   }
 
+  /** One step of something lying on the floor, by the installed simulation: its fall, its time, who takes it. */
+  private dropNext(delay: number, game: Game): void {
+    const sim = nextSim!;
+    const kind = DROP_KIND[this.projectileType]!;
+    const cf = this.currentCF;
+    if (!this.nextDrop) {
+      this.nextDrop = true;
+      this.duration = sim.ITEMS.seconds[kind];
+    }
+    this.lastCF.copyFrom(cf);
+    cf.frameID++;
+    this.timeSinceThrown += delay;
+    const body = { x: cf.position.x, y: cf.position.y, z: cf.position.z, vx: cf.vel.x, vy: cf.vel.y, vz: cf.vel.z };
+    const face = sim.fall(body, delay, (a, b) => sim.rayHit(game.nextGrid, a, b));
+    cf.position.set(body.x, body.y, body.z);
+    cf.vel.set(body.vx, body.vy, body.vz);
+    if (face) game.events.push({ type: 'grenadeRebound', position: new Vec3(face.x, face.y, face.z) });
+    this.duration -= delay;
+    if (this.duration <= 0) {
+      this.needToBeDeleted = true;
+      return;
+    }
+    if (kind === 'weapon' || this.needToBeDeleted) return;
+    const orbs = game.players.filter((q): q is Player => !!q && q.isAlive);
+    const i = sim.takerOf(cf.position, orbs.map((q) => ({ x: q.currentCF.position.x, y: q.currentCF.position.y, z: q.currentCF.position.z, r: q.radius, takes: q.takesLifePacks })));
+    if (i < 0) return;
+    const p = orbs[i];
+    this.needToBeDeleted = true;
+    if (kind === 'grenade') {
+      p.giveGrenade();
+      return;
+    }
+    p.life = Math.min(1, p.life + game.lifePackHeal);
+    game.events.push({ type: 'pickup', playerID: p.playerID, itemType: ITEM_LIFE_PACK, itemFlag: 0 });
+  }
+
   private flownByNext(game: Game): boolean {
     if (!game.usesNext || this.predicted || this.rain || this.speedCap !== 10 || this.needToBeDeleted) return false;
     const t = this.projectileType;
@@ -308,6 +354,11 @@ export class Projectile {
     // The installed simulation flies the player's own rocket, grenade and molotov (not the cards' nor the Vesuvius's)
     if (this.flownByNext(game)) {
       this.flyNext(delay, game);
+      return;
+    }
+    // ... and what lies on the floor: the health packs, weapons and grenades
+    if (game.usesNext && !this.predicted && DROP_KIND[this.projectileType]) {
+      this.dropNext(delay, game);
       return;
     }
     // A flame that only shows the installed simulation's fire: it stays where it is until the fire goes out

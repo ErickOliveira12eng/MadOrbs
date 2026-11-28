@@ -16,6 +16,7 @@
 //     never exists in the shipped game, so every map uses the grid code below.
 //   - The A* build (_PRO_ only) and the editor code paths.
 
+import type { NextRayHit } from './hooks';
 import { Vec3 } from './vec';
 import { CoordFrame } from './coordFrame';
 import { versioned } from './assetVersion';
@@ -223,6 +224,8 @@ export function stripColorCodes(s: string): string {
 // ---------------------------------------------------------------------------------------------
 
 export class GameMap {
+  /** The installed simulation's rayTest (Game.update puts it here in an offline match with it, null otherwise). */
+  nextRay: ((a: Vec3, b: Vec3) => NextRayHit | null) | null = null;
   /** mapName (file name without extension, truncated to 15 chars like the original). */
   name: string;
   /** BVM file version the map was loaded from (10010, 10011, 20201 or 20202). */
@@ -706,6 +709,14 @@ export class GameMap {
    * Returns false (p2 untouched) when p1 is outside the map.
    */
   rayTest(p1: Vec3, p2: Vec3, normal: Vec3): boolean {
+    // The installed simulation's segment (src/sim/hooks.ts; the Game sets it, offline only)
+    if (this.nextRay) {
+      const hit = this.nextRay(p1, p2);
+      if (!hit) return false;
+      if (!hit.inside) normal.set(hit.nx, hit.ny, hit.nz);
+      p2.set(hit.x, hit.y, hit.z);
+      return true;
+    }
     const w = this.size[0];
     const h = this.size[1];
 

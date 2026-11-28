@@ -1311,6 +1311,11 @@ export class Player {
   private dieSV(from: Player, fromWeaponID: number, friendlyFire: boolean): void {
     const game = this.game;
     const dropVel = (): Vec3 => {
+      if (game.usesNext) {
+        const v = this.currentCF.vel;
+        const t = nextSim!.toss(v.x, v.y, v.z, Math.random);
+        return new Vec3(t.vx, t.vy, t.vz);
+      }
       let v = new Vec3(0, 0, 1);
       v = rotateAboutAxis(v, randRange(-45, 45), new Vec3(1, 0, 0));
       v = rotateAboutAxis(v, randRange(0, 360), Z_AXIS).mul(3);
