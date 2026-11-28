@@ -47,7 +47,7 @@ import {
   WEAPON_DUAL_MACHINE_GUN,
 } from './constants';
 import { EventQueue } from './events';
-import { nextSim, type NextFire, type NextGrid, type NextGunSpec } from './hooks';
+import { nextSim, type NextFire, type NextFlag, type NextGrid, type NextGunSpec } from './hooks';
 import { bazookaDamage, sv, weaponDefs } from './gameVar';
 import { distanceToSegment, segmentToSphere } from './helpers';
 import { CRATE_RADIUS, Crate, type CrateTier } from './crate';
@@ -278,6 +278,39 @@ export class Game {
    * while that flag is home, scores.
    */
   private updateCTF(): void {
+    if (this.usesNext) {
+      const spot = (i: number): NextFlag => {
+        const s = this.flagState[i];
+        const state = s === FLAG_ON_POD ? 'home' : s === FLAG_DROPPED ? 'down' : s;
+        return { state, x: this.flagPos[i].x, y: this.flagPos[i].y };
+      };
+      const pods = this.map.flagPodPos;
+      const runners = this.players
+        .filter((p): p is Player => !!p)
+        .map((p) => ({ id: p.playerID, side: p.teamID, alive: p.isAlive, x: p.currentCF.position.x, y: p.currentCF.position.y }));
+      const moves = nextSim!.touchFlags([spot(0), spot(1)], [pods[0], pods[1]], runners);
+      for (const m of moves) {
+        const p = this.players[m.player]!;
+        const i = m.flag;
+        if (m.kind === 'took') {
+          const at = this.flagState[i] === FLAG_ON_POD ? pods[i] : this.flagPos[i];
+          this.flagState[i] = p.playerID;
+          p.flagAttempts++;
+          this.events.push({ type: 'flag', flagID: i, state: p.playerID, playerID: p.playerID, position: at.clone(), reason: 'took' });
+          continue;
+        }
+        this.flagState[i] = FLAG_ON_POD;
+        this.flagPos[i] = pods[i].clone();
+        if (m.kind === 'returned') p.returns++;
+        else {
+          p.score++;
+          if (p.teamID === PLAYER_TEAM_BLUE) this.blueScore = ++this.blueWin;
+          else this.redScore = ++this.redWin;
+        }
+        this.events.push({ type: 'flag', flagID: i, state: FLAG_ON_POD, playerID: p.playerID, position: this.flagPos[i].clone(), reason: m.kind });
+      }
+      return;
+    }
     const near = (a: Vec3, p: Player, reach: number): boolean => {
       const dx = a.x - p.currentCF.position.x;
       const dy = a.y - p.currentCF.position.y;
@@ -345,6 +378,15 @@ export class Game {
   private updateAutoBalance(delay: number): void {
     if (!this.isTeamGame || !sv.sv_autoBalance) {
       this.autoBalanceTimer = 0;
+      return;
+    }
+    if (this.usesNext) {
+      const members = this.players
+        .filter((p): p is Player => !!p && (p.teamID === PLAYER_TEAM_BLUE || p.teamID === PLAYER_TEAM_RED))
+        .map((p) => ({ id: p.playerID, side: p.teamID, bot: p.isBot, played: p.timePlayedCurGame, carrying: this.carriedFlag(p) >= 0 }));
+      const out = nextSim!.balanceSides(members, this.autoBalanceTimer, delay, sv.sv_autoBalanceTime);
+      this.autoBalanceTimer = out.clock;
+      for (const id of out.move) this.switchTeam(this.players[id]!, out.to === 0 ? PLAYER_TEAM_BLUE : PLAYER_TEAM_RED);
       return;
     }
     const blues = this.players.filter((p): p is Player => !!p && p.teamID === PLAYER_TEAM_BLUE);
@@ -421,6 +463,10 @@ export class Game {
       if (!p || p === player) continue;
       if (p.teamID === PLAYER_TEAM_BLUE) blue++;
       else if (p.teamID === PLAYER_TEAM_RED) red++;
+    }
+    if (this.usesNext) {
+      player.teamID = nextSim!.pickSide(blue, red, this.blueScore, this.redScore, Math.random) === 0 ? PLAYER_TEAM_BLUE : PLAYER_TEAM_RED;
+      return;
     }
     let team: number;
     if (red > blue) team = PLAYER_TEAM_BLUE;
@@ -736,7 +782,22 @@ export class Game {
 
     const timeUp = this.gameTimeLeft === 0 && sv.sv_gameTimeLimit > 0;
     let state = GAME_PLAYING;
-    if (this.gameType === GAME_TYPE_DM) {
+    if (this.usesNext) {
+      const mode = this.gameType === GAME_TYPE_CTF ? 'ctf' : this.gameType === GAME_TYPE_TDM ? 'tdm' : 'dm';
+      let top = -Infinity;
+      for (const p of this.players) if (p) top = Math.max(top, p.score);
+      const outcome = nextSim!.matchOutcome(mode, {
+        timeUp,
+        top,
+        bluePoints: this.blueScore,
+        redPoints: this.redScore,
+        blueCaptures: this.blueWin,
+        redCaptures: this.redWin,
+        scoreLimit: sv.sv_scoreLimit,
+        captureLimit: sv.sv_winLimit,
+      });
+      state = { playing: GAME_PLAYING, blue: GAME_BLUE_WIN, red: GAME_RED_WIN, draw: GAME_DRAW, over: GAME_DONT_SHOW }[outcome];
+    } else if (this.gameType === GAME_TYPE_DM) {
       // Time up, or a player reached the score limit
       if (timeUp || this.players.some((p) => p && p.score >= sv.sv_scoreLimit && sv.sv_scoreLimit > 0)) state = GAME_DONT_SHOW;
     } else if (this.gameType === GAME_TYPE_TDM) {

@@ -139,7 +139,41 @@ export interface NextTally {
   score: number;
 }
 
+export interface NextFlag {
+  state: 'home' | 'down' | number;
+  x: number;
+  y: number;
+}
+
+export interface NextStanding {
+  timeUp: boolean;
+  top: number;
+  bluePoints: number;
+  redPoints: number;
+  blueCaptures: number;
+  redCaptures: number;
+  scoreLimit: number;
+  captureLimit: number;
+}
+
 export interface NextSim {
+  /** The flags (flag i is side i's): changes them, and says who took, returned or captured which, in order. */
+  touchFlags(
+    flags: [NextFlag, NextFlag],
+    pods: readonly [{ x: number; y: number }, { x: number; y: number }],
+    runners: readonly { id: number; side: number; alive: boolean; x: number; y: number }[],
+  ): { flag: 0 | 1; kind: 'took' | 'returned' | 'captured'; player: number }[];
+  /** The side a newcomer joins (0 blue, 1 red). */
+  pickSide(blue: number, red: number, bluePoints: number, redPoints: number, dice: () => number): 0 | 1;
+  /** One tick of evening the sides out: the clock, and who moves to which side. */
+  balanceSides(
+    members: readonly { id: number; side: number; bot: boolean; played: number; carrying: boolean }[],
+    clock: number,
+    dt: number,
+    wait: number,
+  ): { clock: number; move: number[]; to: 0 | 1 };
+  /** Whether the match is over, and how. */
+  matchOutcome(mode: 'dm' | 'tdm' | 'ctf', s: NextStanding): 'playing' | 'blue' | 'red' | 'draw' | 'over';
   /** How much of a blow lands on the target (dice: numbers in 0..1). */
   land(t: NextTarget, b: NextBlow, dice: () => number): NextLanded;
   /** What a death changes: the killer's tally, the victim's, the killer's team's points. */
