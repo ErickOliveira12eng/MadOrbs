@@ -4,6 +4,14 @@ Everything in `public/assets/` (models, textures, orb skins, sounds, maps) is or
 content, except the announcer's voice (`sounds/announcer/`) and the music (`sounds/Menu.ogg`,
 `sounds/Music.ogg`), below.
 
+## Sound effects (since 2026-11-28)
+
+The sound effects that madorbs.com and the desktop program play are Mad Orbs' own, under the original files'
+names: made with ElevenLabs' sound effects (its commercial license), in code, and the siren cut from
+[Civil-defense-siren-constant.ogg](https://commons.wikimedia.org/wiki/File:Civil-defense-siren-constant.ogg) by
+Techtonic (public domain). They are not in the public source repository, which keeps the original Babo Violent 2
+sounds.
+
 ## Announcer voice (CC BY-SA 4.0)
 
 `public/assets/sounds/announcer/` is the

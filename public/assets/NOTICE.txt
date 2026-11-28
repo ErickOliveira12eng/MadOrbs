@@ -13,6 +13,12 @@ protected emblem), and skins/skin16.tga says "MAD ORBS" where it said "RndLabs".
 Exception: skins/skin24.tga, skin25.tga and skin26.tga are not from the original game: Mad Orbs made
 them (tools/make-exclusive-skins.mjs in the source code), under the same GPL v3.
 
+Exception: since 28 November 2026 the sound effects the game plays on madorbs.com and in the desktop
+program are Mad Orbs' own, under the original files' names: made with ElevenLabs' sound effects (under
+its commercial license), in code, and the siren cut from "Civil-defense-siren-constant.ogg" by
+Techtonic on Wikimedia Commons (public domain). They are not part of this source release: the
+public source code repository keeps the original Babo Violent 2 sounds.
+
 Exception: sounds/announcer/ (the announcer's voice) is "WARLORD Announcer Audio Pack" by
 VoiceBosch, https://voicebosch.itch.io/warlord-announcer-audio-pack, under the Creative Commons
 Attribution-ShareAlike 4.0 International license (CC BY-SA 4.0); only the file names were changed.
