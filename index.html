@@ -397,6 +397,8 @@
             <button type="button" role="tab" data-tab="crosshair"><span data-icon="crosshair"></span><b data-i18n="xhair.title">Crosshair</b></button>
             <button type="button" role="tab" data-tab="language"><span data-icon="globe"></span><b data-i18n="settings.language">Language</b></button>
             <p id="setVersion" class="set-version"></p>
+            <!-- The legal notices (GPL v3 section 5d), kept out of the way (Erick, 28/11/2026): a faint link under the version -->
+            <a id="setCredits" class="set-credits" href="#" data-i18n="settings.credits">Credits</a>
           </nav>
           <div class="set-panels">
             <section class="set-panel" data-panel="screen">
@@ -462,6 +464,15 @@
             <section class="set-panel" data-panel="language">
               <h3 data-i18n="settings.language">Language</h3>
               <div id="setLangs" class="set-langs"></div>
+            </section>
+            <section class="set-panel set-credits-panel" data-panel="credits">
+              <h3 data-i18n="settings.credits">Credits</h3>
+              <p data-i18n="credits.made">Mad Orbs is a remake of Babo Violent 2 (RndLabs, 2006), made from its source code.</p>
+              <p data-i18n="credits.license">It is free software under the GNU General Public License, version 3, and comes with no warranty. The source code of this version:</p>
+              <p><a href="https://github.com/ErickOliveira12eng/MadOrbs" target="_blank" rel="noopener">github.com/ErickOliveira12eng/MadOrbs</a></p>
+              <p data-i18n="credits.assets">Music: GTDStudio (Palrom), CC BY 3.0 and OGA-BY 3.0. Announcer: VoiceBosch, CC BY-SA 4.0.</p>
+              <p data-i18n="credits.text">The license's full text is in the LICENSE file in the game's folder, and at:</p>
+              <p><a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">gnu.org/licenses/gpl-3.0</a></p>
             </section>
           </div>
         </div>
@@ -537,7 +548,7 @@
           <label id="accountDebugZoom" class="account-debug" hidden><input id="debugZoomInput" type="checkbox" /><span data-i18n="account.debugZoom">Free zoom with the mouse wheel (offline modes, for testing)</span></label>
           <label id="accountDebugUnlock" class="account-debug" hidden><input id="debugUnlockInput" type="checkbox" /><span data-i18n="account.debugUnlock">Every style and crown unlocked (for testing)</span></label>
           <label id="accountDebugMove" class="account-debug" hidden><input id="debugMoveInput" type="checkbox" /><span data-i18n="account.debugClassicMove">The original movement and recoil (offline modes, to compare)</span></label>
-          <label id="accountDebugNext" class="account-debug" hidden><input id="debugNextInput" type="checkbox" /><span data-i18n="account.debugNextSim">The new simulation: movement, walls, guns and explosives rewritten (offline modes, to test)</span></label>
+          <label id="accountDebugNext" class="account-debug" hidden><input id="debugNextInput" type="checkbox" /><span data-i18n="account.debugNextSim">The simulation of before: movement, walls, guns and explosives as they were (offline modes, to compare)</span></label>
           <label id="accountDebugSounds" class="account-debug" hidden><input id="debugSoundsInput" type="checkbox" /><span data-i18n="account.debugNewSounds">The new sound effects (made for Mad Orbs, to test)</span></label>
           <div id="accountDebugReset" class="account-debug-reset" hidden>
             <button type="button" class="btn-ghost danger" data-reset="waves"><span data-icon="rotate"></span><span data-i18n="account.resetWaves">Reset the Waves</span></button>

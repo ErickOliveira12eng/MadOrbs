@@ -16,7 +16,7 @@
 //     never exists in the shipped game, so every map uses the grid code below.
 //   - The A* build (_PRO_ only) and the editor code paths.
 
-import type { NextLevel, NextRayHit } from './hooks';
+import type { NextRayHit } from './hooks';
 import { Vec3 } from './vec';
 import { CoordFrame } from './coordFrame';
 import { versioned } from './assetVersion';
@@ -409,35 +409,6 @@ export class GameMap {
     map.trailingBytes = file.remaining;
 
     // Constructor order: reloadWeather() (uses the raw theme), then reloadTheme().
-    map.theme = map.fileTheme;
-    map.reloadWeather(opts.weatherEffects ?? true);
-    map.reloadTheme(opts.grassTextureForAllMaps ?? false);
-    return map;
-  }
-
-  /**
-   * A map from a level of Mad Orbs' own format (28/11/2026: src/next/level.ts reads the file, through the hooks; the
-   * testers' "new simulation" box): its cells (floor at height 0), dirt, theme, author, spawn points and flag bases.
-   */
-  static fromLevel(level: NextLevel, name: string, opts: MapLoadOptions = {}): GameMap {
-    const map = new GameMap(name, level.width, level.height);
-    map.version = 20202;
-    for (let j = 0; j < level.height; ++j) {
-      for (let i = 0; i < level.width; ++i) {
-        const k = j * level.width + i;
-        const cell = map.cells[k]!;
-        cell.passable = level.walls[k] === 0;
-        cell.height = level.walls[k];
-        map.setTileDirt(i, j, level.dirt[k]);
-      }
-    }
-    for (const p of level.spawns) map.dmSpawns.push(new Vec3(p.x, p.y, 0.25));
-    if (level.bases) {
-      map.flagPodPos[0] = new Vec3(level.bases[0].x, level.bases[0].y, 0);
-      map.flagPodPos[1] = new Vec3(level.bases[1].x, level.bases[1].y, 0);
-    }
-    map.author = level.author;
-    map.fileTheme = level.theme;
     map.theme = map.fileTheme;
     map.reloadWeather(opts.weatherEffects ?? true);
     map.reloadTheme(opts.grassTextureForAllMaps ?? false);

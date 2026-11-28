@@ -137,8 +137,6 @@ export interface ClientGameOptions {
   orbPicture?: OrbPictureFn;
   // --- offline only
   mapName?: string;
-  /** The map from Mad Orbs' own file instead, when there is one (the testers' new simulation: src/client/nextSim.ts). */
-  loadLevel?: (name: string) => Promise<GameMap | null>;
   botCount?: number;
   botSkill?: number;
   /** Maps played in rotation after the first one. */
@@ -320,7 +318,7 @@ export class ClientGame {
     await preloadAssets((d, total) => onProgress?.(t('loading.assetsN', { d, t: total })));
     onProgress?.(t('loading.map'));
     const name = opts.mapName ?? 'DM-Arena';
-    const map = (await opts.loadLevel?.(name)) ?? (await loadMap(name));
+    const map = await loadMap(name);
     const cg = new ClientGame(container, opts, false);
     await cg.hud.ready;
     cg.startOffline(map);
@@ -357,10 +355,6 @@ export class ClientGame {
     // The testers' new simulation runs this match (src/sim/hooks.ts), shown by a tag over the view
     if (this.opts.nextSim) {
       useNextSim(this.opts.nextSim);
-      this.nextTag = document.createElement('div');
-      this.nextTag.className = 'fps-meter next-sim-tag';
-      this.nextTag.textContent = t('hud.nextSim');
-      this.container.append(this.nextTag);
     }
     if (this.opts.classicHandling) {
       this.handlingBackup = { ...HANDLING };
@@ -1199,17 +1193,11 @@ export class ClientGame {
     }
   }
 
-  /** "New simulation" over the view while the testers' one runs the match. */
-  private nextTag: HTMLElement | null = null;
   /** The frames a second in the view's top left (graphics.ts showFps), counted over each second. */
   private fpsMeter: HTMLElement | null = null;
   private fpsCount = 0;
   private fpsSince = 0;
   private updateFpsMeter(now: number, show: boolean): void {
-    if (this.nextTag) {
-      this.nextTag.style.left = `${this.view.x + this.view.w / 2}px`;
-      this.nextTag.style.top = `${this.view.y + this.view.h - 34}px`;
-    }
     if (!show) {
       this.fpsMeter?.remove();
       this.fpsMeter = null;
@@ -1279,7 +1267,6 @@ export class ClientGame {
     if (this.svBackup) Object.assign(sv, this.svBackup);
     if (this.handlingBackup) Object.assign(HANDLING, this.handlingBackup);
     useNextSim(null);
-    this.nextTag?.remove();
     window.removeEventListener('keydown', this.onChatKey, true);
     audio.stopMusic();
     cancelAnimationFrame(this.rafId);

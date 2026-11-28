@@ -1,0 +1,15 @@
+Mad Orbs
+========
+
+Mad Orbs is a remake of Babo Violent 2 (RndLabs, 2006), made from its source code.
+
+It is free software: you can redistribute it and/or modify it under the terms of the GNU General Public
+License, version 3, as published by the Free Software Foundation (the LICENSE file in this folder). It
+comes with ABSOLUTELY NO WARRANTY.
+
+The complete source code of this version of the game is at:
+
+    https://github.com/ErickOliveira12eng/MadOrbs
+
+The notices of the game's assets (models, textures, sounds, maps, music and the announcer's voice) are
+in NOTICE.txt, in this folder.

@@ -7843,6 +7843,30 @@ html.desktop .save.signin {
   font: 700 12px var(--font-ui);
 }
 
+/* The credits and the license (28/11/2026, Erick: well out of the way): a faint small link under the version */
+.set-credits {
+  padding: 2px 14px 0;
+  color: rgba(195, 203, 230, 0.28);
+  font: 600 11px var(--font-ui);
+  text-decoration: none;
+}
+
+.set-credits:hover,
+.set-credits:focus-visible {
+  color: rgba(195, 203, 230, 0.6);
+}
+
+.set-credits-panel p {
+  margin: 0 0 12px;
+  max-width: 60ch;
+  color: rgba(214, 220, 240, 0.78);
+  font: 500 14px/1.5 var(--font-ui);
+}
+
+.set-credits-panel a {
+  color: #ffd877;
+}
+
 .set-panels {
   min-width: 0;
   overflow-y: auto;

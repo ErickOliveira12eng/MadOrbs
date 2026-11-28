@@ -27,7 +27,7 @@ import type { AudioPanel } from './audioPanel';
 import { icon } from './icons';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-type Tab = 'screen' | 'graphics' | 'sound' | 'controls' | 'crosshair' | 'language';
+type Tab = 'screen' | 'graphics' | 'sound' | 'controls' | 'crosshair' | 'language' | 'credits';
 
 /** The crosshair's preview: a light scene (the sand of the Giant Eye's) and a dark one (the Vesuvius's lava). */
 const SCENES = ['/menu/card-waves-eye.webp', '/menu/card-vesuvius.webp'];
@@ -51,6 +51,11 @@ export class SettingsModal {
     $('setTabs').addEventListener('click', (e) => {
       const b = (e.target as HTMLElement).closest<HTMLElement>('[data-tab]');
       if (b) this.show(b.dataset.tab as Tab);
+    });
+    // The credits and the license (GPL v3 section 5d): a faint link under the version, no tab of their own
+    $('setCredits').addEventListener('click', (e) => {
+      e.preventDefault();
+      this.show('credits');
     });
     this.setupScreen();
     this.setupGraphics();

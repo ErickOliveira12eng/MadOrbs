@@ -13,7 +13,7 @@ const DEBUG_ZOOM_KEY = 'madorbs.debugZoom';
 const DEBUG_UNLOCK_KEY = 'madorbs.debugUnlock';
 /** The testers' switch: the original movement and recoil in the offline modes (CLASSIC_HANDLING), to compare. */
 const DEBUG_CLASSIC_MOVE_KEY = 'madorbs.debugClassicMove';
-/** The testers' switch: the rewrite's movement, walls, guns and explosives in the offline modes (src/client/nextSim.ts). */
+/** The testers' switch: the movement, walls, guns and explosives of before the rewrite in the offline modes, to compare. */
 const DEBUG_NEXT_SIM_KEY = 'madorbs.debugNextSim';
 /** The testers' switch: Mad Orbs' own sound effects (28/11/2026) in place of the original ones (src/client/audio). */
 const DEBUG_NEW_SOUNDS_KEY = 'madorbs.debugNewSounds';
@@ -41,7 +41,7 @@ export const debugZoomOn = (): boolean => flagOn(DEBUG_ZOOM_KEY);
 /** The original movement and recoil were asked for in this browser (the game uses it only offline, for the accounts allowed). */
 export const debugClassicMoveOn = (): boolean => flagOn(DEBUG_CLASSIC_MOVE_KEY);
 
-/** The new simulation was asked for in this browser (the game uses it only offline, for the accounts allowed). */
+/** The simulation of before was asked for in this browser (offline only, for the accounts allowed). */
 export const debugNextSimOn = (): boolean => flagOn(DEBUG_NEXT_SIM_KEY);
 
 /** The new sound effects were asked for in this browser (the server hands them to the accounts allowed only). */

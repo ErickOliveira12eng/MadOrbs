@@ -43,6 +43,20 @@
       "package.json"
     ],
     "asar": true,
+    "extraFiles": [
+      {
+        "from": "LICENSE",
+        "to": "LICENSE"
+      },
+      {
+        "from": "desktop/SOURCE.txt",
+        "to": "SOURCE.txt"
+      },
+      {
+        "from": "public/assets/NOTICE.txt",
+        "to": "NOTICE.txt"
+      }
+    ],
     "win": {
       "target": [
         {
