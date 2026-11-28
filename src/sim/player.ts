@@ -1124,42 +1124,83 @@ export class Player {
       cdamage = (1 - distance / sv.sv_ftMaxRange) * cdamage;
     }
 
-    // A tougher babo (the campaign's bosses); the waves' power-ups (fury on the shooter, shield here)
-    cdamage *= this.damageScale * this.armorBoost;
-    if (from !== this) cdamage *= (1 + (from.damageBoost - 1) * bonus) * from.shotScale;
-    if (from !== this && from.weapon && fromWeaponID === from.weapon.weaponID) cdamage *= from.weaponBoost;
-    // The waves' cards: a critical hit (double damage), a dodged one (both shown: the damage numbers)
-    const crit = from !== this && canCrit && from.critChance > 0 && Math.random() < from.critChance;
-    if (crit) cdamage *= 2;
-    // The Reaper card on a boss below its share: more damage (the others fall: below)
-    if (from !== this && from.reaper > 0 && !this.executable && this.life < from.reaper) cdamage *= REAPER_BOSS;
-    if (from !== this && this.dodgeChance > 0 && this.status === PLAYER_STATUS_ALIVE && Math.random() < this.dodgeChance) {
-      game.events.push({ type: 'dodge', playerID: this.playerID, fromID: from.playerID, position: this.currentCF.position.clone() });
-      return false;
-    }
-    // The waves' dash (the Workshop): nothing of the enemies' lands while it lasts (DASH_TIME)
-    if (from !== this && this.dashLeft > 0 && from.teamID !== this.teamID && this.status === PLAYER_STATUS_ALIVE) return false;
-    // The Reflector card's shield: its share of the enemies' damage stopped, all of it at its top level (their bullets go
-    // back too: Game.applyBullet)
-    if (from !== this && this.reflectTime > 0 && from.teamID !== this.teamID && this.status === PLAYER_STATUS_ALIVE) {
-      if (this.reflectBlock >= 1) return false;
-      cdamage *= 1 - this.reflectBlock;
-    }
-    // Shield protection
-    if (this.protection > 0.6) cdamage *= 0.5;
-    // Spawn immunity
-    if (this.immuneTime > 0.3) cdamage = 0;
-    // The waves' recharging shield takes the blow first, and waits a moment before coming back
-    if (this.barrierMax > 0 && cdamage > 0 && this.status === PLAYER_STATUS_ALIVE) {
-      const taken = Math.min(this.barrier, cdamage);
-      this.barrier -= taken;
-      cdamage -= taken;
-      this.barrierWait = BARRIER_WAIT;
-    }
-    // A bigger life bar (the waves' Workshop): the same blow takes a smaller share of it
-    cdamage /= this.lifeMax;
+    let crit = false;
+    if (game.usesNext) {
+      // The installed simulation's damage (src/sim/hooks.ts): what of the blow lands
+      const landed = nextSim!.land(
+        {
+          alive: this.status === PLAYER_STATUS_ALIVE,
+          life: this.life,
+          lifeMax: this.lifeMax,
+          toughness: this.damageScale * this.armorBoost,
+          dodge: this.dodgeChance,
+          dashing: this.dashLeft > 0,
+          reflect: this.reflectTime > 0 ? this.reflectBlock : 0,
+          shielded: this.protection > 0.6,
+          immune: this.immuneTime > 0.3,
+          barrier: this.barrier,
+          barrierMax: this.barrierMax,
+          executable: this.executable,
+        },
+        {
+          damage: cdamage,
+          self: from === this,
+          enemy: from.teamID !== this.teamID,
+          boost: (1 + (from.damageBoost - 1) * bonus) * from.shotScale * (from.weapon && fromWeaponID === from.weapon.weaponID ? from.weaponBoost : 1),
+          crit: canCrit ? from.critChance : 0,
+          reaper: from.reaper,
+        },
+        Math.random,
+      );
+      if (landed.kind === 'dodged') {
+        game.events.push({ type: 'dodge', playerID: this.playerID, fromID: from.playerID, position: this.currentCF.position.clone() });
+        return false;
+      }
+      if (landed.soaked) {
+        this.barrier = landed.barrier;
+        this.barrierWait = BARRIER_WAIT;
+      }
+      if (landed.kind === 'missed') return false;
+      cdamage = landed.share;
+      crit = landed.crit;
+    } else {
+      // A tougher babo (the campaign's bosses); the waves' power-ups (fury on the shooter, shield here)
+      cdamage *= this.damageScale * this.armorBoost;
+      if (from !== this) cdamage *= (1 + (from.damageBoost - 1) * bonus) * from.shotScale;
+      if (from !== this && from.weapon && fromWeaponID === from.weapon.weaponID) cdamage *= from.weaponBoost;
+      // The waves' cards: a critical hit (double damage), a dodged one (both shown: the damage numbers)
+      crit = from !== this && canCrit && from.critChance > 0 && Math.random() < from.critChance;
+      if (crit) cdamage *= 2;
+      // The Reaper card on a boss below its share: more damage (the others fall: below)
+      if (from !== this && from.reaper > 0 && !this.executable && this.life < from.reaper) cdamage *= REAPER_BOSS;
+      if (from !== this && this.dodgeChance > 0 && this.status === PLAYER_STATUS_ALIVE && Math.random() < this.dodgeChance) {
+        game.events.push({ type: 'dodge', playerID: this.playerID, fromID: from.playerID, position: this.currentCF.position.clone() });
+        return false;
+      }
+      // The waves' dash (the Workshop): nothing of the enemies' lands while it lasts (DASH_TIME)
+      if (from !== this && this.dashLeft > 0 && from.teamID !== this.teamID && this.status === PLAYER_STATUS_ALIVE) return false;
+      // The Reflector card's shield: its share of the enemies' damage stopped, all of it at its top level (their bullets go
+      // back too: Game.applyBullet)
+      if (from !== this && this.reflectTime > 0 && from.teamID !== this.teamID && this.status === PLAYER_STATUS_ALIVE) {
+        if (this.reflectBlock >= 1) return false;
+        cdamage *= 1 - this.reflectBlock;
+      }
+      // Shield protection
+      if (this.protection > 0.6) cdamage *= 0.5;
+      // Spawn immunity
+      if (this.immuneTime > 0.3) cdamage = 0;
+      // The waves' recharging shield takes the blow first, and waits a moment before coming back
+      if (this.barrierMax > 0 && cdamage > 0 && this.status === PLAYER_STATUS_ALIVE) {
+        const taken = Math.min(this.barrier, cdamage);
+        this.barrier -= taken;
+        cdamage -= taken;
+        this.barrierWait = BARRIER_WAIT;
+      }
+      // A bigger life bar (the waves' Workshop): the same blow takes a smaller share of it
+      cdamage /= this.lifeMax;
 
-    if (this.status !== PLAYER_STATUS_ALIVE) return false;
+      if (this.status !== PLAYER_STATUS_ALIVE) return false;
+    }
 
     const sameTeamRules = from.teamID === this.teamID && game.gameType !== GAME_TYPE_DM && game.gameType !== GAME_TYPE_SND;
     if (sameTeamRules) {
@@ -1288,6 +1329,23 @@ export class Player {
     }
     game.events.push({ type: 'death', playerID: this.playerID, fromID: from.playerID, weaponID: fromWeaponID, friendlyFire, position: this.currentCF.position.clone() });
     this.kill(true);
+
+    if (game.usesNext) {
+      // The installed simulation's rules (src/sim/hooks.ts): what the death is worth
+      const mode = game.gameType === GAME_TYPE_TDM ? 'tdm' : game.gameType === GAME_TYPE_CTF ? 'ctf' : 'dm';
+      const s = nextSim!.scoreDeath(mode, from === this, friendlyFire);
+      from.kills += s.killer.kills;
+      from.deaths += s.killer.deaths;
+      from.score += s.killer.score;
+      this.kills += s.victim.kills;
+      this.deaths += s.victim.deaths;
+      this.score += s.victim.score;
+      if (from.teamID === PLAYER_TEAM_BLUE) game.blueScore += s.team;
+      else if (from.teamID === PLAYER_TEAM_RED) game.redScore += s.team;
+      if (friendlyFire || from === this) onDeath(game, this);
+      else onKill(game, from, this);
+      return;
+    }
 
     if (friendlyFire) {
       // Friendly kill: the killer loses points (TDM)

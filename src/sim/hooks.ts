@@ -93,7 +93,62 @@ export interface NextFire<T> {
   burning(c: T): boolean;
 }
 
+/** A round thing another Orb bumps into (the other Orb, a crate). */
+export interface NextRound {
+  x: number;
+  y: number;
+  r: number;
+}
+
+/** A target as the installed simulation's damage sees it (src/next/damage.ts). */
+export interface NextTarget {
+  alive: boolean;
+  life: number;
+  lifeMax: number;
+  toughness: number;
+  dodge: number;
+  dashing: boolean;
+  reflect: number;
+  shielded: boolean;
+  immune: boolean;
+  barrier: number;
+  barrierMax: number;
+  executable: boolean;
+}
+
+export interface NextBlow {
+  damage: number;
+  self: boolean;
+  enemy: boolean;
+  boost: number;
+  crit: number;
+  reaper: number;
+}
+
+export interface NextLanded {
+  kind: 'dodged' | 'missed' | 'hit';
+  share: number;
+  crit: boolean;
+  barrier: number;
+  soaked: boolean;
+}
+
+export interface NextTally {
+  kills: number;
+  deaths: number;
+  score: number;
+}
+
 export interface NextSim {
+  /** How much of a blow lands on the target (dice: numbers in 0..1). */
+  land(t: NextTarget, b: NextBlow, dice: () => number): NextLanded;
+  /** What a death changes: the killer's tally, the victim's, the killer's team's points. */
+  scoreDeath(mode: 'dm' | 'tdm' | 'ctf', self: boolean, teammate: boolean): { killer: NextTally; victim: NextTally; team: number };
+  /** The spawn point to use (the farthest from its nearest rival; any with none). */
+  pickSpawn(spawns: readonly { x: number; y: number }[], rivals: readonly { x: number; y: number }[], dice: () => number): number;
+  /** Puts the body back just outside the round thing if they overlap (the share `bounce` of its speed into it comes back). */
+  bounceOff(a: NextBody, b: NextRound, bounce: number): boolean;
+  readonly BODIES: { orb: number };
   steer(b: NextBody, wishX: number, wishY: number, pace: number, dt: number): void;
   move(b: NextBody, grid: NextGrid, dt: number): void;
   dash(b: NextBody, dirX: number, dirY: number, boost: number, t?: undefined, pace?: number): void;

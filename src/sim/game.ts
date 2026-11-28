@@ -486,7 +486,14 @@ export class Game {
     // (the waves' bots have their own: edgeSpawnIndex)
     const spread = player.edgeSpawn ? this.edgeSpawnIndex(player, spawns) : -1;
     let bestFound = Math.max(0, spread);
-    for (let i = 0; spread < 0 && i < spawns.length; ++i) {
+    if (spread < 0 && this.usesNext) {
+      // The installed simulation's spawn (src/sim/hooks.ts): its rivals are everybody alive in DM, the other side else
+      const rivals = this.players
+        .filter((p): p is Player => !!p && p !== player && p.status === PLAYER_STATUS_ALIVE && (this.gameType === GAME_TYPE_DM || p.teamID !== player.teamID))
+        .map((p) => p.currentCF.position);
+      bestFound = nextSim!.pickSpawn(spawns, rivals, Math.random);
+    }
+    for (let i = 0; spread < 0 && !this.usesNext && i < spawns.length; ++i) {
       let nearestPlayer = 100000;
       let nbPlayer = 0;
       for (const p of this.players) {
@@ -642,6 +649,18 @@ export class Game {
       if (this.passesThrough(p, other)) continue;
       // Must have been on the field for more than 3 seconds
       if (other.timeAlive > 3 && p.timeAlive > 3) {
+        if (this.usesNext) {
+          // The installed simulation's bump (src/sim/hooks.ts): the Orb's own radius here, not its walls' one
+          const b = p.syncBody();
+          b.r = p.radius;
+          other.syncCircle();
+          if (nextSim!.bounceOff(b, other.circle, nextSim!.BODIES.orb)) {
+            p.takeBody(b);
+            this.clipWalls(p);
+            p.lastCF.position.copy(p.currentCF.position);
+          }
+          continue;
+        }
         const disSq = distanceSquared(p.currentCF.position, other.currentCF.position);
         const touch = p.radius + other.radius;
         if (disSq <= touch * touch) {
@@ -659,6 +678,11 @@ export class Game {
     }
     // The waves mode's crates: solid, the babo slides around them
     for (const crate of this.crates) {
+      if (this.usesNext) {
+        const b = p.syncBody();
+        if (nextSim!.bounceOff(b, { x: crate.position.x, y: crate.position.y, r: CRATE_RADIUS }, 0)) p.takeBody(b);
+        continue;
+      }
       const touch = (p.wallRadius || p.radius) + CRATE_RADIUS;
       const dx = p.currentCF.position.x - crate.position.x;
       const dy = p.currentCF.position.y - crate.position.y;
