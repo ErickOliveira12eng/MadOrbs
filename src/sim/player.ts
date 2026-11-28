@@ -208,6 +208,8 @@ export class Player {
   nextShot = false;
   /** The installed simulation's photon beam in the air (its damage while it lingers, Game.updatePhotonBeam). */
   nextBeam: NextGunSpec | null = null;
+  /** The installed simulation's shot the Double shot card fires again a moment later (its bullets and its gun). */
+  private nextAgain: { bullets: { angle: number; range: number }[]; spec: NextGunSpec } | null = null;
   /**
    * The waves' recharging shield (the Workshop): what it still absorbs, at most `barrierMax` (in life),
    * and the seconds before it starts to come back after a hit.
@@ -436,7 +438,15 @@ export class Player {
         const { origin, direction } = this.weapon.firingOriginAndDirection(this);
         // Seen and heard: the second volley flashes and sounds like a shot of its own
         this.game.events.push({ type: 'fire', playerID: this.playerID, weaponID: this.weapon.weaponID, nuzzleID: this.weapon.firingNuzzle, origin: origin.clone(), direction: direction.clone(), extra: true });
-        if (this.weapon.projectileType === PROJECTILE_ROCKET) {
+        const again = this.nextAgain;
+        this.nextAgain = null;
+        if (again && this.game.usesNext) {
+          // The installed simulation's shot again, and its cards' volleys (not one more Double shot)
+          this.cardShot = true;
+          this.game.fireNext(this, origin, Math.atan2(direction.y, direction.x), again.bullets, again.spec);
+          this.nextVolleys(origin, direction, again.bullets, again.spec, false);
+          this.cardShot = false;
+        } else if (this.weapon.projectileType === PROJECTILE_ROCKET) {
           // The bazooka: a second, smaller rocket (and the other cards' rockets with it)
           this.cardRocket(origin, direction, 1);
           this.cardRockets(origin, direction, false);
@@ -677,8 +687,8 @@ export class Player {
       if (this.fireFrameDelay === 0) this.fireFrameDelay = 2;
       game.events.push({ type: 'fire', playerID: this.playerID, weaponID: w.weaponID, nuzzleID: w.firingNuzzle, origin, direction });
       game.fireNext(this, origin, Math.atan2(direction.y, direction.x), bullets, gun.spec);
-      // The waves' cards: their volleys as this game makes them (for now)
-      if (game.mode === 'local') this.cardVolleys(origin, direction);
+      // The waves' cards: their volleys with this gun
+      if (game.mode === 'local') this.nextVolleys(origin, direction, bullets, gun.spec);
     }
     return true;
   }
@@ -1328,6 +1338,34 @@ export class Player {
     }
     if (this.fanShot > 0) for (const a of [-22, 22]) volley(origin, rotateAboutAxis(direction, a, Z_AXIS), this.fanShot);
     if (mayRepeat && this.extraShotChance > 0 && this.extraShotIn <= 0 && Math.random() < this.extraShotChance) this.extraShotIn = 0.09;
+  }
+
+  /**
+   * The waves' cards with the installed simulation's gun (src/sim/hooks.ts): the same volleys as cardVolleys, from its
+   * bullets. Parallel: two beside the shot, opening PARALLEL_SPREAD, steady (each bullet on its fan's angle, no
+   * spread); Fan: the shot again at 22° either way; Double shot: the whole shot again a moment later (Player.update).
+   */
+  private nextVolleys(origin: Vec3, direction: Vec3, bullets: { angle: number; range: number }[], spec: NextGunSpec, mayRepeat = true): void {
+    const game = this.game;
+    const aim = Math.atan2(direction.y, direction.x);
+    const deg = Math.PI / 180;
+    const volley = (o: Vec3, off: number, bs: { angle: number; range: number }[], scale: number): void => {
+      this.shotScale = scale;
+      this.cardShot = true;
+      game.fireNext(this, o, aim + off, bs, spec);
+      this.cardShot = false;
+      this.shotScale = 1;
+    };
+    if (this.parallelShot > 0) {
+      const left = new Vec3(-direction.y, direction.x, 0);
+      const steady = (spec.fan.length ? spec.fan : [0]).map((a, i) => ({ angle: a * deg, range: bullets[i]?.range ?? spec.range }));
+      for (const side of [-1, 1]) volley(origin.add(left.mul(PARALLEL_OFFSET * side)), PARALLEL_SPREAD * side * deg, steady, this.parallelShot);
+    }
+    if (this.fanShot > 0) for (const a of [-22, 22]) volley(origin, a * deg, bullets, this.fanShot);
+    if (mayRepeat && this.extraShotChance > 0 && this.extraShotIn <= 0 && Math.random() < this.extraShotChance) {
+      this.extraShotIn = 0.09;
+      this.nextAgain = { bullets, spec };
+    }
   }
 
   /**

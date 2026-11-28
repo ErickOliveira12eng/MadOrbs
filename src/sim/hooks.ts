@@ -35,6 +35,8 @@ export interface NextBullet {
 export interface NextGunSpec {
   interval: number;
   damage: number;
+  /** Each bullet's angle off the aim in one shot (degrees): the shotgun's fan. */
+  fan: number[];
   recoil: number;
   range: number;
   charge?: number;

@@ -1290,7 +1290,7 @@ export class Game {
       // The waves' Reflector card: the bullet goes back to its shooter, and below its top level what the shield doesn't
       // stop still lands (Player.reflectBlock, in hitSV)
       if (victim.reflectTime > 0 && victim.teamID !== player.teamID) {
-        this.reflectShot(victim, player, weaponID);
+        this.reflectShot(victim, player, weaponID, dmg(victim));
         if (victim.reflectBlock < 1) victim.hitSV(weaponID, player, dmg(victim));
         continue;
       }
@@ -1300,7 +1300,7 @@ export class Game {
       victim.hitSV(weaponID, player, dmg(victim));
     }
     // The waves' Ricochet card: the hit jumps on from the last babo touched
-    if (player.ricochet > 0 && b.hits.length) this.ricochetChain(player, weaponID, b.hits[b.hits.length - 1], new Set(b.hits));
+    if (player.ricochet > 0 && b.hits.length) this.ricochetChain(player, weaponID, b.hits[b.hits.length - 1], new Set(b.hits), next ? next.damage : -1);
     this.events.push({
       type: 'shoot',
       playerID: player.playerID,
@@ -1406,7 +1406,7 @@ export class Game {
    * (RICOCHET_RANGE), `player.ricochet` times, keeping RICOCHET_KEEP of the damage each time; each jump
    * is drawn as a shot from one to the other.
    */
-  private ricochetChain(player: Player, weaponID: number, from: Player, touched: Set<Player>): void {
+  private ricochetChain(player: Player, weaponID: number, from: Player, touched: Set<Player>, damage = -1): void {
     let at = from.currentCF.position.clone();
     let scale = player.shotScale;
     for (let n = 0; n < player.ricochet; n++) {
@@ -1427,19 +1427,23 @@ export class Game {
       this.events.push({ type: 'shoot', playerID: player.playerID, weaponID, nuzzleID: 0, p1: at.clone(), p2: to.clone(), normal: to.sub(at).normalizeIn(), hitPlayerID: next.playerID, card: true });
       const keep = player.shotScale;
       player.shotScale = scale;
-      next.hitSV(weaponID, player);
+      // (the installed simulation's gun: its damage, src/sim/hooks.ts)
+      next.hitSV(weaponID, player, damage);
       player.shotScale = keep;
       at = to;
     }
   }
 
   /** The waves' Reflector card: a bullet on the shield goes back to its shooter, drawn as a shot. */
-  private reflectShot(shield: Player, shooter: Player, weaponID: number): void {
+  private reflectShot(shield: Player, shooter: Player, weaponID: number, damage = -1): void {
     if (!shooter.isAlive) return;
     const at = shield.currentCF.position.clone();
     const to = shooter.currentCF.position.clone();
     this.events.push({ type: 'shoot', playerID: shield.playerID, weaponID, nuzzleID: 0, p1: at.clone(), p2: to.clone(), normal: to.sub(at).normalizeIn(), hitPlayerID: shooter.playerID });
-    shooter.hitSV(weaponID, shield);
+    // (the installed simulation's bullet comes back with its damage: no photon or flame formula on it)
+    shield.nextShot = damage >= 0;
+    shooter.hitSV(weaponID, shield, damage);
+    shield.nextShot = false;
   }
 
   /**
