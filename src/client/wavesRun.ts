@@ -1,6 +1,8 @@
 // One run of the waves mode (src/client/waves.ts), driven by ClientGame every tick: the waves (bots
 // joining a few at a time, a boss every 5th), the breaks between them, the crates (new ones at each
 // break and now and then), the power-ups they drop and their effects, the lives and the end.
+import { achieve, achieveBoss, achieveWaves } from './achievements';
+import { steamPresence } from './steam';
 import { desktopApi } from './desktop';
 import * as THREE from 'three';
 import { BotController } from '../sim/bot';
@@ -363,6 +365,7 @@ export class WavesRun {
         },
         announce: (key, params) => {
           if (key === 'goal.done' || key === 'goal.fail') track('wave_goal', { wave: this.wave, done: key === 'goal.done' });
+          if (key === 'goal.done' && this.counts) achieve('CHALLENGE');
           ctx.onWaveEvent?.(key, params);
         },
         onLaunch: (at) => ctx.onBossLaunch?.(at),
@@ -480,6 +483,10 @@ export class WavesRun {
         this.bosses++;
         const i = this.bossesUp.indexOf(boss.wave);
         this.bossesUp.splice(i >= 0 ? i : 0, 1);
+        if (this.counts) {
+          achieveBoss(bossKind(boss.wave));
+          this.achieveWaves(this.wave - 1);
+        }
         // A checkpoint wave already gone by with its boss alive: saved now that it fell
         const b = this.waveBuild;
         if (b && b.wave < this.wave && !this.tested && !this.ctx.horde && !this.bossesUp.some((w) => w <= b.wave)) {
@@ -558,6 +565,7 @@ export class WavesRun {
       m.marks.dispose();
       this.minis.splice(this.minis.indexOf(m), 1);
       track('wave_mini_down', { wave: m.wave });
+      if (this.counts) achieve('MINI_BOSS');
       this.dropPerm(m.p.currentCF.position.x, m.p.currentCF.position.y);
       this.commonCardsAfter(m.wave);
     }
@@ -649,6 +657,17 @@ export class WavesRun {
     else this.offerCards(n);
   }
 
+  /** This run counts for the Steam achievements: not a test run, not the Horde, not the tutorial. */
+  private get counts(): boolean {
+    return !this.tested && !this.script && !this.ctx.horde;
+  }
+
+  /** The Steam achievements of the waves beaten up to `wave`, never past a boss still up (as the record). */
+  private achieveWaves(wave: number): void {
+    const up = this.bossesUp.length ? Math.min(...this.bossesUp) - 1 : Infinity;
+    achieveWaves(Math.min(wave, up));
+  }
+
   private startWave(): void {
     // The wave that ends on its time: its cards (waves 5, 15, 25...) if it wasn't cleared
     this.commonCardsAfter(this.wave);
@@ -664,6 +683,8 @@ export class WavesRun {
     }
     if (this.wave > 0) this.events?.waveOver(waveCores(this.wave));
     this.wave++;
+    if (this.counts) this.achieveWaves(this.wave - 1);
+    if (!this.script) steamPresence({ wave: this.wave, steam_display: this.ctx.horde ? '#Horde' : '#Wave' });
     if (this.wave % CHECKPOINT === 0) this.waveBuild = { wave: this.wave, build: this.build() };
     // Its modifier (before its numbers: the Elite one brings fewer, the Snipers' their weapons)
     const mod = this.events?.rollMod(this.wave) ?? null;
@@ -998,6 +1019,7 @@ export class WavesRun {
       if (!p.isAlive) {
         // Killed (or gone): defused
         p.countdown = 0;
+        if (!n.kami && this.counts) achieve('NUKE_DEFUSED');
         this.nukers.splice(k, 1);
         continue;
       }
@@ -1235,6 +1257,7 @@ export class WavesRun {
     if (tier === 4) {
       // The metal crate: a boss's choice of cards (after the one on screen, if any)
       what = 'cards';
+      if (this.counts) achieve('METAL_CRATE');
       if (this.offer) this.metalOwed++;
       else this.offerCards(undefined, 0, 'metal');
     } else if (tier === 2) {
@@ -1386,6 +1409,7 @@ export class WavesRun {
     this.cards[id] = Math.min(cardDef(id).max, (this.cards[id] ?? 0) + o.up);
     this.offer = null;
     track('waves_card', { card: id, level: this.cards[id]!, up: o.up, wave: this.wave });
+    if (cardDef(id).rarity === 'mythic' && this.counts) achieve('MYTHIC_CARD');
     if (id === 'shadow') this.reviveAllies();
     if (this.owedCards) {
       const n = this.owedCards;
@@ -1997,6 +2021,7 @@ export class WavesRun {
   }
 
   private end(): void {
+    steamPresence({ steam_display: '#Menu', wave: null });
     this.ctx.onEnd(this.finish());
   }
 

@@ -59,4 +59,6 @@ contextBridge.exposeInMainWorld('madorbsDesktop', {
     store(true);
     ipcRenderer.send('app:quit');
   },
+  /** A message to the Steam helper (desktop/main.cjs passes it on): src/client/steam.ts. */
+  steam: (op, args) => ipcRenderer.invoke('steam', String(op), args ?? {}),
 });

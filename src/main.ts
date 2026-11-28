@@ -15,6 +15,7 @@ import { Account } from './menu/account';
 import { AudioPanel } from './menu/audioPanel';
 import { SettingsModal } from './menu/settingsModal';
 import { desktop, desktopApi } from './client/desktop';
+import { steamPresence } from './client/steam';
 import { setUserProperty, track } from './client/analytics';
 import { WAVES_MAP } from './client/waves';
 import { HORDE_MAP } from './client/horde';
@@ -52,6 +53,8 @@ const audioPanel = new AudioPanel(settings, () => saveSettings(settings));
 // The desktop program (Steam): its page marked, its Settings and Quit in the menu (src/client/desktop.ts)
 if (desktop) {
   document.documentElement.classList.add('desktop');
+  // Steam's rich presence: in the menu (src/client/steam.ts; the runs set the wave)
+  steamPresence({ steam_display: '#Menu' });
   const settingsWindow = new SettingsModal(audioPanel);
   $('smSettings').addEventListener('click', () => settingsWindow.open());
   $('smQuit').addEventListener('click', () => desktopApi?.quit());

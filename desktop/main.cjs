@@ -1,13 +1,16 @@
 // Mad Orbs for the desktop (Steam, 25/11/2026): the same game as madorbs.com, its built page (dist/, `npm run build`)
 // served from inside the program through the app:// scheme, so it plays with no network. The window remembers its size
 // and full screen; the progress is mirrored into a file (preload.cjs) that Steam's Auto-Cloud keeps. No Steamworks SDK
-// here (the GPL: CLAUDE.md "Lançamento na Steam"). Links to the web open in the system's browser.
+// here (the GPL: CLAUDE.md "Lançamento na Steam"): Steam is the business of Mad Orbs' Steam helper (steam-helper/, its
+// own program under the MIT license), started next to the game and spoken to through plain messages; the game plays
+// the same without it. Links to the web open in the system's browser.
 //   npm run desktop        build the page and open it
 //   npm run desktop:pack   the program for Windows, in release/
 const { app, BrowserWindow, ipcMain, Menu, net, protocol, shell } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
+const { fork } = require('node:child_process');
 
 app.setName('Mad Orbs');
 // The tests (tools/test-desktop.mjs): their own folder, the window hidden and never full screen (it took over the screen)
@@ -191,6 +194,66 @@ ipcMain.on('app:version', (e) => {
   e.returnValue = app.getVersion();
 });
 
+// ---------------------------------------------------------------- Steam (the helper, steam-helper/index.cjs)
+// A separate process (Electron's own binary run as plain Node), so the SDK never loads in the game's process. The page
+// asks through ipc 'steam' (preload.cjs, src/client/steam.ts); the helper's first message says whether Steam is there.
+let steam = null;
+let steamStatus = null;
+const steamWaiting = [];
+const steamPending = new Map();
+let steamNextId = 1;
+function setSteamStatus(value) {
+  steamStatus = value;
+  while (steamWaiting.length) steamWaiting.shift()(value);
+}
+function startSteam() {
+  const file = app.isPackaged ? path.join(process.resourcesPath, 'steam-helper', 'index.cjs') : path.join(__dirname, '..', 'steam-helper', 'index.cjs');
+  if (process.env.MADORBS_NO_STEAM === '1' || !fs.existsSync(file)) return setSteamStatus({ ready: false, reason: 'no helper' });
+  try {
+    steam = fork(file, [], { execPath: process.execPath, env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' }, stdio: ['ignore', 'ignore', 'pipe', 'ipc'] });
+  } catch (e) {
+    log('[steam] could not start the helper:', e);
+    return setSteamStatus({ ready: false, reason: 'helper failed' });
+  }
+  steam.stderr?.on('data', (d) => log('[steam]', String(d).trim()));
+  steam.on('message', (m) => {
+    if (m && m.event === 'status') {
+      log('[steam]', m.value.ready ? `ready (${m.value.steamId})` : `off: ${m.value.reason}`);
+      return setSteamStatus(m.value);
+    }
+    const p = m && steamPending.get(m.id);
+    if (!p) return;
+    steamPending.delete(m.id);
+    clearTimeout(p.timer);
+    if (m.ok) p.resolve(m.value);
+    else p.reject(new Error(m.error));
+  });
+  steam.on('exit', (code) => {
+    steam = null;
+    for (const p of steamPending.values()) p.reject(new Error('the Steam helper stopped'));
+    steamPending.clear();
+    if (!steamStatus) setSteamStatus({ ready: false, reason: `helper exited (${code})` });
+    else if (steamStatus.ready) steamStatus = { ready: false, reason: `helper exited (${code})` };
+  });
+  // No word in 10 s: as if there were no Steam
+  setTimeout(() => !steamStatus && setSteamStatus({ ready: false, reason: 'helper silent' }), 10_000);
+}
+ipcMain.handle('steam', async (_e, op, args) => {
+  const status = steamStatus ?? (await new Promise((resolve) => steamWaiting.push(resolve)));
+  if (op === 'status') return status;
+  if (!steam || !status.ready) throw new Error('steam not ready');
+  return new Promise((resolve, reject) => {
+    const id = steamNextId++;
+    const timer = setTimeout(() => {
+      steamPending.delete(id);
+      reject(new Error('the Steam helper took too long'));
+    }, 15_000);
+    steamPending.set(id, { resolve, reject, timer });
+    steam.send({ id, op: String(op), args: args && typeof args === 'object' ? args : {} });
+  });
+});
+app.on('will-quit', () => steam?.kill());
+
 // ---------------------------------------------------------------- the game's files
 
 /** app://madorbs/<path>: dist/<path>, a folder's index.html, a page without ".html" (the guides' addresses). */
@@ -209,6 +272,7 @@ async function serve(req) {
 app.whenReady().then(() => {
   Menu.setApplicationMenu(null);
   protocol.handle('app', serve);
+  startSteam();
   createWindow();
 });
 app.on('window-all-closed', () => app.quit());

@@ -15,6 +15,8 @@ export interface DesktopApi {
   setSize(width: number, height: number): void;
   save(): void;
   quit(): void;
+  /** A message to the Steam helper (steam-helper/, through desktop/main.cjs): src/client/steam.ts. */
+  steam?(op: string, args?: Record<string, unknown>): Promise<unknown>;
 }
 
 /** The program's bridge, or undefined in a browser. */

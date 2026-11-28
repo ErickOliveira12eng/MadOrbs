@@ -1,0 +1,150 @@
+// Mad Orbs' rich presence: what Steam shows to the player's friends. Upload it in Steamworks: App Admin >
+// Community > Rich Presence > upload localization file. The game sets steam_display to one of these tokens and "wave"
+// to the wave (src/client/steam.ts steamPresence, src/client/wavesRun.ts).
+"lang"
+{
+	"english"
+	{
+		"tokens"
+		{
+			"#Menu"		"In the menu"
+			"#Wave"		"Waves: wave %wave%"
+			"#Horde"	"Horde: wave %wave%"
+		}
+	}
+	"brazilian"
+	{
+		"tokens"
+		{
+			"#Menu"		"No menu"
+			"#Wave"		"Ondas: onda %wave%"
+			"#Horde"	"Horda: onda %wave%"
+		}
+	}
+	"portuguese"
+	{
+		"tokens"
+		{
+			"#Menu"		"No menu"
+			"#Wave"		"Vagas: vaga %wave%"
+			"#Horde"	"Horda: vaga %wave%"
+		}
+	}
+	"latam"
+	{
+		"tokens"
+		{
+			"#Menu"		"En el menú"
+			"#Wave"		"Oleadas: oleada %wave%"
+			"#Horde"	"Horda: oleada %wave%"
+		}
+	}
+	"spanish"
+	{
+		"tokens"
+		{
+			"#Menu"		"En el menú"
+			"#Wave"		"Oleadas: oleada %wave%"
+			"#Horde"	"Horda: oleada %wave%"
+		}
+	}
+	"french"
+	{
+		"tokens"
+		{
+			"#Menu"		"Dans le menu"
+			"#Wave"		"Vagues : vague %wave%"
+			"#Horde"	"Horde : vague %wave%"
+		}
+	}
+	"german"
+	{
+		"tokens"
+		{
+			"#Menu"		"Im Menü"
+			"#Wave"		"Wellen: Welle %wave%"
+			"#Horde"	"Horde: Welle %wave%"
+		}
+	}
+	"italian"
+	{
+		"tokens"
+		{
+			"#Menu"		"Nel menu"
+			"#Wave"		"Ondate: ondata %wave%"
+			"#Horde"	"Orda: ondata %wave%"
+		}
+	}
+	"polish"
+	{
+		"tokens"
+		{
+			"#Menu"		"W menu"
+			"#Wave"		"Fale: fala %wave%"
+			"#Horde"	"Horda: fala %wave%"
+		}
+	}
+	"turkish"
+	{
+		"tokens"
+		{
+			"#Menu"		"Menüde"
+			"#Wave"		"Dalgalar: dalga %wave%"
+			"#Horde"	"Sürü: dalga %wave%"
+		}
+	}
+	"russian"
+	{
+		"tokens"
+		{
+			"#Menu"		"В меню"
+			"#Wave"		"Волны: волна %wave%"
+			"#Horde"	"Орда: волна %wave%"
+		}
+	}
+	"ukrainian"
+	{
+		"tokens"
+		{
+			"#Menu"		"У меню"
+			"#Wave"		"Хвилі: хвиля %wave%"
+			"#Horde"	"Орда: хвиля %wave%"
+		}
+	}
+	"japanese"
+	{
+		"tokens"
+		{
+			"#Menu"		"メニュー"
+			"#Wave"		"ウェーブ:%wave% ウェーブ目"
+			"#Horde"	"ホード:%wave% ウェーブ目"
+		}
+	}
+	"koreana"
+	{
+		"tokens"
+		{
+			"#Menu"		"메뉴"
+			"#Wave"		"웨이브: %wave% 웨이브"
+			"#Horde"	"호드: %wave% 웨이브"
+		}
+	}
+	"schinese"
+	{
+		"tokens"
+		{
+			"#Menu"		"在菜单中"
+			"#Wave"		"波次:第 %wave% 波"
+			"#Horde"	"尸潮:第 %wave% 波"
+		}
+	}
+	"tchinese"
+	{
+		"tokens"
+		{
+			"#Menu"		"在選單中"
+			"#Wave"		"波次:第 %wave% 波"
+			"#Horde"	"屍潮:第 %wave% 波"
+		}
+	}
+}

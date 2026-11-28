@@ -1,0 +1,11 @@
+{
+  "name": "madorbs-steam",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Mad Orbs' Steam helper: a separate program that talks to Steam (steamworks.js) for the game",
+  "license": "MIT",
+  "main": "index.cjs",
+  "dependencies": {
+    "steamworks.js": "0.4.0"
+  }
+}

@@ -45,6 +45,7 @@ import {
   workshopFactor,
 } from '../client/wavesProgress';
 import { track } from '../client/analytics';
+import { achieve } from '../client/achievements';
 import { bigNum, num, t, type Key } from '../i18n';
 import type { SkinInfo } from '../sim/player';
 import type { Account } from './account';
@@ -291,6 +292,9 @@ export class WavesModal {
         const p = buy(id);
         if (!p) return;
         track('waves_upgrade', { upgrade: id, level: p.levels[id] });
+        // The Steam achievements: the first purchase, and the first level of a Mastery (past the upgrade's last level)
+        achieve('WORKSHOP');
+        if (p.levels[id] > (UPGRADES.find((u) => u.id === id)?.costs.length ?? Infinity)) achieve('MASTERY');
         void this.account.saveWavesProgress();
       }
       this.render();

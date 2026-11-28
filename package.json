@@ -57,6 +57,28 @@
         "to": "NOTICE.txt"
       }
     ],
+    "extraResources": [
+      {
+        "from": "steam-helper",
+        "to": "steam-helper",
+        "filter": [
+          "index.cjs",
+          "package.json",
+          "LICENSE"
+        ]
+      },
+      {
+        "from": "steam-helper/node_modules/steamworks.js",
+        "to": "steam-helper/node_modules/steamworks.js",
+        "filter": [
+          "index.js",
+          "package.json",
+          "LICENSE",
+          "dist/win64/*.dll",
+          "dist/win64/*.node"
+        ]
+      }
+    ],
     "win": {
       "target": [
         {
