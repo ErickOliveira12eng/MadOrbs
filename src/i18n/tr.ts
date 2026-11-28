@@ -826,6 +826,7 @@ export const tr: Partial<Record<Key, string>> = {
   'account.debugUnlock': "Tüm stiller, taçlar ve Vezüv açık (test için)",
   'account.debugClassicMove': "Orijinal hareket ve geri tepme (çevrimdışı modlar, karşılaştırma için)",
   'account.debugNextSim': "Yeni simülasyon: hareket, duvarlar, silahlar ve patlayıcılar yeniden yazıldı (çevrimdışı modlar, test için)",
+  'account.debugNewSounds': 'Yeni ses efektleri (Mad Orbs için yapıldı, test için)',
   'hud.nextSim': "Yeni simülasyon",
   'vesuvius.name': "Vezüv",
   'vesuvius.kicker': "Yeni mod",

@@ -2,7 +2,8 @@
 // crowns came, and left the game on 31/10/2026; skin27: the 8 ball, 29/10/2026; skin28: the camo, 30/10/2026), won at the
 // waves' milestones (src/client/wavesProgress.ts); skin29: the skull, 31/10/2026, free; and the original game's styles
 // redrawn, one by one (30 and 31/10/2026, Erick: drawn by hand at 64x32, they came out blurred or lumpy on the Orb; each
-// one's comment in SKINS says what it was). Mad Orbs' own art, made here, not the original game's (the world map's
+// one's comment in SKINS says what it was), and on 28/11/2026 the last ones, simple patterns written as code with the same
+// look: every skin of the game comes from here. Mad Orbs' own art, made here, not the original game's (the world map's
 // coastlines are Natural Earth's, public domain). A skin is a 64x32 equirectangular texture (all but the honeycomb and the
 // royal 256x128, for their detail: SIZES) whose red, green and blue say how much of each of the player's three colours
 // goes on each texel, black where all three are 0 (src/client/render/baboRenderer.ts, Player::updateSkin).
@@ -14,11 +15,20 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 /** The original game's size (most are bigger: SIZES). */
 const W = 64;
 const H = 32;
-const SIZES = { skin01: [256, 128], skin03: [256, 128], skin04: [256, 128], skin06: [256, 128], skin07: [256, 128], skin08: [256, 128], skin11: [256, 128], skin12: [256, 128], skin14: [256, 128], skin16: [256, 128], skin18: [256, 128], skin21: [256, 128], skin22: [256, 128], skin23: [256, 128], skin25: [256, 128], skin27: [256, 128], skin28: [256, 128], skin29: [256, 128] };
+const SIZES = { skin19: [256, 128], skin01: [256, 128], skin03: [256, 128], skin04: [256, 128], skin06: [256, 128], skin07: [256, 128], skin08: [256, 128], skin11: [256, 128], skin12: [256, 128], skin14: [256, 128], skin16: [256, 128], skin18: [256, 128], skin21: [256, 128], skin22: [256, 128], skin23: [256, 128], skin25: [256, 128], skin27: [256, 128], skin28: [256, 128], skin29: [256, 128] };
 /** Samples per texel side: the edges come out smooth. */
 const SS = 6;
 
 const fract = (x) => x - Math.floor(x);
+/** One of the three colours (0, 1, 2) as shares. */
+/** The checkers' 4x4 cells (skin17): 0, 1, 2 the three colours. */
+const CHECKERS = [
+  [1, 0, 1, 2],
+  [0, 1, 2, 1],
+  [1, 2, 1, 0],
+  [2, 1, 0, 1],
+];
+const pick = (c) => [c === 0 ? 1 : 0, c === 1 ? 1 : 0, c === 2 ? 1 : 0];
 const smooth = (a, b, x) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);
@@ -802,6 +812,82 @@ const SKINS = {
     if (inTongues(HEARTS, u, up)) return [0, 0, 1];
     if (inTongues(FLAMES, u, up)) return [0, 1, 0];
     return [1, 0, 0];
+  },
+  // ------------------------------------------------------------ the last ones of the original game, redrawn the same
+  // (28/11/2026, Erick: "redesenha, pode deixar igual: são símbolos aleatórios"): simple patterns on the 64x32 grid
+  // (x = 64u, y = 32v), written here as code, so no file of the original game is left among the skins
+  // Stripes (skin02): colour 1, a thin stripe of colour 2 every 8 texels
+  skin02(u, v) {
+    return Math.floor(u * 64) % 8 === 7 ? [0, 1, 0] : [1, 0, 0];
+  },
+  // Segments (skin05): 8x8 squares, colours 3 and 2 checkered on the left half, then 1 joining in on the right
+  skin05(u, v) {
+    const col = Math.floor(u * 8);
+    const row = Math.floor(v * 4);
+    const left = [
+      [2, 1],
+      [1, 2],
+    ];
+    if (col < 4) return pick(left[row % 2][col % 2]);
+    // the right half: the sequence 0, 2, 0, 1 shifted by one column on the odd rows
+    const right = [0, 2, 0, 1];
+    return pick(right[(col - 4 - (row % 2) + 4) % 4]);
+  },
+  // Plain (skin09): colour 2 all over
+  skin09() {
+    return [0, 1, 0];
+  },
+  // Globe (skin10): a grid of colour 1 lines (every 8 texels across, every 6 down from row 4) on colour 2
+  skin10(u, v) {
+    const x = Math.floor(u * 64);
+    const y = Math.floor(v * 32);
+    return x % 8 === 0 || (y - 4) % 6 === 0 ? [1, 0, 0] : [0, 1, 0];
+  },
+  // Bricks (skin13): rows of 8x3 bricks with a mortar of colour 2, alternating colours 3 and 1, every other row shifted by 4
+  skin13(u, v) {
+    const y = Math.floor(v * 32);
+    if (y % 4 === 0) return [0, 1, 0];
+    const x = Math.floor(u * 64) + (Math.floor(y / 4) % 2 ? 60 : 0);
+    if (x % 8 === 0) return [0, 1, 0];
+    return Math.floor(x / 8) % 2 ? [1, 0, 0] : [0, 0, 1];
+  },
+  // Nuclear (skin15): a band of colour 2 round the middle, between two of colour 1 with three windows of colour 3 each,
+  // and caps of colour 3
+  skin15(u, v) {
+    const x = Math.floor(u * 64);
+    const y = Math.floor(v * 32);
+    if (y < 2 || y > 29) return [0, 0, 1];
+    if (y >= 11 && y <= 20) return [0, 1, 0];
+    const row = (y >= 3 && y <= 9) || (y >= 22 && y <= 28);
+    const window = (x >= 5 && x <= 14) || (x >= 26 && x <= 35) || (x >= 48 && x <= 57);
+    return row && window ? [0, 0, 1] : [1, 0, 0];
+  },
+  // Checkers (skin17): 2x1 cells of the three colours in diagonals, colour 2 every other cell
+  skin17(u, v) {
+    return pick(CHECKERS[Math.floor(v * 32) % 4][Math.floor(u * 32) % 4]);
+  },
+  // The baseball's loop (skin19, out of the game since 30/10/2026, RETIRED_SKINS): kept so old pages still find it, a
+  // smooth loop of colour 3 on colour 1
+  skin19(u, v) {
+    const x = u * 64 - 32;
+    const y = v * 32 - 16;
+    // a long rounded loop pinched in the middle
+    const pinch = 1.4 * Math.exp(-((x / 12) ** 2));
+    const d = Math.abs(roundRect(x, Math.abs(y) + pinch, { w: 28, h: 7.5, r: 7 }));
+    return d < 1.3 ? [0, 0, 1] : [1, 0, 0];
+  },
+  // Dots (skin20): rows of colour 1 cells with a dot of colour 2, framed by colour 3 lines, each row shifted by one
+  skin20(u, v) {
+    const x = Math.floor(u * 64);
+    const y = Math.floor(v * 32);
+    if (y === 0 || y === 30) return [1, 0, 0];
+    if (y === 31) return [0, 1, 0];
+    if ((y - 1) % 4 === 0) return [0, 0, 1];
+    const band = Math.floor((y - 1) / 4);
+    const shift = [1, 3, 0, 2][band % 4];
+    const cx = (x - shift + 64) % 4;
+    if (cx === 0) return [0, 0, 1];
+    return (y - 1) % 4 === 2 && cx === 2 ? [0, 1, 0] : [1, 0, 0];
   },
   // Royal (Crown until 29/10/2026): a green crown with blue gems on a red Orb, a blue cap on top. Out of the game since
   // 31/10/2026 (Erick: "pode remover"; RETIRED_SKINS): kept so its texture stays as it is

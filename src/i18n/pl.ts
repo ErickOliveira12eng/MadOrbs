@@ -826,6 +826,7 @@ export const pl: Partial<Record<Key, string>> = {
   'account.debugUnlock': "Wszystkie style, korony i Wezuwiusz odblokowane (do testów)",
   'account.debugClassicMove': "Oryginalny ruch i odrzut (tryby offline, do porównania)",
   'account.debugNextSim': "Nowa symulacja: ruch, ściany, broń i materiały wybuchowe napisane od nowa (tryby offline, do testów)",
+  'account.debugNewSounds': 'Nowe efekty dźwiękowe (zrobione dla Mad Orbs, do testów)',
   'hud.nextSim': "Nowa symulacja",
   'vesuvius.name': "Wezuwiusz",
   'vesuvius.kicker': "Nowy tryb",

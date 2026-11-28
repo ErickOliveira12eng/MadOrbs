@@ -1238,6 +1238,7 @@ export const es: Record<Key, string> = {
   'account.debugUnlock': 'Liberar todos los estilos, coronas y el Vesubio (para pruebas)',
   'account.debugClassicMove': 'Movimiento y retroceso del original (modos sin conexión, para comparar)',
   'account.debugNextSim': 'La simulación nueva: movimiento, paredes, armas y explosivos reescritos (modos sin conexión, para probar)',
+  'account.debugNewSounds': 'Los sonidos nuevos (hechos para Mad Orbs, para probar)',
   'hud.nextSim': 'Simulación nueva',
   'vesuvius.name': 'Vesubio',
   'vesuvius.kicker': 'Modo nuevo',

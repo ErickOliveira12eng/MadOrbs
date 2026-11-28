@@ -826,6 +826,7 @@ export const ptPt: Partial<Record<Key, string>> = {
   'account.debugUnlock': "Liberar todas as skins, coroas e o Vesúvio (para teste)",
   'account.debugClassicMove': "Movimento e recuo do original (modos offline, para comparar)",
   'account.debugNextSim': "A simulação nova: movimento, paredes, armas e explosivos reescritos (modos offline, para testar)",
+  'account.debugNewSounds': 'Os sons novos (feitos para o Mad Orbs, para testar)',
   'hud.nextSim': "Simulação nova",
   'vesuvius.name': "Vesúvio",
   'vesuvius.kicker': "Novo modo",

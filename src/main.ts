@@ -29,8 +29,8 @@ import { WavesModal } from './menu/wavesModal';
 import { StartScreen, type PlayMode } from './menu/menu';
 import { touchOnly } from './menu/pcOnly';
 import { matchesPlayed } from './menu/adblockModal';
-import { debugClassicMoveOn, debugNextSimOn, debugUnlockOn, debugZoomOn } from './menu/accountModal';
-import { loadNextSim } from './client/nextSim';
+import { debugClassicMoveOn, debugNewSoundsOn, debugNextSimOn, debugUnlockOn, debugZoomOn } from './menu/accountModal';
+import { loadNextLevel, loadNextSim } from './client/nextSim';
 import type { PrivateRoomJoin } from './menu/roomModal';
 import { ROOM_LINK_RE } from './net/protocol';
 import { OrbStudio } from './menu/orbStudio';
@@ -121,9 +121,22 @@ async function startGame(mode: PlayMode, level?: CampaignLevel, waves = false, r
   const onProgress = (text: string) => ($('loadingText').textContent = text);
   // The testers' new simulation (offline only: the server hands it to their accounts, src/client/nextSim.ts)
   const token = account.session?.access_token;
+  // The testers' new sound effects (28/11/2026): read from the server behind their session; everyone else, the originals
+  const soundToken = account.debugTools.zoom && debugNewSoundsOn() && token ? token : '';
+  audio.setSource(
+    soundToken
+      ? (url) => {
+          const m = /^\/assets\/sounds\/([^/]+\.wav)$/i.exec(url);
+          return m ? { url: `/api/next-sounds/${m[1]}`, headers: { authorization: `Bearer ${soundToken}` } } : null;
+        }
+      : null,
+    soundToken ? 'new' : '',
+  );
   const nextSim = account.debugTools.zoom && debugNextSimOn() && token && mode !== 'online' ? await loadNextSim(token) : null;
   const common = {
     nextSim,
+    // The maps redone in our own format, read by the new simulation's reader (the same testers)
+    loadLevel: nextSim && token ? (name: string) => loadNextLevel(name, token, nextSim) : undefined,
     // The debug zoom (mouse wheel, offline only): the accounts the server allows, with the box ticked
     debugZoom: account.debugTools.zoom && debugZoomOn(),
     // The original movement and recoil, to compare (offline only, the same accounts)

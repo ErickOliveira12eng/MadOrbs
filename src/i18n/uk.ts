@@ -826,6 +826,7 @@ export const uk: Partial<Record<Key, string>> = {
   'account.debugUnlock': "Усі стилі, корони й Везувій відкриті (для тестів)",
   'account.debugClassicMove': "Оригінальний рух і віддача (офлайн-режими, для порівняння)",
   'account.debugNextSim': "Нова симуляція: рух, стіни, зброя та вибухівка переписані (офлайн-режими, для тесту)",
+  'account.debugNewSounds': 'Нові звукові ефекти (зроблені для Mad Orbs, для тесту)',
   'hud.nextSim': "Нова симуляція",
   'vesuvius.name': "Везувій",
   'vesuvius.kicker': "Новий режим",

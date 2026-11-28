@@ -9,6 +9,8 @@ import { Vec3 } from '../../sim/vec';
 import { versioned } from '../../sim/assetVersion';
 
 export type SoundHandle = { buffer: AudioBuffer | null; url: string };
+/** Where a sound is read from instead of the page's file (`audio.setSource`, the testers' new sounds). */
+export type SoundSource = { url: string; headers?: Record<string, string> };
 
 /** Where a sound plays: the effects (weapons, hits...) or the ambience (rain, wind, lava). */
 export type SoundBus = 'sfx' | 'ambient';
@@ -211,19 +213,52 @@ class AudioSystem {
 
   private rawCache = new Map<string, Promise<ArrayBuffer>>();
 
-  private async decodeInto(url: string, handle: SoundHandle): Promise<SoundHandle> {
+  /** Where a sound comes from instead of the page's file (the testers' new sounds), or null for the page's own. */
+  private source: ((url: string) => SoundSource | null) | null = null;
+  private sourceKey = '';
+
+  /**
+   * The testers' new sound effects (28/11/2026): `fn` says where each sound comes from instead (a URL behind their
+   * session), null goes back to the page's files. The sounds already loaded are read again when `key` changes.
+   */
+  setSource(fn: ((url: string) => SoundSource | null) | null, key = ''): void {
+    if (key === this.sourceKey) return;
+    this.source = fn;
+    this.sourceKey = key;
+    for (const [url, handle] of this.cache) {
+      if (!url.startsWith('/assets/sounds/')) continue;
+      this.rawCache.delete(url);
+      this.pending.delete(url);
+      if (this.ctx) {
+        // the old buffer keeps playing until the new one is decoded
+        void this.decodeInto(url, handle, true);
+      } else handle.buffer = null;
+    }
+  }
+
+  private fetchRaw(url: string): Promise<ArrayBuffer> {
+    const page = () =>
+      fetch(versioned(url)).then((r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return r.arrayBuffer();
+      });
+    const alt = this.source?.(url);
+    if (!alt) return page();
+    return fetch(alt.url, { headers: alt.headers, cache: 'no-store' })
+      .then((r) => (r.ok ? r.arrayBuffer() : page()))
+      .catch(page);
+  }
+
+  private async decodeInto(url: string, handle: SoundHandle, again = false): Promise<SoundHandle> {
     try {
       let raw = this.rawCache.get(url);
       if (!raw) {
-        raw = fetch(versioned(url)).then((r) => {
-          if (!r.ok) throw new Error(`HTTP ${r.status}`);
-          return r.arrayBuffer();
-        });
+        raw = this.fetchRaw(url);
         this.rawCache.set(url, raw);
       }
       const data = await raw;
       if (!this.ctx) return handle; // decoded later in init()
-      if (!handle.buffer) handle.buffer = await this.ctx.decodeAudioData(data.slice(0));
+      if (!handle.buffer || again) handle.buffer = await this.ctx.decodeAudioData(data.slice(0));
     } catch (e) {
       console.warn('sound load failed', url, e);
     }

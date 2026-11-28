@@ -137,6 +137,8 @@ export interface ClientGameOptions {
   orbPicture?: OrbPictureFn;
   // --- offline only
   mapName?: string;
+  /** The map from Mad Orbs' own file instead, when there is one (the testers' new simulation: src/client/nextSim.ts). */
+  loadLevel?: (name: string) => Promise<GameMap | null>;
   botCount?: number;
   botSkill?: number;
   /** Maps played in rotation after the first one. */
@@ -317,7 +319,8 @@ export class ClientGame {
     onProgress?.(t('loading.assets'));
     await preloadAssets((d, total) => onProgress?.(t('loading.assetsN', { d, t: total })));
     onProgress?.(t('loading.map'));
-    const map = await loadMap(opts.mapName ?? 'DM-Arena');
+    const name = opts.mapName ?? 'DM-Arena';
+    const map = (await opts.loadLevel?.(name)) ?? (await loadMap(name));
     const cg = new ClientGame(container, opts, false);
     await cg.hud.ready;
     cg.startOffline(map);

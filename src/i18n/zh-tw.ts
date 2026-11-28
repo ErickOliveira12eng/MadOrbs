@@ -826,6 +826,7 @@ export const zhTw: Partial<Record<Key, string>> = {
   'account.debugUnlock': "解鎖全部樣式、王冠和維蘇威(測試用)",
   'account.debugClassicMove': "原版移動和後座力(離線模式,對照用)",
   'account.debugNextSim': "新模擬:移動、牆壁、武器和爆炸物重寫(離線模式,測試用)",
+  'account.debugNewSounds': '新音效(為 Mad Orbs 製作,測試用)',
   'hud.nextSim': "新模擬",
   'vesuvius.name': "維蘇威",
   'vesuvius.kicker': "新模式",

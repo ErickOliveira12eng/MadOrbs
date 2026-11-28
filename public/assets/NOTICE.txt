@@ -10,14 +10,9 @@ license.
 Two changes: in models/LifePack.DKO the cross is green instead of red (the red cross on white is a
 protected emblem), and skins/skin16.tga says "MAD ORBS" where it said "RndLabs". Files of the original folder that the game doesn't use were left out.
 
-Exception: skins/skin24.tga, skin25.tga and skin26.tga are not from the original game: Mad Orbs made
-them (tools/make-exclusive-skins.mjs in the source code), under the same GPL v3.
-
-Exception: since 28 November 2026 the sound effects the game plays on madorbs.com and in the desktop
-program are Mad Orbs' own, under the original files' names: made with ElevenLabs' sound effects (under
-its commercial license), in code, and the siren cut from "Civil-defense-siren-constant.ogg" by
-Techtonic on Wikimedia Commons (public domain). They are not part of this source release: the
-public source code repository keeps the original Babo Violent 2 sounds.
+Exception: every file in skins/ is drawn by Mad Orbs' tools/make-exclusive-skins.mjs (in the source
+code): skin24.tga to skin29.tga are new, the others redraw the original game's styles, under the same
+GPL v3.
 
 Exception: sounds/announcer/ (the announcer's voice) is "WARLORD Announcer Audio Pack" by
 VoiceBosch, https://voicebosch.itch.io/warlord-announcer-audio-pack, under the Creative Commons

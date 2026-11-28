@@ -291,7 +291,24 @@ export interface NextBurst {
   count: [number, number];
 }
 
+/** A map in Mad Orbs' own format (src/next/level.ts), as the game needs it. */
+export interface NextLevel {
+  width: number;
+  height: number;
+  /** Row by row: 0 = floor, 1..127 = a wall that many cells tall. */
+  walls: Uint8Array;
+  /** The dirt at each grid corner, 0..1. */
+  dirt: Float32Array;
+  theme: number;
+  author: string;
+  spawns: { x: number; y: number }[];
+  /** The flag bases [blue, red], or none. */
+  bases: [{ x: number; y: number }, { x: number; y: number }] | null;
+}
+
 export interface NextSim {
+  /** Reads a map file of our own (".mol"; optional: without it, the game's .bvm maps only). */
+  level?: { read(bytes: Uint8Array): NextLevel };
   /** The page's particles (optional: without it, this game's). */
   particles?: {
     stepSpark(p: NextSpark, dt: number, gravity: P3, cam: P3): boolean;

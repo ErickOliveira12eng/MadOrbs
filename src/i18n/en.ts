@@ -1248,6 +1248,7 @@ export const en = {
   'account.debugUnlock': 'Every style, crown and Vesuvius unlocked (for testing)',
   'account.debugClassicMove': 'The original movement and recoil (offline modes, to compare)',
   'account.debugNextSim': 'The new simulation: movement, walls, guns and explosives rewritten (offline modes, to test)',
+  'account.debugNewSounds': 'The new sound effects (made for Mad Orbs, to test)',
   'hud.nextSim': 'New simulation',
   'vesuvius.name': 'Vesuvius',
   'vesuvius.kicker': 'New mode',

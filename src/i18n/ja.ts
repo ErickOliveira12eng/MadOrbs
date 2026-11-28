@@ -826,6 +826,7 @@ export const ja: Partial<Record<Key, string>> = {
   'account.debugUnlock': "すべてのスタイル、王冠、ヴェスヴィオを解放(テスト用)",
   'account.debugClassicMove': "オリジナルの移動と反動(オフラインモード、比較用)",
   'account.debugNextSim': "新しいシミュレーション:移動・壁・武器・爆発物を書き直し(オフラインモード、テスト用)",
+  'account.debugNewSounds': '新しい効果音(Mad Orbs用に制作、テスト用)',
   'hud.nextSim': "新しいシミュレーション",
   'vesuvius.name': "ヴェスヴィオ",
   'vesuvius.kicker': "新モード",

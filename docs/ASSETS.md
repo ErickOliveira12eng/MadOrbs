@@ -4,14 +4,6 @@ Everything in `public/assets/` (models, textures, orb skins, sounds, maps) is or
 content, except the announcer's voice (`sounds/announcer/`) and the music (`sounds/Menu.ogg`,
 `sounds/Music.ogg`), below.
 
-## Sound effects (since 2026-11-28)
-
-The sound effects that madorbs.com and the desktop program play are Mad Orbs' own, under the original files'
-names: made with ElevenLabs' sound effects (its commercial license), in code, and the siren cut from
-[Civil-defense-siren-constant.ogg](https://commons.wikimedia.org/wiki/File:Civil-defense-siren-constant.ogg) by
-Techtonic (public domain). They are not in the public source repository, which keeps the original Babo Violent 2
-sounds.
-
 ## Announcer voice (CC BY-SA 4.0)
 
 `public/assets/sounds/announcer/` is the
@@ -90,7 +82,11 @@ and is never distributed, so it is not part of that repository.
   31/10/2026 (the seams and caps of a real ball; the symbol face on and on the back, its line turning smoothly between).
 - `skins/skin12.tga` (the beach ball) and `skin14.tga` (the eye): the original's drawings redrawn sharp at 256x128 on
   31/10/2026 (six gores and round caps; a round pupil, an iris with fibres, thin veins).
-- `skins/skin19.tga` (a baseball): no longer offered (too close to the tennis ball); the file stays for old pages.
+- `skins/skin02.tga`, `skin05.tga`, `skin09.tga`, `skin10.tga`, `skin13.tga`, `skin15.tga`, `skin17.tga` and `skin20.tga`
+  (stripes, segments, plain, grid, bricks, nuclear, checkers, dots): simple patterns, written as code in
+  `tools/make-exclusive-skins.mjs` on 28/11/2026 with the same look, so every skin of the game now comes from that script.
+- `skins/skin19.tga` (a baseball): no longer offered (too close to the tennis ball); the file stays for old pages, a loop
+  drawn by `tools/make-exclusive-skins.mjs` on 28/11/2026.
 - `skins/skin24.tga`, `skin25.tga`, `skin26.tga`, `skin27.tga`, `skin28.tga` (Honeycomb, Flames, Royal, 8 Ball, Camo):
   new skins, not from the original game, drawn by `tools/make-exclusive-skins.mjs` for the Waves mode's milestones
   (Mad Orbs' own work, GPL v3 like the rest). The Flames, the 8 Ball and the Camo are 256x128, the others 64x32 like the
