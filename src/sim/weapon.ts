@@ -21,8 +21,16 @@ import { Vec3, rotateAboutAxis } from './vec';
 import { weaponDummies, type WeaponDummy } from './weaponDummies';
 import { throwPower } from './projectile';
 import type { Player } from './player';
+import { nextSim } from './hooks';
 
 const Z_AXIS = new Vec3(0, 0, 1);
+/** The second weapons by the installed simulation's names (src/next/arms.ts). */
+const SECOND_KIND: Partial<Record<number, 'knife' | 'shield' | 'nuke' | 'minibot'>> = {
+  [WEAPON_KNIVES]: 'knife',
+  [WEAPON_SHIELD]: 'shield',
+  [WEAPON_NUCLEAR]: 'nuke',
+  [WEAPON_MINIBOT]: 'minibot',
+};
 /**
  * The shotgun's full reload after its 6 shots (3 s in the original) shortened a little by the waves' attack speed
  * (Player.fireBoost, 1 elsewhere): divided by fireBoost^SHOTGUN_RELOAD_EXP, not by fireBoost itself, which made it far
@@ -194,7 +202,18 @@ export class Weapon {
     const game = owner.game;
     this.currentFireDelay = this.fireDelay;
     owner.fireFrameDelay = 2;
-    switch (this.weaponID) {
+    const arms = game.usesNext ? nextSim!.arms : undefined;
+    const kind = SECOND_KIND[this.weaponID];
+    if (arms && kind) {
+      // The installed simulation's second weapons (src/next/arms.ts)
+      const use = arms.useSecond(kind);
+      if (use.do === 'cut') game.radiusHit(owner.currentCF.position, use.reach, owner.playerID, this.weaponID, true);
+      else if (use.do === 'shield') owner.protection = use.seconds;
+      else if (use.do === 'bot') {
+        owner.spawnNukeBotSV();
+        this.nukeFrameID = 0;
+      }
+    } else switch (this.weaponID) {
       case WEAPON_KNIVES:
         // Everybody within a radius of 1 :D
         game.radiusHit(owner.currentCF.position, 1, owner.playerID, this.weaponID, true);
@@ -253,11 +272,12 @@ export class Weapon {
       }
       if (this.weaponID === WEAPON_NUCLEAR && owner) {
         this.nukeFrameID++;
-        if (this.nukeFrameID % 45 === 0 && owner.minibot) {
+        const arms = owner.game.usesNext ? nextSim!.arms : undefined;
+        const tick = arms ? arms.botTick(this.nukeFrameID, sv.sv_nukeTimer) : { beep: this.nukeFrameID % 45 === 0, boom: this.nukeFrameID >= 30 * sv.sv_nukeTimer };
+        if (tick.beep && owner.minibot) {
           owner.game.events.push({ type: 'nukeBeep', playerID: owner.playerID });
         }
-        // Explodes after sv_nukeTimer seconds
-        if (this.nukeFrameID >= 30 * sv.sv_nukeTimer && owner.minibot) {
+        if (tick.boom && owner.minibot) {
           owner.game.nukeExplode(owner);
         }
       }

@@ -202,7 +202,7 @@ export class Player {
   /** The installed simulation (src/sim/hooks.ts): this babo as its body, its gun for the weapon in hand, its circle. */
   private nextBody: NextBody | null = null;
   private nextGun: NextGun | null = null;
-  private nextGunFor = -1;
+  private nextGunFor: Weapon | null = null;
   readonly circle: NextCircle = { x: 0, y: 0, r: 0.25 };
   /** Its shot is being applied (the damage given is final: no photon or flame formula on it, hitSV). */
   nextShot = false;
@@ -423,7 +423,8 @@ export class Player {
     if (this.teamID !== PLAYER_TEAM_SPECTATOR) this.timeIdle += delay;
     else this.timeIdle = 0;
 
-    let lenShake = this.shootShakeDis.length();
+    const turn = game.usesNext ? nextSim!.turn : undefined;
+    let lenShake = turn ? 0 : this.shootShakeDis.length();
     if (lenShake > 0) {
       this.shootShakeDis.normalizeIn();
       lenShake -= delay;
@@ -468,15 +469,36 @@ export class Player {
 
     this.mfElapsedSinceLastShot += delay;
     this.shotTokens = Math.min(3, this.shotTokens + delay / Math.max(0.05, this.shotRate));
-    if (this.protection > 0) {
+    if (turn) {
+      // The installed simulation's clocks (src/next/turn.ts)
+      const c = {
+        protection: this.protection,
+        immune: this.immuneTime,
+        throwWait: this.grenadeDelay,
+        meleeWait: this.meleeDelay,
+        flash: this.firedShowDelay,
+        flashFrames: this.fireFrameDelay,
+        hurt: this.screenHit,
+        shake: this.shootShakeDis,
+      };
+      turn.tickClocks(c, delay);
+      this.protection = c.protection;
+      this.immuneTime = c.immune;
+      this.grenadeDelay = c.throwWait;
+      this.meleeDelay = c.meleeWait;
+      this.firedShowDelay = c.flash;
+      this.fireFrameDelay = c.flashFrames;
+      this.screenHit = c.hurt;
+    }
+    if (!turn && this.protection > 0) {
       this.protection -= delay;
       if (this.protection < 0) this.protection = 0;
     }
-    if (this.immuneTime > 0) {
+    if (!turn && this.immuneTime > 0) {
       this.immuneTime -= delay;
       if (this.immuneTime < 0) this.immuneTime = 0;
     }
-    if (this.fireFrameDelay > 0) this.fireFrameDelay--;
+    if (!turn && this.fireFrameDelay > 0) this.fireFrameDelay--;
 
     this.lastCF.copyFrom(this.currentCF);
     this.currentCF.frameID++;
@@ -485,20 +507,20 @@ export class Player {
       this.minibot.currentCF.frameID++;
     }
 
-    if (this.screenHit > 0) {
+    if (!turn && this.screenHit > 0) {
       this.screenHit -= delay * 0.25;
       if (this.screenHit < 0) this.screenHit = 0;
     }
-    if (this.firedShowDelay > 0) {
+    if (!turn && this.firedShowDelay > 0) {
       this.firedShowDelay -= delay;
       if (this.firedShowDelay < 0) this.firedShowDelay = 0;
     }
     if (this.gunWait > 0) this.gunWait = Math.max(0, this.gunWait - delay);
-    if (this.grenadeDelay > 0) {
+    if (!turn && this.grenadeDelay > 0) {
       this.grenadeDelay -= delay;
       if (this.grenadeDelay < 0) this.grenadeDelay = 0;
     }
-    if (this.meleeDelay > 0) {
+    if (!turn && this.meleeDelay > 0) {
       this.meleeDelay -= delay;
       if (this.meleeDelay < 0) this.meleeDelay = 0;
     }
@@ -529,7 +551,20 @@ export class Player {
       this.timeAlive += delay;
       this.timePlayedCurGame += delay;
 
-      if (this.minibot) {
+      const arms = game.usesNext ? nextSim!.arms : undefined;
+      if (this.minibot && arms) {
+        // The installed simulation's nuke bot (src/next/arms.ts): where it was put, turning to a rival
+        const bot = this.minibot;
+        const rivals = game.players.filter(
+          (p): p is Player => !!p && p.isAlive && p !== this && (p.teamID !== this.teamID || game.gameType === GAME_TYPE_DM || game.gameType === GAME_TYPE_SND),
+        );
+        const grid = game.nextGrid;
+        const i = arms.botTarget(bot.currentCF.position, rivals.map((p) => p.currentCF.position), (a, c) => !nextSim!.rayHit(grid, a, c));
+        if (i >= 0) bot.currentCF.mousePosOnMap.copy(rivals[i].currentCF.position);
+        const dir = bot.currentCF.mousePosOnMap.sub(bot.currentCF.position);
+        dir.z = 0;
+        if (dir.lengthSq() > 0) bot.currentCF.angle = angleFromDir(dir);
+      } else if (this.minibot) {
         const bot = this.minibot;
         bot.currentCF.position.addScaledIn(bot.currentCF.vel, delay);
         let size = bot.currentCF.vel.length();
@@ -576,12 +611,20 @@ export class Player {
       // Orientation towards the mouse
       this.updateAngle();
     } else if ((this.teamID === PLAYER_TEAM_BLUE || this.teamID === PLAYER_TEAM_RED) && this.status === PLAYER_STATUS_DEAD && this.timeToSpawn >= 0) {
-      this.timeToSpawn -= delay;
-      if (this.timeToSpawn <= 0) {
-        this.timeToSpawn = 0;
-        if ((sv.sv_forceRespawn || this.input.shootPressed) && !this.spawnRequested) {
-          this.spawnRequested = true;
-          game.requestSpawn(this);
+      if (turn) {
+        const c = { wait: this.timeToSpawn, asked: this.spawnRequested };
+        const ask = turn.comeBack(c, delay, !!sv.sv_forceRespawn, this.input.shootPressed);
+        this.timeToSpawn = c.wait;
+        this.spawnRequested = c.asked;
+        if (ask) game.requestSpawn(this);
+      } else {
+        this.timeToSpawn -= delay;
+        if (this.timeToSpawn <= 0) {
+          this.timeToSpawn = 0;
+          if ((sv.sv_forceRespawn || this.input.shootPressed) && !this.spawnRequested) {
+            this.spawnRequested = true;
+            game.requestSpawn(this);
+          }
         }
       }
     }
@@ -656,13 +699,26 @@ export class Player {
   private nextTrigger(delay: number, held: boolean): boolean {
     const w = this.weapon;
     if (!w || !nextSim) return false;
-    if (this.nextGunFor !== w.weaponID) {
-      this.nextGunFor = w.weaponID;
+    if (this.nextGunFor !== w) {
+      // A gun taken in hand (a switch, a pick up, a spawn): it waits what is left of the switch's second, counted from
+      // the switch as this game's weapon counts it (the step below takes this tick off)
+      this.nextGunFor = w;
       this.nextGun = nextSim.gunFor(w.weaponID);
+      if (this.nextGun) this.nextGun.wait = Math.max(0, w.currentFireDelay) + delay * this.fireBoost;
     }
     const gun = this.nextGun;
     if (!gun) return false;
     const game = this.game;
+    // The bazooka with its rocket in the air: its clock runs, and a new click (a moment after the launch) sets it off
+    if (gun.spec.launch && this.rocketInAir) {
+      gun.step(delay * this.fireBoost, false, 0);
+      if (held && this.input.shootPressed && gun.spec.interval - gun.wait >= gun.spec.launch.detonate * this.fireBoost) {
+        this.firedShowDelay = 2;
+        const { origin, direction } = w.firingOriginAndDirection(this);
+        game.shoot(origin, direction, 0, w.damage, this, PROJECTILE_ROCKET);
+      }
+      return true;
+    }
     const wasHot = gun.overheated;
     const wasCharging = gun.charged > 0;
     // (the waves' attack speed: its clock runs faster)
@@ -686,6 +742,12 @@ export class Player {
       this.shootShakeDis = direction.mul(-recoil);
       if (this.fireFrameDelay === 0) this.fireFrameDelay = 2;
       game.events.push({ type: 'fire', playerID: this.playerID, weaponID: w.weaponID, nuzzleID: w.firingNuzzle, origin, direction });
+      if (gun.spec.launch) {
+        // The bazooka: a rocket (its flight is the installed simulation's too), and the waves' cards' rockets with it
+        game.shoot(origin, direction, 0, w.damage, this, PROJECTILE_ROCKET);
+        if (game.mode === 'local' && this.mfElapsedSinceLastShot === 0) this.cardRockets(origin, direction);
+        continue;
+      }
       game.fireNext(this, origin, Math.atan2(direction.y, direction.x), bullets, gun.spec);
       // The waves' cards: their volleys with this gun
       if (game.mode === 'local') this.nextVolleys(origin, direction, bullets, gun.spec);
@@ -742,8 +804,50 @@ export class Player {
       }
     }
 
+    const turn = next ? nextSim!.turn : undefined;
+    const uses = turn
+      ? turn.useHands(
+          {
+            melee: input.melee,
+            grenade: input.throwGrenadePressed,
+            molotov: input.throwMolotovPressed,
+            throwWait: this.grenadeDelay,
+            meleeWait: this.meleeDelay,
+            grenades: this.nbGrenadeLeft,
+            molotovs: this.nbMolotovLeft,
+            armed: !!this.weapon,
+            second: !!this.meleeWeapon,
+            minibot: !!this.minibot,
+            secondOn: !!sv.sv_enableSecondary,
+            molotovOn: !!sv.sv_enableMolotov,
+          },
+          { melee: this.meleeWeapon?.fireDelay ?? 0, grenade: weaponDefs[WEAPON_GRENADE].fireDelay, molotov: weaponDefs[WEAPON_COCKTAIL_MOLOTOV].fireDelay },
+        )
+      : null;
+    if (uses) {
+      // The installed simulation's keys (src/next/turn.ts)
+      for (const u of uses) {
+        if (u === 'melee') {
+          this.firedShowDelay = 2;
+          if (game.mode === 'client') game.net?.melee();
+          else this.meleeWeapon!.shootMeleeSV(this);
+          this.meleeDelay = this.meleeWeapon!.fireDelay;
+          continue;
+        }
+        const id = u === 'grenade' ? WEAPON_GRENADE : WEAPON_COCKTAIL_MOLOTOV;
+        this.lastShootWasNade = u === 'grenade';
+        if (game.mode === 'client') {
+          if (u === 'grenade') this.nbGrenadeLeft--;
+          else this.nbMolotovLeft--;
+        }
+        this.grenadeDelay = weaponDefs[id].fireDelay;
+        this.gunWait = Math.min(this.grenadeDelay, this.throwPause);
+        this.throwProjectileWeapon(id);
+      }
+    }
+
     // Secondary fire (melee weapon)
-    if (!this.minibot && input.melee && this.grenadeDelay === 0 && this.meleeDelay === 0 && sv.sv_enableSecondary) {
+    if (!uses && !this.minibot && input.melee && this.grenadeDelay === 0 && this.meleeDelay === 0 && sv.sv_enableSecondary) {
       if (this.meleeWeapon) {
         this.firedShowDelay = 2;
         // NET_CLSV_SVCL_PLAYER_SHOOT_MELEE: the server runs it and tells everybody (feedback included)
@@ -755,7 +859,7 @@ export class Player {
 
     // Grenade. Not in the original: thrown while the weapon is between two shots too (Erick, 27/10/2026: the
     // shotgun's long reload held the grenade and the molotov back; the original waited for currentFireDelay)
-    if (input.throwGrenadePressed && this.grenadeDelay === 0 && this.nbGrenadeLeft > 0 && this.meleeDelay === 0) {
+    if (!uses && input.throwGrenadePressed && this.grenadeDelay === 0 && this.nbGrenadeLeft > 0 && this.meleeDelay === 0) {
       if (this.weapon) {
         this.lastShootWasNade = true;
         // The shooter's client counts its own grenades (the server keeps its own count)
@@ -767,7 +871,7 @@ export class Player {
     }
 
     // Molotov cocktail
-    if (input.throwMolotovPressed && this.grenadeDelay === 0 && this.nbMolotovLeft > 0 && sv.sv_enableMolotov) {
+    if (!uses && input.throwMolotovPressed && this.grenadeDelay === 0 && this.nbMolotovLeft > 0 && sv.sv_enableMolotov) {
       if (this.weapon) {
         this.lastShootWasNade = false;
         if (game.mode === 'client') this.nbMolotovLeft--;

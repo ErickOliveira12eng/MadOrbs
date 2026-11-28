@@ -58,6 +58,15 @@ const DROP_KIND: Partial<Record<number, 'life' | 'weapon' | 'grenade'>> = {
   [PROJECTILE_DROPED_GRENADE]: 'grenade',
 };
 
+/** What flies by the installed simulation's flight when it is not a player's own shot (src/next/flight.ts). */
+const FLY_KIND: Partial<Record<number, 'rocket' | 'molotov' | 'flame' | 'grenade'>> = {
+  [PROJECTILE_ROCKET]: 'rocket',
+  [PROJECTILE_COCKTAIL_MOLOTOV]: 'molotov',
+  [PROJECTILE_FLAME]: 'flame',
+  [PROJECTILE_GRENADE]: 'grenade',
+};
+const xyz = (v: Vec3): { x: number; y: number; z: number } => ({ x: v.x, y: v.y, z: v.z });
+
 export class Projectile {
   readonly uniqueID: number;
   readonly projectileType: number;
@@ -274,6 +283,68 @@ export class Projectile {
     game.events.push({ type: 'pickup', playerID: p.playerID, itemType: ITEM_LIFE_PACK, itemFlag: 0 });
   }
 
+  /** One tick of the installed simulation's flight (src/next/flight.ts), and what it does. */
+  private flyByNext(delay: number, game: Game): void {
+    const sim = nextSim!;
+    const cf = this.currentCF;
+    this.lastCF.copyFrom(cf);
+    cf.frameID++;
+    const owner = game.players[this.fromID];
+    const f = {
+      kind: FLY_KIND[this.projectileType]!,
+      x: cf.position.x,
+      y: cf.position.y,
+      z: cf.position.z,
+      vx: cf.vel.x,
+      vy: cf.vel.y,
+      vz: cf.vel.z,
+      left: this.duration,
+      age: this.timeSinceThrown,
+      cap: this.speedCap,
+      accel: this.accel,
+      rain: this.rain,
+      from: this.fromID,
+      locked: this.movementLock,
+      stuck: this.stickToPlayer,
+      stickFor: this.stickFor,
+      burnTicks: this.damageTime,
+      shownOnly: this.predicted,
+    };
+    const grid = game.nextGrid;
+    const acts = sim.flyStep(f, delay, {
+      ray: (a, b) => sim.rayHit(grid, a, b),
+      orbs: game.players.filter((q): q is Player => !!q).map((q) => ({ id: q.playerID, ...xyz(q.currentCF.position), r: q.radius, alive: q.isAlive, dead: q.isDead })),
+      crateNear: (x, y, z, r) => !!game.crateInRadius(new Vec3(x, y, z), r),
+      passes: (_from, id) => !!owner && !!game.players[id] && game.passesThrough(owner, game.players[id]!),
+      detonate: !!owner?.detonateRocket,
+      rocketBlast: sv.sv_zookaRemoteDet && sv.sv_serverType === SERVER_TYPE_PRO ? sv.sv_zookaRadius : 3.0,
+      dice: Math.random,
+    });
+    cf.position.set(f.x, f.y, f.z);
+    cf.vel.set(f.vx, f.vy, f.vz);
+    this.duration = f.left;
+    this.timeSinceThrown = f.age;
+    this.movementLock = f.locked;
+    this.stickToPlayer = f.stuck;
+    this.stickFor = f.stickFor;
+    this.damageTime = f.burnTicks;
+    for (const a of acts) {
+      if (a.do === 'gone') this.needToBeDeleted = true;
+      else if (a.do === 'landed') {
+        if (owner) {
+          owner.rocketInAir = false;
+          owner.detonateRocket = false;
+        }
+      } else if (a.do === 'blast') {
+        this.blast(game, new Vec3(a.x, a.y, a.z), new Vec3(a.nx, a.ny, a.nz), a.radius, a.by, a.reach, a.weapon === 'grenade' ? WEAPON_GRENADE : WEAPON_BAZOOKA);
+      } else if (a.do === 'sound') game.events.push({ type: 'sound', soundID: SOUND_MOLOTOV, position: new Vec3(a.x, a.y, a.z), volume: 250, range: 5 });
+      else if (a.do === 'flame') game.spawnProjectile(new Vec3(a.x, a.y, a.z), new Vec3(a.vx, a.vy, a.vz), this.fromID, PROJECTILE_FLAME, 0);
+      else if (a.do === 'stick') game.events.push({ type: 'flameStick', uniqueID: this.uniqueID, playerID: a.id });
+      else if (a.do === 'burn') game.radiusHit(new Vec3(a.x, a.y, a.z), sim.FLIGHT.burnRadius, this.fromID, WEAPON_COCKTAIL_MOLOTOV, false, -1, this.share);
+      else if (a.do === 'rebound') game.events.push({ type: 'grenadeRebound', position: new Vec3(a.x, a.y, a.z) });
+    }
+  }
+
   private flownByNext(game: Game): boolean {
     if (!game.usesNext || this.predicted || this.rain || this.speedCap !== 10 || this.needToBeDeleted) return false;
     const t = this.projectileType;
@@ -364,6 +435,11 @@ export class Projectile {
     // A flame that only shows the installed simulation's fire: it stays where it is until the fire goes out
     if (this.shownOnly) {
       this.lastCF.copyFrom(this.currentCF);
+      return;
+    }
+    // ... and the rest that flies: the cards' and the volcano's rockets, the lava bombs, the flames
+    if (game.usesNext && FLY_KIND[this.projectileType]) {
+      this.flyByNext(delay, game);
       return;
     }
 

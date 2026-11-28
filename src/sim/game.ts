@@ -69,6 +69,8 @@ const LAG_COMP_MAX_FRAMES = 30;
 const LAG_COMP_TOLERANCE = 0.4;
 
 /** One bullet of a shot: from the muzzle to where it stopped, and the babos it touched. */
+type Vec3Like = { x: number; y: number; z: number };
+
 interface Bullet {
   p1: Vec3;
   p2: Vec3;
@@ -1198,6 +1200,25 @@ export class Game {
   /** Which babos a bullet touches, with everybody where this game has them (end of Game::shootSV). */
   private traceBabos(player: Player, weaponID: number, b: Bullet): void {
     b.hits = [];
+    if (this.usesNext) {
+      // The installed simulation's: which babos and crates the bullet touches, and where it ends
+      const through = weaponID === WEAPON_PHOTON_RIFLE ? 'beam' : weaponID === WEAPON_FLAME_THROWER ? 'flame' : undefined;
+      const orbs = this.players.filter(
+        (o): o is Player => !!o && o !== player && o.isAlive && !this.passesThrough(player, o) && (!through || this.canPierce(player, o)),
+      );
+      const t = nextSim!.touched(
+        { ax: b.p1.x, ay: b.p1.y, bx: b.p2.x, by: b.p2.y },
+        orbs.map((o) => ({ x: o.currentCF.position.x, y: o.currentCF.position.y, r: o.radius })),
+        this.crates.map((c) => ({ x: c.position.x, y: c.position.y, r: CRATE_RADIUS })),
+        { through, pierce: through ? 0 : player.pierce },
+      );
+      b.hits = t.orbs.map((i) => orbs[i]);
+      if (t.crates.length) b.crates = t.crates.map((i) => this.crates[i]);
+      if (!through) b.p2 = new Vec3(t.ex, t.ey, b.p2.z);
+      if (through && t.lx !== undefined) b.normal = new Vec3(t.lx, t.ly!, b.p2.z).sub(b.p1).normalizeIn();
+      else if (t.stopped) b.normal = b.p2.sub(b.p1).normalizeIn();
+      return;
+    }
     if (weaponID === WEAPON_PHOTON_RIFLE || weaponID === WEAPON_FLAME_THROWER) {
       let p3 = b.p2.clone();
       for (const other of this.players) {
@@ -1410,7 +1431,7 @@ export class Game {
       }
       // Knockback on the victim (ClientRecv NET_SVCL_PLAYER_SHOOT)
       const direction = b.p2.sub(b.p1).normalizeIn();
-      victim.currentCF.vel.addIn(direction.mul(weaponDefs[weaponID].damage * 2 * victim.knockScale));
+      victim.currentCF.vel.addIn(direction.mul(weaponDefs[weaponID].damage * (this.usesNext ? nextSim!.SHOTS.knock : 2) * victim.knockScale));
       victim.hitSV(weaponID, player, dmg(victim));
     }
     // The waves' Ricochet card: the hit jumps on from the last babo touched
@@ -1494,10 +1515,27 @@ export class Game {
     const bonus = weaponID === WEAPON_GRENADE ? from.grenadeBonus : 1;
     // Thrown ones are never critical hits (Erick, 19/10/2026)
     const canCrit = weaponID !== WEAPON_GRENADE && weaponID !== WEAPON_COCKTAIL_MOLOTOV;
+    const spared = (p: Player): boolean =>
+      (p.playerID === fromID && weaponID === WEAPON_KNIVES) || (typeof spareID === 'number' ? p.playerID === spareID : spareID.includes(p.playerID));
+    if (this.usesNext) {
+      // The installed simulation's: who the blast reaches, and how much
+      const sim = nextSim!;
+      const grid = this.nextGrid;
+      const clear = (a: Vec3Like, b: Vec3Like): boolean => !sim.rayHit(grid, a, b);
+      const hurt = this.players.filter((p): p is Player => !!p && !spared(p));
+      const shares = sim.areaHit(position, radius, hurt.map((p) => p.currentCF.position), clear, sameDmg);
+      hurt.forEach((p, i) => {
+        if (shares[i] > 0) p.hitSV(weaponID, from, shares[i] * weaponDamage, bonus, canCrit);
+      });
+      for (const crate of [...this.crates]) {
+        const share = sim.crateShare(position, radius, { x: crate.position.x, y: crate.position.y, z: crate.position.z, r: CRATE_RADIUS }, clear, sameDmg);
+        if (share > 0) this.hitCrate(crate, share * weaponDamage * (1 + (from.damageBoost - 1) * bonus), from);
+      }
+      return;
+    }
     for (const player of this.players) {
       if (!player) continue;
-      if (player.playerID === fromID && weaponID === WEAPON_KNIVES) continue;
-      if (typeof spareID === 'number' ? player.playerID === spareID : spareID.includes(player.playerID)) continue;
+      if (spared(player)) continue;
       const dis = distance(player.currentCF.position, position);
       if (dis < radius) {
         const normal = new Vec3();

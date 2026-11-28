@@ -45,10 +45,13 @@ export interface NextGunSpec {
   heat?: object;
   melee?: number;
   linger?: { seconds: number; every: number; share: number };
+  launch?: { detonate: number };
 }
 
 export interface NextGun {
   readonly spec: NextGunSpec;
+  /** Seconds until it may fire again. */
+  wait: number;
   spread: number;
   /** The chain gun's heat, 0 to 1 (1: overheated). */
   heat: number;
@@ -183,7 +186,166 @@ export interface NextClock {
   changeIn: number;
 }
 
+type P3 = { x: number; y: number; z: number };
+
+export interface NextFlier {
+  kind: 'rocket' | 'molotov' | 'flame' | 'grenade';
+  x: number;
+  y: number;
+  z: number;
+  vx: number;
+  vy: number;
+  vz: number;
+  left: number;
+  age: number;
+  cap: number;
+  accel: number;
+  rain: boolean;
+  from: number;
+  locked: boolean;
+  stuck: number;
+  stickFor: number;
+  burnTicks: number;
+  shownOnly: boolean;
+}
+
+export type NextAct =
+  | { do: 'blast'; x: number; y: number; z: number; nx: number; ny: number; nz: number; radius: number; reach: number; weapon: 'bazooka' | 'grenade'; by: number }
+  | { do: 'landed' }
+  | { do: 'gone' }
+  | { do: 'sound'; x: number; y: number; z: number }
+  | { do: 'flame'; x: number; y: number; z: number; vx: number; vy: number; vz: number }
+  | { do: 'stick'; id: number }
+  | { do: 'burn'; x: number; y: number; z: number }
+  | { do: 'rebound'; x: number; y: number; z: number };
+
+export interface NextClocks {
+  protection: number;
+  immune: number;
+  throwWait: number;
+  meleeWait: number;
+  flash: number;
+  flashFrames: number;
+  hurt: number;
+  shake: { x: number; y: number; z: number };
+}
+
+export interface NextHands {
+  melee: boolean;
+  grenade: boolean;
+  molotov: boolean;
+  throwWait: number;
+  meleeWait: number;
+  grenades: number;
+  molotovs: number;
+  armed: boolean;
+  second: boolean;
+  minibot: boolean;
+  secondOn: boolean;
+  molotovOn: boolean;
+}
+
+/** The camera's movement (the page's; src/next/view.ts). */
+export interface NextRig {
+  pos: P3;
+  dest: P3;
+  look: P3;
+  prev: P3;
+  shake: number;
+  jump(p: P3): void;
+  follow(orb: P3, aim: P3, mapW: number, mapH: number): void;
+  tick(dt: number, mapW: number, mapH: number, halfH: number, aspect: number, sniperReach: number | null, dice: () => number, drift?: { x: number; y: number }): void;
+  at(alpha: number): P3;
+}
+
+/** A particle as the page's engine has it (the fields the installed simulation's particles read and change). */
+export interface NextSpark {
+  position: P3;
+  vel: P3;
+  life: number;
+  fadeSpeed: number;
+  angle: number;
+  rotationSpeed: number;
+  density: number;
+  billboard: boolean;
+  billboardOpacity: number;
+  billboardFadeDis: number;
+  billboardFadeDelay: number;
+  toDelete: boolean;
+}
+
+export interface NextBurst {
+  from: P3;
+  to: P3;
+  direction: P3;
+  speed: [number, number];
+  pitch: [number, number];
+  startSize: [number, number];
+  endSize: [number, number];
+  duration: [number, number];
+  startColor: [ArrayLike<number>, ArrayLike<number>];
+  endColor: [ArrayLike<number>, ArrayLike<number>];
+  angle: [number, number];
+  spin: [number, number];
+  density: number;
+  count: [number, number];
+}
+
 export interface NextSim {
+  /** The page's particles (optional: without it, this game's). */
+  particles?: {
+    stepSpark(p: NextSpark, dt: number, gravity: P3, cam: P3): boolean;
+    burstCount(b: NextBurst, dice: () => number): number;
+    bornOf(
+      b: NextBurst,
+      dice: () => number,
+    ): { position: P3; vel: P3; fadeSpeed: number; angle: number; rotationSpeed: number; startColor: [number, number, number, number]; endColor: [number, number, number, number]; startSize: number; endSize: number };
+  };
+  /** The camera's movement (optional: without it, this game's). */
+  view?: { rig(): NextRig };
+  /** The second weapons (optional: without it, this game's). */
+  arms?: {
+    useSecond(kind: 'knife' | 'shield' | 'nuke' | 'minibot'): { do: 'cut'; reach: number } | { do: 'shield'; seconds: number } | { do: 'bot' } | { do: 'none' };
+    /** The rival the nuke bot turns to (by index, -1: none). */
+    botTarget(bot: P3, rivals: readonly P3[], clear: (a: P3, b: P3) => boolean): number;
+    /** The nuke bot's count: a beep now, and whether it blows up now. */
+    botTick(ticks: number, seconds: number): { beep: boolean; boom: boolean };
+  };
+  /** An Orb's tick around its moving and shooting (optional: without it, this game's). */
+  turn?: {
+    tickClocks(c: NextClocks, dt: number): void;
+    /** A dead Orb on a side: true when it asks to come back now. */
+    comeBack(c: { wait: number; asked: boolean }, dt: number, onItsOwn: boolean, clicked: boolean): boolean;
+    /** What the second weapon's, the grenade's and the molotov's keys do this tick, in order. */
+    useHands(h: NextHands, wait: { melee: number; grenade: number; molotov: number }): ('melee' | 'grenade' | 'molotov')[];
+  };
+  /** One tick of a flying thing that is not a player's own shot (changes it); what happened, in order. */
+  flyStep(
+    f: NextFlier,
+    dt: number,
+    w: {
+      ray(a: P3, b: P3): NextFace | null;
+      orbs: readonly { id: number; x: number; y: number; z: number; r: number; alive: boolean; dead: boolean }[];
+      crateNear(x: number, y: number, z: number, r: number): boolean;
+      passes(from: number, id: number): boolean;
+      detonate: boolean;
+      rocketBlast: number;
+      dice: () => number;
+    },
+  ): NextAct[];
+  readonly FLIGHT: { burnRadius: number };
+  /** Which Orbs and crates (circles, by index) a bullet from a to b touches, and where it ends. */
+  touched(
+    s: { ax: number; ay: number; bx: number; by: number },
+    orbs: readonly { x: number; y: number; r: number }[],
+    crates: readonly { x: number; y: number; r: number }[],
+    how: { through?: 'beam' | 'flame'; pierce?: number },
+  ): { orbs: number[]; crates: number[]; ex: number; ey: number; stopped: boolean; lx?: number; ly?: number };
+  readonly SHOTS: { knock: number };
+  /** Each Orb's share of a blast at `at` (0: not reached); `clear`: no wall between two points. */
+  areaHit(at: P3, radius: number, orbs: readonly P3[], clear: (a: P3, b: P3) => boolean, even?: boolean): number[];
+  /** A crate's share of a blast (0: not reached). */
+  crateShare(at: P3, radius: number, crate: P3 & { r: number }, clear: (a: P3, b: P3) => boolean, even?: boolean): number;
   /** A match starting: its time, no map change waiting. */
   freshClock(matchTime: number, roundTime: number): NextClock;
   /** One tick of the end screen's wait: true when it runs out (change the map, then count down). */

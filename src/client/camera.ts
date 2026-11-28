@@ -12,6 +12,7 @@ import { WEAPON_SNIPER } from '../sim/constants';
 import type { Player } from '../sim/player';
 import { Vec3, distance, randRange, rotateAboutAxis } from '../sim/vec';
 import { VIEW_ASPECT } from './view';
+import { nextSim, type NextRig } from '../sim/hooks';
 
 const Z_AXIS = new Vec3(0, 0, 1);
 
@@ -51,6 +52,8 @@ export class GameCamera {
   zoom = DEFAULT_ZOOM;
   private mapSize: [number, number] = [32, 32];
   private raycaster = new THREE.Raycaster();
+  /** The installed simulation's camera movement (src/next/view.ts), when there is one. */
+  private rig: NextRig | null = null;
   private ndc = new THREE.Vector2();
 
   constructor() {
@@ -88,6 +91,12 @@ export class GameCamera {
 
   /** Map::setCameraPos */
   setCameraPos(p: Vec3): void {
+    const rig = this.nextRig();
+    if (rig) {
+      rig.jump(p);
+      this.fromRig(rig);
+      return;
+    }
     this.camLookAt.copy(p);
     this.camDest = this.camLookAt.add(new Vec3(0, 0, 7));
     this.camPos.copy(this.camDest);
@@ -99,6 +108,12 @@ export class GameCamera {
     if (!player || !player.isAlive) return;
     const p = player.currentCF.position;
     const m = player.currentCF.mousePosOnMap;
+    const rig = this.nextRig();
+    if (rig) {
+      rig.follow(p, m, this.mapSize[0], this.mapSize[1]);
+      this.camLookAt.set(rig.look.x, rig.look.y, rig.look.z);
+      return;
+    }
     this.camLookAt.set((p.x * 5 + m.x * 4) / 9, (p.y * 5 + m.y * 4) / 9, (p.z * 5 + m.z * 4) / 9);
     const [w, h] = this.mapSize;
     if (this.camLookAt.x < 0) this.camLookAt.x = 0;
@@ -109,9 +124,17 @@ export class GameCamera {
 
   /** Map::update (camera part) + Game::update view shake. Call once per simulation tick. */
   tick(delay: number, player: Player | null, spectatorSpeed?: { x: number; y: number }): void {
-    this.prevCamPos.copy(this.camPos);
     const [w, h] = this.mapSize;
     const sniper = !!player && player.isAlive && player.weapon?.weaponID === WEAPON_SNIPER;
+    const rig = this.nextRig();
+    if (rig) {
+      rig.shake = this.viewShake;
+      rig.look = { x: this.camLookAt.x, y: this.camLookAt.y, z: this.camLookAt.z };
+      rig.tick(delay, w, h, this.halfView(), this.camera.aspect, sniper ? distance(player!.currentCF.mousePosOnMap, player!.currentCF.position) : null, Math.random, spectatorSpeed);
+      this.fromRig(rig);
+      return;
+    }
+    this.prevCamPos.copy(this.camPos);
     if (spectatorSpeed) {
       this.camLookAt.x += spectatorSpeed.x * delay;
       this.camLookAt.y += spectatorSpeed.y * delay;
@@ -164,6 +187,20 @@ export class GameCamera {
     this.camera.position.set(x, y, z * LENS_HEIGHT * this.zoom);
     this.camera.lookAt(x, y, 0);
     this.camera.updateMatrixWorld();
+  }
+
+  private nextRig(): NextRig | null {
+    if (!nextSim?.view) return (this.rig = null);
+    return (this.rig ??= nextSim.view.rig());
+  }
+
+  /** The rig's numbers into the ones the rest of the page reads (camPos for the sound, the sniper...). */
+  private fromRig(rig: NextRig): void {
+    this.camPos.set(rig.pos.x, rig.pos.y, rig.pos.z);
+    this.prevCamPos.set(rig.prev.x, rig.prev.y, rig.prev.z);
+    this.camDest.set(rig.dest.x, rig.dest.y, rig.dest.z);
+    this.camLookAt.set(rig.look.x, rig.look.y, rig.look.z);
+    this.viewShake = rig.shake;
   }
 
   /** Camera height of this frame in the original's terms (for the sniper scope overlay). */

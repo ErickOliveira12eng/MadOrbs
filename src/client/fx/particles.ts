@@ -18,6 +18,7 @@ import { PARTICLES, graphics } from '../graphics';
 import * as THREE from 'three';
 import { Vec3, rotateAboutAxis, randRange, crand, cross } from '../../sim/vec';
 import type { FxTexture, FxTextureArray } from './fxTextures';
+import { nextSim } from '../../sim/hooks';
 import {
   QuadBatch,
   isPremultipliable,
@@ -138,6 +139,8 @@ export class CParticle {
     srcBlend: number,
     dstBlend: number,
     _transitionFunc: number,
+    /** Its turn when born (none: a random one). */
+    angle?: number,
   ) {
     this.texture = texture;
     this.position = position.clone();
@@ -149,7 +152,7 @@ export class CParticle {
     this.startSize = startSize;
     this.endSize = endSize;
     this.density = density;
-    this.angle = (crand() % 36000) / 100;
+    this.angle = angle ?? (crand() % 36000) / 100;
     this.lastAngle = this.angle;
     this.rotationSpeed = rotationSpeed;
     this.srcBlend = srcBlend;
@@ -339,11 +342,56 @@ export class ParticleEngine {
     dstBlend: number,
   ): void {
     // (the graphics options' reduced effects: a share of the particles, never none of an effect that had some)
-    const all = randInt(particleCountFrom, particleCountTo);
+    const born = nextSim?.particles;
+    const burst = born
+      ? {
+          from: positionFrom,
+          to: positionTo,
+          direction,
+          speed: [speedFrom, speedTo] as [number, number],
+          pitch: [pitchFrom, pitchTo] as [number, number],
+          startSize: [startSizeFrom, startSizeTo] as [number, number],
+          endSize: [endSizeFrom, endSizeTo] as [number, number],
+          duration: [durationFrom, durationTo] as [number, number],
+          startColor: [startColorFrom, startColorTo] as [Color4, Color4],
+          endColor: [endColorFrom, endColorTo] as [Color4, Color4],
+          angle: [angleFrom, angleTo] as [number, number],
+          spin: [angleSpeedFrom, angleSpeedTo] as [number, number],
+          density: gravityInfluence,
+          count: [particleCountFrom, particleCountTo] as [number, number],
+        }
+      : null;
+    const all = born && burst ? born.burstCount(burst, Math.random) : randInt(particleCountFrom, particleCountTo);
     const total = all > 1 ? Math.max(1, Math.round(all * PARTICLES[graphics().effects])) : all;
     const { right } = createRightUpVectors(direction);
     const frames = texture === null ? null : Array.isArray(texture) ? texture : [texture];
-    for (let n = 0; n < total; n++) {
+    for (let n = 0; born && burst && n < total; n++) {
+      const b = born.bornOf(burst, Math.random);
+      const p = new CParticle(
+        new Vec3(b.position.x, b.position.y, b.position.z),
+        new Vec3(b.vel.x, b.vel.y, b.vel.z),
+        b.startColor,
+        b.endColor,
+        b.startSize,
+        b.endSize,
+        1 / b.fadeSpeed,
+        gravityInfluence,
+        airResistanceInfluence,
+        b.rotationSpeed,
+        frames ? frames[0] : 0,
+        srcBlend,
+        dstBlend,
+        0,
+        b.angle,
+      );
+      if (textureFrameCount > 1 && frames) {
+        p.isMultipleTexture = true;
+        p.nbFrame = textureFrameCount;
+        p.textureArray = frames;
+      }
+      this.insert(p);
+    }
+    for (let n = 0; !born && n < total; n++) {
       let vel = direction.mul(randRange(speedFrom, speedTo));
       vel = rotateAboutAxis(vel, randRange(pitchFrom, pitchTo), right);
       vel = rotateAboutAxis(vel, randRange(0, 360), direction);
@@ -441,9 +489,20 @@ export class ParticleEngine {
     const g = this.gravity;
     const cam = this.camPos;
     let w = 0;
+    const step = nextSim?.particles?.stepSpark;
     for (let i = 0; i < list.length; i++) {
       const p = list[i];
-      if (updateParticle(p, delay, g, cam, this.sorting)) list[w++] = p;
+      if (step) {
+        // The installed simulation's particles (src/next/particles.ts)
+        p.lastPosition.copy(p.position);
+        p.lastLife = p.life;
+        p.lastAngle = p.angle;
+        if (p.billboard || this.sorting) p.camDis = sqDist(cam, p.position);
+        if (step(p, delay, g, cam)) {
+          if (this.sorting && !p.billboard) p.camDis = sqDist(cam, p.position);
+          list[w++] = p;
+        }
+      } else if (updateParticle(p, delay, g, cam, this.sorting)) list[w++] = p;
     }
     list.length = w;
     if (this.sorting && list.length > 1) list.sort((a, b) => b.camDis - a.camDis);

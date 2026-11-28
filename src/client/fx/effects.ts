@@ -27,6 +27,7 @@ import {
   DKP_ONE_MINUS_SRC_ALPHA,
 } from './particles';
 import { createWeather, type CWeather } from './weather';
+import { nextSim, type NextGrid } from '../../sim/hooks';
 
 // ---------------------------------------------------------------------------------------------
 // Game constants used by the effects (GameVar.h, Player.h, Game.h, Weapon.h). Local copies —
@@ -178,6 +179,14 @@ function rayTileTest(map: FxMapQuery, x: number, y: number, p1: Vec3, p2: Vec3, 
  * ground plane z = 0 is tested. Mutates p2 (hit point) and normal like the original.
  */
 export function fxRayTest(map: FxMapQuery | null, p1: Vec3, p2: Vec3, normal: Vec3): boolean {
+  if (map && nextSim) {
+    // The installed simulation's segment through the map (src/next/ray.ts)
+    const hit = nextSim.rayHit(fxGrid(map), p1, p2);
+    if (!hit) return false;
+    if (!hit.inside) normal.set(hit.nx, hit.ny, hit.nz);
+    p2.set(hit.x, hit.y, hit.z);
+    return true;
+  }
   if (!map) {
     if (p1.z > 0 && p2.z <= 0) {
       const percent = p1.z / Math.abs(p2.z - p1.z);
@@ -250,6 +259,18 @@ export function fxRayTest(map: FxMapQuery | null, p1: Vec3, p2: Vec3, normal: Ve
     }
   }
   return false;
+}
+
+const fxGrids = new WeakMap<FxMapQuery, NextGrid>();
+/** The effects' map as the installed simulation's grid. */
+function fxGrid(map: FxMapQuery): NextGrid {
+  let g = fxGrids.get(map);
+  if (!g) {
+    const w = map.size[0];
+    g = { width: w, height: map.size[1], solid: (x, y) => !map.cells[y * w + x]!.passable, wallHeight: (x, y) => map.cells[y * w + x]!.height };
+    fxGrids.set(map, g);
+  }
+  return g;
 }
 
 /** C float truncation of `(int)(f * 10)` with float32 rounding (spawnBlood particle count). */
