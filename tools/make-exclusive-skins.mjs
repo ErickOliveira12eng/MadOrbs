@@ -246,9 +246,8 @@ const FACES = [
   { c: dirOf(0.5, 0.5), x: 32, smile: false },
   { c: dirOf(0, 0.5), x: 0, smile: true },
 ];
-/** The discs' radius and their thin edge in colour 3, in radians of the Orb. */
+/** The discs' radius, in radians of the Orb. */
 const FACE_RADIUS = 1.2;
-const FACE_EDGE = 0.03;
 /** The mouths: arcs of a circle (its centre below the middle, its radius, how far to each side) 1.9 texels thick. */
 const SMILE = { cy: 0.46, r: 6.54, reach: 5.5 };
 const FROWN = { cy: 13.47, r: 9.67, reach: 7 };
@@ -732,7 +731,7 @@ const SKINS = {
     for (const f of FACES) {
       const d = Math.acos(Math.min(1, dot(p, f.c)));
       if (d > FACE_RADIUS) continue;
-      if (d > FACE_RADIUS - FACE_EDGE) return [0, 0, 1];
+      // (no outline round the faces since 28/11/2026, Erick: "remove esse risco")
       const x = ((((u * 64 - f.x) % 64) + 96) % 64) - 32;
       const y = v * 32 - 16;
       // The eyes: 3 by 4 texels, 3.5 to each side and 3 above the middle
