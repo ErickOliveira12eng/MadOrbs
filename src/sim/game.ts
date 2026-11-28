@@ -183,7 +183,13 @@ export class Game {
     if (!this.nextWalls) {
       const map = this.map;
       const w = map.size[0];
-      this.nextWalls = { width: w, height: map.size[1], solid: (x, y) => !map.cells[y * w + x]?.passable };
+      this.nextWalls = {
+        width: w,
+        height: map.size[1],
+        solid: (x, y) => !map.cells[y * w + x]?.passable,
+        // (a grenade flies over the walls lower than its arc, as in this game's rayTest)
+        wallHeight: (x, y) => map.cells[y * w + x]?.height ?? 99,
+      };
     }
     return this.nextWalls;
   }
@@ -194,7 +200,7 @@ export class Game {
   }
 
   /** The installed simulation's fires (its molotovs): the damage they do, and the flame projectiles that show them. */
-  readonly nextFires: { fire: NextFire<object>; owner: Player; shown: Projectile[] }[] = [];
+  readonly nextFires: { fire: NextFire<object>; owner: Player; shown: Projectile[]; on: Map<Player, Projectile> }[] = [];
 
   /** A babo out of the walls: the installed simulation's (a step of no time), or this game's. */
   private clipWalls(p: Player): void {
@@ -1214,7 +1220,7 @@ export class Game {
       flame.duration = nextSim.MOLOTOV.fire.seconds + 1;
       shown.push(flame);
     }
-    this.nextFires.push({ fire: nextSim.fire<object>(at.x, at.y), owner, shown });
+    this.nextFires.push({ fire: nextSim.fire<object>(at.x, at.y), owner, shown, on: new Map() });
   }
 
   /** The installed simulation's fires: who burns, and the flames that show them gone when they go out. */
@@ -1229,8 +1235,33 @@ export class Game {
         p.hitSV(WEAPON_COCKTAIL_MOLOTOV, f.owner, damage, 1, false);
         f.owner.nextShot = false;
       }
+      // A flame on whoever burns, following them while it lasts (this game's molotov flame stuck to the babo)
+      for (const p of alive) {
+        const flame = f.on.get(p);
+        if (f.fire.burning(p.circle)) {
+          if (flame) flame.currentCF.position.set(p.currentCF.position.x, p.currentCF.position.y, 0.1);
+          else if (this.spawnProjectile(new Vec3(p.currentCF.position.x, p.currentCF.position.y, 0.1), new Vec3(), f.owner.playerID, PROJECTILE_FLAME, 0)) {
+            const shown = this.projectiles[this.projectiles.length - 1];
+            shown.shownOnly = true;
+            shown.movementLock = true;
+            shown.duration = 60;
+            f.on.set(p, shown);
+          }
+        } else if (flame) {
+          flame.needToBeDeleted = true;
+          f.on.delete(p);
+        }
+      }
+      for (const [p, flame] of f.on) {
+        if (p.isAlive) continue;
+        flame.needToBeDeleted = true;
+        f.on.delete(p);
+      }
       if (f.fire.left <= 0) for (const s of f.shown) s.needToBeDeleted = true;
-      if (f.fire.out) this.nextFires.splice(this.nextFires.indexOf(f), 1);
+      if (f.fire.out) {
+        for (const flame of f.on.values()) flame.needToBeDeleted = true;
+        this.nextFires.splice(this.nextFires.indexOf(f), 1);
+      }
     }
   }
 

@@ -661,7 +661,9 @@ export class Player {
       game.events.push({ type: 'photonCharge', playerID: this.playerID, position: this.currentCF.position.clone() });
     }
     if (!wasHot && gun.overheated) game.events.push({ type: 'overheat', playerID: this.playerID, position: this.currentCF.position.clone() });
+    // (the HUD's heat bar: this game's chainOverHeat goes from 1, cold, to 0, overheated)
     w.overHeated = gun.overheated;
+    w.chainOverHeat = 1 - Math.min(1, gun.heat);
     for (const bullets of out.shots) {
       this.firedShowDelay = 2;
       const flashes = w.nuzzleFlashes.length;

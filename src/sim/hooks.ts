@@ -16,6 +16,7 @@ export interface NextGrid {
   width: number;
   height: number;
   solid(x: number, y: number): boolean;
+  wallHeight?(x: number, y: number): number;
 }
 
 export interface NextCircle {
@@ -47,6 +48,8 @@ export interface NextGunSpec {
 export interface NextGun {
   readonly spec: NextGunSpec;
   spread: number;
+  /** The chain gun's heat, 0 to 1 (1: overheated). */
+  heat: number;
   overheated: boolean;
   charged: number;
   step(dt: number, held: boolean, speed: number): { shots: NextBullet[][]; recoil: number };
@@ -84,6 +87,8 @@ export interface NextFire<T> {
   left: number;
   readonly out: boolean;
   step(dt: number, targets: readonly (T & NextCircle)[]): Map<T, number>;
+  /** Alight now (in the fire, or just out of it). */
+  burning(c: T): boolean;
 }
 
 export interface NextSim {
