@@ -17,6 +17,13 @@ import {
 import { RETIRED_SKINS } from './constants';
 import { isWeaponEnabled } from './gameVar';
 import { emptyInput } from './input';
+
+/**
+ * The bots' aim error with the testers' new simulation (src/sim/hooks.ts; Erick, 27/11/2026: a worse aim and less
+ * damage together): its guns are tighter and softer, so the bots aim this much worse with them; measured with the waves
+ * pilot (tools/waves-sim.ts, TAKEN), today 37 blows a minute of 2.7 points, the new guns with today's aim 43 of 2.4.
+ */
+const NEXT_AIM = 1.2;
 import type { Game } from './game';
 import type { Player, SkinInfo } from './player';
 import { Vec3, distance, randRange } from './vec';
@@ -382,7 +389,8 @@ export class BotController {
     this.aimErrorTimer -= delay;
     if (this.aimErrorTimer <= 0) {
       this.aimErrorTimer = randRange(0.2, 0.6);
-      const e = ((1 - this.skill) * 1.2 + 0.1) * this.aimScale;
+      // (the testers' new simulation, src/sim/hooks.ts: its guns are tighter, so the bots aim a little worse with it)
+      const e = ((1 - this.skill) * 1.2 + 0.1) * this.aimScale * (game.usesNext ? NEXT_AIM : 1);
       this.aimError.set(randRange(-e, e), randRange(-e, e), 0);
     }
     if (target) {

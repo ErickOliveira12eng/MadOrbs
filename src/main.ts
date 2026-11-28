@@ -29,7 +29,8 @@ import { WavesModal } from './menu/wavesModal';
 import { StartScreen, type PlayMode } from './menu/menu';
 import { touchOnly } from './menu/pcOnly';
 import { matchesPlayed } from './menu/adblockModal';
-import { debugClassicMoveOn, debugUnlockOn, debugZoomOn } from './menu/accountModal';
+import { debugClassicMoveOn, debugNextSimOn, debugUnlockOn, debugZoomOn } from './menu/accountModal';
+import { loadNextSim } from './client/nextSim';
 import type { PrivateRoomJoin } from './menu/roomModal';
 import { ROOM_LINK_RE } from './net/protocol';
 import { OrbStudio } from './menu/orbStudio';
@@ -118,7 +119,11 @@ async function startGame(mode: PlayMode, level?: CampaignLevel, waves = false, r
   const loading = $('loading');
   loading.hidden = false;
   const onProgress = (text: string) => ($('loadingText').textContent = text);
+  // The testers' new simulation (offline only: the server hands it to their accounts, src/client/nextSim.ts)
+  const token = account.session?.access_token;
+  const nextSim = account.debugTools.zoom && debugNextSimOn() && token && mode !== 'online' ? await loadNextSim(token) : null;
   const common = {
+    nextSim,
     // The debug zoom (mouse wheel, offline only): the accounts the server allows, with the box ticked
     debugZoom: account.debugTools.zoom && debugZoomOn(),
     // The original movement and recoil, to compare (offline only, the same accounts)

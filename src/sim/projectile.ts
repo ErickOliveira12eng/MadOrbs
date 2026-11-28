@@ -19,6 +19,7 @@ import { sv } from './gameVar';
 import { angleFromDir, reflect } from './helpers';
 import { Vec3, randRange, randVec } from './vec';
 import type { Game } from './game';
+import { nextSim, type NextCircle, type NextRocket, type NextThrow } from './hooks';
 
 /**
  * A throw's launch (GameProjectile.cpp): the aim times `speed` across the floor, plus `up` upwards.
@@ -91,6 +92,10 @@ export class Projectile {
    */
   speedCap = 10;
   accel = 3;
+  /** The installed simulation's rocket, grenade or molotov flying this one (src/sim/hooks.ts). */
+  private next: NextRocket | NextThrow | null = null;
+  /** A flame that only shows the installed simulation's fire (its damage is the fire's: Game.nextFires). */
+  shownOnly = false;
 
   constructor(position: Vec3, vel: Vec3, fromID: number, projectileType: number, uniqueID: number, weaponID = 0) {
     this.fromID = fromID;
@@ -223,12 +228,93 @@ export class Projectile {
     }
   }
 
+  private flownByNext(game: Game): boolean {
+    if (!game.usesNext || this.predicted || this.rain || this.speedCap !== 10 || this.needToBeDeleted) return false;
+    const t = this.projectileType;
+    return t === PROJECTILE_ROCKET || t === PROJECTILE_GRENADE || t === PROJECTILE_COCKTAIL_MOLOTOV;
+  }
+
+  /** One step of the installed simulation's flight, and what it does when it ends. */
+  private flyNext(delay: number, game: Game): void {
+    const sim = nextSim!;
+    const cf = this.currentCF;
+    const type = this.projectileType;
+    this.lastCF.copyFrom(cf);
+    cf.frameID++;
+    this.timeSinceThrown += delay;
+    if (!this.next) {
+      if (type === PROJECTILE_ROCKET) this.next = sim.rocket(cf.position.x, cf.position.y, cf.vel.x, cf.vel.y);
+      else {
+        // Where this game's throw would come down (the aim already scaled to the mouse: throwPower), the same for it
+        const z0 = Math.max(0, cf.position.z);
+        const up = cf.vel.z;
+        const flight = (up + Math.sqrt(up * up + 2 * GRAVITY * z0)) / GRAVITY;
+        const kind = type === PROJECTILE_GRENADE ? 'grenade' : 'molotov';
+        this.next = sim.throwTo(cf.position.x, cf.position.y, cf.position.x + cf.vel.x * flight, cf.position.y + cf.vel.y * flight, kind, z0);
+      }
+    }
+    const owner = game.players[this.fromID];
+    const others: (NextCircle & { p?: unknown })[] = [];
+    for (const p of game.players) {
+      if (!p || !p.isAlive || p.playerID === this.fromID || (owner && game.passesThrough(owner, p))) continue;
+      others.push({ x: p.currentCF.position.x, y: p.currentCF.position.y, r: p.radius, p });
+    }
+    // (the waves' crates stop them too)
+    for (const c of game.crates) others.push({ x: c.position.x, y: c.position.y, r: 0.3 });
+    const grid = game.nextGrid;
+    if ('vz' in this.next) {
+      const th = this.next;
+      const vx = th.vx;
+      const vz = th.vz;
+      const end = th.step(delay, grid, others);
+      cf.position.set(th.x, th.y, th.z);
+      cf.vel.set(th.vx, th.vy, th.vz);
+      // A bounce off the floor or a wall: its sound
+      if (!end && ((vz < 0 && th.vz > 0) || Math.sign(vx) !== Math.sign(th.vx))) game.events.push({ type: 'grenadeRebound', position: cf.position.clone() });
+      if (!end) return;
+      this.needToBeDeleted = true;
+      const at = new Vec3(end.x, end.y, 0.1);
+      if (th.kind === 'grenade') {
+        game.explosion(at, new Vec3(0, 0, 1), 1.5, -1);
+        game.nextBlast(sim.GRENADE.blast, at, this.fromID, WEAPON_GRENADE);
+      } else {
+        game.events.push({ type: 'sound', soundID: SOUND_MOLOTOV, position: at.clone(), volume: 250, range: 5 });
+        game.nextFire(at, this.fromID);
+      }
+      return;
+    }
+    const rocket = this.next;
+    const end = rocket.step(delay, grid, others, !!owner && owner.detonateRocket);
+    cf.position.set(rocket.x, rocket.y, cf.position.z);
+    cf.vel.set(rocket.vx, rocket.vy, 0);
+    cf.angle = angleFromDir(cf.vel);
+    if (!end) return;
+    if (owner) {
+      owner.rocketInAir = false;
+      owner.detonateRocket = false;
+    }
+    this.needToBeDeleted = true;
+    const at = new Vec3(end.x, end.y, cf.position.z);
+    game.explosion(at, new Vec3(0, 0, 1), sim.ROCKET.blast.radius, this.fromID);
+    game.nextBlast(sim.ROCKET.blast, at, this.fromID, WEAPON_BAZOOKA);
+  }
+
   /** Projectile::update (server logic). */
   update(delay: number, game: Game): void {
     const map = game.map;
     this.rotation += delay * this.rotateVel;
     while (this.rotation >= 360) this.rotation -= 360;
     while (this.rotation < 0) this.rotation += 360;
+    // The installed simulation flies the player's own rocket, grenade and molotov (not the cards' nor the Vesuvius's)
+    if (this.flownByNext(game)) {
+      this.flyNext(delay, game);
+      return;
+    }
+    // A flame that only shows the installed simulation's fire: it stays where it is until the fire goes out
+    if (this.shownOnly) {
+      this.lastCF.copyFrom(this.currentCF);
+      return;
+    }
 
     this.lastCF.copyFrom(this.currentCF);
     this.currentCF.frameID++;

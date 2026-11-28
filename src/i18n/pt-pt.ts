@@ -825,6 +825,8 @@ export const ptPt: Partial<Record<Key, string>> = {
   'orb.crownHint': "Ganhas na Sobrevivência nas vagas 25, 50, 100 e 200. Com conta, os outros jogadores veem no online.",
   'account.debugUnlock': "Liberar todas as skins, coroas e o Vesúvio (para teste)",
   'account.debugClassicMove': "Movimento e recuo do original (modos offline, para comparar)",
+  'account.debugNextSim': "A simulação nova: movimento, paredes, armas e explosivos reescritos (modos offline, para testar)",
+  'hud.nextSim': "Simulação nova",
   'vesuvius.name': "Vesúvio",
   'vesuvius.kicker': "Novo modo",
   'vesuvius.locked': "Libera ao passar da vaga 100",

@@ -825,6 +825,8 @@ export const pl: Partial<Record<Key, string>> = {
   'orb.crownHint': "Zdobywane w Przetrwaniu na falach 25, 50, 100 i 200. Po zalogowaniu inni gracze widzą ją online.",
   'account.debugUnlock': "Wszystkie style, korony i Wezuwiusz odblokowane (do testów)",
   'account.debugClassicMove': "Oryginalny ruch i odrzut (tryby offline, do porównania)",
+  'account.debugNextSim': "Nowa symulacja: ruch, ściany, broń i materiały wybuchowe napisane od nowa (tryby offline, do testów)",
+  'hud.nextSim': "Nowa symulacja",
   'vesuvius.name': "Wezuwiusz",
   'vesuvius.kicker': "Nowy tryb",
   'vesuvius.locked': "Odblokowuje się po fali 100",

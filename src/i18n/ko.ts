@@ -825,6 +825,8 @@ export const ko: Partial<Record<Key, string>> = {
   'orb.crownHint': "서바이벌의 웨이브 25, 50, 100, 200에서 얻어요. 로그인하면 온라인에서 다른 플레이어도 볼 수 있어요.",
   'account.debugUnlock': "모든 스타일, 왕관, 베수비오 해금 (테스트용)",
   'account.debugClassicMove': "원작의 이동과 반동 (오프라인 모드, 비교용)",
+  'account.debugNextSim': "새 시뮬레이션: 이동, 벽, 무기, 폭발물을 새로 작성 (오프라인 모드, 테스트용)",
+  'hud.nextSim': "새 시뮬레이션",
   'vesuvius.name': "베수비오",
   'vesuvius.kicker': "새 모드",
   'vesuvius.locked': "웨이브 100을 넘기면 해금",

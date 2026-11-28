@@ -1247,6 +1247,8 @@ export const en = {
   'orb.crownHint': 'Won in Survival on waves 25, 50, 100 and 200. Signed in, the other players see it online.',
   'account.debugUnlock': 'Every style, crown and Vesuvius unlocked (for testing)',
   'account.debugClassicMove': 'The original movement and recoil (offline modes, to compare)',
+  'account.debugNextSim': 'The new simulation: movement, walls, guns and explosives rewritten (offline modes, to test)',
+  'hud.nextSim': 'New simulation',
   'vesuvius.name': 'Vesuvius',
   'vesuvius.kicker': 'New mode',
   'vesuvius.locked': 'Unlocks past wave 100',

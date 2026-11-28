@@ -35,6 +35,7 @@ import {
 } from './constants';
 import { CoordFrame } from './coordFrame';
 import { HANDLING, sv, weaponDefs } from './gameVar';
+import { nextSim, type NextBody, type NextCircle, type NextGun, type NextGunSpec } from './hooks';
 import { angleFromDir } from './helpers';
 import { emptyInput, type PlayerInput } from './input';
 import { Vec3, randRange, rotateAboutAxis } from './vec';
@@ -198,6 +199,15 @@ export class Player {
    */
   drag = 1;
   dashLeft = 0;
+  /** The installed simulation (src/sim/hooks.ts): this babo as its body, its gun for the weapon in hand, its circle. */
+  private nextBody: NextBody | null = null;
+  private nextGun: NextGun | null = null;
+  private nextGunFor = -1;
+  readonly circle: NextCircle = { x: 0, y: 0, r: 0.25 };
+  /** Its shot is being applied (the damage given is final: no photon or flame formula on it, hitSV). */
+  nextShot = false;
+  /** The installed simulation's photon beam in the air (its damage while it lingers, Game.updatePhotonBeam). */
+  nextBeam: NextGunSpec | null = null;
   /**
    * The waves' recharging shield (the Workshop): what it still absorbs, at most `barrierMax` (in life),
    * and the seconds before it starts to come back after a hit.
@@ -526,6 +536,15 @@ export class Player {
         // A babo driven by another machine: follow its keyframes (CoordFrame::interpolate)
         this.interpolate(delay);
         this.currentCF.position.z = 0.25;
+      } else if (game.usesNext) {
+        // The installed simulation moves it (src/sim/hooks.ts): the keys on the velocity, then among the walls
+        const b = this.syncBody();
+        const i = this.input;
+        nextSim!.steer(b, (i.right ? 1 : 0) - (i.left ? 1 : 0), (i.up ? 1 : 0) - (i.down ? 1 : 0), this.pace, delay);
+        nextSim!.move(b, game.nextGrid, delay);
+        this.takeBody(b);
+        this.currentCF.position.z = 0.25;
+        this.controlIt(delay);
       } else {
         // Move with the velocity
         this.currentCF.position.addScaledIn(this.currentCF.vel, delay);
@@ -592,11 +611,83 @@ export class Player {
     return HANDLING.recoil / (HANDLING.steadyRecoil ? this.fireBoost : 1);
   }
 
+  /** This babo as the installed simulation's body (its position and velocity now). */
+  syncBody(): NextBody {
+    const b = (this.nextBody ??= { x: 0, y: 0, vx: 0, vy: 0, r: 0.25, dashLeft: 0 });
+    const cf = this.currentCF;
+    b.x = cf.position.x;
+    b.y = cf.position.y;
+    b.vx = cf.vel.x;
+    b.vy = cf.vel.y;
+    b.r = this.wallRadius || this.radius;
+    return b;
+  }
+
+  /** The body's position and velocity back on this babo. */
+  takeBody(b: NextBody): void {
+    const cf = this.currentCF;
+    cf.position.x = b.x;
+    cf.position.y = b.y;
+    cf.vel.x = b.vx;
+    cf.vel.y = b.vy;
+  }
+
+  /** Its circle where it is now (the installed simulation's fires). */
+  syncCircle(): void {
+    this.circle.x = this.currentCF.position.x;
+    this.circle.y = this.currentCF.position.y;
+    this.circle.r = this.radius;
+  }
+
+  /**
+   * The installed simulation's gun for the weapon in hand (none for the bazooka, the knives...: this game's code), its
+   * trigger stepped every tick: the shots it lets out, each with this game's flash, sound, recoil and its own bullets.
+   */
+  private nextTrigger(delay: number, held: boolean): boolean {
+    const w = this.weapon;
+    if (!w || !nextSim) return false;
+    if (this.nextGunFor !== w.weaponID) {
+      this.nextGunFor = w.weaponID;
+      this.nextGun = nextSim.gunFor(w.weaponID);
+    }
+    const gun = this.nextGun;
+    if (!gun) return false;
+    const game = this.game;
+    const wasHot = gun.overheated;
+    const wasCharging = gun.charged > 0;
+    // (the waves' attack speed: its clock runs faster)
+    const out = gun.step(delay * this.fireBoost, held, Math.hypot(this.currentCF.vel.x, this.currentCF.vel.y));
+    if (!wasCharging && gun.charged > 0) {
+      game.events.push({ type: 'photonCharge', playerID: this.playerID, position: this.currentCF.position.clone() });
+    }
+    if (!wasHot && gun.overheated) game.events.push({ type: 'overheat', playerID: this.playerID, position: this.currentCF.position.clone() });
+    w.overHeated = gun.overheated;
+    for (const bullets of out.shots) {
+      this.firedShowDelay = 2;
+      const flashes = w.nuzzleFlashes.length;
+      w.firingNuzzle = flashes ? (w.firingNuzzle + 1) % flashes : 0;
+      this.currentCF.position.z = 0.25;
+      const { origin, direction } = w.firingOriginAndDirection(this);
+      // The push back (the waves' attack speed: no harder a second; the boss: none)
+      const recoil = gun.spec.recoil * this.recoilScale / (HANDLING.steadyRecoil ? this.fireBoost : 1);
+      this.currentCF.vel.subIn(direction.mul(recoil));
+      this.shootShakeDis = direction.mul(-recoil);
+      if (this.fireFrameDelay === 0) this.fireFrameDelay = 2;
+      game.events.push({ type: 'fire', playerID: this.playerID, weaponID: w.weaponID, nuzzleID: w.firingNuzzle, origin, direction });
+      game.fireNext(this, origin, Math.atan2(direction.y, direction.x), bullets, gun.spec);
+      // The waves' cards: their volleys as this game makes them (for now)
+      if (game.mode === 'local') this.cardVolleys(origin, direction);
+    }
+    return true;
+  }
+
   /** Player::controlIt — reads the tick input. */
   controlIt(delay: number): void {
     const input = this.input;
     const game = this.game;
     this.currentCF.mousePosOnMap.copy(input.mousePosOnMap);
+    // The installed simulation moved it already (Player.update): no acceleration, brake nor limit here
+    const next = game.usesNext;
 
     // The waves: speed power-ups, and the ice shots' chill
     const pace = this.pace;
@@ -605,7 +696,7 @@ export class Player {
     if (ice) accel = 4.0;
 
     // Not in the original: an axis with no key, or the opposite one, brakes (HANDLING; not on ice, nor in the dash)
-    if (HANDLING.brake > 0 && !ice && this.dashLeft <= 0) {
+    if (!next && HANDLING.brake > 0 && !ice && this.dashLeft <= 0) {
       const brake = delay * HANDLING.brake * (HANDLING.grip ? pace : 1);
       const vel = this.currentCF.vel;
       const wantX = (input.right ? 1 : 0) - (input.left ? 1 : 0);
@@ -615,10 +706,12 @@ export class Player {
     }
 
     // Absolute movement (scope mode was never enabled in the shipped game)
-    if (input.up) this.currentCF.vel.y += delay * accel;
-    if (input.down) this.currentCF.vel.y -= delay * accel;
-    if (input.right) this.currentCF.vel.x += delay * accel;
-    if (input.left) this.currentCF.vel.x -= delay * accel;
+    if (!next) {
+      if (input.up) this.currentCF.vel.y += delay * accel;
+      if (input.down) this.currentCF.vel.y -= delay * accel;
+      if (input.right) this.currentCF.vel.x += delay * accel;
+      if (input.left) this.currentCF.vel.x -= delay * accel;
+    }
 
     // Shooting
     if (!input.shoot && this.weapon) this.weapon.charge = 0;
@@ -626,7 +719,11 @@ export class Player {
     // Not in the original: with a rocket in the air, the remote detonation needs a new click. Holding
     // the button blew the rocket up 0.25 s after launch, right in front of the shooter (bots hold it).
     const holdingOverRocket = this.weapon?.weaponID === WEAPON_BAZOOKA && this.rocketInAir && !input.shootPressed;
-    if (input.shoot && this.initedMouseClic && !holdingOverRocket) {
+    // The installed simulation's guns (the bullet ones), stepped every tick; the others go on below
+    const held = input.shoot && this.initedMouseClic && !holdingOverRocket && this.gunWait === 0 && this.meleeDelay === 0;
+    if (next && this.nextTrigger(delay, held)) {
+      /* fired, or not, by its gun */
+    } else if (input.shoot && this.initedMouseClic && !holdingOverRocket) {
       if (this.weapon && this.gunWait === 0 && this.meleeDelay === 0) {
         this.firedShowDelay = 2;
         this.weapon.shoot(this);
@@ -671,7 +768,8 @@ export class Player {
     // Pick up a weapon on the ground
     if (input.pickUpPressed) game.pickupRequest(this);
 
-    // Clamp the velocity ("Upgrade, faster ! haha")
+    // Clamp the velocity ("Upgrade, faster ! haha"; the installed simulation keeps its own limit)
+    if (next) return;
     const size = this.currentCF.vel.length();
     // (lifted for a moment by the waves' dash)
     const top = 3.25 * pace * (this.dashLeft > 0 ? DASH_TOP : 1);
@@ -988,7 +1086,7 @@ export class Player {
         }
       } else cdamage = fromDef.damage;
     }
-    if (fromWeaponID === WEAPON_PHOTON_RIFLE && sv.sv_serverType === SERVER_TYPE_PRO && from !== this) {
+    if (fromWeaponID === WEAPON_PHOTON_RIFLE && sv.sv_serverType === SERVER_TYPE_PRO && from !== this && !from.nextShot) {
       const shotFrom = from.weapon ? from.weapon.shotFrom : from.currentCF.position;
       const distance = this.currentCF.position.sub(shotFrom).length();
       switch (sv.sv_photonType) {
@@ -1007,7 +1105,7 @@ export class Player {
           cdamage = cdamage * sv.sv_photonDamageCoefficient;
       }
     }
-    if (fromWeaponID === WEAPON_FLAME_THROWER && sv.sv_serverType === SERVER_TYPE_PRO && from !== this) {
+    if (fromWeaponID === WEAPON_FLAME_THROWER && sv.sv_serverType === SERVER_TYPE_PRO && from !== this && !from.nextShot) {
       cdamage = sv.sv_ftDamage;
       const shotFrom = from.weapon ? from.weapon.shotFrom : from.currentCF.position;
       const distance = this.currentCF.position.sub(shotFrom).length();
@@ -1259,6 +1357,14 @@ export class Player {
     const d = new Vec3(dir.x, dir.y, 0);
     if (d.lengthSq() < 1e-6) return;
     d.normalizeIn();
+    // The installed simulation's dash (src/sim/hooks.ts); the dash's untouchable moment stays this game's (hitSV)
+    if (this.game.usesNext) {
+      const b = this.syncBody();
+      nextSim!.dash(b, d.x, d.y, this.speedBoost, undefined, this.game.pace);
+      this.takeBody(b);
+      this.dashLeft = DASH_TIME;
+      return;
+    }
     // (as fast as the movement speed boosts make it: the game's pace and the speed boost, not a nuke's drag)
     const speed = DASH_SPEED * this.game.pace * this.speedBoost ** DASH_GROWTH;
     this.currentCF.vel.x = d.x * speed;

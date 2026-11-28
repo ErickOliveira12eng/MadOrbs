@@ -4915,6 +4915,12 @@
   text-align: right;
 }
 
+/* The testers' new simulation running the match (ClientGame.nextTag): at the view's bottom, in the middle */
+.next-sim-tag {
+  transform: translateX(-50%);
+  color: #44d7ff;
+}
+
 /* The frames a second (graphics.ts showFps, ClientGame.updateFpsMeter): over the game, in the view's top left */
 .fps-meter {
   position: absolute;

@@ -825,6 +825,8 @@ export const zh: Partial<Record<Key, string>> = {
   'orb.crownHint': "在生存模式的第 25、50、100 和 200 波获得。登录后,其他玩家在线时也能看到。",
   'account.debugUnlock': "解锁全部样式、王冠和维苏威(测试用)",
   'account.debugClassicMove': "原版移动和后坐力(离线模式,对比用)",
+  'account.debugNextSim': "新模拟:移动、墙壁、武器和爆炸物重写(离线模式,测试用)",
+  'hud.nextSim': "新模拟",
   'vesuvius.name': "维苏威",
   'vesuvius.kicker': "新模式",
   'vesuvius.locked': "超过第 100 波后解锁",

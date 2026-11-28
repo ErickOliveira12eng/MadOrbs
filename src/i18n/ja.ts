@@ -825,6 +825,8 @@ export const ja: Partial<Record<Key, string>> = {
   'orb.crownHint': "サバイバルのウェーブ 25、50、100、200 で手に入ります。ログインすると、オンラインでほかのプレイヤーにも見えます。",
   'account.debugUnlock': "すべてのスタイル、王冠、ヴェスヴィオを解放(テスト用)",
   'account.debugClassicMove': "オリジナルの移動と反動(オフラインモード、比較用)",
+  'account.debugNextSim': "新しいシミュレーション:移動・壁・武器・爆発物を書き直し(オフラインモード、テスト用)",
+  'hud.nextSim': "新しいシミュレーション",
   'vesuvius.name': "ヴェスヴィオ",
   'vesuvius.kicker': "新モード",
   'vesuvius.locked': "ウェーブ 100 を超えると解放",

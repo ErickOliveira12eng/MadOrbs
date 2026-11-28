@@ -825,6 +825,8 @@ export const de: Partial<Record<Key, string>> = {
   'orb.crownHint': "Im Überleben bei den Wellen 25, 50, 100 und 200 gewonnen. Angemeldet sehen die anderen Spieler sie online.",
   'account.debugUnlock': "Alle Stile, Kronen und der Vesuv freigeschaltet (zum Testen)",
   'account.debugClassicMove': "Die ursprüngliche Bewegung und der Rückstoß (Offline-Modi, zum Vergleich)",
+  'account.debugNextSim': "Die neue Simulation: Bewegung, Wände, Waffen und Sprengstoffe neu geschrieben (Offline-Modi, zum Testen)",
+  'hud.nextSim': "Neue Simulation",
   'vesuvius.name': "Vesuv",
   'vesuvius.kicker': "Neuer Modus",
   'vesuvius.locked': "Wird nach Welle 100 freigeschaltet",

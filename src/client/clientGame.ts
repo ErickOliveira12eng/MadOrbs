@@ -54,6 +54,7 @@ import { applyFeatCounts, isAnnouncedToAll } from '../sim/feats';
 import type { GameEvent } from '../sim/events';
 import { Game, type ClientNet } from '../sim/game';
 import { CLASSIC_HANDLING, HANDLING, NORMAL_PACE, sv, weaponDefs } from '../sim/gameVar';
+import { useNextSim, type NextSim } from '../sim/hooks';
 import { BotController, BOT_NAMES, randomSkin } from '../sim/bot';
 import { GameMap, THEME_LAVA, WEATHER_RAIN, loadMap } from '../sim/map';
 import { MiniBot, type Player, type SkinInfo } from '../sim/player';
@@ -160,6 +161,8 @@ export interface ClientGameOptions {
   debugZoom?: boolean;
   /** Debug: the original movement and recoil (CLASSIC_HANDLING), to compare with today's (offline modes only; the accounts allowed). */
   classicHandling?: boolean;
+  /** Debug: the testers' new simulation (src/client/nextSim.ts, src/sim/hooks.ts), offline modes only. */
+  nextSim?: NextSim | null;
   /**
    * The waves mode (offline, src/client/waves.ts) instead of a training match: the wave to begin on,
    * the weapon to spawn with, the Workshop's levels (src/client/wavesProgress.ts).
@@ -348,6 +351,14 @@ export class ClientGame {
   // ---------------------------------------------------------------- setup
 
   private startOffline(map: GameMap): void {
+    // The testers' new simulation runs this match (src/sim/hooks.ts), shown by a tag over the view
+    if (this.opts.nextSim) {
+      useNextSim(this.opts.nextSim);
+      this.nextTag = document.createElement('div');
+      this.nextTag.className = 'fps-meter next-sim-tag';
+      this.nextTag.textContent = t('hud.nextSim');
+      this.container.append(this.nextTag);
+    }
     if (this.opts.classicHandling) {
       this.handlingBackup = { ...HANDLING };
       Object.assign(HANDLING, CLASSIC_HANDLING);
@@ -1185,11 +1196,17 @@ export class ClientGame {
     }
   }
 
+  /** "New simulation" over the view while the testers' one runs the match. */
+  private nextTag: HTMLElement | null = null;
   /** The frames a second in the view's top left (graphics.ts showFps), counted over each second. */
   private fpsMeter: HTMLElement | null = null;
   private fpsCount = 0;
   private fpsSince = 0;
   private updateFpsMeter(now: number, show: boolean): void {
+    if (this.nextTag) {
+      this.nextTag.style.left = `${this.view.x + this.view.w / 2}px`;
+      this.nextTag.style.top = `${this.view.y + this.view.h - 34}px`;
+    }
     if (!show) {
       this.fpsMeter?.remove();
       this.fpsMeter = null;
@@ -1258,6 +1275,8 @@ export class ClientGame {
     }
     if (this.svBackup) Object.assign(sv, this.svBackup);
     if (this.handlingBackup) Object.assign(HANDLING, this.handlingBackup);
+    useNextSim(null);
+    this.nextTag?.remove();
     window.removeEventListener('keydown', this.onChatKey, true);
     audio.stopMusic();
     cancelAnimationFrame(this.rafId);

@@ -28,6 +28,7 @@ import {
   PROJECTILE_COCKTAIL_MOLOTOV,
   PROJECTILE_DIRECT,
   PROJECTILE_DROPED_WEAPON,
+  PROJECTILE_FLAME,
   PROJECTILE_GRENADE,
   PROJECTILE_ROCKET,
   SERVER_TYPE_PRO,
@@ -46,6 +47,7 @@ import {
   WEAPON_DUAL_MACHINE_GUN,
 } from './constants';
 import { EventQueue } from './events';
+import { nextSim, type NextFire, type NextGrid, type NextGunSpec } from './hooks';
 import { bazookaDamage, sv, weaponDefs } from './gameVar';
 import { distanceToSegment, segmentToSphere } from './helpers';
 import { CRATE_RADIUS, Crate, type CrateTier } from './crate';
@@ -173,6 +175,38 @@ export class Game {
     this.pace = opts.pace ?? 1;
     if (opts.maxPlayers && opts.maxPlayers > MAX_PLAYER && this.mode === 'local') this.players = new Array(opts.maxPlayers).fill(null);
     this.resetFlags();
+  }
+
+  /** The walls as the installed simulation sees them (src/sim/hooks.ts), made once. */
+  private nextWalls: NextGrid | null = null;
+  get nextGrid(): NextGrid {
+    if (!this.nextWalls) {
+      const map = this.map;
+      const w = map.size[0];
+      this.nextWalls = { width: w, height: map.size[1], solid: (x, y) => !map.cells[y * w + x]?.passable };
+    }
+    return this.nextWalls;
+  }
+
+  /** The installed simulation runs this game (offline only: src/sim/hooks.ts). */
+  get usesNext(): boolean {
+    return nextSim !== null && this.mode === 'local';
+  }
+
+  /** The installed simulation's fires (its molotovs): the damage they do, and the flame projectiles that show them. */
+  readonly nextFires: { fire: NextFire<object>; owner: Player; shown: Projectile[] }[] = [];
+
+  /** A babo out of the walls: the installed simulation's (a step of no time), or this game's. */
+  private clipWalls(p: Player): void {
+    if (this.usesNext) {
+      const b = p.syncBody();
+      nextSim!.move(b, this.nextGrid, 0);
+      p.takeBody(b);
+      p.lastCF.position.copy(p.currentCF.position);
+      return;
+    }
+    this.map.performCollision(p.lastCF, p.currentCF, p.wallRadius || p.radius);
+    this.map.collisionClip(p.currentCF, p.wallRadius || p.radius);
   }
 
   /** True where hits, damage, projectiles and scores are decided (not in a 'client' game). */
@@ -505,6 +539,7 @@ export class Game {
       for (const p of this.players) {
         if (p && p.isAlive && p.locallyControlled) this.performPlayerCollisions(p);
       }
+      if (this.nextFires.length) this.updateNextFires(delay);
 
       // Where everybody is, to check the online shots against what their shooter saw
       if (this.mode === 'server') {
@@ -579,7 +614,13 @@ export class Game {
       if (!(other.teamID !== p.teamID || this.gameType === GAME_TYPE_DM || this.gameType === GAME_TYPE_SND || sv.sv_friendlyFire || sv.sv_reflectedDamage)) continue;
       if (segmentToSphere(p.p1, p3, other.currentCF.position, 0.35)) {
         p3 = p.p2.clone(); // full length
-        other.hitSV(WEAPON_PHOTON_RIFLE, p, weaponDefs[WEAPON_PHOTON_RIFLE].damage / 2);
+        // The installed simulation's beam: its damage at that distance, its share
+        const next = p.nextBeam;
+        if (next && nextSim) {
+          p.nextShot = true;
+          other.hitSV(WEAPON_PHOTON_RIFLE, p, nextSim.damageAt(next, distance(other.currentCF.position, p.p1)) * (next.linger?.share ?? 0.5));
+          p.nextShot = false;
+        } else other.hitSV(WEAPON_PHOTON_RIFLE, p, weaponDefs[WEAPON_PHOTON_RIFLE].damage / 2);
       }
     }
   }
@@ -605,8 +646,7 @@ export class Game {
           // back into it, again every tick: glued to the waves' nuke bot)
           const into = p.currentCF.vel.x * dis.x + p.currentCF.vel.y * dis.y + p.currentCF.vel.z * dis.z;
           if (into > 0) p.currentCF.vel.subIn(dis.mul(into * (1 + BOUNCE_FACTOR)));
-          map.performCollision(p.lastCF, p.currentCF, p.wallRadius || p.radius);
-          map.collisionClip(p.currentCF, p.wallRadius || p.radius);
+          this.clipWalls(p);
           p.lastCF.position.copy(p.currentCF.position);
         }
       }
@@ -629,9 +669,8 @@ export class Game {
         p.currentCF.vel.y -= into * ny;
       }
     }
-    map.performCollision(p.lastCF, p.currentCF, p.wallRadius || p.radius);
-    // Final clip
-    map.collisionClip(p.currentCF, p.wallRadius || p.radius);
+    // (and the final clip)
+    this.clipWalls(p);
 
     // Stuck in a wall? Respawn request
     const x = Math.trunc(p.currentCF.position.x);
@@ -1109,8 +1148,96 @@ export class Game {
     }
   }
 
+  /**
+   * A shot of the installed simulation's gun (src/sim/hooks.ts): each bullet flat on the floor at `aim` plus its own
+   * angle, up to the first wall (its tracing), then this game's babos, crates and cards on it, with its damage.
+   */
+  fireNext(player: Player, origin: Vec3, aim: number, bullets: { angle: number; range: number }[], spec: NextGunSpec): void {
+    const weapon = player.weapon;
+    if (!weapon || !nextSim) return;
+    this.beforeShot(player);
+    const grid = this.nextGrid;
+    let ox = origin.x;
+    let oy = origin.y;
+    // A muzzle inside a wall: from the babo's centre
+    if (grid.solid(Math.floor(ox), Math.floor(oy))) [ox, oy] = [player.currentCF.position.x, player.currentCF.position.y];
+    weapon.shotFrom.set(ox, oy, 0.25);
+    for (const bullet of bullets) {
+      const a = aim + bullet.angle;
+      const dx = Math.cos(a);
+      const dy = Math.sin(a);
+      const wall = nextSim.rayToWall(grid, ox, oy, dx, dy, bullet.range);
+      const b: Bullet = {
+        p1: new Vec3(ox, oy, 0.25),
+        p2: new Vec3(ox + dx * wall.at, oy + dy * wall.at, 0.25),
+        normal: wall.nx || wall.ny ? new Vec3(wall.nx, wall.ny, 0) : new Vec3(-dx, -dy, 0),
+        hits: [],
+      };
+      this.traceBabos(player, weapon.weaponID, b);
+      player.nextShot = true;
+      this.applyBullet(player, weapon.weaponID, weapon.firingNuzzle, b, spec);
+      player.nextShot = false;
+    }
+    player.firedShowDelay = 2;
+  }
+
+  /** A blast of the installed simulation: whoever it reaches (walls shield), the crates near it. */
+  nextBlast(spec: { radius: number; damage: number }, at: Vec3, fromID: number, weaponID: number): void {
+    const from = this.players[fromID];
+    if (!from || !nextSim) return;
+    const alive = this.players.filter((p): p is Player => !!p && p.isAlive);
+    for (const p of alive) p.syncCircle();
+    const bonus = weaponID === WEAPON_GRENADE ? from.grenadeBonus : 1;
+    from.nextShot = true;
+    for (const h of nextSim.blast(this.nextGrid, spec, at.x, at.y, alive.map((p) => p.circle))) {
+      const p = alive.find((q) => q.circle === h.target);
+      // (thrown ones are never critical hits)
+      if (p) p.hitSV(weaponID, from, h.damage, bonus, weaponID !== WEAPON_GRENADE);
+    }
+    from.nextShot = false;
+    for (const crate of [...this.crates]) {
+      const d = Math.hypot(crate.position.x - at.x, crate.position.y - at.y);
+      if (d < spec.radius + CRATE_RADIUS) this.hitCrate(crate, spec.damage * Math.max(0.2, 1 - d / spec.radius) * (1 + (from.damageBoost - 1) * bonus), from);
+    }
+  }
+
+  /** A molotov of the installed simulation broke here: its fire, shown by two of this game's flames. */
+  nextFire(at: Vec3, fromID: number): void {
+    const owner = this.players[fromID];
+    if (!owner || !nextSim) return;
+    const shown: Projectile[] = [];
+    for (const dx of [-0.3, 0.3]) {
+      if (!this.spawnProjectile(new Vec3(at.x + dx, at.y, 0.1), new Vec3(), fromID, PROJECTILE_FLAME, 0)) continue;
+      const flame = this.projectiles[this.projectiles.length - 1];
+      flame.shownOnly = true;
+      flame.movementLock = true;
+      flame.duration = nextSim.MOLOTOV.fire.seconds + 1;
+      shown.push(flame);
+    }
+    this.nextFires.push({ fire: nextSim.fire<object>(at.x, at.y), owner, shown });
+  }
+
+  /** The installed simulation's fires: who burns, and the flames that show them gone when they go out. */
+  private updateNextFires(delay: number): void {
+    const alive = this.players.filter((p): p is Player => !!p && p.isAlive);
+    for (const p of alive) p.syncCircle();
+    for (const f of [...this.nextFires]) {
+      for (const [victim, damage] of f.fire.step(delay, alive.map((p) => p.circle))) {
+        const p = alive.find((q) => q.circle === victim);
+        if (!p) continue;
+        f.owner.nextShot = true;
+        p.hitSV(WEAPON_COCKTAIL_MOLOTOV, f.owner, damage, 1, false);
+        f.owner.nextShot = false;
+      }
+      if (f.fire.left <= 0) for (const s of f.shown) s.needToBeDeleted = true;
+      if (f.fire.out) this.nextFires.splice(this.nextFires.indexOf(f), 1);
+    }
+  }
+
   /** Damage, knockback and the shot event of one bullet. */
-  private applyBullet(player: Player, weaponID: number, nuzzleID: number, b: Bullet): void {
+  private applyBullet(player: Player, weaponID: number, nuzzleID: number, b: Bullet, next?: NextGunSpec): void {
+    // The installed simulation's gun: its damage at the victim's distance (src/sim/hooks.ts)
+    const dmg = (v: Player) => (next && nextSim ? nextSim.damageAt(next, distance(v.currentCF.position, b.p1)) : -1);
     if (weaponID === WEAPON_PHOTON_RIFLE || weaponID === WEAPON_FLAME_THROWER) {
       // The beam that keeps hurting for 30 frames is the aimed one's: the waves' card volleys moved it onto
       // theirs (a side beam), and where the player aimed it stopped hurting at once
@@ -1118,13 +1245,14 @@ export class Game {
         player.p1.copy(b.p1);
         player.p2.copy(b.p2);
         player.incShot = 30;
+        player.nextBeam = next ?? null;
       }
-      for (const other of b.hits) other.hitSV(weaponID, player, weaponDefs[weaponID].damage);
-      for (const crate of b.crates ?? []) this.hitCrate(crate, weaponDefs[weaponID].damage * player.damageBoost, player);
+      for (const other of b.hits) other.hitSV(weaponID, player, next ? dmg(other) : weaponDefs[weaponID].damage);
+      for (const crate of b.crates ?? []) this.hitCrate(crate, (next?.damage ?? weaponDefs[weaponID].damage) * player.damageBoost, player);
       this.events.push({ type: 'shoot', playerID: player.playerID, weaponID, nuzzleID, p1: b.p1.clone(), p2: b.p2.clone(), normal: b.normal.clone(), hitPlayerID: -1, ...(player.cardShot ? { card: true } : {}) });
       return;
     }
-    if (b.crates?.length) this.hitCrate(b.crates[0], this.bulletDamage(weaponID) * player.damageBoost * player.shotScale, player);
+    if (b.crates?.length) this.hitCrate(b.crates[0], (next?.damage ?? this.bulletDamage(weaponID)) * player.damageBoost * player.shotScale, player);
     const hit = b.hits[0] ?? null;
     // Every babo the bullet touched (more than one: the waves' Pierce card)
     for (const victim of b.hits) {
@@ -1132,13 +1260,13 @@ export class Game {
       // stop still lands (Player.reflectBlock, in hitSV)
       if (victim.reflectTime > 0 && victim.teamID !== player.teamID) {
         this.reflectShot(victim, player, weaponID);
-        if (victim.reflectBlock < 1) victim.hitSV(weaponID, player);
+        if (victim.reflectBlock < 1) victim.hitSV(weaponID, player, dmg(victim));
         continue;
       }
       // Knockback on the victim (ClientRecv NET_SVCL_PLAYER_SHOOT)
       const direction = b.p2.sub(b.p1).normalizeIn();
       victim.currentCF.vel.addIn(direction.mul(weaponDefs[weaponID].damage * 2 * victim.knockScale));
-      victim.hitSV(weaponID, player);
+      victim.hitSV(weaponID, player, dmg(victim));
     }
     // The waves' Ricochet card: the hit jumps on from the last babo touched
     if (player.ricochet > 0 && b.hits.length) this.ricochetChain(player, weaponID, b.hits[b.hits.length - 1], new Set(b.hits));

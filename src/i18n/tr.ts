@@ -825,6 +825,8 @@ export const tr: Partial<Record<Key, string>> = {
   'orb.crownHint': "Hayatta Kalma'da 25, 50, 100 ve 200. dalgalarda kazanılır. Giriş yapınca diğer oyuncular çevrimiçi görür.",
   'account.debugUnlock': "Tüm stiller, taçlar ve Vezüv açık (test için)",
   'account.debugClassicMove': "Orijinal hareket ve geri tepme (çevrimdışı modlar, karşılaştırma için)",
+  'account.debugNextSim': "Yeni simülasyon: hareket, duvarlar, silahlar ve patlayıcılar yeniden yazıldı (çevrimdışı modlar, test için)",
+  'hud.nextSim': "Yeni simülasyon",
   'vesuvius.name': "Vezüv",
   'vesuvius.kicker': "Yeni mod",
   'vesuvius.locked': "100. dalgadan sonra açılır",

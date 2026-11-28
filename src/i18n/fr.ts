@@ -825,6 +825,8 @@ export const fr: Partial<Record<Key, string>> = {
   'orb.crownHint': "Gagnées en Survie aux vagues 25, 50, 100 et 200. Connecté, les autres joueurs la voient en ligne.",
   'account.debugUnlock': "Tous les styles, couronnes et le Vésuve débloqués (pour les tests)",
   'account.debugClassicMove': "Le mouvement et le recul d'origine (modes hors ligne, pour comparer)",
+  'account.debugNextSim': "La nouvelle simulation : mouvement, murs, armes et explosifs réécrits (modes hors ligne, pour tester)",
+  'hud.nextSim': "Nouvelle simulation",
   'vesuvius.name': "Vésuve",
   'vesuvius.kicker': "Nouveau mode",
   'vesuvius.locked': "Se débloque après la vague 100",
