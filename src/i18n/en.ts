@@ -996,7 +996,7 @@ export const en = {
   'waves.allyName': 'Shadow',
   'waves.undeadName': 'Undead',
   'card.reflect': 'Reflector Shield',
-  'card.reflect.desc': "Every 10 s, for 6 s, a shield stops {v} of the enemies' damage and sends their shots back",
+  'card.reflect.desc': "Every 10 s, for 4.2 s, a shield stops {v} of the enemies' damage and sends their shots back",
   'card.silver': 'Silver Bullet',
   'card.silver.desc': 'Every {v} of firing, a silver bullet goes through everyone and drops ordinary enemies',
   'card.necro': 'Necromancer',

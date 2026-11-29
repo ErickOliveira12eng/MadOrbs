@@ -574,7 +574,7 @@ export const uk: Partial<Record<Key, string>> = {
   'waves.allyName': "Тінь",
   'waves.undeadName': "Нежить",
   'card.reflect': "Відбивний щит",
-  'card.reflect.desc': "Кожні 10 с на 6 с щит блокує {v} шкоди ворогів і відсилає їхні постріли назад",
+  'card.reflect.desc': "Кожні 10 с на 4,2 с щит блокує {v} шкоди ворогів і відсилає їхні постріли назад",
   'card.silver': "Срібна куля",
   'card.silver.desc': "Кожні {v} стрільби срібна куля пробиває всіх і валить звичайних ворогів",
   'card.necro': "Некромант",

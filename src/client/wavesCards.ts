@@ -177,8 +177,9 @@ export const REFLECT_EVERY = 10;
 /**
  * How long the Reflector's shield stands, at every level (Erick, 04/11/2026: the same time, its level raising how much
  * of the enemies' damage it stops, CARD_LEVELS.reflect, up to all of it; it stood 4, 6 and 8 s and stopped all until then).
+ * 4.2 s since 29/11/2026 (Erick: it lasted too long; 30% less than the 6 s).
  */
-export const REFLECT_TIME = 6;
+export const REFLECT_TIME = 4.2;
 /**
  * Silver bullet: its damage, in the lives of an ordinary enemy of the wave (more than one: it drops them;
  * the tanks and the boss, tougher, only lose a share).

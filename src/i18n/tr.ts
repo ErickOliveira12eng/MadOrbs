@@ -574,7 +574,7 @@ export const tr: Partial<Record<Key, string>> = {
   'waves.allyName': "Gölge",
   'waves.undeadName': "Ölümsüz",
   'card.reflect': "Yansıtıcı Kalkan",
-  'card.reflect.desc': "Her 10 sn'de 6 sn boyunca bir kalkan düşman hasarının {v} kadarını durdurur ve atışlarını geri yollar",
+  'card.reflect.desc': "Her 10 sn'de 4,2 sn boyunca bir kalkan düşman hasarının {v} kadarını durdurur ve atışlarını geri yollar",
   'card.silver': "Gümüş Kurşun",
   'card.silver.desc': "Her {v} atışta bir gümüş kurşun herkesi deler ve sıradan düşmanları devirir",
   'card.necro': "Nekromansör",

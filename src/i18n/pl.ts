@@ -574,7 +574,7 @@ export const pl: Partial<Record<Key, string>> = {
   'waves.allyName': "Cień",
   'waves.undeadName': "Nieumarły",
   'card.reflect': "Tarcza odbijająca",
-  'card.reflect.desc': "Co 10 s, przez 6 s, tarcza zatrzymuje {v} obrażeń od wrogów i odsyła ich strzały",
+  'card.reflect.desc': "Co 10 s, przez 4,2 s, tarcza zatrzymuje {v} obrażeń od wrogów i odsyła ich strzały",
   'card.silver': "Srebrna kula",
   'card.silver.desc': "Co {v} strzelania srebrna kula przebija wszystkich i powala zwykłych wrogów",
   'card.necro': "Nekromanta",

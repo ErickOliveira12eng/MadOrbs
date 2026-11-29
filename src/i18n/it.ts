@@ -574,7 +574,7 @@ export const it: Partial<Record<Key, string>> = {
   'waves.allyName': "Ombra",
   'waves.undeadName': "Non morto",
   'card.reflect': "Scudo riflettente",
-  'card.reflect.desc': "Ogni 10 s, per 6 s, uno scudo blocca il {v} del danno nemico e rimanda indietro i colpi",
+  'card.reflect.desc': "Ogni 10 s, per 4,2 s, uno scudo blocca il {v} del danno nemico e rimanda indietro i colpi",
   'card.silver': "Proiettile d'argento",
   'card.silver.desc': "Ogni {v} di fuoco, un proiettile d'argento attraversa tutti e abbatte i nemici comuni",
   'card.necro': "Negromante",

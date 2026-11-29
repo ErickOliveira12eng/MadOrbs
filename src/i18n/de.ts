@@ -574,7 +574,7 @@ export const de: Partial<Record<Key, string>> = {
   'waves.allyName': "Schatten",
   'waves.undeadName': "Untoter",
   'card.reflect': "Reflektorschild",
-  'card.reflect.desc': "Alle 10 s hält 6 s lang ein Schild {v} des gegnerischen Schadens auf und schickt ihre Schüsse zurück",
+  'card.reflect.desc': "Alle 10 s hält 4,2 s lang ein Schild {v} des gegnerischen Schadens auf und schickt ihre Schüsse zurück",
   'card.silver': "Silberkugel",
   'card.silver.desc': "Alle {v} Feuern durchschlägt eine Silberkugel alle und streckt gewöhnliche Gegner nieder",
   'card.necro': "Nekromant",

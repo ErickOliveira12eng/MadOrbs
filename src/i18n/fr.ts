@@ -574,7 +574,7 @@ export const fr: Partial<Record<Key, string>> = {
   'waves.allyName': "Ombre",
   'waves.undeadName': "Mort-vivant",
   'card.reflect': "Bouclier réflecteur",
-  'card.reflect.desc': "Toutes les 10 s, pendant 6 s, un bouclier arrête {v} des dégâts ennemis et renvoie leurs tirs",
+  'card.reflect.desc': "Toutes les 10 s, pendant 4,2 s, un bouclier arrête {v} des dégâts ennemis et renvoie leurs tirs",
   'card.silver': "Balle d'argent",
   'card.silver.desc': "Toutes les {v} de tir, une balle d'argent traverse tout le monde et abat les ennemis ordinaires",
   'card.necro': "Nécromancien",

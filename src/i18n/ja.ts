@@ -574,7 +574,7 @@ export const ja: Partial<Record<Key, string>> = {
   'waves.allyName': "シャドウ",
   'waves.undeadName': "アンデッド",
   'card.reflect': "反射シールド",
-  'card.reflect.desc': "10 秒ごとに 6 秒間、シールドが敵のダメージの {v} を防ぎ、弾を撃ち返す",
+  'card.reflect.desc': "10 秒ごとに 4.2 秒間、シールドが敵のダメージの {v} を防ぎ、弾を撃ち返す",
   'card.silver': "銀の弾",
   'card.silver.desc': "射撃 {v} ごとに、全員を貫通して通常の敵を倒す銀の弾",
   'card.necro': "ネクロマンサー",

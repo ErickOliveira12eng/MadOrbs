@@ -574,7 +574,7 @@ export const ptPt: Partial<Record<Key, string>> = {
   'waves.allyName': "Sombra",
   'waves.undeadName': "Morto-vivo",
   'card.reflect': "Escudo Refletor",
-  'card.reflect.desc': "A cada 10 s, por 6 s, um escudo corta {v} do dano dos inimigos e devolve os tiros deles",
+  'card.reflect.desc': "A cada 10 s, por 4,2 s, um escudo corta {v} do dano dos inimigos e devolve os tiros deles",
   'card.silver': "Bala de Prata",
   'card.silver.desc': "A cada {v} a atirar, sai uma bala de prata que atravessa todos e derruba os inimigos comuns",
   'card.necro': "Necromante",

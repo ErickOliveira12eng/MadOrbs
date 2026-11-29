@@ -5,6 +5,7 @@
 // each wave starts: the server checks the end against those times before the record counts (src/server/wavesCheck.ts),
 // and it alone writes the account's record.
 import { lang } from '../i18n';
+import { DEMO } from './demo';
 import { steamToken } from './steam';
 
 export type WavesRunReport =
@@ -61,7 +62,7 @@ export function reportWavesRun(report: WavesRunReport, token?: string): void {
       keepalive: true,
       // (the desktop program's player, by Steam: src/client/steam.ts)
       headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(steamToken() ? { 'x-steam': steamToken()! } : {}) },
-      body: JSON.stringify({ ...report, visitor: visitor(), lang: lang() }),
+      body: JSON.stringify({ ...report, visitor: visitor(), lang: lang(), ...(DEMO ? { demo: true } : {}) }),
     }).catch(() => {});
   } catch {
     // No fetch: nothing to tell

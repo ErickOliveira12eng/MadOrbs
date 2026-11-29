@@ -574,7 +574,7 @@ export const ko: Partial<Record<Key, string>> = {
   'waves.allyName': "그림자",
   'waves.undeadName': "언데드",
   'card.reflect': "반사 보호막",
-  'card.reflect.desc': "10초마다 6초 동안 보호막이 적의 피해 {v}를 막고 탄환을 되돌려 보내요",
+  'card.reflect.desc': "10초마다 4.2초 동안 보호막이 적의 피해 {v}를 막고 탄환을 되돌려 보내요",
   'card.silver': "은탄",
   'card.silver.desc': "사격 {v}마다 모두를 관통하고 일반 적을 쓰러뜨리는 은탄",
   'card.necro': "강령술사",

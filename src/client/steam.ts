@@ -67,16 +67,15 @@ let token: string | null = null;
 
 /**
  * The player signed in on our server by Steam (src/server/steam.ts): the helper's ticket checked there; the token goes
- * with the Waves' reports (their checked runs go to Steam's leaderboard) and the ranking's reads. Null without Steam.
+ * with the Waves' reports (their checked runs go to Steam's leaderboard; the demo's only name the player on the admin
+ * page) and the ranking's reads. Null without Steam.
  */
 export function steamSession(): Promise<string | null> {
-  // (the demo: no ranking, so no sign-in on our server; its feedback says the SteamID the helper gives)
-  if (DEMO) return Promise.resolve(null);
   session ??= (async () => {
     const ticket = await steamTicket();
     if (!ticket) return null;
     try {
-      const r = await fetch('/api/steam/session', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ticket }) });
+      const r = await fetch('/api/steam/session', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ticket, demo: DEMO }) });
       if (!r.ok) {
         console.warn('[steam] session:', r.status);
         return null;

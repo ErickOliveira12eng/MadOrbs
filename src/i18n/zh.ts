@@ -574,7 +574,7 @@ export const zh: Partial<Record<Key, string>> = {
   'waves.allyName': "暗影",
   'waves.undeadName': "亡灵",
   'card.reflect': "反射护盾",
-  'card.reflect.desc': "每 10 秒,护盾持续 6 秒,挡下敌人 {v} 的伤害并把子弹反弹回去",
+  'card.reflect.desc': "每 10 秒,护盾持续 4.2 秒,挡下敌人 {v} 的伤害并把子弹反弹回去",
   'card.silver': "银弹",
   'card.silver.desc': "每射击 {v},发射一颗穿透所有人、击倒普通敌人的银弹",
   'card.necro': "死灵法师",

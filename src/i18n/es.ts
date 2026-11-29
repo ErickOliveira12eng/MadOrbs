@@ -986,7 +986,7 @@ export const es: Record<Key, string> = {
   'waves.allyName': 'Sombra',
   'waves.undeadName': 'No-muerto',
   'card.reflect': 'Escudo Reflector',
-  'card.reflect.desc': 'Cada 10 s, durante 6 s, un escudo frena el {v} del daño de los enemigos y les devuelve los disparos',
+  'card.reflect.desc': 'Cada 10 s, durante 4,2 s, un escudo frena el {v} del daño de los enemigos y les devuelve los disparos',
   'card.silver': 'Bala de Plata',
   'card.silver.desc': 'Cada {v} disparando, sale una bala de plata que atraviesa a todos y derriba a los enemigos comunes',
   'card.necro': 'Nigromante',
