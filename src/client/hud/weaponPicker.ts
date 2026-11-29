@@ -14,6 +14,7 @@ import { SENSITIVITY, mouseSensitivity, setMouseSensitivity } from '../mouse';
 import { bindings, keyLabel } from '../input';
 import { enabledPrimaries, enabledSecondaries, weaponInfo } from './weaponInfo';
 import { num, t } from '../../i18n';
+import { DEMO } from '../demo';
 import { crosshairPicker, pickCrosshair } from '../crosshair';
 
 /** A private room as its tab shows it (src/client/clientGame.ts roomView). */
@@ -95,6 +96,8 @@ export class WeaponPicker {
   canSpectate = false;
   /** A pause screen instead of the weapons (the waves mode: always the same weapons; the game stops meanwhile). */
   pauseOnly = false;
+  /** The demo's feedback box, from the pause (ClientGame sets it in the Waves). */
+  onFeedback: (() => void) | null = null;
   /** The testers' tools beside the pause screen, or null. */
   tools: PauseTools | null = null;
   /** The player's stats under the pause screen's buttons (the waves: the Tab's panel), or null for the plain card. */
@@ -154,6 +157,9 @@ export class WeaponPicker {
           break;
         case 'back':
           this.hide();
+          break;
+        case 'feedback':
+          this.onFeedback?.();
           break;
         case 'spectate':
           this.hide();
@@ -317,6 +323,8 @@ export class WeaponPicker {
         `<div class="h-ptitle"><h2>${t('pause.title')}</h2><p class="sub">${t('pause.sub')}</p></div><div class="h-pfoot">` +
         `<button type="button" class="h-ghost danger" data-act="quit">${t('pick.quit')}</button>` +
         this.crosshairButton() +
+        // (the demo: "O que está achando?", the feedback box over the pause)
+        (DEMO && this.onFeedback ? `<button type="button" class="h-ghost fb-ask" data-act="feedback">${t('feedback.button')}</button>` : '') +
         `<button type="button" class="h-play" data-act="back">${t('pick.back')} <span class="h-key">${keyLabel(bindings.pause)}</span></button>` +
         `</div>${stats ? `<div class="h-pstats">${this.statsHtml}</div>` : ''}</div></div>`;
       const panel = this.el.querySelector('.h-tools');

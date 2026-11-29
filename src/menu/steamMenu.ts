@@ -10,6 +10,7 @@
 // official screen stays as it is. The lobby's own pieces (index.html #steamMenu, #smLogo and #smRun, the lobby's
 // pedestal and ranking; the CSS under #start.steam in menu.css), its buttons calling the lobby's own actions
 // (src/menu/menu.ts).
+import { DEMO, DEMO_LAST_WAVE } from '../client/demo';
 import { bossKind, loadWavesRecord, WAVES } from '../client/waves';
 import { weaponLook } from '../client/wavesPrize';
 import { CHECKPOINT, MILESTONES, affordable, checkpoints, loadProgress, saveProgress, startWeapons } from '../client/wavesProgress';
@@ -153,8 +154,10 @@ export class SteamMenu {
     const locked = at === options.length - 1;
     btn.classList.toggle('locked', locked);
     btn.setAttribute('aria-disabled', String(locked));
-    btn.title = locked ? t('workshop.nextGoal', { n: next }) : '';
-    btn.setAttribute('aria-label', locked ? t('workshop.nextGoal', { n: next }) : t('workshop.nextWave'));
+    // (the demo: its last wave's checkpoint and past it are the full game's)
+    const goal = DEMO && next >= DEMO_LAST_WAVE ? t('demo.fullGame') : t('workshop.nextGoal', { n: next });
+    btn.title = locked ? goal : '';
+    btn.setAttribute('aria-label', locked ? goal : t('workshop.nextWave'));
     // (the button stays the same element: the focus stays on it)
     const html = locked ? `${icon('lock', 15)}<span>${num(next)}</span>` : icon('chevron_right', 22);
     if (btn.dataset.html !== html) btn.innerHTML = btn.dataset.html = html;
@@ -172,10 +175,12 @@ export class SteamMenu {
     box.innerHTML = all
       .map((w) => {
         const look = weaponLook(w.id);
-        const locked = record < w.at;
+        // (the demo: the weapons of its last wave and past it are the full game's)
+        const full = DEMO && w.at >= DEMO_LAST_WAVE;
+        const locked = full || record < w.at;
         const on = !locked && w.id === startWeapon;
         return locked
-          ? `<span class="sm-gun locked" title="${look.name} · ${t('workshop.reach', { n: w.at })}"><img src="${look.picture}" alt="" /><b>${icon('lock', 12)}${t('workshop.atWave', { n: w.at })}</b></span>`
+          ? `<span class="sm-gun locked${full ? ' full' : ''}" title="${look.name} · ${full ? t('demo.fullGame') : t('workshop.reach', { n: w.at })}"><img src="${look.picture}" alt="" /><b>${icon('lock', 12)}${full ? t('demo.fullGame') : t('workshop.atWave', { n: w.at })}</b></span>`
           : `<button type="button" class="sm-gun${on ? ' on' : ''}" data-weapon="${w.id}" aria-pressed="${on}"><img src="${look.picture}" alt="" /><b>${look.name}</b></button>`;
       })
       .join('');

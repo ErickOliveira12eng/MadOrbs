@@ -16,6 +16,8 @@ import { AudioPanel } from './menu/audioPanel';
 import { SettingsModal } from './menu/settingsModal';
 import { desktop, desktopApi } from './client/desktop';
 import { steamPresence, steamSession, steamStatus } from './client/steam';
+import { DEMO, openWishlist } from './client/demo';
+import { openFeedback } from './client/feedback';
 import { setUserProperty, track } from './client/analytics';
 import { WAVES_MAP } from './client/waves';
 import { HORDE_MAP } from './client/horde';
@@ -79,6 +81,13 @@ const screen = new StartScreen(
   () => void startGame('offline', undefined, false, undefined, undefined, true),
   () => void startGame('offline', undefined, false, undefined, undefined, false, true),
 );
+// The demo (src/client/demo.ts): its card in place of the ranking, the feedback box from the menu, the wishlist
+if (DEMO) {
+  document.documentElement.classList.add('demo');
+  $('smFeedback').addEventListener('click', () => openFeedback('menu'));
+  $('demoFeedback').addEventListener('click', () => openFeedback('menu'));
+  $('demoWish').addEventListener('click', () => openWishlist());
+}
 // The window left (Erick, 28/11/2026: minimized, Alt+Tab; on the site, another tab): every sound fades out, the music
 // of the menu too, and comes back with the window (a run also pauses: ClientGame.onAway)
 {

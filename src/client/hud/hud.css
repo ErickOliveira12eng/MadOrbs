@@ -4933,3 +4933,41 @@
   pointer-events: none;
 }
 
+
+/* The demo's end summary: the feedback box keeps its own look over the panel's buttons (src/client/feedback.ts) */
+.h-campend .dm-fb .fb-star {
+  display: inline-block;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.22);
+  font-size: 24px;
+  line-height: 1;
+}
+
+.h-campend .dm-fb .fb-star:hover,
+.h-campend .dm-fb .fb-star.on {
+  background: transparent;
+  color: #ffc23a;
+}
+
+.h-campend .dm-fb .fb-send {
+  padding: 0 22px;
+  min-height: 40px;
+  border: 1px solid #ffc23a;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #ffd34d 0%, #ff9c1f 100%);
+  color: #2a1600;
+}
+
+.h-campend .dm-fb .fb-send:hover {
+  background: linear-gradient(180deg, #ffdc6a 0%, #ffab3c 100%);
+}
+
+.h-campend .btns button.dm-wish {
+  border-color: #66c0f4;
+  background: linear-gradient(180deg, #66c0f4 0%, #2a75bb 100%);
+  color: #0b1a2b;
+}

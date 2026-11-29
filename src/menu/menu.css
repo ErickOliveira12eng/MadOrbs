@@ -8269,3 +8269,259 @@ html.desktop .save.signin {
   cursor: default;
   caret-color: transparent;
 }
+
+/* ---------------------------------------------------------------- the demo (src/client/demo.ts) */
+/* Only in the demo build (html.demo): its menu item and card; its card in place of the ranking (it has none) */
+html:not(.demo) .demo-only {
+  display: none !important;
+}
+
+html.demo .lobby-side .ranking-card,
+html.demo .lobby-side .perf-card {
+  display: none;
+}
+
+.demo-card {
+  display: grid;
+  gap: 12px;
+}
+
+.demo-card h2 {
+  margin: 0;
+  font: 400 24px/1.1 var(--font-display);
+  color: #fff;
+}
+
+.demo-card p {
+  margin: 0;
+  color: rgba(214, 220, 240, 0.8);
+  font: 600 14px/1.5 var(--font-ui);
+}
+
+.dm-wishbtn,
+.dm-fbbtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  border-radius: 12px;
+  font: 800 15px var(--font-ui);
+  cursor: pointer;
+}
+
+.dm-wishbtn {
+  border: 1px solid #66c0f4;
+  background: linear-gradient(180deg, #66c0f4 0%, #2a75bb 100%);
+  color: #0b1a2b;
+}
+
+.dm-fbbtn {
+  border: 1px solid rgba(255, 194, 58, 0.5);
+  background: rgba(255, 194, 58, 0.08);
+  color: #ffd877;
+}
+
+.dm-wishbtn svg,
+.dm-fbbtn svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* The full game's starting weapons, locked in the demo */
+.sm-gun.locked.full b {
+  color: #9fd8f8;
+}
+
+/* "O que está achando?" (src/client/feedback.ts): a window over the menu or the pause, and the box itself */
+.fb-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(6, 5, 20, 0.72);
+  backdrop-filter: blur(3px);
+}
+
+.fb-card {
+  position: relative;
+  width: min(520px, 100%);
+  padding: 26px 24px 22px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 18px;
+  background: #171433;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+}
+
+.fb-close {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: rgba(214, 220, 240, 0.7);
+  font: 700 24px/1 var(--font-ui);
+  cursor: pointer;
+}
+
+.fb-close:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.fb-form {
+  display: grid;
+  gap: 12px;
+  text-align: left;
+}
+
+.fb-q {
+  padding-right: 28px;
+  color: #fff;
+  font: 400 22px/1.2 var(--font-display);
+}
+
+.fb-rate {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.fb-rate small {
+  margin-right: 6px;
+  color: rgba(214, 220, 240, 0.7);
+  font: 700 13px var(--font-ui);
+}
+
+.fb-star {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.22);
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.fb-star:hover,
+.fb-star.on {
+  color: #ffc23a;
+}
+
+.fb-text {
+  width: 100%;
+  min-height: 110px;
+  padding: 12px 14px;
+  box-sizing: border-box;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.28);
+  color: #fff;
+  font: 600 15px/1.45 var(--font-ui);
+  resize: vertical;
+  cursor: text;
+}
+
+.fb-text:focus {
+  outline: 2px solid rgba(255, 194, 58, 0.6);
+  outline-offset: 1px;
+}
+
+.fb-foot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.fb-note {
+  flex: 1;
+  min-width: 0;
+  color: #ff9c8a;
+  font: 700 13px var(--font-ui);
+}
+
+.fb-count {
+  color: rgba(214, 220, 240, 0.45);
+  font: 700 12px var(--font-ui);
+}
+
+.fb-send {
+  min-height: 40px;
+  padding: 0 22px;
+  border: 1px solid #ffc23a;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #ffd34d 0%, #ff9c1f 100%);
+  color: #2a1600;
+  font: 800 15px var(--font-ui);
+  cursor: pointer;
+}
+
+.fb-send:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.fb-thanks {
+  margin: 8px 0;
+  color: #6be3a6;
+  font: 400 22px/1.3 var(--font-display);
+  text-align: center;
+}
+
+/* The demo's end summary (HudLayer.showDemoEnd): the numbers in a row, the feedback box under them */
+.demo-end .dm-text {
+  max-width: 560px;
+  margin: 4px auto 0;
+}
+
+.dm-stats {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  margin: 16px 0 8px;
+}
+
+.dm-stat {
+  display: grid;
+  gap: 2px;
+  padding: 10px 6px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.06);
+  text-align: center;
+}
+
+.dm-stat small {
+  color: rgba(214, 220, 240, 0.65);
+  font: 800 11px var(--font-ui);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.dm-stat b {
+  color: #fff;
+  font: 400 26px/1.1 var(--font-display);
+}
+
+.dm-fb {
+  margin: 14px 0 4px;
+  padding: 16px;
+  border: 1px solid rgba(255, 194, 58, 0.3);
+  border-radius: 14px;
+  background: rgba(255, 194, 58, 0.05);
+}
+
+.dm-fb .fb-q {
+  font-size: 19px;
+}
+
+.demo-end .btns .dm-wish {
+  border-color: #66c0f4;
+  background: linear-gradient(180deg, #66c0f4 0%, #2a75bb 100%);
+  color: #0b1a2b;
+}

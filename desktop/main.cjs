@@ -152,7 +152,8 @@ function createWindow() {
   win.on('close', () => saveState());
   // The web outside the game (a profile, the source code): the system's browser
   win.webContents.setWindowOpenHandler(({ url }) => {
-    if (/^https?:/.test(url)) void shell.openExternal(url);
+    // (and the full game's page in the Steam client: the demo's wishlist button, steam://store/<app>)
+    if (/^https?:/.test(url) || /^steam:\/\/store\/\d+$/.test(url)) void shell.openExternal(url);
     return { action: 'deny' };
   });
   win.webContents.on('will-navigate', (e, url) => {
@@ -212,7 +213,10 @@ function startSteam() {
   const file = app.isPackaged ? path.join(process.resourcesPath, 'steam-helper', 'index.cjs') : path.join(__dirname, '..', 'steam-helper', 'index.cjs');
   if (process.env.MADORBS_NO_STEAM === '1' || !fs.existsSync(file)) return setSteamStatus({ ready: false, reason: 'no helper' });
   try {
-    steam = fork(file, [], { execPath: process.execPath, env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' }, stdio: ['ignore', 'ignore', 'pipe', 'ipc'] });
+    // (the demo's package says its own App ID: npm run steam:demo, package.json's madorbsSteamApp)
+    const appId = String(require('../package.json').madorbsSteamApp ?? '');
+    const env = { ...process.env, ELECTRON_RUN_AS_NODE: '1', ...(/^\d+$/.test(appId) ? { MADORBS_STEAM_APP_ID: appId } : {}) };
+    steam = fork(file, [], { execPath: process.execPath, env, stdio: ['ignore', 'ignore', 'pipe', 'ipc'] });
   } catch (e) {
     log('[steam] could not start the helper:', e);
     return setSteamStatus({ ready: false, reason: 'helper failed' });

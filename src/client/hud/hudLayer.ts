@@ -6,6 +6,8 @@
 // Everything is laid out in a stage 900 design pixels high, scaled to the game view. While the
 // mouse is captured (pointer lock) the page gets no clicks: the death screen's weapon cards are
 // then clicked through clickAt() with the game's own cursor.
+import { feedbackForm } from '../feedback';
+import { openWishlist } from '../demo';
 import { starsFor, type CampaignLevel } from '../campaign';
 import type { FeatKind } from '../../sim/feats';
 import { drawMapPreview } from '../mapPreview';
@@ -749,6 +751,42 @@ export class HudLayer {
   }
 
   /**
+   * The demo's end (src/client/demo.ts: wave 20's boss down; Erick, 28/11/2026): the run in numbers (the time, the
+   * deaths, the Power it began with, the kills, the wave) and its cards, the full game's wishlist button, and the
+   * feedback box right there ("O que está achando?"); the menu or play again.
+   */
+  showDemoEnd(e: WavesEnd & { onAction: (action: 'retry' | 'menu') => void }): void {
+    const stat = (label: string, value: string) => `<div class="dm-stat"><small>${label}</small><b>${value}</b></div>`;
+    const stats =
+      `<div class="dm-stats">` +
+      stat(t('waves.label'), String(e.wave)) +
+      stat(t('demo.time'), clock(e.seconds)) +
+      stat(t('demo.deaths'), String(e.allDeaths ?? e.deaths)) +
+      stat(t('demo.power'), bigNum(e.power ?? 0)) +
+      stat(t('demo.kills'), bigNum(e.kills)) +
+      `</div>`;
+    const cards = e.cards.length
+      ? `<div class="h-wcards end">${e.cards.map((c) => `<span class="${cardDef(c.id).rarity}" title="${t(`card.${c.id}`)}">${cardIcon(c.id, 'h-cardmini')}<b>${c.level}</b></span>`).join('')}</div>`
+      : '';
+    const wait = `<span class="wait">${CAMPAIGN_NEXT_WAIT}</span>`;
+    const buttons =
+      `<button type="button" data-a="menu"><span class="h-key">Esc</span>${t('waves.menu')}</button>` +
+      `<button type="button" data-a="retry" disabled><span class="h-key">R</span>${t('demo.again')}${wait}</button>` +
+      `<button type="button" class="primary dm-wish">${t('demo.wishlist')}</button>`;
+    this.openEndPanel(
+      `<div class="t won">${t('demo.endTitle')}</div><div class="sub dm-text">${t('demo.endText')}</div>${stats}${cards}` +
+        `<div class="dm-fb"></div><div class="btns">${buttons}</div>`,
+      'retry',
+      (a) => e.onAction(a === 'menu' ? 'menu' : 'retry'),
+    );
+    this.r.campcard.classList.add('waves', 'demo-end');
+    this.r.campcard.querySelector('.dm-fb')!.append(feedbackForm('end', e.wave));
+    // (the wishlist opens the full game's page and the panel stays: no data-a)
+    this.r.campcard.querySelector('.dm-wish')!.addEventListener('click', () => openWishlist());
+    requestAnimationFrame(() => this.fitEndPanel());
+  }
+
+  /**
    * The end of a Horde run (src/client/hordeProgress.ts): the wave and the level reached, a new best, the cards; the
    * Essence it earned and the balance; the Horde's Workshop, play again or the menu.
    */
@@ -971,6 +1009,8 @@ export class HudLayer {
       if (b) act(b.dataset.a!);
     };
     this.campEndKeys = (ev: KeyboardEvent) => {
+      // (typing in a box of the panel, the demo's feedback: those keys are the box's)
+      if ((ev.target as HTMLElement | null)?.closest?.('textarea, input')) return;
       const a = ev.code === 'Enter' || ev.code === 'NumpadEnter' ? primary : ev.code === 'KeyR' ? 'retry' : ev.code === 'Escape' ? 'menu' : (keys[ev.code] ?? null);
       if (!a) return;
       ev.preventDefault();

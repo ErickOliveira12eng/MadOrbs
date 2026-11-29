@@ -2,6 +2,7 @@
 // survived, the kills, the bosses, a new record), spent in the Workshop on permanent upgrades; the
 // milestones of the record (starting weapons, exclusive Orbs) and the checkpoints to start from.
 // Kept in this browser (madorbs.wavesProgress) and, signed in, in the account (waves_progress).
+import { DEMO, DEMO_LAST_WAVE } from './demo';
 import type { CrownTier } from '../sim/crowns';
 import { WEAPON_BAZOOKA, WEAPON_CHAIN_GUN, WEAPON_DUAL_MACHINE_GUN, WEAPON_FLAME_THROWER, WEAPON_SMG } from '../sim/constants';
 import { PERM_KINDS, expectedLevel, waveSpec, type PermKind } from './waves';
@@ -173,7 +174,8 @@ export const WAVES_SKINS = MILESTONES.flatMap((m) => ('skin' in m ? [m.skin] : [
 
 /** The weapons to start a run with, the SMG and those of the milestones reached. */
 export function startWeapons(record: number): number[] {
-  return [WEAPON_SMG, ...MILESTONES.flatMap((m) => ('weapon' in m && record >= m.wave ? [m.weapon] : []))];
+  // (the demo: only the milestones before its last wave, the dual machine gun)
+  return [WEAPON_SMG, ...MILESTONES.flatMap((m) => ('weapon' in m && record >= m.wave && (!DEMO || m.wave < DEMO_LAST_WAVE) ? [m.weapon] : []))];
 }
 
 /** Whether an exclusive Orb was won (any other skin: always). */
@@ -202,7 +204,8 @@ export const CHECKPOINT = 10;
 /** The waves a run can start from: the first, and each checkpoint the record went past. */
 export function checkpoints(record: number): number[] {
   const out = [1];
-  for (let w = CHECKPOINT; w < record; w += CHECKPOINT) out.push(w);
+  // (the demo: never its last wave nor past it, the checkpoint of wave 10 only)
+  for (let w = CHECKPOINT; w < record && (!DEMO || w < DEMO_LAST_WAVE); w += CHECKPOINT) out.push(w);
   return out;
 }
 
@@ -486,7 +489,8 @@ export function addCores(n: number): WavesProgress {
 
 /** The price of an upgrade's next level, or null at the top. */
 export function nextCost(u: Upgrade, levels: Levels): number | null {
-  return levels[u.id] < topLevel(u) ? levelCost(u, levels[u.id]) : null;
+  // (the demo: no Mastery, the upgrade's last level is its top; the levels a full game's save has stay as they are)
+  return levels[u.id] < (DEMO ? u.costs.length : topLevel(u)) ? levelCost(u, levels[u.id]) : null;
 }
 
 /** Buys an upgrade's next level when the Cores reach; returns the new progress, or null. */

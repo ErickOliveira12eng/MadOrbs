@@ -2,6 +2,7 @@ node_modules/
 dist/
 dist-server/
 release/
+release-demo/
 *.log
 .DS_Store
 /shots/

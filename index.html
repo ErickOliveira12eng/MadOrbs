@@ -156,6 +156,8 @@
             <button id="smOrbs" class="sm-item" type="button"><span data-icon="orbs"></span><b data-i18n="steam.collection">Collection</b><small id="smOrbsHint"></small></button>
             <button id="smStats" class="sm-item" type="button"><span data-icon="trophy"></span><b data-i18n="account.stats">Stats</b><small></small></button>
             <button id="smTutorial" class="sm-item" type="button"><span data-icon="gamepad"></span><b data-i18n="lobby.tutorial">Tutorial</b><small></small></button>
+            <!-- The demo's (src/client/demo.ts): the feedback box, src/client/feedback.ts -->
+            <button id="smFeedback" class="sm-item demo-only" type="button"><span data-icon="message_circle"></span><b data-i18n="feedback.button">What do you think?</b><small></small></button>
             <!-- The desktop program's (src/client/desktop.ts): its Settings, and quitting it -->
             <button id="smSettings" class="sm-item desktop-only" type="button"><span data-icon="settings"></span><b data-i18n="settings.title">Settings</b><small></small></button>
             <button id="smQuit" class="sm-item desktop-only" type="button"><span data-icon="log_out"></span><b data-i18n="settings.quit">Quit</b><small></small></button>
@@ -244,6 +246,13 @@
 
           <!-- The ranking (src/menu/lobbyRanking.ts): the top 3 and the rows around your place; your numbers under it -->
           <aside class="lobby-side">
+            <!-- The demo's card, in place of the ranking (the demo has none): the full game, its wishlist, the feedback -->
+            <section id="demoCard" class="side-card demo-card demo-only" aria-labelledby="demoTitle">
+              <h2 id="demoTitle" data-i18n="demo.cardTitle">You're playing the demo</h2>
+              <p data-i18n="demo.cardText">The first 20 waves. The full game has endless waves, more weapons, legendary and mythic cards, crowns and the Steam ranking.</p>
+              <button id="demoWish" class="dm-wishbtn" type="button"><span data-icon="heart"></span><span data-i18n="demo.wishlist">Add to wishlist</span></button>
+              <button id="demoFeedback" class="dm-fbbtn" type="button"><span data-icon="message_circle"></span><span data-i18n="feedback.button">What do you think?</span></button>
+            </section>
             <section class="side-card ranking-card" aria-labelledby="lrTitle">
               <div class="lr-head">
                 <h2 id="lrTitle" data-i18n="menu.ranking">Ranking</h2>

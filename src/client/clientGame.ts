@@ -92,6 +92,7 @@ import { FlagRenderer } from './render/flagRenderer';
 import { ProjectileRenderer } from './render/projectileRenderer';
 import { gameSounds } from './sounds';
 import { desktop } from './desktop';
+import { openFeedback } from './feedback';
 import type { OrbPictureFn } from './hud/hudArt';
 import { HudLayer, type CampaignHud, type HudFrame } from './hud/hudLayer';
 import { weaponInfo } from './hud/weaponInfo';
@@ -556,6 +557,8 @@ export class ClientGame {
     this.beginLoop();
     // We start right away, no weapon menu; Esc is a pause screen (always the same weapons)
     this.hud.picker.pauseOnly = true;
+    // (the demo's feedback box from the pause, with the wave: src/client/feedback.ts)
+    this.hud.picker.onFeedback = () => openFeedback('pause', this.waves?.waveNumber ?? 0);
     // The testers' tools beside it (the cards, the wave)
     const run = this.waves;
     this.hud.picker.tools = this.opts.testTools && !this.opts.tutorial
@@ -810,7 +813,9 @@ export class ClientGame {
     // The mouse comes back for the buttons, with the system's cursor
     this.input.exitPointerLock();
     this.renderer.domElement.style.cursor = 'auto';
-    this.hud.showWavesEnd({ ...end, skin: this.me.skin, guest: !this.opts.signedIn, onAction: (action) => this.opts.onWavesAction?.(action) });
+    // (the demo's last boss down: the demo's own summary, src/client/demo.ts)
+    if (end.demo) this.hud.showDemoEnd({ ...end, onAction: (action) => this.opts.onWavesAction?.(action) });
+    else this.hud.showWavesEnd({ ...end, skin: this.me.skin, guest: !this.opts.signedIn, onAction: (action) => this.opts.onWavesAction?.(action) });
   }
 
   /** When our own Mission Failed feat was announced (the campaign's loss doesn't say it twice). */

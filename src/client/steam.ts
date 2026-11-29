@@ -2,6 +2,7 @@
 // program under the MIT license: the only one that loads Steam's SDK), through the program's bridge (desktop/main.cjs
 // starts the helper and passes the messages on). Without the program, without Steam open or without the helper, every
 // call here does nothing: the game plays the same.
+import { DEMO } from './demo';
 import { desktopApi } from './desktop';
 
 export interface SteamStatus {
@@ -35,7 +36,8 @@ const unlocked = new Set<string>();
 
 /** Unlocks a Steam achievement (its API name in Steamworks); once a visit, nothing without Steam. */
 export function steamAchieve(name: string): void {
-  if (unlocked.has(name) || !desktopApi?.steam) return;
+  // (the demo has no achievements: they are the full game's)
+  if (DEMO || unlocked.has(name) || !desktopApi?.steam) return;
   unlocked.add(name);
   void steamStatus().then((s) => {
     if (s.ready) call('achieve', { name }).catch((e: Error) => console.warn('[steam] achievement', name, e.message));
@@ -44,7 +46,7 @@ export function steamAchieve(name: string): void {
 
 /** The rich presence that Steam shows to the player's friends (the tokens in steam/rich-presence.vdf). */
 export function steamPresence(values: Record<string, string | number | null>): void {
-  if (!desktopApi?.steam) return;
+  if (DEMO || !desktopApi?.steam) return;
   void steamStatus().then((s) => {
     if (!s.ready) return;
     for (const [key, value] of Object.entries(values)) call('presence', { key, value: value == null ? null : String(value) }).catch(() => {});
@@ -68,6 +70,8 @@ let token: string | null = null;
  * with the Waves' reports (their checked runs go to Steam's leaderboard) and the ranking's reads. Null without Steam.
  */
 export function steamSession(): Promise<string | null> {
+  // (the demo: no ranking, so no sign-in on our server; its feedback says the SteamID the helper gives)
+  if (DEMO) return Promise.resolve(null);
   session ??= (async () => {
     const ticket = await steamTicket();
     if (!ticket) return null;

@@ -1,6 +1,8 @@
 // One run of the waves mode (src/client/waves.ts), driven by ClientGame every tick: the waves (bots
 // joining a few at a time, a boss every 5th), the breaks between them, the crates (new ones at each
 // break and now and then), the power-ups they drop and their effects, the lives and the end.
+import { DEMO, DEMO_LAST_WAVE } from './demo';
+import { wavesPower } from './wavesPower';
 import { achieve, achieveKills, achieveWaves, addWavesKills } from './achievements';
 import { steamPresence } from './steam';
 import { desktopApi } from './desktop';
@@ -127,6 +129,12 @@ export interface WavesEnd {
    * the Essence earned and the progress with it, a new best (the wave, then the level) and the best before it.
    */
   horde?: { level: number; essence: RunEssence; progress: HordeProgress; isBest: boolean; bestWave: number; bestLevel: number };
+  /** The demo's last boss down (src/client/demo.ts): the demo's summary instead of the run's end. */
+  demo?: boolean;
+  /** The Power the run began with (the Workshop and the starting weapon: wavesPower). */
+  power?: number;
+  /** Every death of the run (`deaths` counts those before the last wave began). */
+  allDeaths?: number;
 }
 
 type TimedPower = 'speed' | 'rapid' | 'shield' | 'fury';
@@ -489,6 +497,12 @@ export class WavesRun {
           this.saveCheckpoint(b.wave, b.build);
           this.waveBuild = null;
         }
+        // The demo's last boss down: the demo is over (HudLayer.showDemoEnd)
+        if (DEMO && boss.wave >= DEMO_LAST_WAVE && !this.ctx.horde && !this.script) {
+          this.demoDone = true;
+          this.end();
+          return;
+        }
         // The boss fell: three cards of every rarity, the game waits for the choice
         this.offerCards();
       }
@@ -763,7 +777,9 @@ export class WavesRun {
     // Cleared: nobody left to come or standing
     // Time's up: the next wave comes, whoever is still standing stays (the clock waits while the player is dead)
     if (this.ctx.me.isAlive) this.waveLeft -= TICK;
-    if (this.waveLeft <= 0) {
+    // (the demo: its last wave goes on until its boss falls, never the next one)
+    if (this.waveLeft <= 0 && DEMO && this.wave >= DEMO_LAST_WAVE && !this.ctx.horde) this.waveLeft = 0;
+    else if (this.waveLeft <= 0) {
       this.startWave();
       return;
     }
@@ -2015,6 +2031,9 @@ export class WavesRun {
     return this.finish();
   }
 
+  /** The demo's last boss down (DEMO): the run ends with the demo's summary. */
+  private demoDone = false;
+
   private end(): void {
     steamPresence({ steam_display: '#Menu', wave: null });
     this.ctx.onEnd(this.finish());
@@ -2063,6 +2082,9 @@ export class WavesRun {
       startTime,
       playTime,
       splitsBefore,
+      demo: this.demoDone,
+      allDeaths: this.ctx.me.deaths,
+      power: wavesPower(this.ctx.levels, this.ctx.startWeapon).power,
     };
   }
 
