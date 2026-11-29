@@ -134,6 +134,17 @@ export class LobbyRanking {
   refresh(tab?: Tab): void {
     if (tab) this.tab = tab;
     if (this.started) {
+      // Back from a run (`tab`): the server checks it and writes it a few seconds after it ends (Steam's leaderboard
+      // too), so the lists are read again then (Erick, 28/11/2026: the column showed the wave of before)
+      if (tab) {
+        this.cache.clear();
+        for (const ms of [4000, 12000]) {
+          window.setTimeout(() => {
+            this.cache.clear();
+            void this.render();
+          }, ms);
+        }
+      }
       void this.render();
       return;
     }
