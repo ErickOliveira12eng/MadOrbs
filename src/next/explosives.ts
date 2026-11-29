@@ -237,6 +237,12 @@ export class Fire<T extends object> {
   step(dt: number, targets: readonly (T & { x: number; y: number; r: number })[]): Map<T, number> {
     const out = new Map<T, number>();
     this.left -= dt;
+    // Whoever is no longer among the targets (dead) stops burning: the game brings a fallen Orb back as another one, the
+    // same object, and it rose alight across the map and burned to death (Erick, 29/11/2026)
+    if (this.alight.size) {
+      const here = new Set<T>(targets);
+      for (const c of [...this.alight.keys()]) if (!here.has(c)) this.alight.delete(c);
+    }
     for (const c of targets) {
       const inside = this.left > 0 && Math.hypot(c.x - this.x, c.y - this.y) <= this.t.fire.radius + c.r;
       if (inside) this.alight.set(c, this.t.burn);
