@@ -12,6 +12,7 @@ import { icon, type IconName } from './icons';
 import type { OrbStudio } from './orbStudio';
 import { skinInfo } from './settings';
 import { steamUi } from './steamMenu';
+import { desktop } from '../client/desktop';import { steamToken } from '../client/steam';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -111,6 +112,29 @@ export async function drawOrbPics(root: HTMLElement, studio: OrbStudio): Promise
   }
 }
 
+/**
+ * Steam's leaderboard of the Waves (the desktop program signed in by Steam: src/server/steam.ts) as ranking rows: the
+ * Steam names and avatars, the wave and the time; `top` 10 (the start screen's column) or 50 (this window).
+ */
+export async function steamRankingRows(scope: 'global' | 'friends', top: 10 | 50 = 10): Promise<{ rows: RankingRow[]; total: number }> {
+  const r = await fetch(`/api/steam/ranking?scope=${scope}&top=${top}`, { headers: { 'x-steam': steamToken() ?? '' }, cache: 'no-store' });
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  const got = (await r.json()) as { total: number; rows: { rank: number; name: string; avatar: string; wave: number; time: number | null; is_me: boolean }[] };
+  const rows: RankingRow[] = got.rows.map((x) => ({
+    rank: x.rank,
+    tag: '',
+    name: x.name,
+    skin: '',
+    red: '',
+    green: '',
+    blue: '',
+    stats: (x.time === null ? { wave: x.wave } : { wave: x.wave, time: x.time }) as Record<string, number>,
+    is_me: x.is_me,
+    avatar: x.avatar || undefined,
+  }));
+  return { rows, total: got.total };
+}
+
 export class RankingModal {
   private readonly root = $('rankingModal');
   private mode: RankingMode = 'dm';
@@ -144,7 +168,7 @@ export class RankingModal {
       tabs.hidden = true;
       const sub = this.root.querySelector<HTMLElement>('.modal-sub')!;
       sub.removeAttribute('data-i18n');
-      sub.textContent = t('ranking.subSteam');
+      sub.textContent = t(desktop ? 'ranking.subDesktop' : 'ranking.subSteam');
     }
     for (const mode of modes) {
       const b = document.createElement('button');
@@ -213,13 +237,16 @@ export class RankingModal {
 
   private async render(): Promise<void> {
     const mode = this.mode;
+    // The desktop program signed in by Steam: Steam's leaderboard (the top 50), the Steam names and avatars
+    const steam = desktop && !!steamToken() && mode === 'waves';
     for (const b of $('rankingModes').querySelectorAll<HTMLElement>('[data-mode]')) b.setAttribute('aria-checked', String(b.dataset.mode === mode));
-    $('rankingSave').innerHTML = this.account.signedIn
+    $('rankingSave').innerHTML = this.account.signedIn || desktop
       ? ''
       : `<span>${t('ranking.signInText')}</span><button type="button" class="pill-btn">${icon('user', 16)}${t('account.signIn')}</button>`;
-    $('rankingSave').hidden = this.account.signedIn;
+    $('rankingSave').hidden = this.account.signedIn || desktop;
     const body = $('rankingBody');
-    let cached = this.cache.get(mode);
+    const cacheKey = (steam ? 'steam' : mode) as RankingMode;
+    let cached = this.cache.get(cacheKey);
     if (!cached || performance.now() - cached.at > 60_000) {
       // The list on screen stays (dimmed) until the new one comes; "loading" only on an empty window
       if (!cached) {
@@ -227,8 +254,8 @@ export class RankingModal {
         else body.classList.add('stale');
       }
       try {
-        cached = { at: performance.now(), rows: await this.account.ranking(mode) };
-        this.cache.set(mode, cached);
+        cached = { at: performance.now(), rows: steam ? (await steamRankingRows('global', 50)).rows : await this.account.ranking(mode) };
+        this.cache.set(cacheKey, cached);
       } catch (e) {
         console.warn('[ranking]', e);
         if (this.mode === mode) {
@@ -245,7 +272,8 @@ export class RankingModal {
       this.setBody(`<p class="ranking-note">${t('ranking.empty')}</p>`);
       return;
     }
-    const cols = COLUMNS[mode];
+    // (Steam's list: the wave and the time, no Power nor runs)
+    const cols = steam ? COLUMNS.waves.slice(0, 2) : COLUMNS[mode];
     const by = cols[0];
     const name = (r: RankingRow) => esc(r.name || 'Orb');
     const you = (r: RankingRow) => (r.is_me ? `<em>${t('ranking.you')}</em>` : '');
@@ -255,8 +283,10 @@ export class RankingModal {
     const step = (r: RankingRow) =>
       `<div class="rk-step p${r.rank}${r.is_me ? ' me' : ''}">` +
       `<span class="rk-medal">${r.rank}</span>` +
-      `<img class="rk-orb" alt="" width="${PODIUM_ORB[r.rank]}" height="${PODIUM_ORB[r.rank]}" style="${orbStyle(r)}" data-orb="${[r.skin, r.red, r.green, r.blue, PODIUM_ORB[r.rank], ((mode === 'waves' || mode === 'vesuvius') && crownFor(r.stats.wave ?? 0)) || ''].join('|')}" />` +
-      `<b class="rk-name">${name(r)}</b><small class="rk-tag">#${esc(r.tag)}${you(r)}</small>` +
+      (r.avatar
+        ? `<img class="rk-orb avatar ready" alt="" width="${PODIUM_ORB[r.rank]}" height="${PODIUM_ORB[r.rank]}" src="${esc(r.avatar)}" referrerpolicy="no-referrer" />`
+        : `<img class="rk-orb" alt="" width="${PODIUM_ORB[r.rank]}" height="${PODIUM_ORB[r.rank]}" style="${orbStyle(r)}" data-orb="${[r.skin, r.red, r.green, r.blue, PODIUM_ORB[r.rank], ((mode === 'waves' || mode === 'vesuvius') && crownFor(r.stats.wave ?? 0)) || ''].join('|')}" />`) +
+      `<b class="rk-name">${name(r)}</b><small class="rk-tag">${r.tag ? `#${esc(r.tag)}` : ''}${you(r)}</small>` +
       `<span class="rk-big">${by.cell(r)}</span><span class="rk-label">${t(by.head)}</span>` +
       (cols[1] ? `<span class="rk-more">${t(cols[1].head)}: <b>${cols[1].cell(r)}</b>${mode === 'waves' && cols[2] ? ` · ${t(cols[2].head)}: <b>${cols[2].cell(r)}</b>` : ''}</span>` : '') +
       `</div>`;
@@ -279,7 +309,7 @@ export class RankingModal {
         list +=
           `<div class="rk-row${r.is_me ? ' me' : ''}" style="${grid}">` +
           `<span class="pos">${r.rank}</span>` +
-          `<span class="who">${orbImg(r, 22)}<b>${name(r)}</b><small>#${esc(r.tag)}</small>${you(r)}</span>` +
+          `<span class="who">${orbImg(r, 22)}<b>${name(r)}</b>${r.tag ? `<small>#${esc(r.tag)}</small>` : ''}${you(r)}</span>` +
           shownCols.map((c, i) => `<span${i === 0 ? ' class="by"' : ''}>${c.cell(r)}</span>`).join('') +
           `</div>`;
       }
@@ -287,6 +317,6 @@ export class RankingModal {
     }
     // The waves' time: a record from before 23/10/2026 has none (until that wave is reached again)
     const noTime = mode === 'waves' && rows.some((r) => typeof r.stats.time !== 'number') ? `<p class="ranking-note small">${t('ranking.noTime')}</p>` : '';
-    this.setBody(`${podium}${list}<p class="ranking-note small">${t(`ranking.note.${mode}` as Key)}</p>${noTime}`);
+    this.setBody(`${podium}${list}<p class="ranking-note small">${t(steam ? 'ranking.note.steam' : (`ranking.note.${mode}` as Key))}</p>${steam ? '' : noTime}`);
   }
 }

@@ -114,6 +114,8 @@ export const zhTw: Partial<Record<Key, string>> = {
   'lobby.perfNone.vesuvius': "擊敗維蘇威(在波次中超過第 100 波後)即可進入此排行榜。",
   'ranking.sub': "擁有帳號的頂尖玩家,依模式分列。",
   'ranking.subSteam': "在波次中走得最遠的帳號玩家。",
+  'ranking.subDesktop': '在波次中走得最遠的 Steam 玩家。',
+  'ranking.note.steam': '依達到的最高波次排名;相同時,更快到達者優先(每次死亡加 30 秒)。',
   'ranking.player': "玩家",
   'ranking.levels': "關卡",
   'ranking.reachTime': "時間",

@@ -114,6 +114,8 @@ export const de: Partial<Record<Key, string>> = {
   'lobby.perfNone.vesuvius': "Besiege den Vesuv (nach Welle 100 der Wellen), um in diese Rangliste zu kommen.",
   'ranking.sub': "Die besten Spieler mit Konto, Modus für Modus.",
   'ranking.subSteam': "Die Spieler mit Konto, die in den Wellen am weitesten gekommen sind.",
+  'ranking.subDesktop': 'Die Steam-Spieler, die in den Wellen am weitesten gekommen sind.',
+  'ranking.note.steam': 'Nach der höchsten erreichten Welle; bei Gleichstand, wer sie schneller erreicht hat (jeder Tod zählt 30 s).',
   'ranking.player': "Spieler",
   'ranking.levels': "Level",
   'ranking.reachTime': "Zeit",

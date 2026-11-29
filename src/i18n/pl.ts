@@ -114,6 +114,8 @@ export const pl: Partial<Record<Key, string>> = {
   'lobby.perfNone.vesuvius': "Pokonaj Wezuwiusza (po fali 100 w Falach), aby trafić do tego rankingu.",
   'ranking.sub': "Najlepsi gracze z kontem, tryb po trybie.",
   'ranking.subSteam': "Gracze z kontem, którzy zaszli najdalej w Falach.",
+  'ranking.subDesktop': 'Gracze Steam, którzy zaszli najdalej w Falach.',
+  'ranking.note.steam': 'Według najwyższej osiągniętej fali; przy remisie liczy się, kto dotarł do niej szybciej (każda śmierć dodaje 30 s).',
   'ranking.player': "Gracz",
   'ranking.levels': "Poziomy",
   'ranking.reachTime': "Czas",

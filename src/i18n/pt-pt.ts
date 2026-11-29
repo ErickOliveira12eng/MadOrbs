@@ -114,6 +114,8 @@ export const ptPt: Partial<Record<Key, string>> = {
   'lobby.perfNone.vesuvius': "Vença o Vesúvio (depois da vaga 100 das Vagas) para entrar nesta classificação.",
   'ranking.sub': "Os melhores jogadores com conta, modo a modo.",
   'ranking.subSteam': "Os jogadores com conta que foram mais longe nas Vagas.",
+  'ranking.subDesktop': 'Os jogadores da Steam que foram mais longe nas Vagas.',
+  'ranking.note.steam': 'Pela maior vaga alcançada; no empate, quem chegou a ela mais depressa (cada morte soma 30 s).',
   'ranking.player': "Jogador",
   'ranking.levels': "Fases",
   'ranking.reachTime': "Tempo",

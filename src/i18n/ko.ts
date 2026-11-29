@@ -114,6 +114,8 @@ export const ko: Partial<Record<Key, string>> = {
   'lobby.perfNone.vesuvius': "베수비오를 쓰러뜨리면(웨이브 100 이후) 이 랭킹에 올라요.",
   'ranking.sub': "계정이 있는 최상위 플레이어, 모드별.",
   'ranking.subSteam': "웨이브에서 가장 멀리 간 계정 플레이어.",
+  'ranking.subDesktop': '웨이브에서 가장 멀리 간 Steam 플레이어.',
+  'ranking.note.steam': '도달한 최고 웨이브 순. 같으면 더 빨리 도달한 사람(사망마다 30초 추가).',
   'ranking.player': "플레이어",
   'ranking.levels': "스테이지",
   'ranking.reachTime': "시간",

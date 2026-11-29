@@ -114,6 +114,8 @@ export const uk: Partial<Record<Key, string>> = {
   'lobby.perfNone.vesuvius': "Здолай Везувій (після 100-ї хвилі у Хвилях), щоб потрапити в цей рейтинг.",
   'ranking.sub': "Найкращі гравці з акаунтом, за кожним режимом.",
   'ranking.subSteam': "Гравці з акаунтом, які пройшли найдалі у Хвилях.",
+  'ranking.subDesktop': 'Гравці Steam, які пройшли Хвилі найдалі.',
+  'ranking.note.steam': 'За найвищою досягнутою хвилею; за рівності — хто дійшов до неї швидше (кожна смерть додає 30 с).',
   'ranking.player': "Гравець",
   'ranking.levels': "Рівні",
   'ranking.reachTime': "Час",

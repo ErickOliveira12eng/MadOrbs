@@ -508,6 +508,8 @@ export const es: Record<Key, string> = {
   'lobby.perfNone.vesuvius': 'Vence al Vesubio (después de la oleada 100 de las Oleadas) para entrar en este ranking.',
   'ranking.sub': 'Los mejores jugadores con cuenta, modo por modo.',
   'ranking.subSteam': 'Los jugadores con cuenta que llegaron más lejos en las Oleadas.',
+  'ranking.subDesktop': 'Los jugadores de Steam que llegaron más lejos en las Oleadas.',
+  'ranking.note.steam': 'Por la oleada más alta alcanzada; en el empate, quien llegó a ella más rápido (cada muerte suma 30 s).',
   'ranking.player': 'Jugador',
   'ranking.levels': 'Niveles',
   'ranking.reachTime': 'Tiempo',

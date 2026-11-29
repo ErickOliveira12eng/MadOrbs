@@ -114,6 +114,8 @@ export const it: Partial<Record<Key, string>> = {
   'lobby.perfNone.vesuvius': "Batti il Vesuvio (oltre l'ondata 100 delle Ondate) per entrare in questa classifica.",
   'ranking.sub': "I migliori giocatori con un account, modalità per modalità.",
   'ranking.subSteam': "I giocatori con un account arrivati più lontano nelle Ondate.",
+  'ranking.subDesktop': 'I giocatori di Steam arrivati più lontano nelle Ondate.',
+  'ranking.note.steam': "Per l'ondata più alta raggiunta; a parità, chi l'ha raggiunta prima (ogni morte aggiunge 30 s).",
   'ranking.player': "Giocatore",
   'ranking.levels': "Livelli",
   'ranking.reachTime': "Tempo",

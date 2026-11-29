@@ -114,6 +114,8 @@ export const ru: Partial<Record<Key, string>> = {
   'lobby.perfNone.vesuvius': "Победи Везувий (после 100-й волны в Волнах), чтобы попасть в этот рейтинг.",
   'ranking.sub': "Лучшие игроки с аккаунтом, по каждому режиму.",
   'ranking.subSteam': "Игроки с аккаунтом, прошедшие дальше всех в Волнах.",
+  'ranking.subDesktop': 'Игроки Steam, которые дальше всех прошли Волны.',
+  'ranking.note.steam': 'По самой высокой достигнутой волне; при равенстве — кто дошёл до неё быстрее (каждая смерть добавляет 30 с).',
   'ranking.player': "Игрок",
   'ranking.levels': "Уровни",
   'ranking.reachTime': "Время",

@@ -12,7 +12,7 @@ import type { RoomMode } from '../net/protocol';
 import type { Account, RankingMode, RankingRow } from './account';
 import { icon } from './icons';
 import type { OrbStudio } from './orbStudio';
-import { COLUMNS, drawOrbPics, esc, notYet, orbImg } from './rankingModal';
+import { COLUMNS, drawOrbPics, esc, notYet, orbImg, steamRankingRows } from './rankingModal';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -153,30 +153,10 @@ export class LobbyRanking {
     const key = `${mode}:${signed}:${steam}`;
     const got = this.cache.get(key);
     if (got && performance.now() - got.at < CACHE_MS) return got;
-    const { rows, total } = steam ? await this.readSteam(steam) : await this.account.rankingNear(mode, TOP, 0);
+    const { rows, total } = steam ? await steamRankingRows(steam) : await this.account.rankingNear(mode, TOP, 0);
     const fresh = { at: performance.now(), rows, total };
     this.cache.set(key, fresh);
     return fresh;
-  }
-
-  /** Steam's leaderboard of the Waves (src/server/steam.ts), as the column's rows. */
-  private async readSteam(scope: 'global' | 'friends'): Promise<{ rows: RankingRow[]; total: number }> {
-    const r = await fetch(`/api/steam/ranking?scope=${scope}`, { headers: { 'x-steam': steamToken() ?? '' }, cache: 'no-store' });
-    if (!r.ok) throw new Error(`HTTP ${r.status}`);
-    const got = (await r.json()) as { total: number; rows: { rank: number; steamId: string; name: string; avatar: string; wave: number; time: number | null; is_me: boolean }[] };
-    const rows: RankingRow[] = got.rows.map((x) => ({
-      rank: x.rank,
-      tag: '',
-      name: x.name,
-      skin: '',
-      red: '',
-      green: '',
-      blue: '',
-      stats: (x.time === null ? { wave: x.wave } : { wave: x.wave, time: x.time }) as Record<string, number>,
-      is_me: x.is_me,
-      avatar: x.avatar || undefined,
-    }));
-    return { rows, total: got.total };
   }
 
   private setList(html: string): void {

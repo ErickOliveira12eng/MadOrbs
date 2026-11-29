@@ -114,6 +114,8 @@ export const fr: Partial<Record<Key, string>> = {
   'lobby.perfNone.vesuvius': "Battez le Vésuve (après la vague 100 des Vagues) pour entrer dans ce classement.",
   'ranking.sub': "Les meilleurs joueurs avec un compte, mode par mode.",
   'ranking.subSteam': "Les joueurs avec un compte qui sont allés le plus loin dans les Vagues.",
+  'ranking.subDesktop': 'Les joueurs Steam qui sont allés le plus loin dans les Vagues.',
+  'ranking.note.steam': "Par la vague la plus haute atteinte ; à égalité, celui qui l'a atteinte le plus vite (chaque mort ajoute 30 s).",
   'ranking.player': "Joueur",
   'ranking.levels': "Niveaux",
   'ranking.reachTime': "Temps",

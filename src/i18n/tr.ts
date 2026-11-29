@@ -114,6 +114,8 @@ export const tr: Partial<Record<Key, string>> = {
   'lobby.perfNone.vesuvius': "Bu sıralamaya girmek için Vezüv'ü yen (Dalgalar'ın 100. dalgasından sonra).",
   'ranking.sub': "Hesabı olan en iyi oyuncular, mod mod.",
   'ranking.subSteam': "Dalgalar'da en uzağa giden hesap sahibi oyuncular.",
+  'ranking.subDesktop': 'Dalgalarda en uzağa giden Steam oyuncuları.',
+  'ranking.note.steam': 'Ulaşılan en yüksek dalgaya göre; eşitlikte ona daha hızlı ulaşan (her ölüm 30 sn ekler).',
   'ranking.player': "Oyuncu",
   'ranking.levels': "Seviyeler",
   'ranking.reachTime': "Süre",

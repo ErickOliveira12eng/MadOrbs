@@ -511,6 +511,8 @@ export const en = {
   'lobby.perfNone.vesuvius': 'Beat the Vesuvius (past wave 100 of the Waves) to get into this ranking.',
   'ranking.sub': 'The best players with an account, mode by mode.',
   'ranking.subSteam': 'The players with an account who went furthest in the Waves.',
+  'ranking.subDesktop': 'The Steam players who went furthest in the Waves.',
+  'ranking.note.steam': 'By the highest wave reached; on a tie, whoever reached it sooner (each death adds 30 s).',
   'ranking.player': 'Player',
   'ranking.levels': 'Levels',
   'ranking.reachTime': 'Time',

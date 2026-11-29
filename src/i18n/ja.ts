@@ -114,6 +114,8 @@ export const ja: Partial<Record<Key, string>> = {
   'lobby.perfNone.vesuvius': "ヴェスヴィオを倒す(ウェーブで 100 を超えた後)と、このランキングに載ります。",
   'ranking.sub': "アカウントを持つトッププレイヤー、モード別。",
   'ranking.subSteam': "ウェーブで最も遠くまで進んだアカウントのプレイヤー。",
+  'ranking.subDesktop': 'ウェーブで最も遠くまで進んだSteamプレイヤー。',
+  'ranking.note.steam': '到達した最高ウェーブ順。同じなら、より早く到達した人(死亡ごとに30秒加算)。',
   'ranking.player': "プレイヤー",
   'ranking.levels': "ステージ",
   'ranking.reachTime': "タイム",

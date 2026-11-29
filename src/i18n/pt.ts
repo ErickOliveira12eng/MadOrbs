@@ -508,6 +508,8 @@ export const pt: Record<Key, string> = {
   'lobby.perfNone.vesuvius': 'Vença o Vesúvio (depois da onda 100 das Ondas) para entrar neste ranking.',
   'ranking.sub': 'Os melhores jogadores com conta, modo a modo.',
   'ranking.subSteam': 'Os jogadores com conta que foram mais longe nas Ondas.',
+  'ranking.subDesktop': 'Os jogadores da Steam que foram mais longe nas Ondas.',
+  'ranking.note.steam': 'Pela maior onda alcançada; no empate, quem chegou a ela mais rápido (cada morte soma 30 s).',
   'ranking.player': 'Jogador',
   'ranking.levels': 'Fases',
   'ranking.reachTime': 'Tempo',
