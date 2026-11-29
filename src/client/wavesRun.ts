@@ -1,7 +1,7 @@
 // One run of the waves mode (src/client/waves.ts), driven by ClientGame every tick: the waves (bots
 // joining a few at a time, a boss every 5th), the breaks between them, the crates (new ones at each
 // break and now and then), the power-ups they drop and their effects, the lives and the end.
-import { achieve, achieveBoss, achieveWaves } from './achievements';
+import { achieve, achieveKills, achieveWaves, addWavesKills } from './achievements';
 import { steamPresence } from './steam';
 import { desktopApi } from './desktop';
 import * as THREE from 'three';
@@ -365,7 +365,6 @@ export class WavesRun {
         },
         announce: (key, params) => {
           if (key === 'goal.done' || key === 'goal.fail') track('wave_goal', { wave: this.wave, done: key === 'goal.done' });
-          if (key === 'goal.done' && this.counts) achieve('CHALLENGE');
           ctx.onWaveEvent?.(key, params);
         },
         onLaunch: (at) => ctx.onBossLaunch?.(at),
@@ -483,10 +482,7 @@ export class WavesRun {
         this.bosses++;
         const i = this.bossesUp.indexOf(boss.wave);
         this.bossesUp.splice(i >= 0 ? i : 0, 1);
-        if (this.counts) {
-          achieveBoss(bossKind(boss.wave));
-          this.achieveWaves(this.wave - 1);
-        }
+        if (this.counts) this.achieveWaves(this.wave - 1);
         // A checkpoint wave already gone by with its boss alive: saved now that it fell
         const b = this.waveBuild;
         if (b && b.wave < this.wave && !this.tested && !this.ctx.horde && !this.bossesUp.some((w) => w <= b.wave)) {
@@ -565,7 +561,6 @@ export class WavesRun {
       m.marks.dispose();
       this.minis.splice(this.minis.indexOf(m), 1);
       track('wave_mini_down', { wave: m.wave });
-      if (this.counts) achieve('MINI_BOSS');
       this.dropPerm(m.p.currentCF.position.x, m.p.currentCF.position.y);
       this.commonCardsAfter(m.wave);
     }
@@ -612,6 +607,7 @@ export class WavesRun {
     if (this.cards.rage && me.life < BERSERK_BELOW) me.damageBoost *= 1 + card('rage');
     // Vampire: life back for each kill
     if (me.kills > this.killsSeen) {
+      if (this.counts) achieveKills(me.kills);
       // (points of life: a bigger bar fills less of it)
       if (this.cards.vampire && me.isAlive) me.life = Math.min(1, me.life + (card('vampire') * (me.kills - this.killsSeen)) / me.lifeMax / (this.ctx.horde ? HORDE.swarm.count : 1));
       this.killsSeen = me.kills;
@@ -1257,7 +1253,6 @@ export class WavesRun {
     if (tier === 4) {
       // The metal crate: a boss's choice of cards (after the one on screen, if any)
       what = 'cards';
-      if (this.counts) achieve('METAL_CRATE');
       if (this.offer) this.metalOwed++;
       else this.offerCards(undefined, 0, 'metal');
     } else if (tier === 2) {
@@ -2030,6 +2025,8 @@ export class WavesRun {
     this.over = true;
     this.events?.stop();
     const kills = this.ctx.me.kills;
+    // (the kills of every run together: the KILLS_10000 achievement)
+    if (this.counts) addWavesKills(kills);
     const reached = Math.max(this.ctx.startWave, this.wave);
     if (this.ctx.horde) return this.finishHorde(reached, kills);
     // The record never past a boss that didn't fall (its time and checkpoints with it)

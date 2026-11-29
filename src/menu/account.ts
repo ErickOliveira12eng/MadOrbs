@@ -34,7 +34,7 @@ const STORAGE_KEY = 'madorbs.auth';
  */
 const OWNER_KEY = 'madorbs.progressOwner';
 /** This browser's progress kept for the account (the waves, their Workshop, the Vesuvius, the campaign, the records). */
-const PROGRESS_KEYS = ['madorbs.waves', 'madorbs.wavesProgress', 'madorbs.vesuvius', 'madorbs.campaign', 'madorbs.records'];
+const PROGRESS_KEYS = ['madorbs.waves', 'madorbs.wavesProgress', 'madorbs.vesuvius', 'madorbs.campaign', 'madorbs.records', 'madorbs.wavesKills'];
 /**
  * The Horde's progress (madorbs.horde) goes with them once the account can keep it (horde_progress read: the SQL
  * 20261115120000_horde_progress.sql ran); until then it stays in this browser, or signing out would lose it.
