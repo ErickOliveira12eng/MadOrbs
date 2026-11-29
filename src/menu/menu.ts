@@ -547,6 +547,7 @@ export class StartScreen {
     const name = cleanName(steamName);
     if (name && !isReservedName(name) && this.settings.name !== name) this.setName(name);
     this.nameInput.readOnly = true;
+    this.nameInput.tabIndex = -1;
     this.nameInput.classList.add('steam-name');
     this.nameInput.title = t('steam.nameLocked');
   }

@@ -25,8 +25,11 @@ export interface GunSpec {
   /** How far a bullet goes; with `rangeJitter`, each one from range × (1 − rangeJitter) to range. */
   range: number;
   rangeJitter?: number;
-  /** Shots before a reload, and the reload's seconds. */
-  magazine?: { size: number; reload: number };
+  /**
+   * Shots before a reload, and the reload's seconds. With the waves' attack speed (step's `rate`) the reload shortens
+   * only by rate^`boostExp`, never under `least` seconds (the shotgun: 3 / rate^0.3, 1.5 at least; Erick, 27/10/2026).
+   */
+  magazine?: { size: number; reload: number; boostExp?: number; least?: number };
   /** Heat each shot adds, the heat lost a second, and the heat it must cool to after overheating (1 is too hot). */
   heat?: { perShot: number; cool: number; resume: number };
   /** Where the bullets leave from: this far ahead of the Orb's centre, and this far to the side by turns. */
@@ -85,7 +88,7 @@ export const GUNS: Record<GunId, GunSpec> = {
     recoil: 1.5,
     range: 14,
     rangeJitter: 0.2,
-    magazine: { size: 6, reload: 3 },
+    magazine: { size: 6, reload: 3, boostExp: 0.3, least: 1.5 },
     muzzle: { ahead: 0.35, sides: [0] },
   },
   sniper: { id: 'sniper', interval: 2.0333, damage: 0.4, fan: [0], jitter: 0, spread: { min: 0, max: 0, perShot: 0, recover: 0 }, recoil: 1.5, range: 64, muzzle: { ahead: 0.45, sides: [0] } },
@@ -157,6 +160,9 @@ export class Gun {
   /** Seconds held since the trigger was pressed (the flame thrower's shrinking reach). */
   held = 0;
   private barrel = 0;
+  /** The step's time rate (the attack speed), and the length of the reload under way in the gun's time (0: none). */
+  private rate = 1;
+  private reloadSpan = 0;
 
   constructor(
     readonly spec: GunSpec,
@@ -168,16 +174,20 @@ export class Gun {
 
   /**
    * A step of `dt` seconds with the trigger `held` (or not), the Orb moving at `speed`: the shots that leave, each a
-   * list of bullets, and the push back to give the Orb (along the aim, backwards) in cells a second.
+   * list of bullets, and the push back to give the Orb (along the aim, backwards) in cells a second. `dt` is the gun's
+   * time, `rate` times the real one (the waves' attack speed): the flame's reach shrinks by the real seconds held (the
+   * attack speed never makes it shrink sooner) and a magazine's reload follows its own rule.
    */
-  step(dt: number, held: boolean, speed: number): { shots: Bullet[][]; recoil: number } {
+  step(dt: number, held: boolean, speed: number, rate = 1): { shots: Bullet[][]; recoil: number } {
     const s = this.spec;
+    this.rate = rate;
     this.spread = Math.max(s.spread.min, this.spread - s.spread.recover * dt);
     if (s.heat) {
       this.heat = Math.max(0, this.heat - s.heat.cool * dt);
       if (this.overheated && this.heat <= s.heat.resume) this.overheated = false;
     }
     this.wait -= dt;
+    if (this.wait <= 0) this.reloadSpan = 0;
     // Overheated, it owes no shots: they would all leave at once when it cools (and heat it again at once)
     if (this.overheated) this.wait = Math.max(this.wait, 0);
     const shots: Bullet[][] = [];
@@ -189,6 +199,7 @@ export class Gun {
       this.reloadIfOut();
       return { shots, recoil: 0 };
     }
+    this.held += dt / rate;
     // The photon rifle: the charge first, once it may fire again
     if (s.charge) {
       if (this.wait > 0) return { shots, recoil: 0 };
@@ -201,7 +212,6 @@ export class Gun {
     }
     while (this.wait <= 0 && !this.overheated) {
       shots.push(this.fire(speed));
-      this.held += s.interval;
       if (this.shells <= 0) this.reloadIfOut();
       else this.wait += s.interval;
     }
@@ -211,9 +221,22 @@ export class Gun {
   private reloadIfOut(): void {
     const m = this.spec.magazine;
     if (m && this.shells <= 0) {
-      this.wait = Math.max(this.wait, 0) + m.reload;
+      const real = Math.max(m.least ?? 0, m.reload / this.rate ** (m.boostExp ?? 1));
+      this.reloadSpan = real * this.rate;
+      this.wait = Math.max(this.wait, 0) + this.reloadSpan;
       this.shells = m.size;
     }
+  }
+
+  /**
+   * The shells to show (the HUD): during a reload they come in by the share of it gone, the last one at size/(size+1) of
+   * it, as the shotgun of this game always did.
+   */
+  loaded(): number {
+    const m = this.spec.magazine;
+    if (!m) return Infinity;
+    if (this.reloadSpan <= 0 || this.wait <= 0) return this.shells;
+    return Math.min(m.size, Math.floor((1 - this.wait / this.reloadSpan) * (m.size + 1) + 1e-6));
   }
 
   private fire(speed: number): Bullet[] {

@@ -1828,7 +1828,7 @@ export class HudLayer {
       if (me) {
         light = this.toStage(me.x, me.y);
         const D = WAVE_MODS.dark;
-        this.r.dark.style.background = `radial-gradient(circle at ${light[0].toFixed(0)}px ${light[1].toFixed(0)}px, transparent ${D.clear}px, rgba(2, 3, 8, 0.93) ${D.dark}px)`;
+        this.r.dark.style.background = `radial-gradient(circle at ${light[0].toFixed(0)}px ${light[1].toFixed(0)}px, transparent ${D.clear}px, rgb(2, 3, 8) ${D.dark}px)`;
       }
     }
     for (const p of f.players) {

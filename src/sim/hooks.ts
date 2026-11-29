@@ -46,6 +46,7 @@ export interface NextGunSpec {
   melee?: number;
   linger?: { seconds: number; every: number; share: number };
   launch?: { detonate: number };
+  magazine?: { size: number };
 }
 
 export interface NextGun {
@@ -57,7 +58,10 @@ export interface NextGun {
   heat: number;
   overheated: boolean;
   charged: number;
-  step(dt: number, held: boolean, speed: number): { shots: NextBullet[][]; recoil: number };
+  /** `rate`: the waves' attack speed (dt runs that much faster than the real time). */
+  step(dt: number, held: boolean, speed: number, rate?: number): { shots: NextBullet[][]; recoil: number };
+  /** The shells to show (the shotgun's HUD pips; Infinity without a magazine). */
+  loaded(): number;
 }
 
 export interface NextBlastSpec {

@@ -8268,6 +8268,9 @@ html.desktop .save.signin {
 .name-input.steam-name {
   cursor: default;
   caret-color: transparent;
+  /* (nothing to select nor click in it: a double click selected the name in blue; Erick, 29/11/2026) */
+  pointer-events: none;
+  user-select: none;
 }
 
 /* ---------------------------------------------------------------- the demo (src/client/demo.ts) */

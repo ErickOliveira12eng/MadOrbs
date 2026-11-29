@@ -722,7 +722,17 @@ export class Player {
     const wasHot = gun.overheated;
     const wasCharging = gun.charged > 0;
     // (the waves' attack speed: its clock runs faster)
-    const out = gun.step(delay * this.fireBoost, held, Math.hypot(this.currentCF.vel.x, this.currentCF.vel.y));
+    const out = gun.step(delay * this.fireBoost, held, Math.hypot(this.currentCF.vel.x, this.currentCF.vel.y), this.fireBoost);
+    // The shotgun's shells (the HUD's pips: this game's shotInc) and the sound of each one going in during the reload
+    const mag = gun.spec.magazine;
+    if (mag) {
+      const shown = gun.loaded();
+      const before = mag.size - w.shotInc;
+      if (before < mag.size && shown > before && out.shots.length === 0) {
+        for (let i = before; i < shown; i++) game.events.push({ type: 'shotgunReload', playerID: this.playerID, position: this.currentCF.position.clone() });
+      }
+      w.shotInc = mag.size - shown;
+    }
     if (!wasCharging && gun.charged > 0) {
       game.events.push({ type: 'photonCharge', playerID: this.playerID, position: this.currentCF.position.clone() });
     }

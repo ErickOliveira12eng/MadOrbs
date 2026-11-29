@@ -12,7 +12,19 @@ const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { fork } = require('node:child_process');
 
-app.setName('Mad Orbs');
+// The demo's package says its own App ID (npm run steam:demo): its own name, so its own user folder (the save its
+// Steam Cloud keeps, %APPDATA%/Mad Orbs Demo/save); until 29/11/2026 it shared the full game's folder.
+const STEAM_APP = String(require('../package.json').madorbsSteamApp ?? '');
+const IS_DEMO = STEAM_APP === '5769910';
+app.setName(IS_DEMO ? 'Mad Orbs Demo' : 'Mad Orbs');
+// The Steam overlay (Shift+Tab) draws over the game's window only with the GPU in the main process and without
+// DirectComposition (what steamworks.js's electronEnableSteamOverlay sets; no SDK needed for it): only when Steam started
+// the game (SteamGameId), the frames kept coming too (see the window). Steam injects the overlay itself.
+const FROM_STEAM = !!process.env.SteamGameId;
+if (FROM_STEAM) {
+  app.commandLine.appendSwitch('in-process-gpu');
+  app.commandLine.appendSwitch('disable-direct-composition');
+}
 // The tests (tools/test-desktop.mjs): their own folder, the window hidden and never full screen (it took over the screen)
 const TEST = process.env.MADORBS_TEST === '1';
 if (process.env.MADORBS_USER_DATA) app.setPath('userData', process.env.MADORBS_USER_DATA);
@@ -70,11 +82,21 @@ const readJson = (file) => {
 
 /** The progress (preload.cjs): one file in save/, the folder Steam's Auto-Cloud is set to keep. */
 const SAVE = () => userFile('save', 'madorbs.json');
+/** The demo's save, for the full game's first start: the progress made in the demo comes along. */
+const DEMO_SAVE = () => path.join(app.getPath('appData'), 'Mad Orbs Demo', 'save', 'madorbs.json');
 ipcMain.on('save:load', (e) => {
   try {
     e.returnValue = fs.readFileSync(SAVE(), 'utf8');
   } catch {
     e.returnValue = null;
+    if (!IS_DEMO && !TEST) {
+      try {
+        e.returnValue = fs.readFileSync(DEMO_SAVE(), 'utf8');
+        log('[save] the progress of the demo taken in');
+      } catch {
+        /* no demo played on this computer */
+      }
+    }
   }
 });
 ipcMain.on('save:store', (e, text) => {
@@ -123,7 +145,7 @@ function createWindow() {
     minHeight: 540,
     fullscreen: !!state.fullscreen,
     backgroundColor: '#07061a',
-    title: 'Mad Orbs',
+    title: IS_DEMO ? 'Mad Orbs Demo' : 'Mad Orbs',
     icon: path.join(ROOT, 'icon-192.png'),
     show: false,
     autoHideMenuBar: true,
@@ -138,6 +160,10 @@ function createWindow() {
   });
   // (the tests' window off the screen and without the focus: hidden, Windows never measured its frame)
   win.once('ready-to-show', () => (TEST ? win.showInactive() : win.show()));
+  // (the Steam overlay draws on the window's frames: a still menu sends none, so a frame is asked for 60 times a second)
+  if (FROM_STEAM) {
+    const frames = setInterval(() => (win && !win.isDestroyed() ? win.webContents.invalidate() : clearInterval(frames)), 1000 / 60);
+  }
   // The window's title is the game's, not the page's (the site's long title for search engines)
   win.on('page-title-updated', (e) => e.preventDefault());
   // The page's process gone (a crash, the GPU lost): written down, and the game opened again
@@ -214,7 +240,7 @@ function startSteam() {
   if (process.env.MADORBS_NO_STEAM === '1' || !fs.existsSync(file)) return setSteamStatus({ ready: false, reason: 'no helper' });
   try {
     // (the demo's package says its own App ID: npm run steam:demo, package.json's madorbsSteamApp)
-    const appId = String(require('../package.json').madorbsSteamApp ?? '');
+    const appId = STEAM_APP;
     const env = { ...process.env, ELECTRON_RUN_AS_NODE: '1', ...(/^\d+$/.test(appId) ? { MADORBS_STEAM_APP_ID: appId } : {}) };
     steam = fork(file, [], { execPath: process.execPath, env, stdio: ['ignore', 'ignore', 'pipe', 'ipc'] });
   } catch (e) {

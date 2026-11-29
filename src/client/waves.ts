@@ -304,10 +304,18 @@ export const WAVE_MODS = {
 export const MOD_MOST = 3;
 
 /**
+ * The demo's last waves before its boss, always these (Erick, 29/11/2026: the demo shows the special waves that catch
+ * the eye; 18 is a peak wave, the swarm on it the biggest crowd of the demo). The demo build only (VITE_DEMO=1).
+ */
+export const DEMO_MODS: Readonly<Record<number, WaveMod>> = { 16: 'giant', 17: 'dark', 18: 'swarm', 19: 'kamikaze' };
+const DEMO_BUILD = (import.meta as { env?: Record<string, string | undefined> }).env?.VITE_DEMO === '1';
+
+/**
  * The modifier of wave n (none on a boss's, a mini-boss's, before WAVE_MODS.from), at random; never `last`, the one
  * the special wave before had (Erick, 22/11/2026: no two alike in a row).
  */
 export function rollWaveMod(n: number, last: WaveMod | null = null): WaveMod | null {
+  if (DEMO_BUILD && DEMO_MODS[n]) return DEMO_MODS[n];
   const M = WAVE_MODS;
   if (n < M.from || n % WAVES.bossEvery === 0 || isMiniWave(n)) return null;
   const k = Math.min(1, (n - M.from) / Math.max(1, M.full - M.from));
