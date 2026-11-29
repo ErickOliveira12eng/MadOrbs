@@ -185,13 +185,19 @@ export function skinInfo(s: Pick<Settings, 'skin' | 'red' | 'green' | 'blue'>): 
   return { skin: s.skin, redDecal: hexToRgb(s.red), greenDecal: hexToRgb(s.green), blueDecal: hexToRgb(s.blue) };
 }
 
+/**
+ * Every channel a little lower whatever its slider (Erick, 29/11/2026: the game too loud, the music more so): the effects
+ * and the ambience about 2.5 dB down, the music about 5 dB; the sliders stay where they were.
+ */
+const OUTPUT_TRIM = { music: 0.56, sfx: 0.75, ambient: 0.75 };
+
 /** Slider positions feel linear when the gain follows their square. */
 export function applyAudioSettings(s: Settings): void {
   audio.setVolumes({
     muted: s.muted,
-    music: (s.music / 100) ** 2,
-    sfx: (s.sfx / 100) ** 2,
-    ambient: (s.ambient / 100) ** 2,
+    music: (s.music / 100) ** 2 * OUTPUT_TRIM.music,
+    sfx: (s.sfx / 100) ** 2 * OUTPUT_TRIM.sfx,
+    ambient: (s.ambient / 100) ** 2 * OUTPUT_TRIM.ambient,
     musicMuted: s.musicMuted,
     sfxMuted: s.sfxMuted,
     ambientMuted: s.ambientMuted,
