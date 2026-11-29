@@ -610,7 +610,7 @@ export const ptPt: Partial<Record<Key, string>> = {
   'card.drone': "Drone de Combate",
   'card.drone.desc': "Drones giram em volta de você e atiram sozinhos no inimigo mais perto. Drones: {v}",
   'card.homing': "Foguetes Teleguiados",
-  'card.homing.desc': "A cada 2 s, foguetes saem de você atrás dos inimigos mais perto. Foguetes: {v}",
+  'card.homing.desc': "A cada 6 s, foguetes saem de você atrás dos inimigos mais perto. Foguetes: {v}",
   'horde.crateRare': "Caixa rara!",
   'horde.crateEpic': "Caixa épica!",
   'horde.crateEnergy': "Uma energia grande no chão",

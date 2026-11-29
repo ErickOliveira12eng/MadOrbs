@@ -1022,7 +1022,7 @@ export const es: Record<Key, string> = {
   'card.drone': 'Dron de Combate',
   'card.drone.desc': 'Drones giran a tu alrededor y disparan solos al enemigo más cercano. Drones: {v}',
   'card.homing': 'Cohetes Teledirigidos',
-  'card.homing.desc': 'Cada 2 s, cohetes salen de ti tras los enemigos más cercanos. Cohetes: {v}',
+  'card.homing.desc': 'Cada 6 s, cohetes salen de ti tras los enemigos más cercanos. Cohetes: {v}',
   'horde.crateRare': '¡Caja rara!',
   'horde.crateEpic': '¡Caja épica!',
   'horde.crateEnergy': 'Una energía grande en el suelo',

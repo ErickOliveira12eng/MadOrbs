@@ -610,7 +610,7 @@ export const zh: Partial<Record<Key, string>> = {
   'card.drone': "战斗无人机",
   'card.drone.desc': "无人机围绕你飞行,自动射击最近的敌人。无人机:{v}",
   'card.homing': "追踪导弹",
-  'card.homing.desc': "每 2 秒从你身上射出导弹追向最近的敌人。导弹:{v}",
+  'card.homing.desc': "每 6 秒从你身上射出导弹追向最近的敌人。导弹:{v}",
   'horde.crateRare': "稀有箱子!",
   'horde.crateEpic': "史诗箱子!",
   'horde.crateEnergy': "地上有大块能量",

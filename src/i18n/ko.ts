@@ -610,7 +610,7 @@ export const ko: Partial<Record<Key, string>> = {
   'card.drone': "전투 드론",
   'card.drone.desc': "드론이 내 주위를 돌며 가장 가까운 적을 자동으로 쏴요. 드론: {v}",
   'card.homing': "유도 미사일",
-  'card.homing.desc': "2초마다 나에게서 미사일이 가장 가까운 적에게 날아가요. 미사일: {v}",
+  'card.homing.desc': "6초마다 나에게서 미사일이 가장 가까운 적에게 날아가요. 미사일: {v}",
   'horde.crateRare': "희귀 상자!",
   'horde.crateEpic': "에픽 상자!",
   'horde.crateEnergy': "바닥에 큰 에너지",

@@ -294,8 +294,10 @@ export const HORDE_ARMS = {
   blades: { damage: 0.08, gap: 0.45, turn: 230, radius: [0, 1.1, 1.2, 1.3, 1.4, 1.5], size: 0.28 },
   nova: { damage: 0.15, every: 3, range: 6 },
   aura: { damage: 0.05, gap: 0.5 },
-  drone: { damage: 0.12, gap: 0.7, range: 7, orbit: 0.9 },
-  homing: { every: 2.2, range: 9, share: 0.4, steer: 0.18 },
+  // (29/11/2026, Erick: in the Horde a player could stand still and they killed everything; with them in the Waves too,
+  // much less often: a drone every 0.7 s and three rockets of 40% every 2.2 s until then)
+  drone: { damage: 0.12, gap: 1.6, range: 7, orbit: 0.9 },
+  homing: { every: 6, range: 9, share: 0.2, steer: 0.18 },
 };
 
 /** The shot cards: more bullets, through and from one enemy to the next (CARD_GAP counts their levels). */

@@ -23,6 +23,16 @@ import { HordeArms } from './hordeArms';
 import { HordeArmsRenderer } from './render/hordeArmsRenderer';
 import type { CrateTier } from '../sim/crate';
 
+/** A card taken (WavesContext.onCardPicked): the kind of offer, its cards, the one taken, its level after it, its climb. */
+export interface CardPick {
+  wave: number;
+  kind: 'boss' | 'level' | 'common' | 'epic' | 'metal';
+  offered: CardID[];
+  picked: CardID;
+  level: number;
+  up: number;
+}
+
 /** A crate's choice of cards on screen: an epic crate's (three epics), a metal crate's (a boss's deal); false: none. */
 export type CrateCards = false | 'epic' | 'metal';
 import { VesuviusRenderer } from './render/vesuviusRenderer';
@@ -177,6 +187,11 @@ export interface WavesContext {
   onOrbital?: (position: Vec3) => void;
   /** The Black Hole card opens there. */
   onBlackHole?: (position: Vec3) => void;
+  /**
+   * A card taken (the admin page's card table, src/server/wavesRuns.ts; Erick, 29/11/2026: to balance them): the offer's
+   * kind, its cards, the one taken, its level after it and the levels it climbed. Never a tester's run.
+   */
+  onCardPicked?: (pick: CardPick) => void;
   /**
    * Three cards to choose from (the game waits for WavesRun.pick): the boss fell, or wave `afterWave`
    * (5, 15, 25...) ended (the commons only), or the Horde's level `levelUp` came (every rarity, no boss's extras).
@@ -1506,12 +1521,17 @@ export class WavesRun {
 
   /** The player took card `i` of the offer: its levels (one, or two), and the run goes on (or the next offer comes). */
   pick(i: number): void {
-    const o = this.offer?.[i];
+    const offer = this.offer ?? [];
+    const o = offer[i];
     if (!o) return;
     const id = o.id;
     this.cards[id] = Math.min(cardDef(id).max, (this.cards[id] ?? 0) + o.up);
     this.offer = null;
     track('waves_card', { card: id, level: this.cards[id]!, up: o.up, wave: this.wave });
+    if (!this.tested && !this.ctx.horde && !this.script) {
+      const kind: CardPick['kind'] = this.offerCrate === 'epic' ? 'epic' : this.offerCrate === 'metal' ? 'metal' : this.offerLevel > 0 ? 'level' : this.offerAfter !== undefined ? 'common' : 'boss';
+      this.ctx.onCardPicked?.({ wave: this.wave, kind, offered: offer.map((c) => c.id), picked: id, level: this.cards[id]!, up: o.up });
+    }
     if (cardDef(id).rarity === 'mythic' && this.counts) achieve('MYTHIC_CARD');
     if (id === 'shadow') this.reviveAllies();
     if (this.owedCards) {

@@ -1032,7 +1032,7 @@ export const en = {
   'card.drone': 'Combat Drone',
   'card.drone.desc': 'Drones turn around you and shoot the nearest enemy on their own. Drones: {v}',
   'card.homing': 'Homing Rockets',
-  'card.homing.desc': 'Every 2 s, rockets fly from you after the nearest enemies. Rockets: {v}',
+  'card.homing.desc': 'Every 6 s, rockets fly from you after the nearest enemies. Rockets: {v}',
   'horde.crateRare': 'Rare crate!',
   'horde.crateEpic': 'Epic crate!',
   'horde.crateEnergy': 'A big energy on the floor',

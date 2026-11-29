@@ -610,7 +610,7 @@ export const tr: Partial<Record<Key, string>> = {
   'card.drone': "Savaş Dronu",
   'card.drone.desc': "Dronlar etrafında döner ve en yakın düşmana kendiliğinden ateş eder. Dronlar: {v}",
   'card.homing': "Güdümlü Roketler",
-  'card.homing.desc': "Her 2 sn'de senden en yakın düşmanlara roketler uçar. Roketler: {v}",
+  'card.homing.desc': "Her 6 sn'de senden en yakın düşmanlara roketler uçar. Roketler: {v}",
   'horde.crateRare': "Nadir sandık!",
   'horde.crateEpic': "Destansı sandık!",
   'horde.crateEnergy': "Yerde büyük bir enerji",

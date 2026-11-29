@@ -527,6 +527,9 @@ export class ClientGame {
         audio.play(this.sounds.lifePack, 255);
       },
       onOrbital: (position) => audio.play3D(this.sounds.weapon[WEAPON_PHOTON_RIFLE], 8, position, 255),
+      onCardPicked: (pick) => {
+        if (this.wavesRunId) reportWavesRun({ phase: 'card', id: this.wavesRunId, ...pick });
+      },
       onBlackHole: (position) => audio.play3D(this.sounds.weapon[WEAPON_SHIELD], 8, position, 255),
       // The Horde's own cards (src/client/hordeArms.ts): their shots in the cards' gold, a quiet sound at most a few a second
       onArmsShot: (p1, p2) => {

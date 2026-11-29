@@ -610,7 +610,7 @@ export const it: Partial<Record<Key, string>> = {
   'card.drone': "Drone da combattimento",
   'card.drone.desc': "Droni ruotano intorno a te e sparano da soli al nemico più vicino. Droni: {v}",
   'card.homing': "Razzi a ricerca",
-  'card.homing.desc': "Ogni 2 s, razzi partono da te verso i nemici più vicini. Razzi: {v}",
+  'card.homing.desc': "Ogni 6 s, razzi partono da te verso i nemici più vicini. Razzi: {v}",
   'horde.crateRare': "Cassa rara!",
   'horde.crateEpic': "Cassa epica!",
   'horde.crateEnergy': "Una grossa energia a terra",

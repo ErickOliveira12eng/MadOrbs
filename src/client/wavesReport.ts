@@ -11,6 +11,8 @@ import { steamToken } from './steam';
 export type WavesRunReport =
   | { phase: 'start'; id: string; startWave: number; weapon: number; power: number; levels: Record<string, number> }
   | { phase: 'wave'; id: string; wave: number }
+  /** A card taken (the admin page's card table): WavesRun's CardPick. */
+  | { phase: 'card'; id: string; wave: number; kind: string; offered: string[]; picked: string; level: number; up: number }
   | {
       phase: 'end';
       id: string;

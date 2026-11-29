@@ -610,7 +610,7 @@ export const de: Partial<Record<Key, string>> = {
   'card.drone': "Kampfdrohne",
   'card.drone.desc': "Drohnen kreisen um dich und schießen von selbst auf den nächsten Gegner. Drohnen: {v}",
   'card.homing': "Lenkraketen",
-  'card.homing.desc': "Alle 2 s fliegen Raketen von dir aus den nächsten Gegnern hinterher. Raketen: {v}",
+  'card.homing.desc': "Alle 6 s fliegen Raketen von dir aus den nächsten Gegnern hinterher. Raketen: {v}",
   'horde.crateRare': "Seltene Kiste!",
   'horde.crateEpic': "Epische Kiste!",
   'horde.crateEnergy': "Eine große Energie am Boden",
