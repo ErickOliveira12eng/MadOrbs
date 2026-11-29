@@ -77,6 +77,7 @@ export const ja: Partial<Record<Key, string>> = {
   'steam.collection': "コレクション",
   'steam.collectionHint': "オーブ {n}/{m}",
   'steam.friends': "フレンド",
+  'steam.nameLocked': 'あなたのSteamの名前',
   'steam.global': "全体",
   'steam.onSteam': "Steam 版で登場",
   'steam.pass': "{name} を抜くまであと {n} ウェーブ",

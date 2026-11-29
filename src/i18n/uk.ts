@@ -77,6 +77,7 @@ export const uk: Partial<Record<Key, string>> = {
   'steam.collection': "Колекція",
   'steam.collectionHint': "Орби: {n} з {m}",
   'steam.friends': "Друзі",
+  'steam.nameLocked': 'Твоє ім’я в Steam',
   'steam.global': "Загальний",
   'steam.onSteam': "З'явиться у версії для Steam",
   'steam.pass': "Обжени {name}: лишилося хвиль: {n}",

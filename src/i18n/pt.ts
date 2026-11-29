@@ -471,6 +471,7 @@ export const pt: Record<Key, string> = {
   'steam.collection': 'Coleção',
   'steam.collectionHint': '{n} de {m} Orbs',
   'steam.friends': 'Amigos',
+  'steam.nameLocked': 'O seu nome da Steam',
   'steam.global': 'Global',
   'steam.onSteam': 'Chega com a versão da Steam',
   'steam.pass': 'Passe {name}: faltam {n} ondas',

@@ -474,6 +474,7 @@ export const en = {
   'steam.collection': 'Collection',
   'steam.collectionHint': '{n} of {m} Orbs',
   'steam.friends': 'Friends',
+  'steam.nameLocked': 'Your Steam name',
   'steam.global': 'Global',
   'steam.onSteam': 'Comes with the Steam version',
   'steam.pass': 'Pass {name}: {n} waves to go',

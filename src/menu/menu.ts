@@ -22,7 +22,7 @@ import { LobbyRanking } from './lobbyRanking';
 import { SteamMenu, steamUi } from './steamMenu';
 import { PcOnlyModal, sendLink, touchOnly } from './pcOnly';
 import { RoomModal, type PrivateRoomJoin } from './roomModal';
-import { isGuestName, isOldGeneratedName, randomGuestName } from './guestNames';
+import { isOldGeneratedName, randomGuestName } from './guestNames';
 import { Embers } from './embers';
 import { icon, type IconName } from './icons';
 import { OrbPicker } from './orbPicker';
@@ -539,22 +539,16 @@ export class StartScreen {
   }
 
   /**
-   * The desktop program's player, by Steam: his Steam name, unless he chose one of his own (a name the game gave, or
-   * the Steam name of before, follows his Steam name).
+   * The desktop program's player, by Steam: his Steam name, and the field locked (Erick, 28/11/2026: as in most Steam
+   * games; the Steam leaderboard shows it too). A Steam name the game's rules refuse (cleanName, isReservedName): the
+   * one he had, locked all the same.
    */
   useSteamName(steamName: string): void {
     const name = cleanName(steamName);
-    if (!name || isReservedName(name)) return;
-    let last = '';
-    try {
-      last = localStorage.getItem('madorbs.steamName') ?? '';
-      localStorage.setItem('madorbs.steamName', name);
-    } catch {
-      /* storage unavailable */
-    }
-    const current = this.settings.name;
-    if (current === name) return;
-    if (!current || isGuestName(current) || isOldGeneratedName(current) || current === last) this.setName(name);
+    if (name && !isReservedName(name) && this.settings.name !== name) this.setName(name);
+    this.nameInput.readOnly = true;
+    this.nameInput.classList.add('steam-name');
+    this.nameInput.title = t('steam.nameLocked');
   }
 
   private setName(name: string): void {

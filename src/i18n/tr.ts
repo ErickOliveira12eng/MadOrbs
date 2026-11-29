@@ -77,6 +77,7 @@ export const tr: Partial<Record<Key, string>> = {
   'steam.collection': "Koleksiyon",
   'steam.collectionHint': "Orb: {n}/{m}",
   'steam.friends': "Arkadaşlar",
+  'steam.nameLocked': 'Steam adın',
   'steam.global': "Genel",
   'steam.onSteam': "Steam sürümüyle gelecek",
   'steam.pass': "{name} oyuncusunu geç: {n} dalga kaldı",

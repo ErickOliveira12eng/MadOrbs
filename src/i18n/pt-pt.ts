@@ -77,6 +77,7 @@ export const ptPt: Partial<Record<Key, string>> = {
   'steam.collection': "Coleção",
   'steam.collectionHint': "{n} de {m} Orbs",
   'steam.friends': "Amigos",
+  'steam.nameLocked': 'O teu nome da Steam',
   'steam.global': "Global",
   'steam.onSteam': "Chega com a versão da Steam",
   'steam.pass': "Passe {name}: faltam {n} vagas",

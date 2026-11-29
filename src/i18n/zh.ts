@@ -77,6 +77,7 @@ export const zh: Partial<Record<Key, string>> = {
   'steam.collection': "收藏",
   'steam.collectionHint': "球球 {n}/{m}",
   'steam.friends': "好友",
+  'steam.nameLocked': '你的 Steam 名称',
   'steam.global': "全球",
   'steam.onSteam': "Steam 版本推出",
   'steam.pass': "再 {n} 波超过 {name}",

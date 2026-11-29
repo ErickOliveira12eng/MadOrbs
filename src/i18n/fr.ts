@@ -77,6 +77,7 @@ export const fr: Partial<Record<Key, string>> = {
   'steam.collection': "Collection",
   'steam.collectionHint': "{n} Orbs sur {m}",
   'steam.friends': "Amis",
+  'steam.nameLocked': 'Ton nom Steam',
   'steam.global': "Mondial",
   'steam.onSteam': "Arrive avec la version Steam",
   'steam.pass': "Dépassez {name} : encore {n} vagues",

@@ -77,6 +77,7 @@ export const ko: Partial<Record<Key, string>> = {
   'steam.collection': "컬렉션",
   'steam.collectionHint': "오브 {n}/{m}",
   'steam.friends': "친구",
+  'steam.nameLocked': 'Steam 이름',
   'steam.global': "전체",
   'steam.onSteam': "Steam 버전에서 제공",
   'steam.pass': "{name} 추월까지 {n}웨이브",

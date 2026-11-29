@@ -8240,3 +8240,9 @@ html.desktop .save.signin {
   border-radius: 6px;
   object-fit: cover;
 }
+
+/* The desktop program's player name: his Steam name, not edited here */
+.name-input.steam-name {
+  cursor: default;
+  caret-color: transparent;
+}
