@@ -397,10 +397,12 @@ export class StartScreen {
 
   /**
    * The first time in a mode (the waves, online), the tutorial or play now (src/menu/tutorialModal.ts); 'none': not
-   * asked (asked before, played the mode before, or a touch-only device, which plays nothing).
+   * asked (the tutorial played to its end, the mode played before, or a touch-only device, which plays nothing). Since
+   * 29/11/2026 a player with nothing yet is asked again even if asked before (Erick: a reset progress, and the first run
+   * didn't suggest it: the question had been asked once, long before); a run played or the tutorial done, never again.
    */
   private firstTime(kind: TutorialKind): Promise<TutorialAnswer | 'none'> {
-    if (touchOnly() || tutorialSeen(kind) || this.playedBefore(kind)) return Promise.resolve('none');
+    if (touchOnly() || tutorialSeen(kind, 'done') || this.playedBefore(kind)) return Promise.resolve('none');
     return this.tutorialAsk.ask(kind);
   }
 
