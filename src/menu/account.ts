@@ -465,6 +465,16 @@ export class Account {
     if (error) console.warn('[account] cannot save the checkpoint build', error.message);
   }
 
+  /**
+   * The Workshop reset (resetWorkshop): the account's levels back to zero and its Cores down to `earned`, else the next
+   * sign-in would join the old levels back (supabase/migrations/20261129160000_waves_workshop_reset.sql).
+   */
+  async resetWavesWorkshop(earned: number): Promise<void> {
+    if (!this.client || !this.session) return;
+    const { error } = await this.client.rpc('reset_waves_workshop', { p_earned: earned });
+    if (error) console.warn('[account] cannot reset the Workshop in the account', error.message);
+  }
+
   /** The waves' Cores or Workshop levels changed: the account keeps the most of each (waves_progress). */
   async saveWavesProgress(): Promise<void> {
     if (!this.client || !this.session) return;

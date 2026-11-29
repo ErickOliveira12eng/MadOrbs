@@ -504,6 +504,29 @@ export function buy(id: UpgradeID): WavesProgress | null {
   return p;
 }
 
+/**
+ * The Workshop's reset (Erick, 29/11/2026: to play "level 1" again, for everyone): every level back to zero, and the
+ * Cores spent back but RESET_FEE of them, taken out of the Cores ever earned. What it would cost now (null: nothing
+ * bought), without doing it.
+ */
+export const RESET_FEE = 0.3;
+export function resetQuote(p: WavesProgress = loadProgress()): { spent: number; fee: number; back: number } | null {
+  const s = spent(p.levels);
+  if (s <= 0) return null;
+  const fee = Math.ceil(s * RESET_FEE);
+  return { spent: s, fee, back: s - fee };
+}
+/** Resets the Workshop (resetQuote's numbers), the progress after it; null when nothing was bought. */
+export function resetWorkshop(): (WavesProgress & { fee: number; back: number }) | null {
+  const p = loadProgress();
+  const q = resetQuote(p);
+  if (!q) return null;
+  p.levels = { ...NO_LEVELS };
+  p.earned = Math.max(0, p.earned - q.fee);
+  saveProgress(p);
+  return { ...p, fee: q.fee, back: q.back };
+}
+
 /** How many upgrades the balance pays for right now (one level each): the menu's badge. */
 export function affordable(p: WavesProgress): number {
   const b = balance(p);

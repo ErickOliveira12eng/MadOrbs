@@ -24,6 +24,8 @@ import {
   SHOCK_COOLDOWN,
   balance,
   buy,
+  resetQuote,
+  resetWorkshop,
   checkpoints,
   claimDaily,
   dailyState,
@@ -261,6 +263,7 @@ export class WavesModal {
       this.render();
     });
     $('wvFilters').addEventListener('click', (e) => {
+      if ((e.target as HTMLElement).closest('[data-wsreset]')) return this.askReset();
       const b = (e.target as HTMLElement).closest<HTMLElement>('[data-filter]');
       if (!b) return;
       this.filter = b.dataset.filter as Filter;
@@ -475,6 +478,49 @@ export class WavesModal {
   /** The currency's icon in the Workshop shown. */
   private cur(size: number): string {
     return this.mode === 'horde' ? essenceIcon(size) : coreIcon(size);
+  }
+
+  /**
+   * The reset's question, in the window (the page can't use confirm()): what comes back and what's lost; reset, every
+   * level back to zero, the account told too.
+   */
+  private askReset(): void {
+    const q = resetQuote();
+    if (!q) return;
+    this.root.querySelector('.wv-confirm')?.remove();
+    const box = document.createElement('div');
+    box.className = 'wv-confirm';
+    box.setAttribute('role', 'alertdialog');
+    box.innerHTML =
+      `<div class="wv-confirm-card"><h3>${t('workshop.resetTitle')}</h3>` +
+      `<p>${t('workshop.resetText', { back: bigNum(q.back), spent: bigNum(q.spent), fee: bigNum(q.fee) })}</p>` +
+      `<div class="wv-confirm-btns"><button type="button" class="pill-btn" data-no>${t('workshop.resetCancel')}</button>` +
+      `<button type="button" class="pill-btn danger" data-yes>${t('workshop.resetOk')}</button></div></div>`;
+    const close = () => {
+      box.remove();
+      window.removeEventListener('keydown', onKey, true);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      close();
+    };
+    window.addEventListener('keydown', onKey, true);
+    box.addEventListener('click', (e) => {
+      const el = e.target as HTMLElement;
+      if (el === box || el.closest('[data-no]')) return close();
+      if (!el.closest('[data-yes]')) return;
+      close();
+      const p = resetWorkshop();
+      if (!p) return;
+      track('waves_reset', { fee: p.fee, back: p.back });
+      void this.account.resetWavesWorkshop(p.earned);
+      this.render();
+      this.onChange();
+    });
+    this.root.querySelector('.modal-card')!.append(box);
+    box.querySelector<HTMLButtonElement>('[data-no]')?.focus();
   }
 
   private render(): void {
@@ -746,8 +792,10 @@ export class WavesModal {
     if (!this.selected || !all.some((u) => u.id === this.selected)) this.selected = (all.find((u) => cost(u) <= cash) ?? all[0]).id;
     const afford = all.filter((u) => cost(u) <= cash).length;
     const chip = (f: Filter, label: string) => `<button type="button" class="${this.filter === f ? 'on' : ''}" data-filter="${f}" aria-pressed="${this.filter === f}">${label}</button>`;
+    // (the Workshop's reset, the Waves' only: resetWorkshop; Erick, 29/11/2026)
+    const reset = this.mode === 'horde' || !resetQuote() ? '' : `<button type="button" class="wv-reset" data-wsreset>${icon('rotate', 15)}${t('workshop.reset')}</button>`;
     $('wvFilters').innerHTML =
-      chip('all', `${t('workshop.filterAll')} · ${all.length}`) + chip('afford', `${t('workshop.filterAfford')} · ${afford}`) + chip('cheap', t('workshop.filterCheap'));
+      chip('all', `${t('workshop.filterAll')} · ${all.length}`) + chip('afford', `${t('workshop.filterAfford')} · ${afford}`) + chip('cheap', t('workshop.filterCheap')) + reset;
     if (this.filter === 'all') {
       $('wvUpgrades').innerHTML =
         '<div class="wv-cols">' +

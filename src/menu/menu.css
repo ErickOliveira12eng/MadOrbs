@@ -7434,6 +7434,73 @@ button.sm-gun:hover {
   color: #b9fff1;
 }
 
+/* The Workshop's reset (src/menu/wavesModal.ts askReset; Erick, 29/11/2026): at the filters' end, its question over the window */
+.wv-filters .wv-reset {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  border-color: rgba(255, 110, 110, 0.35);
+  color: #ffb3b3;
+}
+
+.wv-filters .wv-reset:hover {
+  border-color: rgba(255, 110, 110, 0.75);
+  background: rgba(255, 80, 80, 0.1);
+}
+
+.wv-reset svg {
+  width: 15px;
+  height: 15px;
+}
+
+.wv-confirm {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  border-radius: inherit;
+  background: rgba(4, 5, 14, 0.72);
+}
+
+.wv-confirm-card {
+  display: grid;
+  gap: 14px;
+  max-width: 460px;
+  padding: 26px 28px;
+  border: 1px solid rgba(255, 110, 110, 0.4);
+  border-radius: 18px;
+  background: linear-gradient(180deg, #1c1f3d 0%, #121530 100%);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+  text-align: center;
+}
+
+.wv-confirm-card h3 {
+  margin: 0;
+  font: 400 26px/1.1 var(--font-display);
+  color: #fff;
+}
+
+.wv-confirm-card p {
+  margin: 0;
+  color: rgba(214, 220, 240, 0.85);
+  font: 600 15px/1.5 var(--font-ui);
+}
+
+.wv-confirm-btns {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}
+
+.wv-confirm-btns .danger {
+  border-color: #ff5a5a;
+  background: linear-gradient(180deg, #ff7a7a 0%, #d8343e 100%);
+  color: #fff;
+}
+
 /* The cards: a column a kind (the cards' and the limits' share the last), or one list by price */
 .wv-cols,
 .wv-flat {
