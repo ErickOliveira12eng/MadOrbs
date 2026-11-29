@@ -79,7 +79,7 @@ export const ko: Partial<Record<Key, string>> = {
   'steam.friends': "친구",
   'feedback.button': '어떻게 느끼고 있어요?',
   'feedback.title': '알려 주세요: 지금까지 Mad Orbs 어때요?',
-  'feedback.rating': '평점 (선택)',
+  'feedback.rating': '평점',
   'feedback.placeholder': '좋았던 점, 거슬렸던 점, 부족한 점... 뭐든 도움이 돼요.',
   'feedback.send': '보내기',
   'feedback.sending': '보내는 중…',

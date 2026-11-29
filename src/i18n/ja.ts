@@ -79,7 +79,7 @@ export const ja: Partial<Record<Key, string>> = {
   'steam.friends': "フレンド",
   'feedback.button': '感想を聞かせて',
   'feedback.title': '教えて:ここまでの Mad Orbs はどう?',
-  'feedback.rating': '評価(任意)',
+  'feedback.rating': '評価',
   'feedback.placeholder': '良かったところ、イライラしたところ、足りないもの…何でも役に立ちます。',
   'feedback.send': '送信',
   'feedback.sending': '送信中…',

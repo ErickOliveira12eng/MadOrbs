@@ -79,7 +79,7 @@ export const zhTw: Partial<Record<Key, string>> = {
   'steam.friends': "好友",
   'feedback.button': '你覺得怎麼樣?',
   'feedback.title': '告訴我們:目前你覺得 Mad Orbs 怎麼樣?',
-  'feedback.rating': '你的評分(選填)',
+  'feedback.rating': '你的評分',
   'feedback.placeholder': '喜歡的、煩人的、缺少的……都有幫助。',
   'feedback.send': '傳送',
   'feedback.sending': '傳送中…',

@@ -79,7 +79,7 @@ export const tr: Partial<Record<Key, string>> = {
   'steam.friends': "Arkadaşlar",
   'feedback.button': 'Nasıl buldun?',
   'feedback.title': 'Bize anlat: Mad Orbs\'u şimdiye kadar nasıl buldun?',
-  'feedback.rating': 'Puanın (isteğe bağlı)',
+  'feedback.rating': 'Puanın',
   'feedback.placeholder': 'Neyi sevdin, ne canını sıktı, ne eksik... her şey yardımcı olur.',
   'feedback.send': 'Gönder',
   'feedback.sending': 'Gönderiliyor…',

@@ -1,5 +1,5 @@
-// "O que está achando?" (Erick, 28/11/2026: the demo's feedback box, an easier way than the store's comments): a text
-// up to 1,000 characters and a mark from 1 to 5 if the player wants, with the wave, the version, the language and his
+// "O que está achando?" (Erick, 28/11/2026: the demo's feedback box, an easier way than the store's comments): a mark
+// from 1 to 5 (required since 29/11/2026: sent without one, the stars shake) and a text up to 1,000 characters if the player wants, with the wave, the version, the language and his
 // SteamID (the desktop program) or the browser's identifier (the site) going along by themselves; POST /api/feedback
 // (src/server/feedback.ts), read on the admin page's "Feedback" screen. The same box in the demo's menu (a window), its
 // pause (a window over it) and inside its end summary (HudLayer.showDemoEnd).
@@ -13,7 +13,7 @@ export type FeedbackPlace = 'menu' | 'pause' | 'end';
 
 const MAX = 1000;
 
-async function send(text: string, rating: number | null, place: FeedbackPlace, wave: number): Promise<'ok' | 'short' | 'busy' | 'error'> {
+async function send(text: string, rating: number, place: FeedbackPlace, wave: number): Promise<'ok' | 'short' | 'busy' | 'error'> {
   const steam = await steamStatus().catch(() => null);
   try {
     const r = await fetch('/api/feedback', {
@@ -85,9 +85,12 @@ export function feedbackForm(place: FeedbackPlace, wave: number, onSent?: () => 
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     const value = text.value.trim();
-    if (value.length < 3) {
-      note.textContent = t('feedback.short');
-      text.focus();
+    // (the mark is required, the text isn't: no mark, the stars shake)
+    if (rating === null) {
+      const rate = form.querySelector<HTMLElement>('.fb-rate')!;
+      rate.classList.remove('shake');
+      void rate.offsetWidth;
+      rate.classList.add('shake');
       return;
     }
     sendBtn.disabled = true;

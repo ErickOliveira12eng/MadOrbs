@@ -476,7 +476,7 @@ export const en = {
   'steam.friends': 'Friends',
   'feedback.button': 'What do you think?',
   'feedback.title': 'Tell us: what do you think of Mad Orbs so far?',
-  'feedback.rating': 'Your rating (optional)',
+  'feedback.rating': 'Your rating',
   'feedback.placeholder': 'What you liked, what bugged you, what\'s missing... it all helps.',
   'feedback.send': 'Send',
   'feedback.sending': 'Sending…',

@@ -4953,6 +4953,11 @@
   color: #ffc23a;
 }
 
+.h-campend .dm-fb .fb-rate.shake .fb-star {
+  animation: fb-shake 0.45s ease-in-out;
+  color: rgba(255, 120, 100, 0.75);
+}
+
 .h-campend .dm-fb .fb-send {
   padding: 0 22px;
   min-height: 40px;

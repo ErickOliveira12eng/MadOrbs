@@ -8414,6 +8414,20 @@ html.demo .lobby-side .perf-card {
   color: #ffc23a;
 }
 
+/* Sent without a mark: the stars shake (the mark is required) */
+.fb-rate.shake .fb-star {
+  animation: fb-shake 0.45s ease-in-out;
+  color: rgba(255, 120, 100, 0.75);
+}
+
+@keyframes fb-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-5px) rotate(-8deg); }
+  40% { transform: translateX(5px) rotate(8deg); }
+  60% { transform: translateX(-4px) rotate(-5deg); }
+  80% { transform: translateX(3px) rotate(3deg); }
+}
+
 .fb-text {
   width: 100%;
   min-height: 110px;

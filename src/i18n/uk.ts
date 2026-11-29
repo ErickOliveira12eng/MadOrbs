@@ -79,7 +79,7 @@ export const uk: Partial<Record<Key, string>> = {
   'steam.friends': "Друзі",
   'feedback.button': 'Як тобі?',
   'feedback.title': 'Розкажи нам: як тобі поки що Mad Orbs?',
-  'feedback.rating': 'Твоя оцінка (за бажанням)',
+  'feedback.rating': 'Твоя оцінка',
   'feedback.placeholder': 'Що сподобалося, що дратувало, чого бракує... усе допомагає.',
   'feedback.send': 'Надіслати',
   'feedback.sending': 'Надсилання…',

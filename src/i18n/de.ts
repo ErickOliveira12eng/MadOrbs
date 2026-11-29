@@ -79,7 +79,7 @@ export const de: Partial<Record<Key, string>> = {
   'steam.friends': "Freunde",
   'feedback.button': 'Wie findest du es?',
   'feedback.title': 'Sag uns: Wie findest du Mad Orbs bisher?',
-  'feedback.rating': 'Deine Wertung (optional)',
+  'feedback.rating': 'Deine Wertung',
   'feedback.placeholder': 'Was dir gefallen hat, was genervt hat, was fehlt... alles hilft.',
   'feedback.send': 'Senden',
   'feedback.sending': 'Wird gesendet…',

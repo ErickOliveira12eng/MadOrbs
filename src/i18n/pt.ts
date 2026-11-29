@@ -473,7 +473,7 @@ export const pt: Record<Key, string> = {
   'steam.friends': 'Amigos',
   'feedback.button': 'O que está achando?',
   'feedback.title': 'Conta pra gente: o que você está achando do Mad Orbs?',
-  'feedback.rating': 'Sua nota (opcional)',
+  'feedback.rating': 'Sua nota',
   'feedback.placeholder': 'Do que gostou, o que irritou, o que falta... tudo ajuda.',
   'feedback.send': 'Enviar',
   'feedback.sending': 'Enviando…',
