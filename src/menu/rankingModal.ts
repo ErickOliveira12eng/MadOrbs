@@ -12,7 +12,7 @@ import { icon, type IconName } from './icons';
 import type { OrbStudio } from './orbStudio';
 import { skinInfo } from './settings';
 import { steamUi } from './steamMenu';
-import { desktop } from '../client/desktop';import { steamToken } from '../client/steam';
+import { desktop } from '../client/desktop';import { steamSession, steamToken } from '../client/steam';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -236,6 +236,8 @@ export class RankingModal {
   }
 
   private async render(): Promise<void> {
+    // (the desktop program: Steam's answer first, as the start screen's column)
+    if (desktop) await steamSession().catch(() => null);
     const mode = this.mode;
     // The desktop program signed in by Steam: Steam's leaderboard (the top 50), the Steam names and avatars
     const steam = desktop && !!steamToken() && mode === 'waves';

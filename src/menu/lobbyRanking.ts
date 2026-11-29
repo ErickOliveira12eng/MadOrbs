@@ -143,6 +143,7 @@ export class LobbyRanking {
 
   /** The other tabs read ahead, one after the other: a click shows them at once. */
   private async prefetch(): Promise<void> {
+    if (desktop) await steamSession().catch(() => null);
     for (const mode of [this.onlineMode(), 'waves', 'vesuvius'] as RankingMode[]) await this.read(mode).catch(() => null);
   }
 
@@ -201,7 +202,10 @@ export class LobbyRanking {
   }
 
   private async render(): Promise<void> {
-    if (this.steam) this.tab = 'waves';
+    // The desktop program: Steam's answer first (the site's list showed, then Steam's: Erick, 28/11/2026); without Steam,
+    // the site's as before
+    if (desktop) await steamSession().catch(() => null);
+    if (this.steam && this.tab !== 'friends') this.tab = 'waves';
     const mode = this.mode;
     for (const b of $('lrTabs').querySelectorAll<HTMLElement>('[data-tab]')) b.setAttribute('aria-selected', String(b.dataset.tab === this.tab));
     // (Steam's lists have no Power: that column leaves them)
