@@ -7241,6 +7241,29 @@ button.sm-gun:hover {
   text-shadow: none;
 }
 
+/* Friends, open once Steam signed the player in (the desktop program): in Steam's own blue (Erick, 28/11/2026) */
+#start.steam .lr-tabs button.steam-only[data-tab='friends'] {
+  border-color: rgba(102, 192, 244, 0.5);
+  color: #9fd8f8;
+  cursor: pointer;
+}
+
+#start.steam .lr-tabs button.steam-only[data-tab='friends']:hover {
+  background: rgba(102, 192, 244, 0.1);
+}
+
+#start.steam .lr-tabs button.steam-only[data-tab='friends'][aria-selected='true'] {
+  border-color: #66c0f4;
+  background: linear-gradient(180deg, #66c0f4 0%, #2a75bb 100%);
+  color: #0b1a2b;
+  text-shadow: none;
+}
+
+/* the other tab, not chosen: only its colour's outline */
+#start.steam .lr-tabs button[data-tab='waves'][aria-selected='false'] {
+  border-color: rgba(255, 194, 58, 0.35);
+}
+
 /* The one to pass next, under your numbers */
 #start.steam .ranking-card .perf-body {
   flex: none;
