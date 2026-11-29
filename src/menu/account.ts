@@ -533,6 +533,29 @@ export class Account {
     return { rows, total: 0 };
   }
 
+  /**
+   * The Waves' ranking by wave (supabase/migrations/20261129150000_leaderboard_wave.sql): who reached wave `wave` the
+   * soonest, the top `top` and the player's own row, and how many are ranked.
+   */
+  async rankingWave(wave: number, top: number): Promise<{ rows: RankingRow[]; total: number }> {
+    const args = { p_wave: wave, p_top: top, p_span: 0 };
+    let rows: (RankingRow & { total?: number })[];
+    if (this.client) {
+      const { data, error } = await this.client.rpc('leaderboard_wave', args);
+      if (error) throw new Error(error.message);
+      rows = data ?? [];
+    } else {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/leaderboard_wave`, {
+        method: 'POST',
+        headers: { apikey: SUPABASE_PUBLISHABLE_KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify(args),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status} ${(await res.text().catch(() => '')).slice(0, 200)}`);
+      rows = (await res.json()) as (RankingRow & { total?: number })[];
+    }
+    return { rows, total: rows[0]?.total ?? 0 };
+  }
+
   async saveCampaign(level: string, seconds: number): Promise<void> {
     if (!this.client || !this.session) return;
     const { error } = await this.client.rpc('record_campaign', { p_level: level, p_seconds: seconds });

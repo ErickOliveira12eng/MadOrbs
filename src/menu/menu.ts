@@ -162,7 +162,7 @@ export class StartScreen {
     this.lobbyRanking = new LobbyRanking(
       account,
       () => this.settings.mode,
-      (mode) => this.ranking.open(mode),
+      (mode, wave) => this.ranking.open(mode, wave),
       () => this.accountModal.open(),
       studio,
     );

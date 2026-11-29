@@ -12,7 +12,7 @@ import type { RoomMode } from '../net/protocol';
 import type { Account, RankingMode, RankingRow } from './account';
 import { icon } from './icons';
 import type { OrbStudio } from './orbStudio';
-import { COLUMNS, drawOrbPics, esc, notYet, orbImg, steamRankingRows } from './rankingModal';
+import { COLUMNS, WAVE_TIME_COLUMN, drawOrbPics, esc, notYet, orbImg, rankWaveOptions, saveRankWave, savedRankWave, steamRankingRows } from './rankingModal';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -61,13 +61,16 @@ export class LobbyRanking {
   steam = false;
   /** What the list and the box show now: written again only when it changes (no flicker). */
   private shown = { list: '', perf: '' };
+  /** The Waves' list: 0 the overall one, else who reached that wave the soonest (the dropdown, rankWaves). */
+  private wave = savedRankWave();
+  private readonly waveSelect = document.createElement('select');
 
   constructor(
     private readonly account: Account,
     /** The mode chosen on the Multiplayer card. */
     private readonly onlineMode: () => RoomMode,
-    /** "See all": the ranking window on this mode. */
-    onFull: (mode: RankingMode) => void,
+    /** "See all": the ranking window on this mode (and the Waves' wave chosen, 0 overall). */
+    onFull: (mode: RankingMode, wave: number) => void,
     onSignIn: () => void,
     /** Draws each row's Orb as its player chose it. */
     private readonly studio: OrbStudio,
@@ -78,7 +81,18 @@ export class LobbyRanking {
         void this.render();
       });
     }
-    $('lrFull').addEventListener('click', () => onFull(this.mode));
+    $('lrFull').addEventListener('click', () => onFull(this.mode, this.mode === 'waves' ? this.wave : 0));
+    // The ranking by wave (Erick, 29/11/2026): a dropdown under the tabs, the Waves' lists only
+    this.waveSelect.id = 'lrWave';
+    this.waveSelect.className = 'lr-wave';
+    this.waveSelect.setAttribute('aria-label', t('ranking.byWave'));
+    this.waveSelect.innerHTML = rankWaveOptions(this.wave);
+    this.waveSelect.addEventListener('change', () => {
+      this.wave = Number(this.waveSelect.value) || 0;
+      saveRankWave(this.wave);
+      void this.render();
+    });
+    $('lrSub').before(this.waveSelect);
     // The column's room changes with the window (one column or two): as many top rows as fit again
     window.addEventListener('resize', () => requestAnimationFrame(() => this.fit()));
     $('lrPerf').addEventListener('click', (e) => {
@@ -162,10 +176,11 @@ export class LobbyRanking {
   private async read(mode: RankingMode): Promise<{ rows: RankingRow[]; total: number }> {
     const signed = this.account.signedIn;
     const steam = this.onSteam ? (this.tab === 'friends' ? 'friends' : 'global') : '';
-    const key = `${mode}:${signed}:${steam}`;
+    const wave = mode === 'waves' ? this.wave : 0;
+    const key = `${mode}:${signed}:${steam}:${wave}`;
     const got = this.cache.get(key);
     if (got && performance.now() - got.at < CACHE_MS) return got;
-    const { rows, total } = steam ? await steamRankingRows(steam) : await this.account.rankingNear(mode, TOP, 0);
+    const { rows, total } = steam ? await steamRankingRows(steam, 10, wave) : wave ? await this.account.rankingWave(wave, TOP) : await this.account.rankingNear(mode, TOP, 0);
     const fresh = { at: performance.now(), rows, total };
     this.cache.set(key, fresh);
     return fresh;
@@ -220,10 +235,12 @@ export class LobbyRanking {
     const mode = this.mode;
     for (const b of $('lrTabs').querySelectorAll<HTMLElement>('[data-tab]')) b.setAttribute('aria-selected', String(b.dataset.tab === this.tab));
     // (Steam's lists have no Power: that column leaves them)
-    const power = !this.onSteam;
-    $('lrSub').textContent = this.tab === 'online' ? `${modeName(mode as RoomMode)} · ${t(BY[mode])}` : t(BY[mode]);
+    const wave = mode === 'waves' ? this.wave : 0;
+    this.waveSelect.hidden = mode !== 'waves';
+    const power = !this.onSteam && !wave;
+    $('lrSub').textContent = wave ? t('lobby.rankBy.wavesAt', { n: wave }) : this.tab === 'online' ? `${modeName(mode as RoomMode)} · ${t(BY[mode])}` : t(BY[mode]);
     const list = $('lrList');
-    const key = `${mode}:${this.account.signedIn}:${this.onSteam ? (this.tab === 'friends' ? 'friends' : 'global') : ''}`;
+    const key = `${mode}:${this.account.signedIn}:${this.onSteam ? (this.tab === 'friends' ? 'friends' : 'global') : ''}:${wave}`;
     // Not read yet: the list on screen stays (dimmed) until this one comes; "loading" only on an empty column
     if (!this.cache.has(key)) {
       if (!this.shown.list) this.setList(`<li class="lr-note">${t('ranking.loading')}</li>`);
@@ -241,7 +258,7 @@ export class LobbyRanking {
       }
       return;
     }
-    if (this.mode !== mode) return;
+    if (this.mode !== mode || (mode === 'waves' && this.wave !== wave)) return;
     list.classList.remove('stale');
     const { rows, total } = got;
     const by = COLUMNS[mode][0];
@@ -252,6 +269,26 @@ export class LobbyRanking {
     const time = (r: RankingRow) => `<span class="time">${typeof r.stats.time === 'number' ? clock(r.stats.time) : '—'}</span>`;
     // and the Power the record's run began with (Erick, 28/10/2026)
     const powerCell = (r: RankingRow) => (power ? `<span class="time">${typeof r.stats.power === 'number' ? bigNum(r.stats.power) : '—'}</span>` : '');
+    // A wave's list (the dropdown): the time to it, the one number
+    if (wave) {
+      let waveHtml = rows.length ? `<li class="lr-row head" aria-hidden="true"><span>#</span><span></span><span>${t('ranking.player')}</span><span class="val">${t('ranking.reachTime')}</span></li>` : '';
+      let prev = 0;
+      for (const r of rows) {
+        if (prev > 0 && r.rank > prev + 1) waveHtml += `<li class="lr-gap" aria-hidden="true">⋯</li>`;
+        prev = r.rank;
+        waveHtml +=
+          `<li class="lr-row${r.is_me ? ' me' : ''}${r.rank <= 3 ? ` m${r.rank}` : ''}" data-rank="${r.rank}">` +
+          `<span class="pos">${bigNum(r.rank)}</span>` +
+          orbImg(r, 24) +
+          `<b class="who">${r.is_me ? t('ranking.you') : esc(r.name || 'Orb')}</b>` +
+          `<span class="val">${WAVE_TIME_COLUMN.cell(r)}</span></li>`;
+      }
+      this.setList(waveHtml || `<li class="lr-note">${t('ranking.empty')}</li>`);
+      this.renderPerf(mode, rows.find((r) => r.is_me) ?? null, total);
+      this.renderRival(mode, rows);
+      this.fit();
+      return;
+    }
     let html = rows.length
       ? `<li class="lr-row head${timed ? ` timed${one}` : ''}" aria-hidden="true"><span>#</span><span></span><span>${t('ranking.player')}</span>` +
         `<span class="val">${t(mode === 'waves' ? 'lobby.colWave' : by.head)}</span>` +
@@ -289,6 +326,18 @@ export class LobbyRanking {
     const above = rows.find((r) => r.rank === me.rank - 1);
     const gap = (r: RankingRow) => Math.max(0, (r.stats.wave ?? 0) - (me.stats.wave ?? 0));
     let text: string;
+    // (a wave's list: the seconds to win back on the one above)
+    if (this.wave) {
+      if (me.rank === 1) text = t('steam.first');
+      else if (above && typeof above.stats.time === 'number' && typeof me.stats.time === 'number') {
+        text = t('steam.passFaster', { name: `<b>${esc(above.name || 'Orb')}</b>`, n: clock(Math.max(1, me.stats.time - above.stats.time)) });
+      } else {
+        box.hidden = true;
+        return;
+      }
+      box.innerHTML = text;
+      return;
+    }
     if (me.rank === 1) text = t('steam.first');
     else if (above) {
       const name = `<b>${esc(above.name || 'Orb')}</b>`;
@@ -313,10 +362,11 @@ export class LobbyRanking {
       return;
     }
     if (!me) {
+      if (mode === 'waves' && this.wave) return this.setPerf(`<p class="perf-text">${t('lobby.perfNone.wavesAt', { n: this.wave })}</p>`);
       this.setPerf(`<p class="perf-text">${t(mode === 'waves' ? 'lobby.perfNone.waves' : mode === 'vesuvius' ? 'lobby.perfNone.vesuvius' : 'lobby.perfNone.online')}</p>`);
       return;
     }
-    const by = COLUMNS[mode][0];
+    const by = mode === 'waves' && this.wave ? WAVE_TIME_COLUMN : COLUMNS[mode][0];
     // The share of the ranked players ahead of this one (Erick, 24/10/2026: the first of 3 read "Top 34%"): the first
     // is in the top 1%, the 128th of 1,045 in the top 13%
     const share = total > 0 ? Math.min(100, Math.max(1, Math.ceil(((me.rank - 1) / total) * 100))) : 0;
@@ -329,7 +379,7 @@ export class LobbyRanking {
     this.setPerf(
       `<div class="perf-grid">` +
       `<span class="perf-cell"><small>${t('lobby.perfPlace')}</small><b>#${bigNum(me.rank)}</b></span>` +
-      `<span class="perf-cell"><small>${t(by.head)}</small><b>${by.cell(me)}</b>${wavesTime(mode, me)}</span>` +
+      `<span class="perf-cell"><small>${t(by.head)}</small><b>${by.cell(me)}</b>${mode === 'waves' && this.wave ? '' : wavesTime(mode, me)}</span>` +
       (share ? `<span class="perf-cell top"><small>${t('lobby.perfOf', { n: bigNum(total) })}</small><b>${t('lobby.perfTop', { n: share })}</b></span>` : '') +
       `</div>`,
     );
