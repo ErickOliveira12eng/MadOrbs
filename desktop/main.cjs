@@ -42,6 +42,8 @@ process.on('uncaughtException', (err) => log('[main]', err));
 app.commandLine.appendSwitch('disable-renderer-backgrounding');
 
 const ROOT = path.join(__dirname, '..', 'dist');
+/** The game's server: the site (the Waves' checked runs, the Steam sign-in and ranking); MADORBS_API for a local one. */
+const API_ORIGIN = (process.env.MADORBS_API || 'https://madorbs.com').replace(/\/$/, '');
 const HOME = 'app://madorbs/';
 
 protocol.registerSchemesAsPrivileged([
@@ -259,6 +261,19 @@ app.on('will-quit', () => steam?.kill());
 /** app://madorbs/<path>: dist/<path>, a folder's index.html, a page without ".html" (the guides' addresses). */
 async function serve(req) {
   const url = new URL(req.url);
+  // The game's server (the Waves' runs checked, the Steam sign-in and ranking): app://madorbs/api/... goes to
+  // madorbs.com (MADORBS_API for a local server), from here, so the page keeps its own addresses
+  if (url.pathname.startsWith('/api/')) {
+    const to = `${API_ORIGIN}${url.pathname}${url.search}`;
+    const init = { method: req.method, headers: req.headers };
+    if (req.method !== 'GET' && req.method !== 'HEAD') {
+      init.body = await req.arrayBuffer();
+    }
+    return net.fetch(to, init).catch((e) => {
+      log('[api]', url.pathname, e.message ?? e);
+      return new Response('', { status: 502 });
+    });
+  }
   let rel = decodeURIComponent(url.pathname);
   if (rel.endsWith('/')) rel += 'index.html';
   let file = path.normalize(path.join(ROOT, rel));

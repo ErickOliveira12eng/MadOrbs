@@ -95,6 +95,8 @@ export interface RankingRow {
   /** The mode's numbers (supabase/migrations/..._waves_and_leaderboard.sql). */
   stats: Record<string, number>;
   is_me: boolean;
+  /** The Steam ranking's rows (the desktop program): the player's Steam avatar in place of his Orb. */
+  avatar?: string;
 }
 
 export interface ModeStats {

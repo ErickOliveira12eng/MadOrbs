@@ -56,6 +56,12 @@ export function randomGuestName(): string {
   return `${words[Math.floor(Math.random() * words.length)]}${100 + Math.floor(Math.random() * 900)}`;
 }
 
+/** A name the game gave (a war word of any language and three digits), not one the player chose. */
+export function isGuestName(name: string): boolean {
+  const m = /^(.+?)(\d{3})$/u.exec(name);
+  return !!m && Object.values(WORDS).some((words) => words.includes(m[1]));
+}
+
 /** The old generated names ("Orb482"): replaced by a new one on the next match. */
 export function isOldGeneratedName(name: string): boolean {
   return /^Orb\d{3}$/.test(name);

@@ -45,7 +45,7 @@ import {
   workshopFactor,
 } from '../client/wavesProgress';
 import { track } from '../client/analytics';
-import { achieve } from '../client/achievements';
+import { achieve, achievePower } from '../client/achievements';
 import { bigNum, num, t, type Key } from '../i18n';
 import type { SkinInfo } from '../sim/player';
 import type { Account } from './account';
@@ -295,6 +295,7 @@ export class WavesModal {
         // The Steam achievements: the first purchase, and the first level of a Mastery (past the upgrade's last level)
         achieve('WORKSHOP');
         if (p.levels[id] > (UPGRADES.find((u) => u.id === id)?.costs.length ?? Infinity)) achieve('MASTERY');
+        achievePower(this.power());
         void this.account.saveWavesProgress();
       }
       this.render();
@@ -392,6 +393,8 @@ export class WavesModal {
 
   /** Opens on the Waves' Workshop, or on the Vesuvius or the Horde (back from a run there that asked for its Workshop). */
   open(mode: Mode = 'waves'): void {
+    // (the Steam achievements of the Power: a Workshop bought before them counts too)
+    if (mode === 'waves') queueMicrotask(() => achievePower(this.power()));
     // The run starts on the highest checkpoint open, whatever was chosen last time (Erick, 04/11/2026); changed here, it
     // stays until the window opens again (the Steam screen chooses it under the Orb: its choice kept)
     if (!this.steamView) {

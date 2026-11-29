@@ -57,3 +57,39 @@ export async function steamTicket(): Promise<string | null> {
   if (!s.ready) return null;
   return call<string>('ticket').catch(() => null);
 }
+
+// ---------------------------------------------------------------- the session with our server
+
+let session: Promise<string | null> | null = null;
+let token: string | null = null;
+
+/**
+ * The player signed in on our server by Steam (src/server/steam.ts): the helper's ticket checked there; the token goes
+ * with the Waves' reports (their checked runs go to Steam's leaderboard) and the ranking's reads. Null without Steam.
+ */
+export function steamSession(): Promise<string | null> {
+  session ??= (async () => {
+    const ticket = await steamTicket();
+    if (!ticket) return null;
+    try {
+      const r = await fetch('/api/steam/session', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ticket }) });
+      if (!r.ok) {
+        console.warn('[steam] session:', r.status);
+        return null;
+      }
+      token = ((await r.json()) as { token?: string }).token ?? null;
+      return token;
+    } catch (e) {
+      console.warn('[steam] session:', (e as Error).message);
+      return null;
+    }
+  })();
+  // (a refusal is asked again next time: the server may have been away)
+  void session.then((t) => {
+    if (!t) session = null;
+  });
+  return session;
+}
+
+/** The session's token now (null before steamSession() answered, or without Steam). */
+export const steamToken = (): string | null => token;

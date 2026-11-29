@@ -22,7 +22,7 @@ import { LobbyRanking } from './lobbyRanking';
 import { SteamMenu, steamUi } from './steamMenu';
 import { PcOnlyModal, sendLink, touchOnly } from './pcOnly';
 import { RoomModal, type PrivateRoomJoin } from './roomModal';
-import { isOldGeneratedName, randomGuestName } from './guestNames';
+import { isGuestName, isOldGeneratedName, randomGuestName } from './guestNames';
 import { Embers } from './embers';
 import { icon, type IconName } from './icons';
 import { OrbPicker } from './orbPicker';
@@ -536,6 +536,25 @@ export class StartScreen {
     // (the Steam screen to try: its Workshop, the shop half)
     if (this.steamMenu && mode === 'waves') this.waves.openSteam();
     else this.waves.open(mode);
+  }
+
+  /**
+   * The desktop program's player, by Steam: his Steam name, unless he chose one of his own (a name the game gave, or
+   * the Steam name of before, follows his Steam name).
+   */
+  useSteamName(steamName: string): void {
+    const name = cleanName(steamName);
+    if (!name || isReservedName(name)) return;
+    let last = '';
+    try {
+      last = localStorage.getItem('madorbs.steamName') ?? '';
+      localStorage.setItem('madorbs.steamName', name);
+    } catch {
+      /* storage unavailable */
+    }
+    const current = this.settings.name;
+    if (current === name) return;
+    if (!current || isGuestName(current) || isOldGeneratedName(current) || current === last) this.setName(name);
   }
 
   private setName(name: string): void {

@@ -15,7 +15,7 @@ import { Account } from './menu/account';
 import { AudioPanel } from './menu/audioPanel';
 import { SettingsModal } from './menu/settingsModal';
 import { desktop, desktopApi } from './client/desktop';
-import { steamPresence } from './client/steam';
+import { steamPresence, steamSession, steamStatus } from './client/steam';
 import { setUserProperty, track } from './client/analytics';
 import { WAVES_MAP } from './client/waves';
 import { HORDE_MAP } from './client/horde';
@@ -55,6 +55,8 @@ if (desktop) {
   document.documentElement.classList.add('desktop');
   // Steam's rich presence: in the menu (src/client/steam.ts; the runs set the wave)
   steamPresence({ steam_display: '#Menu' });
+  // Signed in on our server by Steam (the Waves' runs to Steam's leaderboard, the ranking's reads)
+  void steamSession();
   const settingsWindow = new SettingsModal(audioPanel);
   $('smSettings').addEventListener('click', () => settingsWindow.open());
   $('smQuit').addEventListener('click', () => desktopApi?.quit());
@@ -77,6 +79,8 @@ const screen = new StartScreen(
   () => void startGame('offline', undefined, false, undefined, undefined, true),
   () => void startGame('offline', undefined, false, undefined, undefined, false, true),
 );
+// The desktop program's player, by Steam: his Steam name (unless he chose his own)
+if (desktop) void steamStatus().then((st) => st.ready && st.name && screen.useSteamName(st.name));
 /** What to do when the game closes, instead of the start screen (a campaign level's buttons). */
 let afterQuit: (() => void) | null = null;
 screen.show();

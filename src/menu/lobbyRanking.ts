@@ -5,6 +5,7 @@
 // performance": the place, the number it goes by and the top share ("Top 12%"); guests are asked to sign in.
 // From Supabase's leaderboard_near (Account.rankingNear).
 import { desktop } from '../client/desktop';
+import { steamSession, steamToken } from '../client/steam';
 import { modeName } from '../client/modes';
 import { bigNum, t, type Key } from '../i18n';
 import type { RoomMode } from '../net/protocol';
@@ -22,7 +23,8 @@ const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s) % 60)
  */
 const wavesTime = (mode: RankingMode, r: RankingRow) => ((mode === 'waves' || mode === 'vesuvius') && typeof r.stats.time === 'number' ? `<small>${clock(r.stats.time)}</small>` : '');
 
-type Tab = 'online' | 'waves' | 'vesuvius';
+// (friends: the Steam ranking among the player's Steam friends, in the desktop program)
+type Tab = 'online' | 'waves' | 'vesuvius' | 'friends';
 
 /** What each list goes by, said under the tabs. */
 const BY: Record<RankingMode, Key> = {
@@ -82,6 +84,24 @@ export class LobbyRanking {
     $('lrPerf').addEventListener('click', (e) => {
       if ((e.target as HTMLElement).closest('[data-signin]')) onSignIn();
     });
+    // The desktop program: once Steam signed the player in, the Friends tab opens and the lists are Steam's
+    if (desktop) {
+      void steamSession().then((t) => {
+        if (!t) return;
+        const friends = $('lrTabs').querySelector<HTMLElement>('button.steam-only');
+        if (friends) {
+          friends.dataset.tab = 'friends';
+          friends.removeAttribute('aria-disabled');
+          friends.removeAttribute('title');
+          friends.addEventListener('click', () => {
+            this.tab = 'friends';
+            void this.render();
+          });
+        }
+        this.cache.clear();
+        if (this.started) void this.render();
+      });
+    }
     account.onChange(() => {
       const reader = account.session?.user.id ?? '';
       if (reader === this.reader) return;
@@ -92,7 +112,12 @@ export class LobbyRanking {
   }
 
   private get mode(): RankingMode {
-    return this.tab === 'online' ? this.onlineMode() : this.tab;
+    return this.tab === 'online' ? this.onlineMode() : this.tab === 'friends' ? 'waves' : this.tab;
+  }
+
+  /** The desktop program signed in by Steam: the Waves' lists are Steam's leaderboard (Global and Friends). */
+  private get onSteam(): boolean {
+    return desktop && this.steam && !!steamToken() && (this.tab === 'waves' || this.tab === 'friends');
   }
 
   /** The Survival tab (the Workshop opened) or the Multiplayer one; read now if the column already showed. */
@@ -124,13 +149,34 @@ export class LobbyRanking {
   /** A mode's list, from the cache while it is fresh. */
   private async read(mode: RankingMode): Promise<{ rows: RankingRow[]; total: number }> {
     const signed = this.account.signedIn;
-    const key = `${mode}:${signed}`;
+    const steam = this.onSteam ? (this.tab === 'friends' ? 'friends' : 'global') : '';
+    const key = `${mode}:${signed}:${steam}`;
     const got = this.cache.get(key);
     if (got && performance.now() - got.at < CACHE_MS) return got;
-    const { rows, total } = await this.account.rankingNear(mode, TOP, 0);
+    const { rows, total } = steam ? await this.readSteam(steam) : await this.account.rankingNear(mode, TOP, 0);
     const fresh = { at: performance.now(), rows, total };
     this.cache.set(key, fresh);
     return fresh;
+  }
+
+  /** Steam's leaderboard of the Waves (src/server/steam.ts), as the column's rows. */
+  private async readSteam(scope: 'global' | 'friends'): Promise<{ rows: RankingRow[]; total: number }> {
+    const r = await fetch(`/api/steam/ranking?scope=${scope}`, { headers: { 'x-steam': steamToken() ?? '' }, cache: 'no-store' });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const got = (await r.json()) as { total: number; rows: { rank: number; steamId: string; name: string; avatar: string; wave: number; time: number | null; is_me: boolean }[] };
+    const rows: RankingRow[] = got.rows.map((x) => ({
+      rank: x.rank,
+      tag: '',
+      name: x.name,
+      skin: '',
+      red: '',
+      green: '',
+      blue: '',
+      stats: (x.time === null ? { wave: x.wave } : { wave: x.wave, time: x.time }) as Record<string, number>,
+      is_me: x.is_me,
+      avatar: x.avatar || undefined,
+    }));
+    return { rows, total: got.total };
   }
 
   private setList(html: string): void {
@@ -178,9 +224,11 @@ export class LobbyRanking {
     if (this.steam) this.tab = 'waves';
     const mode = this.mode;
     for (const b of $('lrTabs').querySelectorAll<HTMLElement>('[data-tab]')) b.setAttribute('aria-selected', String(b.dataset.tab === this.tab));
+    // (Steam's lists have no Power: that column leaves them)
+    const power = !this.onSteam;
     $('lrSub').textContent = this.tab === 'online' ? `${modeName(mode as RoomMode)} · ${t(BY[mode])}` : t(BY[mode]);
     const list = $('lrList');
-    const key = `${mode}:${this.account.signedIn}`;
+    const key = `${mode}:${this.account.signedIn}:${this.onSteam ? (this.tab === 'friends' ? 'friends' : 'global') : ''}`;
     // Not read yet: the list on screen stays (dimmed) until this one comes; "loading" only on an empty column
     if (!this.cache.has(key)) {
       if (!this.shown.list) this.setList(`<li class="lr-note">${t('ranking.loading')}</li>`);
@@ -205,14 +253,14 @@ export class LobbyRanking {
     // The waves: the time in a column of its own (Erick, 24/10/2026: titles over the numbers)
     // (the Vesuvius: the level, and the time on it in a column of its own, 01/11/2026)
     const timed = mode === 'waves' || mode === 'vesuvius';
-    const one = mode === 'vesuvius' ? ' one' : '';
+    const one = mode === 'vesuvius' || !power ? ' one' : '';
     const time = (r: RankingRow) => `<span class="time">${typeof r.stats.time === 'number' ? clock(r.stats.time) : '—'}</span>`;
     // and the Power the record's run began with (Erick, 28/10/2026)
-    const power = (r: RankingRow) => `<span class="time">${typeof r.stats.power === 'number' ? bigNum(r.stats.power) : '—'}</span>`;
+    const powerCell = (r: RankingRow) => (power ? `<span class="time">${typeof r.stats.power === 'number' ? bigNum(r.stats.power) : '—'}</span>` : '');
     let html = rows.length
       ? `<li class="lr-row head${timed ? ` timed${one}` : ''}" aria-hidden="true"><span>#</span><span></span><span>${t('ranking.player')}</span>` +
         `<span class="val">${t(mode === 'waves' ? 'lobby.colWave' : by.head)}</span>` +
-        (mode === 'waves' ? `<span class="time">${t('ranking.reachTime')}</span><span class="time">${t('ranking.power')}</span>` : one ? `<span class="time">${t('vesuvius.timeLabel')}</span>` : '') +
+        (mode === 'waves' ? `<span class="time">${t('ranking.reachTime')}</span>${power ? `<span class="time">${t('ranking.power')}</span>` : ''}` : one ? `<span class="time">${t('vesuvius.timeLabel')}</span>` : '') +
         `</li>`
       : '';
     let last = 0;
@@ -225,7 +273,7 @@ export class LobbyRanking {
         `<span class="pos">${bigNum(r.rank)}</span>` +
         orbImg(r, 24) +
         `<b class="who">${r.is_me ? t('ranking.you') : esc(r.name || 'Orb')}</b>` +
-        `<span class="val">${by.cell(r)}</span>${mode === 'waves' ? time(r) + power(r) : one ? time(r) : ''}</li>`;
+        `<span class="val">${by.cell(r)}</span>${mode === 'waves' ? time(r) + powerCell(r) : one ? time(r) : ''}</li>`;
     }
     this.setList(html || `<li class="lr-note">${t('ranking.empty')}</li>`);
     this.renderPerf(mode, rows.find((r) => r.is_me) ?? null, total);
@@ -260,8 +308,8 @@ export class LobbyRanking {
 
   /** "Your performance": the place, the number, the top share; a guest is asked to sign in. */
   private renderPerf(mode: RankingMode, me: RankingRow | null, total: number): void {
-    if (!this.account.signedIn) {
-      // (the desktop program has no sign-in yet: no invitation to it)
+    if (!this.account.signedIn && !this.onSteam) {
+      // (the desktop program has no sign-in: Steam's, or nothing)
       if (desktop) return this.setPerf('');
       this.setPerf(
         `<p class="perf-text">${t('lobby.perfGuest')}</p>` +

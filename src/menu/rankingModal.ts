@@ -82,6 +82,7 @@ const orbPics = new Map<string, string>();
  * once drawn (drawOrbPics), the gradient of its colours until then.
  */
 export function orbImg(r: RankingRow, size: number): string {
+  if (r.avatar) return `<img class="orb ready avatar" alt="" width="${size}" height="${size}" src="${esc(r.avatar)}" referrerpolicy="no-referrer" />`;
   const key = [r.skin, r.red, r.green, r.blue, size].join('|');
   const src = orbPics.get(key);
   return src
