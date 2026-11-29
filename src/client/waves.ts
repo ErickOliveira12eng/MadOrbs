@@ -200,6 +200,13 @@ export interface WaveSpec {
  */
 export const RHYTHM = { every: 3, light: 0.9, peak: 1.4, peakEarly: 1.15, early: 10, seconds: { base: 30, step: 0.8, max: 54 }, rest: { light: 7, peak: 12 } };
 
+/**
+ * A few more enemies from wave 15 on (Erick, 29/11/2026: subtle): none more on wave `from`, growing to `more` of them by
+ * wave `until`, and that from there on (the Vesuvius's reinforcements, without the rhythm, left as they were).
+ */
+export const CROWD_MORE = { from: 14, until: 30, more: 0.1 };
+const crowdMore = (n: number, rhythm: boolean): number => (rhythm ? 1 + CROWD_MORE.more * Math.max(0, Math.min(1, (n - CROWD_MORE.from) / (CROWD_MORE.until - CROWD_MORE.from))) : 1);
+
 /** Seconds of the break after wave n (RHYTHM.rest; the first wave's own wait is WAVES.firstBreak). */
 export function breakAfter(n: number): number {
   return waveSpec(n).peak ? RHYTHM.rest.peak : RHYTHM.rest.light;
@@ -230,7 +237,7 @@ export function waveSpec(n: number, rhythm = true): WaveSpec {
   // The rhythm (RHYTHM; the Vesuvius's reinforcements go without it)
   const peak = rhythm && !boss && n % RHYTHM.every === 0;
   const curve = 2 + 0.9 * n + (n * n) / 80;
-  const total = Math.round(curve * (!rhythm || boss ? 1 : peak ? (n < RHYTHM.early ? RHYTHM.peakEarly : RHYTHM.peak) : RHYTHM.light));
+  const total = Math.round(curve * crowdMore(n, rhythm) * (!rhythm || boss ? 1 : peak ? (n < RHYTHM.early ? RHYTHM.peakEarly : RHYTHM.peak) : RHYTHM.light));
   const S = RHYTHM.seconds;
   return {
     n,

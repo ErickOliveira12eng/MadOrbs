@@ -57,6 +57,9 @@ import { MIN_THROW, Projectile } from './projectile';
 /** The waves' Ricochet card (src/client/wavesCards.ts keeps the same numbers for its text). */
 const RICOCHET_RANGE = 5;
 const RICOCHET_KEEP = 0.7;
+/** The waves' Bouncing Bullets card: the damage a bullet keeps at each bounce, how far off the wall it goes on (NEW_CARDS.bounce). */
+const BOUNCE_KEEP = 0.8;
+const BOUNCE_NUDGE = 0.02;
 import { Vec3, distance, distanceSquared, randRange, rotateAboutAxis } from './vec';
 
 const Z_AXIS = new Vec3(0, 0, 1);
@@ -203,7 +206,7 @@ export class Game {
   }
 
   /** The installed simulation's fires (its molotovs): the damage they do, and the flame projectiles that show them. */
-  readonly nextFires: { fire: NextFire<object>; owner: Player; shown: Projectile[]; on: Map<Player, Projectile> }[] = [];
+  readonly nextFires: { fire: NextFire<object>; owner: Player; shown: Projectile[]; on: Map<Player, Projectile>; spare?: boolean }[] = [];
 
   /** A babo out of the walls: the installed simulation's (a step of no time), or this game's. */
   private clipWalls(p: Player): void {
@@ -1318,8 +1321,53 @@ export class Game {
       player.nextShot = true;
       this.applyBullet(player, weapon.weaponID, weapon.firingNuzzle, b, spec);
       player.nextShot = false;
+      // The waves' Bouncing Bullets card: a bullet that reached its wall goes on off it (bullets only: not the beam nor the flame)
+      if (player.bounces > 0 && weapon.weaponID !== WEAPON_PHOTON_RIFLE && weapon.weaponID !== WEAPON_FLAME_THROWER && (wall.nx || wall.ny) && !b.hits.length && !b.crates?.length) {
+        this.bounceBullet(player, b.p2.x, b.p2.y, dx, dy, wall.nx, wall.ny, bullet.range - wall.at, spec);
+      }
     }
     player.firedShowDelay = 2;
+  }
+
+  /**
+   * The waves' Bouncing Bullets card: from the wall at (x, y) the bullet goes on mirrored, keeping a share of its damage
+   * at each bounce, drawn in the cards' gold, as many bounces as its level while the second's budget lasts (the PC).
+   */
+  private bounceBullet(player: Player, x: number, y: number, dx: number, dy: number, nx: number, ny: number, range: number, spec: NextGunSpec): void {
+    const weapon = player.weapon;
+    if (!weapon || !nextSim) return;
+    const keep = player.shotScale;
+    const card = player.cardShot;
+    player.cardShot = true;
+    for (let n = 0; n < player.bounces && range > 0.2 && player.bounceBudget >= 1; n++) {
+      player.bounceBudget--;
+      // (the mirror of the way it came, off the wall's face)
+      const dot = dx * nx + dy * ny;
+      dx -= 2 * dot * nx;
+      dy -= 2 * dot * ny;
+      x += nx * BOUNCE_NUDGE;
+      y += ny * BOUNCE_NUDGE;
+      const wall = nextSim.rayToWall(this.nextGrid, x, y, dx, dy, range);
+      const b: Bullet = {
+        p1: new Vec3(x, y, 0.25),
+        p2: new Vec3(x + dx * wall.at, y + dy * wall.at, 0.25),
+        normal: wall.nx || wall.ny ? new Vec3(wall.nx, wall.ny, 0) : new Vec3(-dx, -dy, 0),
+        hits: [],
+      };
+      player.shotScale *= BOUNCE_KEEP;
+      this.traceBabos(player, weapon.weaponID, b);
+      player.nextShot = true;
+      this.applyBullet(player, weapon.weaponID, weapon.firingNuzzle, b, spec);
+      player.nextShot = false;
+      if (b.hits.length || b.crates?.length || !(wall.nx || wall.ny)) break;
+      x = b.p2.x;
+      y = b.p2.y;
+      nx = wall.nx;
+      ny = wall.ny;
+      range -= wall.at;
+    }
+    player.shotScale = keep;
+    player.cardShot = card;
   }
 
   /** A blast of the installed simulation: whoever it reaches (walls shield), the crates near it. */
@@ -1342,20 +1390,25 @@ export class Game {
     }
   }
 
-  /** A molotov of the installed simulation broke here: its fire, shown by two of this game's flames. */
-  nextFire(at: Vec3, fromID: number): void {
+  /**
+   * A molotov of the installed simulation broke here: its fire, shown by two of this game's flames. `opts`: another
+   * fire's (the waves' Short Fuse card: a wider one; the Fire Trail card: a small, short one, a single flame, that
+   * spares its owner).
+   */
+  nextFire(at: Vec3, fromID: number, opts: { radius?: number; seconds?: number; damage?: number; burn?: number; every?: number; spare?: boolean; flames?: number } = {}): void {
     const owner = this.players[fromID];
     if (!owner || !nextSim) return;
     const shown: Projectile[] = [];
-    for (const dx of [-0.3, 0.3]) {
+    const seconds = opts.seconds ?? nextSim.MOLOTOV.fire.seconds;
+    for (const dx of opts.flames === 1 ? [0] : [-0.3, 0.3]) {
       if (!this.spawnProjectile(new Vec3(at.x + dx, at.y, 0.1), new Vec3(), fromID, PROJECTILE_FLAME, 0)) continue;
       const flame = this.projectiles[this.projectiles.length - 1];
       flame.shownOnly = true;
       flame.movementLock = true;
-      flame.duration = nextSim.MOLOTOV.fire.seconds + 1;
+      flame.duration = seconds + 1;
       shown.push(flame);
     }
-    this.nextFires.push({ fire: nextSim.fire<object>(at.x, at.y), owner, shown, on: new Map() });
+    this.nextFires.push({ fire: nextSim.fire<object>(at.x, at.y, opts), owner, shown, on: new Map(), spare: !!opts.spare });
   }
 
   /** The installed simulation's fires: who burns, and the flames that show them gone when they go out. */
@@ -1363,7 +1416,9 @@ export class Game {
     const alive = this.players.filter((p): p is Player => !!p && p.isAlive);
     for (const p of alive) p.syncCircle();
     for (const f of [...this.nextFires]) {
-      for (const [victim, damage] of f.fire.step(delay, alive.map((p) => p.circle))) {
+      // (a fire that spares its owner: the Fire Trail's, with the owner's side, the Shadow and the risen, left out too)
+      const inIt = f.spare ? alive.filter((p) => p.teamID !== f.owner.teamID) : alive;
+      for (const [victim, damage] of f.fire.step(delay, inIt.map((p) => p.circle))) {
         const p = alive.find((q) => q.circle === victim);
         if (!p) continue;
         f.owner.nextShot = true;
@@ -1371,7 +1426,7 @@ export class Game {
         f.owner.nextShot = false;
       }
       // A flame on whoever burns, following them while it lasts (this game's molotov flame stuck to the babo)
-      for (const p of alive) {
+      for (const p of inIt) {
         const flame = f.on.get(p);
         if (f.fire.burning(p.circle)) {
           if (flame) flame.currentCF.position.set(p.currentCF.position.x, p.currentCF.position.y, 0.1);

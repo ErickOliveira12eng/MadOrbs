@@ -22,6 +22,8 @@ export interface AilmentMark {
   y: number;
   poison: boolean;
   ice: boolean;
+  /** The Burning card's fire (orange). */
+  burn?: boolean;
 }
 
 /** A power-up on the floor, as the run keeps it. */
@@ -43,6 +45,7 @@ const CRATE_SIZE = 0.6;
  */
 const POISON_LOOK = new THREE.Color(0xa64dff);
 const ICE_LOOK = new THREE.Color(0x7fd4ff);
+const BURN_LOOK = new THREE.Color(0xff7a1a);
 const MAX_STREAKS = 400;
 const MAX_RIPPLES = 160;
 const RIPPLE_LIFE = 0.7;
@@ -231,6 +234,8 @@ export class WavesRenderer {
   private readonly beamViews: { core: THREE.Mesh; glow: THREE.Mesh; coreMaterial: THREE.MeshBasicMaterial; glowMaterial: THREE.MeshBasicMaterial }[] = [];
   private spareBlasts: BlastView[] = [];
   /** The waves' challenge zone (goalZone): its edge, its floor, how much of it is held. */
+  /** The Black Hole card's (blackHole): a dark disc, its edge, rings running inward. */
+  private holeView: { disc: THREE.Mesh; edge: THREE.Mesh; rings: THREE.Mesh[]; discMaterial: THREE.MeshBasicMaterial; edgeMaterial: THREE.MeshBasicMaterial; ringMaterials: THREE.MeshBasicMaterial[] } | null = null;
   private zoneView: { ring: THREE.Mesh; disc: THREE.Mesh; held: THREE.Mesh; ringMaterial: THREE.MeshBasicMaterial; discMaterial: THREE.MeshBasicMaterial } | null = null;
 
   constructor(scene: THREE.Scene) {
@@ -253,7 +258,7 @@ export class WavesRenderer {
       seen.add(a.id);
       let clock = this.ailmentClock.get(a.id);
       if (!clock) this.ailmentClock.set(a.id, (clock = { streak: 0, ripple: 0 }));
-      const colors = [a.poison ? POISON_LOOK : null, a.ice ? ICE_LOOK : null].filter((c): c is THREE.Color => !!c);
+      const colors = [a.poison ? POISON_LOOK : null, a.ice ? ICE_LOOK : null, a.burn ? BURN_LOOK : null].filter((c): c is THREE.Color => !!c);
       clock.streak -= dt;
       while (clock.streak <= 0 && this.streaks.length < MAX_STREAKS) {
         clock.streak += 0.035;
@@ -418,6 +423,48 @@ export class WavesRenderer {
    * The Orbital card's beams (WavesRun, ORBITAL): burning bands from the sky around the player, white gold with a
    * golden glow (the player's cards are gold; the Vesuvius's beam is red); `fade` 0 to 1 as they light and go out.
    */
+  /**
+   * The Black Hole card pulling (the cards of 29/11/2026): a dark violet disc over its reach, a glowing edge and rings
+   * running into the middle; `k` the share of its time left (it fades at the end). Null: gone.
+   */
+  blackHole(hole: { x: number; y: number; radius: number; k: number } | null, time: number): void {
+    if (!hole && !this.holeView) return;
+    if (!this.holeView) {
+      const discMaterial = new THREE.MeshBasicMaterial({ color: 0x14041f, transparent: true, opacity: 0.55, depthWrite: false });
+      const edgeMaterial = new THREE.MeshBasicMaterial({ color: 0xb46bff, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+      const disc = new THREE.Mesh(this.blastDiscGeometry, discMaterial);
+      const edge = new THREE.Mesh(new THREE.RingGeometry(0.94, 1, 64), edgeMaterial);
+      const ringGeometry = new THREE.RingGeometry(0.9, 1, 48);
+      const ringMaterials = [0, 1, 2].map(() => new THREE.MeshBasicMaterial({ color: 0x8a3dff, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+      const rings = ringMaterials.map((m) => new THREE.Mesh(ringGeometry, m));
+      disc.renderOrder = ON_FLOOR;
+      edge.renderOrder = ON_FLOOR + 1;
+      for (const r of rings) r.renderOrder = ON_FLOOR + 1;
+      this.root.add(disc, edge, ...rings);
+      this.holeView = { disc, edge, rings, discMaterial, edgeMaterial, ringMaterials };
+    }
+    const v = this.holeView;
+    const on = !!hole;
+    v.disc.visible = v.edge.visible = on;
+    for (const r of v.rings) r.visible = on;
+    if (!hole) return;
+    const fade = Math.min(1, hole.k * 4, (1 - hole.k) * 8);
+    v.disc.position.set(hole.x, hole.y, 0.042);
+    v.edge.position.set(hole.x, hole.y, 0.047);
+    v.disc.scale.setScalar(hole.radius);
+    v.edge.scale.setScalar(hole.radius);
+    v.discMaterial.opacity = 0.55 * fade;
+    v.edgeMaterial.opacity = (0.6 + 0.3 * Math.sin(time * 9)) * fade;
+    v.rings.forEach((r, i) => {
+      // (each ring runs from the edge into the middle, a third of the way after the one before)
+      const t = (time * 0.9 + i / 3) % 1;
+      r.position.set(hole.x, hole.y, 0.045);
+      r.scale.setScalar(Math.max(0.05, hole.radius * (1 - t)));
+      r.rotation.z = time * 3 + i;
+      v.ringMaterials[i].opacity = 0.7 * t * fade;
+    });
+  }
+
   orbitalBeams(beams: readonly { x: number; y: number; angle: number; from: number; length: number; fade: number }[], time: number): void {
     while (this.beamViews.length < beams.length) {
       const coreMaterial = new THREE.MeshBasicMaterial({ color: 0xfff4c8, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
@@ -618,6 +665,13 @@ export class WavesRenderer {
 
   dispose(): void {
     this.root.removeFromParent();
+    if (this.holeView) {
+      this.holeView.edge.geometry.dispose();
+      this.holeView.rings[0].geometry.dispose();
+      this.holeView.discMaterial.dispose();
+      this.holeView.edgeMaterial.dispose();
+      for (const m of this.holeView.ringMaterials) m.dispose();
+    }
     for (const v of this.crates.values()) {
       v.material.dispose();
       (v.glow?.material as THREE.MeshBasicMaterial | undefined)?.dispose();

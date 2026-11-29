@@ -118,6 +118,8 @@ const CARD_ROCKET_SIZE = 0.6;
 /** The waves' poison and ice shots: how long a hit poisons, and how long it slows. */
 const POISON_SECONDS = 3;
 const CHILL_SECONDS = 1.5;
+/** The waves' Burning card: seconds a hit burns (NEW_CARDS.burn in src/client/wavesCards.ts). */
+const BURN_SECONDS = 3;
 
 /** The weapons whose hits carry the waves' poison and ice (the bullets: not fire, blasts or knives). */
 const AILING_WEAPONS = new Set([WEAPON_SMG, WEAPON_SHOTGUN, WEAPON_SNIPER, WEAPON_DUAL_MACHINE_GUN, WEAPON_CHAIN_GUN, WEAPON_PHOTON_RIFLE]);
@@ -325,6 +327,23 @@ export class Player {
   poisonLeft = 0;
   poisonDps = 0;
   poisonFrom: Player | null = null;
+  /**
+   * The waves' Burning card (29/11/2026): the chance this player's bullets set alight, and the share of the hit a
+   * second for BURN_SECONDS; what this player suffers now (its life a second, already past its defence), apart from the
+   * poison (they add up).
+   */
+  burnChance = 0;
+  burnShare = 0;
+  burnLeft = 0;
+  burnDps = 0;
+  burnFrom: Player | null = null;
+  /** The waves' Boss Slayer card: more damage on the bosses, the mini-bosses and the elites (those with a badge). */
+  slayer = 0;
+  /** The waves' Short Fuse card: this player's grenades' and molotovs' reach times this. */
+  throwScale = 1;
+  /** The waves' Bouncing Bullets card: bounces off the walls a bullet makes, and those left this second (the PC's limit). */
+  bounces = 0;
+  bounceBudget = 0;
   chillLeft = 0;
   chill = 0;
   protection = 0;
@@ -419,7 +438,7 @@ export class Player {
   /** Player::update */
   update(delay: number): void {
     const game = this.game;
-    if (this.status === PLAYER_STATUS_ALIVE && (this.poisonLeft > 0 || this.chillLeft > 0)) this.updateAilments(delay);
+    if (this.status === PLAYER_STATUS_ALIVE && (this.poisonLeft > 0 || this.chillLeft > 0 || this.burnLeft > 0)) this.updateAilments(delay);
     if (this.teamID !== PLAYER_TEAM_SPECTATOR) this.timeIdle += delay;
     else this.timeIdle = 0;
 
@@ -1063,6 +1082,8 @@ export class Player {
     this.spawnRequested = false;
     this.poisonLeft = 0;
     this.poisonDps = 0;
+    this.burnLeft = 0;
+    this.burnDps = 0;
     this.chillLeft = 0;
     this.chill = 0;
     this.currentCF.position.copy(spawnPoint);
@@ -1260,7 +1281,7 @@ export class Player {
           damage: cdamage,
           self: from === this,
           enemy: from.teamID !== this.teamID,
-          boost: (1 + (from.damageBoost - 1) * bonus) * from.shotScale * (from.weapon && fromWeaponID === from.weapon.weaponID ? from.weaponBoost : 1),
+          boost: (1 + (from.damageBoost - 1) * bonus) * from.shotScale * (from.weapon && fromWeaponID === from.weapon.weaponID ? from.weaponBoost : 1) * this.slainBy(from),
           crit: canCrit ? from.critChance : 0,
           reaper: from.reaper,
         },
@@ -1280,7 +1301,7 @@ export class Player {
     } else {
       // A tougher babo (the campaign's bosses); the waves' power-ups (fury on the shooter, shield here)
       cdamage *= this.damageScale * this.armorBoost;
-      if (from !== this) cdamage *= (1 + (from.damageBoost - 1) * bonus) * from.shotScale;
+      if (from !== this) cdamage *= (1 + (from.damageBoost - 1) * bonus) * from.shotScale * this.slainBy(from);
       if (from !== this && from.weapon && fromWeaponID === from.weapon.weaponID) cdamage *= from.weaponBoost;
       // The waves' cards: a critical hit (double damage), a dodged one (both shown: the damage numbers)
       crit = from !== this && canCrit && from.critChance > 0 && Math.random() < from.critChance;
@@ -1346,6 +1367,12 @@ export class Player {
           this.chillLeft = CHILL_SECONDS;
           this.chill = Math.max(this.chill, from.iceShot);
         }
+        // (the Burning card: a share of this very hit a second, the strongest one burning)
+        if (from.burnChance > 0 && Math.random() < from.burnChance) {
+          this.burnLeft = BURN_SECONDS;
+          this.burnDps = Math.max(this.burnDps, cdamage * from.burnShare);
+          this.burnFrom = from;
+        }
       }
     }
     return false;
@@ -1375,11 +1402,28 @@ export class Player {
     return false;
   }
 
-  /** The waves' poison (life lost every tick, the poisoner gets the kill) and chill wearing off. */
+  /** The waves' Boss Slayer card of `from` on this babo: a boss (not executable), a mini-boss, an elite, a nuke bot. */
+  private slainBy(from: Player): number {
+    return from !== this && from.slayer > 0 && (this.badges.length > 0 || !this.executable) ? 1 + from.slayer : 1;
+  }
+
+  /** The waves' poison (life lost every tick, the poisoner gets the kill), the Burning card's fire, the chill wearing off. */
   private updateAilments(delay: number): void {
     if (this.chillLeft > 0) {
       this.chillLeft -= delay;
       if (this.chillLeft <= 0) this.chill = 0;
+    }
+    if (this.burnLeft > 0) {
+      this.burnLeft -= delay;
+      const by = this.burnFrom;
+      if (this.burnLeft <= 0 || !by) this.burnDps = 0;
+      else if (this.immuneTime <= 0.3) {
+        this.applyDamage(this.burnDps * delay, by, WEAPON_FLAME_THROWER, true, false, true);
+        if (this.life <= Number.EPSILON && !this.secondChance()) {
+          this.dieSV(by, WEAPON_FLAME_THROWER, false);
+          return;
+        }
+      }
     }
     if (this.poisonLeft <= 0) return;
     this.poisonLeft -= delay;
@@ -1410,7 +1454,7 @@ export class Player {
   }
 
   /** `dot`: a little of a damage over time (the waves' poison): no blood, sound or hit marker for it. */
-  private applyDamage(cdamage: number, from: Player, fromWeaponID: number, dot = false, crit = false): void {
+  private applyDamage(cdamage: number, from: Player, fromWeaponID: number, dot = false, crit = false, burn = false): void {
     if (from !== this) from.dmg += cdamage < this.life ? cdamage : this.life;
     this.life -= cdamage;
     if (!dot) {
@@ -1418,7 +1462,7 @@ export class Player {
       if (this.screenHit > 1) this.screenHit = 1;
       if (cdamage > 1) this.screenHit = 0;
     }
-    this.game.events.push({ type: 'hit', playerID: this.playerID, fromID: from.playerID, weaponID: fromWeaponID, damage: cdamage, life: this.life, position: this.currentCF.position.clone(), ...(dot ? { dot: true } : {}), ...(crit ? { crit: true } : {}) });
+    this.game.events.push({ type: 'hit', playerID: this.playerID, fromID: from.playerID, weaponID: fromWeaponID, damage: cdamage, life: this.life, position: this.currentCF.position.clone(), ...(dot ? { dot: true } : {}), ...(burn ? { burn: true } : {}), ...(crit ? { crit: true } : {}) });
   }
 
   /** Death on the server: drop life pack, weapon and grenades, update scores (Player::hitSV). */

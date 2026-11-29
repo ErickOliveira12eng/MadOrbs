@@ -28,7 +28,7 @@ export type CrateCards = false | 'epic' | 'metal';
 import { VesuviusRenderer } from './render/vesuviusRenderer';
 import { WaveEvents, type EventKey, type EventsHud } from './wavesEvents';
 import { CHASE_FOLLOW, GOALS, MAGNET_FROM, BOMB, BOOSTS, ICE_MAX, ICE_SLOW, MINI, PERM_KINDS, PERM_SPEED_STEP, PERM_STEP, POISON_DPS, POWERS, POWER_WEAPONS, BOSSES, ELITE, LEVELS, WAVES, WAVE_MODS, breakAfter, expectedLevel, wavesEnergyToNext, isMiniWave, miniMove, bossCycle, bossKind, bossMoves, bossStrength, eliteStrength, loadWavesRecord, rollElite, rollPerm, rollPower, nukeBots, recordWave, saveWavesRun, waveSpec, type BossKind, type PermKind, type PowerKind, type WaveSpec, type WavesRecord } from './waves';
-import { BLAST_RADIUS, CARDS, CARD_LEVELS, MISSILE_EVERY, MISSILE_GAP, MISSILE_RANGE, NECRO_GAP, NECRO_MAX, NECRO_TIME, REFLECT_EVERY, REFLECT_TIME, ORBITAL, PHOENIX, SHADOW_ALLY, SHADOW_TINT, SILVER_LIFE, UNDEAD_TINT, COMMON_CARDS_EVERY, BERSERK_BELOW, CARD_GAP, SHOT_CARDS, cardDef, statFactor, offerCards as dealCards, type CardID, type CardLevels, type CardOffer } from './wavesCards';
+import { BLAST_RADIUS, CARDS, CARD_LEVELS, MISSILE_EVERY, MISSILE_GAP, MISSILE_RANGE, NECRO_GAP, NECRO_MAX, NECRO_TIME, REFLECT_EVERY, REFLECT_TIME, ORBITAL, PHOENIX, SHADOW_ALLY, SHADOW_TINT, SILVER_LIFE, UNDEAD_TINT, COMMON_CARDS_EVERY, BERSERK_BELOW, CARD_GAP, NEW_CARDS, SHOT_CARDS, cardDef, statFactor, offerCards as dealCards, type CardID, type CardLevels, type CardOffer } from './wavesCards';
 import { BARRIER_SIZE, BREATHER, CHECKPOINT, DASH_COOLDOWN, MILESTONES, PERM_CAP_BASE, PERM_CAP_STEP, SHOCK, SHOCK_COOLDOWN, MAGNET, UPGRADES, UPGRADE_STEP, addCores, buildCards, headStartPowers, workshopFactor, loadProgress, runCores, saveBuild, waveCores, type CheckpointBuild, type UpgradeID, type Levels, type Milestone, type RunCores, type WavesProgress } from './wavesProgress';
 
 /** What the HUD shows of a run (HudLayer). */
@@ -175,6 +175,8 @@ export interface WavesContext {
   onPhoenix?: (position: Vec3) => void;
   /** The Orbital card's beams light up around the player. */
   onOrbital?: (position: Vec3) => void;
+  /** The Black Hole card opens there. */
+  onBlackHole?: (position: Vec3) => void;
   /**
    * Three cards to choose from (the game waits for WavesRun.pick): the boss fell, or wave `afterWave`
    * (5, 15, 25...) ended (the commons only), or the Horde's level `levelUp` came (every rarity, no boss's extras).
@@ -286,6 +288,16 @@ export class WavesRun {
   private phoenixWave = -1;
   private orbitalClock = 0;
   private orbital: { angle: number; left: number } | null = null;
+  /**
+   * The cards of 29/11/2026: how long the player has stood still (Stand and Deliver), where the dash's fire was last
+   * left (Fire Trail; null: not dashing), the Black Hole's clock and the one pulling now.
+   */
+  private stillFor = 0;
+  private trailAt: { x: number; y: number } | null = null;
+  /** The Fire Trail's seconds left: the dash's burst and its slide after (NEW_CARDS.trail.slide). */
+  private trailLeft = 0;
+  private holeClock = 0;
+  private hole: { x: number; y: number; radius: number; left: number } | null = null;
   private readonly orbitalHit = new Map<Player, number>();
   private readonly risen: { p: Player; left: number }[] = [];
   /** When the last one rose (the run's clock: one at most every NECRO_GAP seconds). */
@@ -634,6 +646,86 @@ export class WavesRun {
         if (me.nbGrenadeLeft < me.maxGrenades) me.nbGrenadeLeft++;
       }
     }
+    this.updateNewCards();
+  }
+
+  /**
+   * The cards of 29/11/2026 (NEW_CARDS; Erick: many choices in the demo): On the Move and Stand and Deliver on the boosts
+   * just made, the Bouncing Bullets' budget for this second, the Fire Trail behind a dash, the Black Hole.
+   */
+  private updateNewCards(): void {
+    const { game, me } = this.ctx;
+    const card = (id: CardID) => CARD_LEVELS[id][this.cards[id] ?? 0];
+    const v = me.currentCF.vel;
+    const speed = Math.hypot(v.x, v.y);
+    // On the Move: faster shots while he moves; Stand and Deliver: more damage once he stood still a moment
+    if (this.cards.moving && me.isAlive && speed > NEW_CARDS.moving) me.fireBoost *= 1 + card('moving');
+    this.stillFor = me.isAlive && speed < NEW_CARDS.still ? this.stillFor + TICK : 0;
+    if (this.cards.still && this.stillFor >= NEW_CARDS.standFor) me.damageBoost *= 1 + card('still');
+    // Bouncing Bullets: so many bounces a second at most (a crowd of card volleys bouncing three times: the PC)
+    const B = NEW_CARDS.bounce;
+    me.bounceBudget = this.cards.bounce ? Math.min(B.budget, me.bounceBudget + B.budget * TICK) : 0;
+    // Fire Trail: a dash leaves small fires behind, one every `gap` cells, sparing him (the burst and the slide after it)
+    if (me.dashLeft > 0 && this.trailLeft <= 0 && !this.trailAt) this.trailLeft = me.dashLeft + NEW_CARDS.trail.slide;
+    this.trailLeft = Math.max(0, this.trailLeft - TICK);
+    if (this.cards.trail && me.isAlive && this.trailLeft > 0) {
+      const at = me.currentCF.position;
+      const T = NEW_CARDS.trail;
+      if (!this.trailAt || Math.hypot(at.x - this.trailAt.x, at.y - this.trailAt.y) >= T.gap) {
+        this.trailAt = { x: at.x, y: at.y };
+        game.nextFire(new Vec3(at.x, at.y, 0.1), me.playerID, { radius: T.radius, seconds: card('trail'), damage: T.damage, every: T.every, burn: 1, spare: true, flames: 1 });
+      }
+    } else this.trailAt = null;
+    this.updateHole(card('hole'));
+  }
+
+  /**
+   * The Black Hole card: every NEW_CARDS.hole.every seconds of fighting, for `time` seconds, the enemies within its reach
+   * are pulled to the thickest crowd in sight near the player (the bosses a little); its clock waits for a crowd.
+   */
+  private updateHole(radius: number): void {
+    const { game, me } = this.ctx;
+    const H = NEW_CARDS.hole;
+    if (!radius || !me.isAlive) {
+      this.hole = null;
+      return;
+    }
+    if (!this.hole) {
+      if (this.phase !== 'fight') return;
+      this.holeClock = Math.min(H.every, this.holeClock + TICK);
+      if (this.holeClock < H.every) return;
+      // (where: the enemy in sight within `range` with the most others within the reach)
+      const at = me.currentCF.position;
+      const near = this.reds().filter((p) => p.isAlive && Math.hypot(p.currentCF.position.x - at.x, p.currentCF.position.y - at.y) < H.range && !game.map.rayTest(at.clone(), p.currentCF.position.clone(), new Vec3()));
+      let best: Player | null = null;
+      let most = 0;
+      for (const p of near) {
+        let n = 0;
+        for (const q of near) if (Math.hypot(q.currentCF.position.x - p.currentCF.position.x, q.currentCF.position.y - p.currentCF.position.y) < radius) n++;
+        if (n > most) {
+          most = n;
+          best = p;
+        }
+      }
+      // (a lone enemy: worth waiting for a crowd, a moment more)
+      if (!best || most < 2) return;
+      this.holeClock = 0;
+      this.hole = { x: best.currentCF.position.x, y: best.currentCF.position.y, radius, left: H.time };
+      this.ctx.onBlackHole?.(new Vec3(this.hole.x, this.hole.y, 0.25));
+    }
+    const h = this.hole;
+    h.left -= TICK;
+    for (const p of this.reds()) {
+      if (!p.isAlive) continue;
+      const dx = h.x - p.currentCF.position.x;
+      const dy = h.y - p.currentCF.position.y;
+      const d = Math.hypot(dx, dy);
+      if (d >= h.radius + p.radius || d < 0.15) continue;
+      const pull = H.pull * TICK * (this.isBoss(p) ? H.boss : 1) * p.knockScale;
+      p.currentCF.vel.x += (dx / d) * pull;
+      p.currentCF.vel.y += (dy / d) * pull;
+    }
+    if (h.left <= 0) this.hole = null;
   }
 
   // ---------------------------------------------------------------- waves
@@ -645,7 +737,7 @@ export class WavesRun {
    */
   private offerCards(afterWave?: number, levelUp = 0, crate: CrateCards = false): void {
     // (the metal crate's: the boss's deal)
-    const offer = dealCards(this.wave, this.cards, afterWave !== undefined, levelUp > 0, { horde: this.ctx.horde, crate: crate === 'epic' });
+    const offer = dealCards(this.wave, this.cards, afterWave !== undefined, levelUp > 0, { horde: this.ctx.horde, crate: crate === 'epic', dash: this.ctx.levels.dash > 0 });
     if (!offer.length) return;
     this.offer = offer;
     this.offerAfter = afterWave;
@@ -1448,7 +1540,7 @@ export class WavesRun {
   /** The offer on screen is swapped for three other cards of the same kind (a reroll spent). */
   reroll(): boolean {
     if (!this.offer || this.rerolls <= 0) return false;
-    const offer = dealCards(this.wave, this.cards, this.offerAfter !== undefined, this.offerLevel > 0, { horde: this.ctx.horde, crate: this.offerCrate === 'epic' });
+    const offer = dealCards(this.wave, this.cards, this.offerAfter !== undefined, this.offerLevel > 0, { horde: this.ctx.horde, crate: this.offerCrate === 'epic', dash: this.ctx.levels.dash > 0 });
     if (!offer.length) return false;
     this.rerolls--;
     this.offer = offer;
@@ -1488,6 +1580,12 @@ export class WavesRun {
     me.reaper = card('reaper');
     me.phoenixLife = card('phoenix');
     me.ricochet = card('ricochet');
+    // (the cards of 29/11/2026: the rest of them in updateNewCards)
+    me.burnChance = card('burn');
+    me.burnShare = NEW_CARDS.burn.share;
+    me.slayer = card('slayer');
+    me.throwScale = 1 + card('fuse');
+    me.bounces = card('bounce');
     me.poisonShot = POISON_DPS * perm.poison;
     me.iceShot = Math.min(ICE_MAX, ICE_SLOW * perm.ice);
   }
@@ -2202,10 +2300,11 @@ export class WavesRun {
     for (const m of this.minis) m.moves.render(time);
     this.events?.render(time);
     this.renderer.goalZone(this.events?.zone ?? null, time);
+    this.renderer.blackHole(this.hole ? { x: this.hole.x, y: this.hole.y, radius: this.hole.radius, k: this.hole.left / NEW_CARDS.hole.time } : null, time);
     // Enemies hit by the poison or ice shots: a ring under them
     const marks = this.reds()
-      .filter((p) => p.isAlive && (p.poisonLeft > 0 || p.chillLeft > 0))
-      .map((p) => ({ id: p.playerID, x: p.currentCF.position.x, y: p.currentCF.position.y, poison: p.poisonLeft > 0, ice: p.chillLeft > 0 }));
+      .filter((p) => p.isAlive && (p.poisonLeft > 0 || p.chillLeft > 0 || p.burnLeft > 0))
+      .map((p) => ({ id: p.playerID, x: p.currentCF.position.x, y: p.currentCF.position.y, poison: p.poisonLeft > 0, ice: p.chillLeft > 0, burn: p.burnLeft > 0 }));
     this.renderer.render(this.ctx.game.crates, this.powers, marks, dt, time);
     this.energyRenderer?.render(this.energyFloor, time);
     if (this.arms) this.armsRenderer?.render(this.arms.look, time);

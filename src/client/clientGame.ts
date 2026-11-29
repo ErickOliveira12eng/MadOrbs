@@ -527,6 +527,7 @@ export class ClientGame {
         audio.play(this.sounds.lifePack, 255);
       },
       onOrbital: (position) => audio.play3D(this.sounds.weapon[WEAPON_PHOTON_RIFLE], 8, position, 255),
+      onBlackHole: (position) => audio.play3D(this.sounds.weapon[WEAPON_SHIELD], 8, position, 255),
       // The Horde's own cards (src/client/hordeArms.ts): their shots in the cards' gold, a quiet sound at most a few a second
       onArmsShot: (p1, p2) => {
         const dir = p2.sub(p1);
@@ -2017,7 +2018,7 @@ export class ClientGame {
         const victim = game.players[e.playerID];
         // The damage numbers: ours on the others (a crit, the poison, fire each their colour)
         if (victim && e.fromID === me.playerID && e.playerID !== me.playerID && e.damage > 0) {
-          this.hud.damage(victim, e.damage, e.dot ? 'poison' : e.weaponID === WEAPON_FLAME_THROWER || e.weaponID === WEAPON_COCKTAIL_MOLOTOV ? 'burn' : e.crit ? 'crit' : 'hit');
+          this.hud.damage(victim, e.damage, e.burn ? 'burn' : e.dot ? 'poison' : e.weaponID === WEAPON_FLAME_THROWER || e.weaponID === WEAPON_COCKTAIL_MOLOTOV ? 'burn' : e.crit ? 'crit' : 'hit');
         }
         // The waves' poison: a little every tick, shown by its own effect (wavesRenderer), silent here
         if (e.dot) break;

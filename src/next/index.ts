@@ -18,6 +18,10 @@ import { damageAt, Gun, GUNS, type GunId } from './guns';
 import { dash, move, steer } from './motion';
 import { rayToWall } from './trace';
 
+/** The fire's own numbers an `opts` gives (the ones left out keep the molotov's). */
+const strip = (o: { radius?: number; seconds?: number; damage?: number; every?: number }) =>
+  Object.fromEntries(Object.entries({ radius: o.radius, seconds: o.seconds, damage: o.damage, every: o.every }).filter(([, v]) => v !== undefined)) as Partial<typeof MOLOTOV.fire>;
+
 interface Grid3 {
   width: number;
   height: number;
@@ -45,7 +49,8 @@ export default {
   blast,
   rocket: (x: number, y: number, dx: number, dy: number) => new Rocket(x, y, dx, dy),
   throwTo: (x: number, y: number, tx: number, ty: number, kind: 'grenade' | 'molotov', from: number) => new Throw(x, y, tx, ty, kind, from),
-  fire: <T extends object>(x: number, y: number) => new Fire<T>(x, y),
+  fire: <T extends object>(x: number, y: number, o: { radius?: number; seconds?: number; damage?: number; every?: number; burn?: number } = {}) =>
+    new Fire<T>(x, y, o.radius === undefined && o.seconds === undefined && o.damage === undefined && o.every === undefined && o.burn === undefined ? MOLOTOV : { ...MOLOTOV, burn: o.burn ?? MOLOTOV.burn, fire: { ...MOLOTOV.fire, ...strip(o) } }),
   bounceOff,
   BODIES,
   land,

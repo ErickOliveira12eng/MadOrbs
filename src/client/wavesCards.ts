@@ -8,7 +8,12 @@
 import type { SkinInfo } from '../sim/player';
 import { WEAPON_BAZOOKA, WEAPON_PHOTON_RIFLE } from '../sim/constants';
 
-export type CardID = 'double' | 'parallel' | 'fan' | 'pierce' | 'crit' | 'vampire' | 'rage' | 'dodge' | 'grenadier' | 'blast' | 'ricochet' | 'missiles' | 'shadow' | 'reflect' | 'silver' | 'necro' | 'reaper' | 'phoenix' | 'orbital' | HordeCardID | StatCardID;
+export type CardID = 'double' | 'parallel' | 'fan' | 'pierce' | 'crit' | 'vampire' | 'rage' | 'dodge' | 'grenadier' | 'blast' | 'ricochet' | 'missiles' | 'shadow' | 'reflect' | 'silver' | 'necro' | 'reaper' | 'phoenix' | 'orbital' | NewCardID | HordeCardID | StatCardID;
+/**
+ * The cards of 29/11/2026 (Erick: many choices in the demo, to play it again): Burning, On the Move, Stand and Deliver,
+ * Boss Slayer, Short Fuse (commons), Bouncing Bullets, Fire Trail and Black Hole (epics).
+ */
+export type NewCardID = 'burn' | 'moving' | 'still' | 'slayer' | 'fuse' | 'bounce' | 'trail' | 'hole';
 /** The Horde's own cards (src/client/hordeArms.ts): things that fire by themselves, turn around the player, burn around him. */
 export type HordeCardID = 'drone' | 'blades' | 'nova' | 'homing' | 'aura';
 /** The stat cards (STAT_CARDS): damage, attack speed, defence, with no top level. */
@@ -24,6 +29,8 @@ export interface CardDef {
   from?: number;
   /** A stat card (STAT_CARDS): no top level, offered by chance in any offer and always once the others are all taken. */
   stat?: boolean;
+  /** Offered only to who has this from the Workshop (the Fire Trail: the dash). */
+  needs?: 'dash';
   /** A Horde card (src/client/hordeArms.ts): the Waves offer it only from wave `waves` (never without it). */
   horde?: boolean;
   waves?: number;
@@ -46,8 +53,17 @@ export const CARDS: CardDef[] = [
   { id: 'rage', rarity: 'common', max: 5 },
   { id: 'dodge', rarity: 'common', max: 5 },
   { id: 'grenadier', rarity: 'common', max: 5 },
-  { id: 'blast', rarity: 'common', max: 5 },
+  // (an epic card with 3 levels since 29/11/2026, Erick: a common one with 5 until then)
+  { id: 'blast', rarity: 'epic', max: 3 },
   { id: 'ricochet', rarity: 'common', max: 5 },
+  { id: 'burn', rarity: 'common', max: 5 },
+  { id: 'moving', rarity: 'common', max: 5 },
+  { id: 'still', rarity: 'common', max: 5 },
+  { id: 'slayer', rarity: 'common', max: 5 },
+  { id: 'fuse', rarity: 'common', max: 3 },
+  { id: 'bounce', rarity: 'epic', max: 3 },
+  { id: 'trail', rarity: 'epic', max: 3, needs: 'dash' },
+  { id: 'hole', rarity: 'epic', max: 3 },
   { id: 'shadow', rarity: 'epic', max: 3 },
   { id: 'reflect', rarity: 'epic', max: 3 },
   { id: 'missiles', rarity: 'legendary', max: 3, from: 40 },
@@ -60,8 +76,9 @@ export const CARDS: CardDef[] = [
   { id: 'blades', rarity: 'common', max: 5, horde: true, waves: 101 },
   { id: 'nova', rarity: 'common', max: 5, horde: true, waves: 1 },
   { id: 'aura', rarity: 'common', max: 5, horde: true },
-  { id: 'drone', rarity: 'epic', max: 3, horde: true },
-  { id: 'homing', rarity: 'epic', max: 3, horde: true },
+  // (in the Waves too since 29/11/2026, Erick: more epics, the Shadow came too often)
+  { id: 'drone', rarity: 'epic', max: 3, horde: true, waves: 1 },
+  { id: 'homing', rarity: 'epic', max: 3, horde: true, waves: 1 },
   { id: 'xdamage', rarity: 'common', max: Infinity, stat: true },
   { id: 'xfire', rarity: 'common', max: Infinity, stat: true },
   { id: 'xarmor', rarity: 'common', max: Infinity, stat: true },
@@ -113,7 +130,8 @@ export const MYTHIC_FROM = 100;
  * chance an enemy killed rises on the player's side (NECRO_TIME seconds, NECRO_MAX at once).
  */
 export const CARD_LEVELS: Record<CardID, number[]> = {
-  double: [0, 0.2, 0.4, 0.6, 0.8, 1],
+  // (up to 100% until 29/11/2026, Erick: a second volley always was too much for a common card)
+  double: [0, 0.16, 0.32, 0.48, 0.64, 0.8],
   parallel: [0, 0.35, 0.45, 0.55, 0.65, 0.75],
   fan: [0, 0.3, 0.4, 0.5, 0.6, 0.7],
   pierce: [0, 1, 2, 3, 4, 5],
@@ -125,8 +143,9 @@ export const CARD_LEVELS: Record<CardID, number[]> = {
   // (5% to 25% until 19/10/2026: Erick, too weak)
   dodge: [0, 0.08, 0.14, 0.2, 0.26, 0.32],
   grenadier: [0, 20, 16, 12, 9, 6],
-  // (0.5 to 1 until 22/11/2026, Erick: too strong; 20% less)
-  blast: [0, 0.4, 0.48, 0.56, 0.68, 0.8],
+  // (0.5 to 1 until 22/11/2026, Erick: too strong; 20% less; 0.4 to 0.8 in 5 levels until 29/11/2026, when it became epic
+  // with 3 levels and a little weaker)
+  blast: [0, 0.35, 0.5, 0.65],
   ricochet: [0, 1, 2, 3, 4, 5],
   missiles: [0, 3, 5, 7],
   // The share of the player's bonuses the one ally takes (01/11/2026, Erick: one ally, the level raises its share;
@@ -153,6 +172,18 @@ export const CARD_LEVELS: Record<CardID, number[]> = {
   aura: [0, 1.2, 1.4, 1.6, 1.8, 2],
   drone: [0, 1, 2, 3],
   homing: [0, 1, 2, 3],
+  // The cards of 29/11/2026 (NEW_CARDS): Burning, the chance a bullet sets alight; On the Move, attack speed while
+  // moving; Stand and Deliver, damage standing still; Boss Slayer, damage on bosses, mini-bosses and elites; Short Fuse,
+  // the grenades' and molotovs' reach; Bouncing Bullets, bounces off the walls; Fire Trail, the seconds the dash's fire
+  // lasts; Black Hole, its reach (cells)
+  burn: [0, 0.15, 0.22, 0.29, 0.37, 0.45],
+  moving: [0, 0.06, 0.12, 0.18, 0.24, 0.3],
+  still: [0, 0.1, 0.2, 0.3, 0.4, 0.5],
+  slayer: [0, 0.1, 0.2, 0.3, 0.4, 0.5],
+  fuse: [0, 0.2, 0.4, 0.6],
+  bounce: [0, 1, 2, 3],
+  trail: [0, 2, 3, 4],
+  hole: [0, 3, 4, 5],
   // (the stat cards have no top level: statFactor)
   xdamage: [],
   xfire: [],
@@ -163,7 +194,7 @@ export const CARD_LEVELS: Record<CardID, number[]> = {
 export const BERSERK_BELOW = 0.5;
 
 /** Blast: how far a kill's blast reaches (cells), by level. */
-export const BLAST_RADIUS = [0, 1.5, 1.75, 2, 2.25, 2.5];
+export const BLAST_RADIUS = [0, 1.5, 2, 2.5];
 /** Ricochet: how far a hit jumps (cells) and the share of the damage it keeps at each jump. */
 export const RICOCHET_RANGE = 5;
 export const RICOCHET_KEEP = 0.7;
@@ -224,6 +255,27 @@ export const ORBITAL = { every: 20, time: 4, turn: 110, from: 0.45, length: 6, w
 export type CardLevels = Partial<Record<CardID, number>>;
 
 /**
+ * The cards of 29/11/2026 (CARD_LEVELS for what each level gives):
+ * - burn: a burning hit takes `share` of its damage a second for `seconds` more (the poison's apart: they add up);
+ * - moving / still: faster than `moving` cells a second is moving; under `still` for `standFor` s is standing;
+ * - bounce: a bullet keeps `keep` of its damage at each bounce; at most `budget` bounces a second (the PC: Erick left
+ *   "bounces off the walls" out on 12/10/2026 for its cost), the wall's point nudged out by `nudge`;
+ * - trail: a fire every `gap` cells of a dash and its `slide` seconds after, `radius` wide, `damage` every `every` s,
+ *   the player spared;
+ * - hole: every `every` s, for `time` s, it pulls (`pull` cells a second each second) the enemies in its reach toward
+ *   the thickest crowd in sight within `range` of the player; the bosses `boss` of it.
+ */
+export const NEW_CARDS = {
+  burn: { share: 0.2, seconds: 3 },
+  moving: 0.6,
+  still: 0.25,
+  standFor: 1,
+  bounce: { keep: 0.8, budget: 40, nudge: 0.02 },
+  trail: { gap: 0.35, radius: 0.45, damage: 0.12, every: 0.4, slide: 0.3 },
+  hole: { every: 18, time: 3, pull: 16, range: 9, boss: 0.3 },
+};
+
+/**
  * The Horde's cards (src/client/hordeArms.ts), their damage in lives of an ordinary enemy of the wave with half the damage
  * bonuses and no critical hit (as the Orbital and the grenades: they grow with the wave):
  * - blades: turning `turn` degrees a second at `radius` cells (by level), each enemy cut again every `gap` s;
@@ -275,6 +327,11 @@ export function cardValue(id: CardID, level: number): string {
     case 'nova':
     case 'drone':
     case 'homing':
+    case 'bounce':
+      return String(v);
+    case 'trail':
+      return `${v} s`;
+    case 'hole':
       return String(v);
     case 'aura':
       // (in the page's language: a comma in pt and es)
@@ -294,8 +351,8 @@ export function cardValue(id: CardID, level: number): string {
  * before its wave; `commonOnly`: the commons only (after waves 5, 15, 25...: the boss's offer has them all).
  * Fewer when fewer are left.
  */
-export function rollCards(n: number, owned: CardLevels, count = 3, commonOnly = false, horde = false): CardID[] {
-  const pool = CARDS.filter((c) => !c.stat && c.rarity !== 'mythic' && inMode(c, n, horde) && (owned[c.id] ?? 0) < c.max && n >= (c.from ?? 0) && (!commonOnly || c.rarity === 'common'));
+export function rollCards(n: number, owned: CardLevels, count = 3, commonOnly = false, horde = false, dash = false): CardID[] {
+  const pool = CARDS.filter((c) => !c.stat && c.rarity !== 'mythic' && inMode(c, n, horde) && (!c.needs || dash) && (owned[c.id] ?? 0) < c.max && n >= (c.from ?? 0) && (!commonOnly || c.rarity === 'common'));
   const out: CardID[] = [];
   while (out.length < count && pool.length) {
     let r = Math.random() * pool.reduce((s, c) => s + RARITY_WEIGHT[c.rarity], 0);
@@ -331,12 +388,14 @@ export const DOUBLE_CHANCE = 0.2;
  * and the Waves', waves.ts LEVELS) is every rarity by the weights, a card of yours two levels up only by chance, no rare card
  * sure to come and no mythic one (those stay the boss's).
  */
-export function offerCards(n: number, owned: CardLevels, commonOnly: boolean, levelUp = false, opts: { horde?: boolean; crate?: boolean } = {}): CardOffer[] {
+export function offerCards(n: number, owned: CardLevels, commonOnly: boolean, levelUp = false, opts: { horde?: boolean; crate?: boolean; dash?: boolean } = {}): CardOffer[] {
   const horde = !!opts.horde;
+  // (the cards that need something of the Workshop: the Fire Trail, the dash)
+  const dash = !!opts.dash;
   // The epic crate (src/client/wavesRun.ts, the Horde's and the Waves'): three epic cards at once, new ones or a level of one of yours; the
   // stat cards fill in when fewer are left
   if (opts.crate) {
-    const epics = CARDS.filter((c) => c.rarity === 'epic' && inMode(c, n, horde) && (owned[c.id] ?? 0) < c.max)
+    const epics = CARDS.filter((c) => c.rarity === 'epic' && inMode(c, n, horde) && (!c.needs || dash) && (owned[c.id] ?? 0) < c.max)
       .sort(() => Math.random() - 0.5)
       .slice(0, 3)
       .map((c): CardOffer => ({ id: c.id, up: 1 }));
@@ -347,7 +406,7 @@ export function offerCards(n: number, owned: CardLevels, commonOnly: boolean, le
   const mythics = !commonOnly && !levelUp && n >= MYTHIC_FROM ? CARDS.filter((c) => c.rarity === 'mythic' && (owned[c.id] ?? 0) < c.max) : [];
   if (mythics.length && !CARDS.some((c) => c.rarity === 'mythic' && (owned[c.id] ?? 0) > 0)) return mythics.map((c) => ({ id: c.id, up: 1 }));
   const mythic = (): CardID | null => (mythics.length ? mythics[Math.floor(Math.random() * mythics.length)].id : null);
-  const ids = rollCards(n, owned, 3, commonOnly, horde);
+  const ids = rollCards(n, owned, 3, commonOnly, horde, dash);
   // Every other card at its top: the three stat cards (without end), one of them a mythic card if one is left
   if (!ids.length) {
     const stats: CardOffer[] = (Object.keys(STAT_CARDS) as StatCardID[]).map((id) => ({ id, up: 1 }));
@@ -357,7 +416,7 @@ export function offerCards(n: number, owned: CardLevels, commonOnly: boolean, le
   }
   const level = (id: CardID) => owned[id] ?? 0;
   const left = (id: CardID) => cardDef(id).max - level(id);
-  const open = (c: CardDef) => left(c.id) > 0 && n >= (c.from ?? 0) && inMode(c, n, horde);
+  const open = (c: CardDef) => left(c.id) > 0 && n >= (c.from ?? 0) && inMode(c, n, horde) && (!c.needs || dash);
   const offer: CardOffer[] = ids.map((id) => ({ id, up: 1 }));
   const has = (id: CardID) => offer.some((o) => o.id === id);
   // Where a card goes in: a new common one's place (the last), else the last card; never `keep`'s

@@ -391,12 +391,14 @@ export class Projectile {
       if (!end) return;
       this.needToBeDeleted = true;
       const at = new Vec3(end.x, end.y, 0.1);
+      // (the waves' Short Fuse card: the thrower's reach)
+      const scale = owner?.throwScale ?? 1;
       if (th.kind === 'grenade') {
-        game.explosion(at, new Vec3(0, 0, 1), 1.5, -1);
-        game.nextBlast(sim.GRENADE.blast, at, this.fromID, WEAPON_GRENADE);
+        game.explosion(at, new Vec3(0, 0, 1), 1.5 * scale, -1);
+        game.nextBlast(scale === 1 ? sim.GRENADE.blast : { ...sim.GRENADE.blast, radius: sim.GRENADE.blast.radius * scale }, at, this.fromID, WEAPON_GRENADE);
       } else {
         game.events.push({ type: 'sound', soundID: SOUND_MOLOTOV, position: at.clone(), volume: 250, range: 5 });
-        game.nextFire(at, this.fromID);
+        game.nextFire(at, this.fromID, scale === 1 ? {} : { radius: sim.MOLOTOV.fire.radius * scale });
       }
       return;
     }

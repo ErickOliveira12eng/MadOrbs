@@ -1,7 +1,8 @@
 // The demo (Erick, 25/11 and 28/11/2026): the same game built with VITE_DEMO=1 (npm run steam:demo; one day the site
-// too, once the demo is out on Steam). It plays the Waves up to wave 20 (the Big Eye and the Gunner): the checkpoint
-// of wave 10, the starting weapons of the milestones before 20, the Workshop without its Mastery; the cards past wave
-// 20 (legendary, mythic) and the crowns don't come that soon anyway. Bringing down wave 20's boss ends it: a summary,
+// too, once the demo is out on Steam). It plays the Waves up to wave 30 (the Big Eye, the Gunner and the Pyromancer;
+// up to 20 until 29/11/2026, Erick: some 10 minutes, too short): the checkpoints of waves 10 and 20, the starting weapons
+// of the milestones before 30, the Workshop without its Mastery; the cards past wave 30 (legendary, mythic) and the
+// crowns don't come that soon anyway (the bronze one is wave 25's: it does). Bringing down wave 30's boss ends it: a summary,
 // the feedback box and the wishlist button (HudLayer.showDemoEnd). No Steam achievements nor ranking in it.
 import { desktop } from './desktop';
 
@@ -9,7 +10,7 @@ import { desktop } from './desktop';
 export const DEMO = (import.meta as { env?: Record<string, string | undefined> }).env?.VITE_DEMO === '1';
 
 /** The demo's last wave: its boss down ends the demo. */
-export const DEMO_LAST_WAVE = 20;
+export const DEMO_LAST_WAVE = 30;
 
 /** The full game on Steam (the wishlist button opens its page). */
 export const FULL_GAME_APP = 5641570;

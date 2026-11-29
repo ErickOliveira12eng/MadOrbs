@@ -37,7 +37,7 @@ export type GameEvent =
   | { type: 'hitPredicted'; playerID: number; fromID: number; weaponID: number; position: Vec3 }
   /** NET_SVCL_PLAYER_HIT: `life` is the victim's life after the hit, `damage` the amount removed. */
   /** `dot`: a tick of a damage over time (the waves' poison), shown by its own effect; `crit`: a critical hit (the waves' card). */
-  | { type: 'hit'; playerID: number; fromID: number; weaponID: number; damage: number; life: number; position: Vec3; dot?: boolean; crit?: boolean }
+  | { type: 'hit'; playerID: number; fromID: number; weaponID: number; damage: number; life: number; position: Vec3; dot?: boolean; burn?: boolean; crit?: boolean }
   /** The waves' Dodge card: a hit on playerID missed (offline only, like the cards: never on the wire). */
   | { type: 'dodge'; playerID: number; fromID: number; position: Vec3 }
   /** A tutorial's target that this weapon can't hurt (Player.hurtOnlyBy) was hit (offline only, never on the wire). */

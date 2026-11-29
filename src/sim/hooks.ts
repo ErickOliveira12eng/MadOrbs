@@ -409,7 +409,8 @@ export interface NextSim {
   blast<T extends NextCircle>(grid: NextGrid, spec: NextBlastSpec, x: number, y: number, targets: readonly T[]): { target: T; damage: number }[];
   rocket(x: number, y: number, dirX: number, dirY: number): NextRocket;
   throwTo(x: number, y: number, toX: number, toY: number, kind: 'grenade' | 'molotov', from: number): NextThrow;
-  fire<T extends object>(x: number, y: number): NextFire<T>;
+  /** A molotov's fire; `opts` another one's (the waves' cards: wider, shorter, weaker, burning less after it). */
+  fire<T extends object>(x: number, y: number, opts?: { radius?: number; seconds?: number; damage?: number; every?: number; burn?: number }): NextFire<T>;
   readonly ROCKET: { blast: NextBlastSpec; ahead: number };
   readonly GRENADE: { blast: NextBlastSpec };
   readonly MOLOTOV: { fire: { radius: number; seconds: number } };
