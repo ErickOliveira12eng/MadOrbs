@@ -91,6 +91,7 @@ import { BaboVisual } from './render/baboRenderer';
 import { FlagRenderer } from './render/flagRenderer';
 import { ProjectileRenderer } from './render/projectileRenderer';
 import { gameSounds } from './sounds';
+import { desktop } from './desktop';
 import type { OrbPictureFn } from './hud/hudArt';
 import { HudLayer, type CampaignHud, type HudFrame } from './hud/hudLayer';
 import { weaponInfo } from './hud/weaponInfo';
@@ -306,6 +307,10 @@ export class ClientGame {
       if (this.running && !menu.visible && !this.input.locked && !freeMouse()) this.input.requestPointerLock();
     });
     window.addEventListener('keydown', this.onChatKey, true);
+    // Leaving the window (minimized, Alt+Tab; on the site another tab): the sound fades and the run pauses (onAway)
+    window.addEventListener('blur', this.onAway);
+    window.addEventListener('focus', this.onAway);
+    document.addEventListener('visibilitychange', this.onAway);
 
     this.resizeObserver = new ResizeObserver(() => this.resize());
     this.resizeObserver.observe(container);
@@ -1268,6 +1273,9 @@ export class ClientGame {
     if (this.handlingBackup) Object.assign(HANDLING, this.handlingBackup);
     useNextSim(null);
     window.removeEventListener('keydown', this.onChatKey, true);
+    window.removeEventListener('blur', this.onAway);
+    window.removeEventListener('focus', this.onAway);
+    document.removeEventListener('visibilitychange', this.onAway);
     audio.stopMusic();
     cancelAnimationFrame(this.rafId);
     this.input.exitPointerLock();
@@ -1442,6 +1450,18 @@ export class ClientGame {
    * The waves mode and the tutorials stop while their pause screen (Esc) is up, while the boss's cards wait for a
    * choice, and while a tutorial's card waits for the player.
    */
+  /**
+   * The window left (Erick, 28/11/2026): a run that stops for its pause screen (the Waves, the Vesuvius, the tutorials)
+   * opens it, and waits for "Back" (the sound fades out meanwhile: src/main.ts). In the desktop
+   * program any other window in front counts; on the site, only another tab (a click outside the page doesn't).
+   */
+  private readonly onAway = (): void => {
+    const away = document.hidden || (desktop && !document.hasFocus());
+    if (!away || !this.running) return;
+    const stops = (!!this.waves && !this.waves.over) || (!!this.vesuvius && !this.vesuvius.over) || !!this.tutorial;
+    if (stops && !this.hud.picker.visible && !this.waves?.choosing && !this.tutorial?.waiting) this.hud.picker.show();
+  };
+
   private get paused(): boolean {
     if (this.tutorial?.waiting) return true;
     const stops = (!!this.waves && !this.waves.over) || (!!this.vesuvius && !this.vesuvius.over) || !!this.tutorial;

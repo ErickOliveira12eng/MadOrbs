@@ -159,6 +159,14 @@ class AudioSystem {
     return this.ctx;
   }
 
+  /** The game's window left (minimized, another one in front; on the site, another tab): every sound fades out. */
+  private away = false;
+  setAway(away: boolean): void {
+    if (this.away === away) return;
+    this.away = away;
+    this.applyVolumes();
+  }
+
   setMasterVolume(v: number): void {
     this.masterVolume = v;
     this.applyVolumes();
@@ -179,7 +187,7 @@ class AudioSystem {
   private applyVolumes(): void {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
-    this.master.gain.setTargetAtTime(this.allOff ? 0 : this.masterVolume, t, 0.03);
+    this.master.gain.setTargetAtTime(this.allOff || this.away ? 0 : this.masterVolume, t, this.away ? 0.08 : 0.03);
     this.musicBus.gain.setTargetAtTime(this.musicOff ? 0 : this.musicLevel, t, 0.03);
     this.sfxBus.gain.setTargetAtTime(this.sfxOff ? 0 : this.sfxLevel, t, 0.03);
     this.ambientBus.gain.setTargetAtTime(this.ambientOff ? 0 : this.ambientLevel, t, 0.03);

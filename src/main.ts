@@ -79,7 +79,15 @@ const screen = new StartScreen(
   () => void startGame('offline', undefined, false, undefined, undefined, true),
   () => void startGame('offline', undefined, false, undefined, undefined, false, true),
 );
-// The desktop program's player, by Steam: his Steam name (unless he chose his own)
+// The window left (Erick, 28/11/2026: minimized, Alt+Tab; on the site, another tab): every sound fades out, the music
+// of the menu too, and comes back with the window (a run also pauses: ClientGame.onAway)
+{
+  const away = () => audio.setAway(document.hidden || (desktop && !document.hasFocus()));
+  window.addEventListener('blur', away);
+  window.addEventListener('focus', away);
+  document.addEventListener('visibilitychange', away);
+}
+// The desktop program's player, by Steam: his Steam name, locked
 if (desktop) void steamStatus().then((st) => st.ready && st.name && screen.useSteamName(st.name));
 /** What to do when the game closes, instead of the start screen (a campaign level's buttons). */
 let afterQuit: (() => void) | null = null;
