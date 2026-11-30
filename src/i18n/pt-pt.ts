@@ -602,7 +602,7 @@ export const ptPt: Partial<Record<Key, string>> = {
   'card.fuse': "Pavio Curto",
   'card.fuse.desc': "Granadas e molotovs com alcance {v} maior",
   'card.bounce': "Bala Saltitante",
-  'card.bounce.desc': "As balas ressaltam nas paredes. Ressaltos: {v} (cada um 20% mais fraco)",
+  'card.bounce.desc': "As balas ressaltam uma vez nas paredes, com {v} do dano",
   'card.trail': "Rasto de Fogo",
   'card.trail.desc': "A arrancada deixa um rasto de fogo que dura {v}",
   'card.hole': "Buraco Negro",

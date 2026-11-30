@@ -602,7 +602,7 @@ export const zh: Partial<Record<Key, string>> = {
   'card.fuse': "短引信",
   'card.fuse.desc': "手榴弹和燃烧瓶的范围扩大 {v}",
   'card.bounce': "弹跳子弹",
-  'card.bounce.desc': "子弹会在墙上弹跳。弹跳次数:{v}(每次弱 20%)",
+  'card.bounce.desc': "子弹会在墙上弹跳一次，保留 {v} 伤害",
   'card.trail': "火焰轨迹",
   'card.trail.desc': "冲刺留下持续 {v} 的火焰轨迹",
   'card.hole': "黑洞",

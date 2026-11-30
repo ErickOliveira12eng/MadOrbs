@@ -1014,7 +1014,7 @@ export const es: Record<Key, string> = {
   'card.fuse': "Mecha Corta",
   'card.fuse.desc': "Granadas y molotovs con un alcance {v} mayor",
   'card.bounce': "Bala Saltarina",
-  'card.bounce.desc': "Las balas rebotan en las paredes. Rebotes: {v} (cada uno 20% más débil)",
+  'card.bounce.desc': "Las balas rebotan una vez en las paredes, con {v} del daño",
   'card.trail': "Estela de Fuego",
   'card.trail.desc': "Tu impulso deja una estela de fuego que dura {v}",
   'card.hole': "Agujero Negro",

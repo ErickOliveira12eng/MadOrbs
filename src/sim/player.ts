@@ -344,6 +344,8 @@ export class Player {
   /** The waves' Bouncing Bullets card: bounces off the walls a bullet makes, and those left this second (the PC's limit). */
   bounces = 0;
   bounceBudget = 0;
+  /** The share of its damage a bullet keeps off the wall (the card's level: Erick, 29/11/2026, one bounce, more damage). */
+  bounceKeep = 0;
   chillLeft = 0;
   chill = 0;
   protection = 0;
@@ -730,8 +732,8 @@ export class Player {
     const game = this.game;
     // The bazooka with its rocket in the air: its clock runs, and a new click (a moment after the launch) sets it off
     if (gun.spec.launch && this.rocketInAir) {
-      gun.step(delay * this.fireBoost, false, 0);
-      if (held && this.input.shootPressed && gun.spec.interval - gun.wait >= gun.spec.launch.detonate * this.fireBoost) {
+      gun.step(delay * this.fireBoost, false, 0, this.fireBoost);
+      if (held && this.input.shootPressed && gun.spec.interval - gun.wait >= gun.spec.launch.detonate * this.fireBoost ** (gun.spec.rateExp ?? 1)) {
         this.firedShowDelay = 2;
         const { origin, direction } = w.firingOriginAndDirection(this);
         game.shoot(origin, direction, 0, w.damage, this, PROJECTILE_ROCKET);

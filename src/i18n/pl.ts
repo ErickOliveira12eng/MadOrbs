@@ -602,7 +602,7 @@ export const pl: Partial<Record<Key, string>> = {
   'card.fuse': "Krótki lont",
   'card.fuse.desc': "Granaty i mołotowy z zasięgiem większym o {v}",
   'card.bounce': "Odbijające się pociski",
-  'card.bounce.desc': "Pociski odbijają się od ścian. Odbicia: {v} (każde o 20% słabsze)",
+  'card.bounce.desc': "Pociski odbijają się raz od ścian, z {v} obrażeń",
   'card.trail': "Ognisty ślad",
   'card.trail.desc': "Twój zryw zostawia ognisty ślad, który trwa {v}",
   'card.hole': "Czarna dziura",

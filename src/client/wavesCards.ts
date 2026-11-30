@@ -181,7 +181,8 @@ export const CARD_LEVELS: Record<CardID, number[]> = {
   still: [0, 0.1, 0.2, 0.3, 0.4, 0.5],
   slayer: [0, 0.1, 0.2, 0.3, 0.4, 0.5],
   fuse: [0, 0.2, 0.4, 0.6],
-  bounce: [0, 1, 2, 3],
+  // (one bounce off the wall at 50%, 75% and 100% of the bullet's damage since 29/11/2026, Erick; it was 1 to 3 bounces at 80% each)
+  bounce: [0, 0.5, 0.75, 1],
   trail: [0, 2, 3, 4],
   hole: [0, 3, 4, 5],
   // (the stat cards have no top level: statFactor)
@@ -329,7 +330,6 @@ export function cardValue(id: CardID, level: number): string {
     case 'nova':
     case 'drone':
     case 'homing':
-    case 'bounce':
       return String(v);
     case 'trail':
       return `${v} s`;

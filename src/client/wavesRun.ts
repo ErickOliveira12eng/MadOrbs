@@ -1659,7 +1659,9 @@ export class WavesRun {
     me.burnShare = NEW_CARDS.burn.share;
     me.slayer = card('slayer');
     me.throwScale = 1 + card('fuse');
-    me.bounces = card('bounce');
+    // (one bounce only, its damage by the level: Erick, 29/11/2026)
+    me.bounces = this.cards.bounce ? 1 : 0;
+    me.bounceKeep = card('bounce');
     me.poisonShot = POISON_DPS * perm.poison;
     me.iceShot = Math.min(ICE_MAX, ICE_SLOW * perm.ice);
   }

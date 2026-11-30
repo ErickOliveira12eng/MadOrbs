@@ -602,7 +602,7 @@ export const tr: Partial<Record<Key, string>> = {
   'card.fuse': "Kısa Fitil",
   'card.fuse.desc': "El bombaları ve molotoflar {v} daha uzağa ulaşır",
   'card.bounce': "Seken Mermiler",
-  'card.bounce.desc': "Mermiler duvarlardan seker. Sekme: {v} (her biri %20 daha zayıf)",
+  'card.bounce.desc': "Mermiler duvarlardan bir kez seker, hasarlarının {v} kadarıyla",
   'card.trail': "Ateş İzi",
   'card.trail.desc': "Atılman {v} süren bir ateş izi bırakır",
   'card.hole': "Kara Delik",

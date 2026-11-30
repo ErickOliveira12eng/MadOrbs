@@ -602,7 +602,7 @@ export const ja: Partial<Record<Key, string>> = {
   'card.fuse': "短い導火線",
   'card.fuse.desc': "グレネードと火炎瓶の範囲が {v} 広がる",
   'card.bounce': "跳弾",
-  'card.bounce.desc': "弾が壁で跳ね返る。跳ね返り:{v}(1 回ごとに 20% 弱くなる)",
+  'card.bounce.desc': "弾が壁で 1 回跳ね返る(ダメージ {v})",
   'card.trail': "炎の軌跡",
   'card.trail.desc': "ダッシュが {v} 続く炎の跡を残す",
   'card.hole': "ブラックホール",

@@ -1014,7 +1014,7 @@ export const pt: Record<Key, string> = {
   'card.fuse': "Pavio Curto",
   'card.fuse.desc': "Granadas e molotovs com alcance {v} maior",
   'card.bounce': "Bala Quicante",
-  'card.bounce.desc': "As balas quicam nas paredes. Quiques: {v} (cada um 20% mais fraco)",
+  'card.bounce.desc': "As balas quicam uma vez nas paredes, com {v} do dano",
   'card.trail': "Rastro de Fogo",
   'card.trail.desc': "A arrancada deixa um rastro de fogo que dura {v}",
   'card.hole': "Buraco Negro",

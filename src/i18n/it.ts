@@ -602,7 +602,7 @@ export const it: Partial<Record<Key, string>> = {
   'card.fuse': "Miccia corta",
   'card.fuse.desc': "Granate e molotov con una portata maggiore del {v}",
   'card.bounce': "Proiettili rimbalzanti",
-  'card.bounce.desc': "I proiettili rimbalzano sui muri. Rimbalzi: {v} (ognuno 20% più debole)",
+  'card.bounce.desc': "I proiettili rimbalzano una volta sui muri, con il {v} del danno",
   'card.trail': "Scia di fuoco",
   'card.trail.desc': "Il tuo scatto lascia una scia di fuoco che dura {v}",
   'card.hole': "Buco nero",

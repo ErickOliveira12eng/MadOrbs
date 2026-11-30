@@ -34,6 +34,11 @@ export interface GunSpec {
   heat?: { perShot: number; cool: number; resume: number };
   /** Where the bullets leave from: this far ahead of the Orb's centre, and this far to the side by turns. */
   muzzle: { ahead: number; sides: number[] };
+  /**
+   * The waves' attack speed counts only as rate^`rateExp` for this gun (its charge and its time between shots): the
+   * photon rifle and the bazooka (Erick, 29/11/2026: with a high attack speed they fired one after the other, held).
+   */
+  rateExp?: number;
   /** Seconds the trigger is held before each shot (the photon rifle charges). */
   charge?: number;
   /** Through every target up to the wall (a beam, a jet of flame). */
@@ -106,6 +111,7 @@ export const GUNS: Record<GunId, GunSpec> = {
     range: 64,
     muzzle: { ahead: 0.45, sides: [0] },
     charge: 0.5,
+    rateExp: 0.4,
     pierce: true,
     pad: 0.1,
     falloff: { perCell: 0.065, least: 0.35 },
@@ -129,7 +135,7 @@ export const GUNS: Record<GunId, GunSpec> = {
   },
   // Today: 0.6 to everyone nearer than a cell, once a second
   // (today's 1.75 s goes by whole ticks: 53 of them; the push back is half the original's, as for every gun)
-  bazooka: { id: 'bazooka', interval: 1.7667, damage: 0.75, fan: [], jitter: 0, spread: { min: 0, max: 0, perShot: 0, recover: 0 }, recoil: 1.5, range: 0, muzzle: { ahead: 0, sides: [0] }, launch: { detonate: 0.25 } },
+  bazooka: { id: 'bazooka', interval: 1.7667, damage: 0.75, fan: [], jitter: 0, spread: { min: 0, max: 0, perShot: 0, recover: 0 }, recoil: 1.5, range: 0, muzzle: { ahead: 0, sides: [0] }, launch: { detonate: 0.25 }, rateExp: 0.4 },
   knife: { id: 'knife', interval: 1.0333, damage: 0.6, fan: [], jitter: 0, spread: { min: 0, max: 0, perShot: 0, recover: 0 }, recoil: 0, range: 0, muzzle: { ahead: 0, sides: [0] }, melee: 1 },
 };
 
@@ -181,6 +187,12 @@ export class Gun {
    */
   step(dt: number, held: boolean, speed: number, rate = 1): { shots: Bullet[][]; recoil: number } {
     const s = this.spec;
+    // (the guns that take only part of the attack speed: their own clock, rate^rateExp of the real one)
+    if (s.rateExp !== undefined && rate !== 1) {
+      const own = rate ** s.rateExp;
+      dt = (dt / rate) * own;
+      rate = own;
+    }
     this.rate = rate;
     this.spread = Math.max(s.spread.min, this.spread - s.spread.recover * dt);
     if (s.heat) {

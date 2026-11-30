@@ -602,7 +602,7 @@ export const fr: Partial<Record<Key, string>> = {
   'card.fuse': "Mèche courte",
   'card.fuse.desc': "Grenades et molotovs avec une portée {v} plus grande",
   'card.bounce': "Balles rebondissantes",
-  'card.bounce.desc': "Les balles rebondissent sur les murs. Rebonds : {v} (chacun 20 % plus faible)",
+  'card.bounce.desc': "Les balles rebondissent une fois sur les murs, avec {v} de leurs dégâts",
   'card.trail': "Traînée de feu",
   'card.trail.desc': "Votre ruée laisse une traînée de feu qui dure {v}",
   'card.hole': "Trou noir",

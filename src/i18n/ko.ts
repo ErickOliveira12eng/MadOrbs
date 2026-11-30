@@ -602,7 +602,7 @@ export const ko: Partial<Record<Key, string>> = {
   'card.fuse': "짧은 도화선",
   'card.fuse.desc': "수류탄과 화염병의 범위가 {v} 넓어져요",
   'card.bounce': "튕기는 총알",
-  'card.bounce.desc': "총알이 벽에서 튕겨요. 튕김: {v}회 (매번 20% 약해져요)",
+  'card.bounce.desc': "총알이 벽에서 한 번 튕겨요 (피해 {v})",
   'card.trail': "불의 궤적",
   'card.trail.desc': "대시가 {v} 동안 남는 불길을 남겨요",
   'card.hole': "블랙홀",

@@ -57,8 +57,7 @@ import { MIN_THROW, Projectile } from './projectile';
 /** The waves' Ricochet card (src/client/wavesCards.ts keeps the same numbers for its text). */
 const RICOCHET_RANGE = 5;
 const RICOCHET_KEEP = 0.7;
-/** The waves' Bouncing Bullets card: the damage a bullet keeps at each bounce, how far off the wall it goes on (NEW_CARDS.bounce). */
-const BOUNCE_KEEP = 0.8;
+/** The waves' Bouncing Bullets card: how far off the wall a bullet goes on (NEW_CARDS.bounce; its damage: Player.bounceKeep). */
 const BOUNCE_NUDGE = 0.02;
 import { Vec3, distance, distanceSquared, randRange, rotateAboutAxis } from './vec';
 
@@ -1356,7 +1355,7 @@ export class Game {
         normal: wall.nx || wall.ny ? new Vec3(wall.nx, wall.ny, 0) : new Vec3(-dx, -dy, 0),
         hits: [],
       };
-      player.shotScale *= BOUNCE_KEEP;
+      player.shotScale *= player.bounceKeep;
       this.traceBabos(player, weapon.weaponID, b);
       player.nextShot = true;
       this.applyBullet(player, weapon.weaponID, weapon.firingNuzzle, b, spec);

@@ -602,7 +602,7 @@ export const zhTw: Partial<Record<Key, string>> = {
   'card.fuse': "短引信",
   'card.fuse.desc': "手榴彈和汽油彈的範圍擴大 {v}",
   'card.bounce': "彈跳子彈",
-  'card.bounce.desc': "子彈會在牆上彈跳。彈跳次數:{v}(每次弱 20%)",
+  'card.bounce.desc': "子彈會在牆上彈跳一次，保留 {v} 傷害",
   'card.trail': "火焰軌跡",
   'card.trail.desc': "衝刺留下持續 {v} 的火焰軌跡",
   'card.hole': "黑洞",

@@ -1024,7 +1024,7 @@ export const en = {
   'card.fuse': "Short Fuse",
   'card.fuse.desc': "Grenades and molotovs reach {v} farther",
   'card.bounce': "Bouncing Bullets",
-  'card.bounce.desc': "Bullets bounce off the walls. Bounces: {v} (each 20% weaker)",
+  'card.bounce.desc': "Bullets bounce off the walls once, with {v} of their damage",
   'card.trail': "Fire Trail",
   'card.trail.desc': "Your dash leaves a trail of fire that lasts {v}",
   'card.hole': "Black Hole",

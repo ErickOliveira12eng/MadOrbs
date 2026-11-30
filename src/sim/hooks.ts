@@ -46,6 +46,7 @@ export interface NextGunSpec {
   melee?: number;
   linger?: { seconds: number; every: number; share: number };
   launch?: { detonate: number };
+  rateExp?: number;
   magazine?: { size: number };
 }
 
