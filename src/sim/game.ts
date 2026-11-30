@@ -161,6 +161,8 @@ export class Game {
   firstBloodDone = false;
   /** Life a life pack gives back (the original's half; the waves mode gives less). */
   lifePackHeal = 0.5;
+  /** The fallen's life-pack chance times this (the Waves, a hurt player: WAVES.lowLife.drops; 1 elsewhere). */
+  lifeDropScale = 1;
   private autoBalanceTimer = 0;
   private uniqueProjectileID = 0;
   /** Client mode: ids of our predicted projectiles, negative so they never meet the server's. */

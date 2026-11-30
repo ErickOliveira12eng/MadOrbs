@@ -8647,3 +8647,32 @@ html.demo .demo-card .dm-fbbtn {
   background: linear-gradient(180deg, #66c0f4 0%, #2a75bb 100%);
   color: #0b1a2b;
 }
+
+/* The start screen's tip under Play (src/client/tips.ts) */
+.sm-tip {
+  margin: 2px 0 0;
+  min-height: 2.7em;
+  color: rgba(255, 246, 222, 0.82);
+  font: 600 13px/1.35 var(--font-ui, system-ui, sans-serif);
+  text-align: center;
+  text-wrap: balance;
+}
+.sm-tip .sm-tip-line {
+  margin: 0;
+  animation: sm-tip-in 0.45s ease-out;
+}
+.sm-tip b {
+  margin-right: 6px;
+  color: #ffd257;
+  font-weight: 900;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+@keyframes sm-tip-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sm-tip .sm-tip-line { animation: none; }
+}

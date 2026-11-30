@@ -97,7 +97,7 @@ import type { OrbPictureFn } from './hud/hudArt';
 import { HudLayer, type CampaignHud, type HudFrame } from './hud/hudLayer';
 import { weaponInfo } from './hud/weaponInfo';
 import type { RoomView } from './hud/weaponPicker';
-import { WavesRun, type WavesEnd } from './wavesRun';
+import { WavesRun, type DemoFinale, type WavesEnd } from './wavesRun';
 import { cardDef, type CardID } from './wavesCards';
 import { POWERS, WAVES, bossKind, type PermKind, type PowerKind } from './waves';
 import type { CheckpointBuild, Levels, UpgradeID } from './wavesProgress';
@@ -198,6 +198,9 @@ export interface ClientGameOptions {
   /** The tutorial's last lesson was done. */
   onTutorialDone?: () => void;
 }
+
+/** The demo's finale (ClientGame.startFinale), in real seconds: the slow motion, the camera, the chain, the player, the end. */
+const FINALE = { slow: 0.22, slowIn: 0.5, zoom: 0.6, zoomIn: 1.8, chainFrom: 0.7, chainTo: 2.6, player: 3, banner: 3.5, end: 8 };
 
 export class ClientGame {
   private readonly container: HTMLElement;
@@ -468,6 +471,7 @@ export class ClientGame {
         audio.play(this.sounds.equip, 200);
       },
       onBomb: (position) => this.effects.spawnExplosion(position, new Vec3(0, 0, 1), 4),
+      onDemoFinale: (finale) => this.startFinale(finale),
       onCheckpointBuild: (wave, build) => this.opts.onWavesBuild?.(wave, build),
       onScreen: (position) => {
         const v = this.cam.project(position, 1, 1);
@@ -1464,9 +1468,74 @@ export class ClientGame {
    * opens it, and waits for "Back" (the sound fades out meanwhile: src/main.ts). In the desktop
    * program any other window in front counts; on the site, only another tab (a click outside the page doesn't).
    */
+  // ---------------------------------------------------------------- the demo's finale
+  /**
+   * The demo's last boss down (Erick, 29/11/2026: "a zoom in slow motion and everything blows up, me too; congratulations,
+   * you beat the demo"): the game slows down (FINALE.slow), the camera closes in on the player, every enemy blows up one
+   * after the other from where the boss fell, then the player in a huge blast with a white flash, and the
+   * congratulations over the screen; then the demo's summary. Its clock is real time (the slow motion doesn't stretch it).
+   */
+  private finale: { f: DemoFinale; start: number; queue: Player[]; total: number; zoom: number; scale: number; me: boolean; banner: boolean } | null = null;
+
+  private blownUp = false;
+
+  private startFinale(f: DemoFinale): void {
+    const queue = f.targets();
+    // (nothing hurts him any more: the finale is his)
+    this.me.hurtOnlyBy = [];
+    this.hud.picker.hide();
+    this.finale = { f, start: performance.now(), queue, total: queue.length, zoom: this.cam.zoom, scale: 1, me: false, banner: false };
+    this.hud.finale(true);
+    this.cam.viewShake = Math.max(this.cam.viewShake, 0.6);
+  }
+
+  private updateFinale(now: number): void {
+    const F = this.finale!;
+    const s = (now - F.start) / 1000;
+    const up = new Vec3(0, 0, 1);
+    F.scale = 1 - (1 - FINALE.slow) * Math.min(1, s / FINALE.slowIn);
+    const k = Math.min(1, s / FINALE.zoomIn);
+    this.cam.setZoom(F.zoom * (1 - (1 - FINALE.zoom) * (1 - (1 - k) * (1 - k))));
+    // The enemies, nearest the boss first, faster and faster
+    while (F.queue.length) {
+      const i = F.total - F.queue.length;
+      const due = FINALE.chainFrom + (FINALE.chainTo - FINALE.chainFrom) * Math.sqrt(F.total > 1 ? i / (F.total - 1) : 0);
+      if (s < due) break;
+      const p = F.queue.shift()!;
+      if (!p.isAlive) continue;
+      const at = p.currentCF.position.clone();
+      this.effects.spawnExplosion(at, up, 1.4 + Math.random() * 0.9);
+      this.effects.spawnBlood(at, 2);
+      F.f.remove(p);
+      this.cam.viewShake = Math.max(this.cam.viewShake, 0.45);
+    }
+    // The player
+    if (!F.me && s >= FINALE.player) {
+      F.me = true;
+      this.blownUp = true;
+      if (this.waves) this.waves.armsHidden = true;
+      const at = this.me.currentCF.position.clone();
+      this.effects.spawnExplosion(at, up, 6);
+      this.effects.spawnBlood(at, 2);
+      this.effects.spawnBlood(at, 2);
+      this.hud.finaleFlash();
+      this.cam.viewShake = 2.5;
+    }
+    if (!F.banner && s >= FINALE.banner) {
+      F.banner = true;
+      this.hud.finaleBanner();
+    }
+    if (s >= FINALE.end) {
+      this.finale = null;
+      this.cam.setZoom(F.zoom);
+      this.hud.finale(false);
+      F.f.done();
+    }
+  }
+
   private readonly onAway = (): void => {
     const away = document.hidden || (desktop && !document.hasFocus());
-    if (!away || !this.running) return;
+    if (!away || !this.running || this.finale) return;
     const stops = (!!this.waves && !this.waves.over) || (!!this.vesuvius && !this.vesuvius.over) || !!this.tutorial;
     if (stops && !this.hud.picker.visible && !this.waves?.choosing && !this.tutorial?.waiting) this.hud.picker.show();
   };
@@ -1490,7 +1559,9 @@ export class ClientGame {
     let dt = (now - this.lastTime) / 1000;
     this.lastTime = now;
     if (dt > 0.25) dt = 0.25;
-    this.acc += dt;
+    // (the demo's finale: the slow motion, and its own clock)
+    if (this.finale) this.updateFinale(now);
+    this.acc += dt * (this.finale?.scale ?? 1);
 
     // Client::render: the camera target follows the babo and the aim point
     this.cam.followPlayer(this.me);
@@ -1515,13 +1586,18 @@ export class ClientGame {
     for (const p of this.game.players) {
       if (p) this.babos.get(p.playerID)?.render(p, alpha);
     }
+    // (the demo's finale: the player blown up, gone until the summary is left)
+    if (this.blownUp) {
+      const v = this.babos.get(this.me.playerID);
+      if (v) v.root.visible = false;
+    }
     this.projectileRenderer.render(this.shownProjectiles(), alpha);
     this.flagRenderer.render(this.game, dt, (id) => {
       const carrier = this.game.players[id];
       const v = this.babos.get(id);
       return carrier && carrier.isAlive && v ? { position: v.renderPosition, angle: carrier.currentCF.angle } : null;
     });
-    this.waves?.render(dt, now / 1000);
+    this.waves?.render(dt, now / 1000, this.me.isAlive ? this.babos.get(this.me.playerID)?.renderPosition : undefined, alpha);
     this.vesuvius?.render(dt, now / 1000);
     this.effects.render(this.cam.camera, alpha);
     this.renderer.setViewport(view.x, h - view.y - view.h, view.w, view.h);
@@ -1556,13 +1632,13 @@ export class ClientGame {
 
     const menuOpen = this.hud.picker.visible;
     // (P also with the mouse captured: the menu showing frees it, WeaponPicker's onVisibilityChange; Escape frees it itself)
-    if (((input.rawPressed(bindings.menuAccess) && !input.locked) || input.rawPressed(bindings.pause)) && !this.chat.active) {
+    if (((input.rawPressed(bindings.menuAccess) && !input.locked) || input.rawPressed(bindings.pause)) && !this.chat.active && !this.finale) {
       this.hud.picker.toggle();
     }
 
     // --- Our input (Player::controlIt reads dki states)
     const inp = me.input;
-    const playing = !menuOpen && !this.chat.active;
+    const playing = !menuOpen && !this.chat.active && !this.finale;
     // The death screen's weapon cards, clicked with the game's cursor while the mouse is captured:
     // that click must not also respawn us
     const cardClick = playing && input.locked && !me.isAlive && input.wasPressed(bindings.shoot) && this.hud.clickAt(input.mouseX, input.mouseY);

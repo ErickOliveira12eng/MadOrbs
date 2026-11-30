@@ -34,7 +34,19 @@ export interface CardPick {
 }
 
 /** A crate's choice of cards on screen: an epic crate's (three epics), a metal crate's (a boss's deal); false: none. */
-export type CrateCards = false | 'epic' | 'metal';
+export type CrateCards = false | 'epic' | 'metal' | 'mini';
+
+/** What the demo's finale gets from the run (WavesContext.onDemoFinale). */
+export interface DemoFinale {
+  /** Where the last boss fell. */
+  at: Vec3;
+  /** The enemies still up, the nearest the boss first. */
+  targets: () => Player[];
+  /** An enemy out at once (blown up by the finale: no kill, nothing dropped). */
+  remove: (p: Player) => void;
+  /** The end: the demo's summary. */
+  done: () => void;
+}
 import { VesuviusRenderer } from './render/vesuviusRenderer';
 import { WaveEvents, type EventKey, type EventsHud } from './wavesEvents';
 import { CHASE_FOLLOW, GOALS, MAGNET_FROM, BOMB, BOOSTS, ICE_MAX, ICE_SLOW, MINI, PERM_KINDS, PERM_SPEED_STEP, PERM_STEP, POISON_DPS, POWERS, POWER_WEAPONS, BOSSES, ELITE, LEVELS, WAVES, WAVE_MODS, breakAfter, expectedLevel, wavesEnergyToNext, isMiniWave, miniMove, bossCycle, bossKind, bossMoves, bossStrength, eliteStrength, loadWavesRecord, rollElite, rollPerm, rollPower, nukeBots, recordWave, saveWavesRun, waveSpec, type BossKind, type PermKind, type PowerKind, type WaveSpec, type WavesRecord } from './waves';
@@ -196,7 +208,7 @@ export interface WavesContext {
    * Three cards to choose from (the game waits for WavesRun.pick): the boss fell, or wave `afterWave`
    * (5, 15, 25...) ended (the commons only), or the Horde's level `levelUp` came (every rarity, no boss's extras).
    */
-  onCards: (offer: CardOffer[], afterWave?: number, levelUp?: number, crate?: 'epic' | 'metal') => void;
+  onCards: (offer: CardOffer[], afterWave?: number, levelUp?: number, crate?: 'epic' | 'metal' | 'mini') => void;
   /** The Horde's own cards (src/client/hordeArms.ts): a shot of theirs (its tracer, its sound), rockets leaving. */
   onArmsShot?: (p1: Vec3, p2: Vec3) => void;
   onArmsRockets?: (position: Vec3) => void;
@@ -215,6 +227,11 @@ export interface WavesContext {
   onReflect: () => void;
   /** The Necromancer card: an enemy rose there, or one went back to dust (`gone`). */
   onRise: (position: Vec3, gone: boolean) => void;
+  /**
+   * The demo's last boss down (Erick, 29/11/2026: "cinematic, it's over"): ClientGame plays the finale (slow motion, the
+   * camera closing in, every enemy blown up, the player too) and calls `done` for the end; without it, the end at once.
+   */
+  onDemoFinale?: (finale: DemoFinale) => void;
   /** The Workshop's abilities: a dash, a shock wave (where it went off). */
   onDash: () => void;
   onShock: (position: Vec3) => void;
@@ -376,6 +393,8 @@ export class WavesRun {
   private offerCrate: CrateCards = false;
   /** Metal crates broken while an offer was on screen: their boss's choice comes after it. */
   private metalOwed = 0;
+  /** Mini-bosses down while another choice was on screen: their cards after it. */
+  private miniOwed = 0;
   private level = 1;
   private energy = 0;
   private levelsOwed = 0;
@@ -476,7 +495,8 @@ export class WavesRun {
 
   /** Every tick; `keys`: the Workshop's abilities asked for this tick. */
   update(keys: { dash: boolean; shock: boolean } = { dash: false, shock: false }): void {
-    if (this.over) return;
+    // (the demo's finale playing: the run stands still, ClientGame drives it)
+    if (this.over || this.finale) return;
     const me = this.ctx.me;
     this.dashWait = Math.max(0, this.dashWait - TICK);
     this.shockWait = Math.max(0, this.shockWait - TICK);
@@ -505,6 +525,12 @@ export class WavesRun {
     }
     if (me.isAlive) this.started = true;
     this.wasAlive = me.isAlive;
+    // Hurt, the fallen drop life more often (WAVES.lowLife.drops)
+    {
+      const { below, drops } = WAVES.lowLife;
+      const hurt = me.isAlive && me.life < below && !this.script ? 1 - Math.max(0, me.life) / below : 0;
+      this.ctx.game.lifeDropScale = 1 + (drops - 1) * hurt;
+    }
     // The second wind saved the player
     if (me.secondWind < this.windLeft) {
       this.windLeft = me.secondWind;
@@ -526,8 +552,27 @@ export class WavesRun {
         }
         // The demo's last boss down: the demo is over (HudLayer.showDemoEnd)
         if (DEMO && boss.wave >= DEMO_LAST_WAVE && !this.ctx.horde && !this.script) {
-          this.demoDone = true;
-          this.end();
+          const close = () => {
+            this.demoDone = true;
+            this.end();
+          };
+          if (!this.ctx.onDemoFinale) {
+            close();
+            return;
+          }
+          this.finale = true;
+          this.events?.stop();
+          // (the bots still to come never do)
+          this.pending = 0;
+          const at = boss.p.currentCF.position.clone();
+          const d = (p: Player) => Math.hypot(p.currentCF.position.x - at.x, p.currentCF.position.y - at.y);
+          this.ctx.onDemoFinale({
+            at,
+            // (every Orb but the player: the enemies, his Shadow and the risen too)
+            targets: () => this.ctx.game.players.filter((p): p is Player => !!p && p.isAlive && p !== this.ctx.me).sort((a, b) => d(a) - d(b)),
+            remove: (p) => this.remove(p),
+            done: close,
+          });
           return;
         }
         // The boss fell: three cards of every rarity, the game waits for the choice
@@ -603,7 +648,10 @@ export class WavesRun {
       this.minis.splice(this.minis.indexOf(m), 1);
       track('wave_mini_down', { wave: m.wave });
       this.dropPerm(m.p.currentCF.position.x, m.p.currentCF.position.y);
-      this.commonCardsAfter(m.wave);
+      // Its cards, every rarity as a level's (Erick, 29/11/2026: since the levels came, 18/11, it gave none, its
+      // warning promising them), after a choice on screen
+      if (this.offer) this.miniOwed++;
+      else this.offerCards(undefined, 0, 'mini');
     }
     // The modifiers' and challenges'
     this.events?.update(this.phase === 'fight' && !this.over);
@@ -752,7 +800,7 @@ export class WavesRun {
    */
   private offerCards(afterWave?: number, levelUp = 0, crate: CrateCards = false): void {
     // (the metal crate's: the boss's deal)
-    const offer = dealCards(this.wave, this.cards, afterWave !== undefined, levelUp > 0, { horde: this.ctx.horde, crate: crate === 'epic', dash: this.ctx.levels.dash > 0 });
+    const offer = dealCards(this.wave, this.cards, afterWave !== undefined, levelUp > 0 || crate === 'mini', { horde: this.ctx.horde, crate: crate === 'epic', dash: this.ctx.levels.dash > 0 });
     if (!offer.length) return;
     this.offer = offer;
     this.offerAfter = afterWave;
@@ -1529,7 +1577,8 @@ export class WavesRun {
     this.offer = null;
     track('waves_card', { card: id, level: this.cards[id]!, up: o.up, wave: this.wave });
     if (!this.tested && !this.ctx.horde && !this.script) {
-      const kind: CardPick['kind'] = this.offerCrate === 'epic' ? 'epic' : this.offerCrate === 'metal' ? 'metal' : this.offerLevel > 0 ? 'level' : this.offerAfter !== undefined ? 'common' : 'boss';
+      // (the mini-boss's as 'common', the waves 5, 15, 25... cards it took the place of: the table's kinds)
+      const kind: CardPick['kind'] = this.offerCrate === 'epic' ? 'epic' : this.offerCrate === 'metal' ? 'metal' : this.offerLevel > 0 ? 'level' : this.offerAfter !== undefined || this.offerCrate === 'mini' ? 'common' : 'boss';
       this.ctx.onCardPicked?.({ wave: this.wave, kind, offered: offer.map((c) => c.id), picked: id, level: this.cards[id]!, up: o.up });
     }
     if (cardDef(id).rarity === 'mythic' && this.counts) achieve('MYTHIC_CARD');
@@ -1543,6 +1592,11 @@ export class WavesRun {
     if (!this.offer && this.metalOwed > 0) {
       this.metalOwed--;
       this.offerCards(undefined, 0, 'metal');
+    }
+    // A mini-boss's
+    if (!this.offer && this.miniOwed > 0) {
+      this.miniOwed--;
+      this.offerCards(undefined, 0, 'mini');
     }
     // The Horde: the next level up's cards (a big energy may bring a few levels at once)
     this.levelCards();
@@ -2151,6 +2205,10 @@ export class WavesRun {
 
   /** The demo's last boss down (DEMO): the run ends with the demo's summary. */
   private demoDone = false;
+  /** The player's own cards' drones, blades and field not drawn (the demo's finale: blown up with him). */
+  armsHidden = false;
+  /** The demo's finale playing (onDemoFinale): the run stands still. */
+  private finale = false;
 
   private end(): void {
     steamPresence({ steam_display: '#Menu', wave: null });
@@ -2296,13 +2354,17 @@ export class WavesRun {
     return Math.max(this.ctx.startWave, this.wave);
   }
 
-  render(dt: number, time: number): void {
+  /** `drawn`: where the player is drawn (between two ticks), `alpha` how far past the last tick. */
+  render(dt: number, time: number, drawn?: { x: number; y: number }, alpha = 0): void {
+    // What turns around the player goes round the player as drawn, turned on since the tick (at 30 Hz it shook)
+    const at = drawn ?? this.ctx.me.currentCF.position;
+    const lead = alpha * TICK;
     // The Orbital card's beams turning around the player
     const o = this.orbital;
     const beams = o ? CARD_LEVELS.orbital[this.cards.orbital ?? 0] : 0;
-    const at = this.ctx.me.currentCF.position;
+    const turned = o && o.left > 0 ? ((ORBITAL.turn * Math.PI) / 180) * lead : 0;
     this.renderer.orbitalBeams(
-      Array.from({ length: beams }, (_, k) => ({ x: at.x, y: at.y, angle: o!.angle + (k * Math.PI * 2) / beams, from: ORBITAL.from, length: ORBITAL.length, fade: Math.min(1, o!.left / 0.3, (ORBITAL.time - o!.left) / 0.2) })),
+      Array.from({ length: beams }, (_, k) => ({ x: at.x, y: at.y, angle: o!.angle + turned + (k * Math.PI * 2) / beams, from: ORBITAL.from, length: ORBITAL.length, fade: Math.min(1, o!.left / 0.3, (ORBITAL.time - o!.left) / 0.2) })),
       time,
     );
     // The nuke bots armed: their reach on the floor, pulsing faster as the fuse runs out
@@ -2327,7 +2389,7 @@ export class WavesRun {
       .map((p) => ({ id: p.playerID, x: p.currentCF.position.x, y: p.currentCF.position.y, poison: p.poisonLeft > 0, ice: p.chillLeft > 0, burn: p.burnLeft > 0 }));
     this.renderer.render(this.ctx.game.crates, this.powers, marks, dt, time);
     this.energyRenderer?.render(this.energyFloor, time);
-    if (this.arms) this.armsRenderer?.render(this.arms.look, time);
+    if (this.arms) this.armsRenderer?.render(this.armsHidden ? { drones: [], blades: [], aura: null } : this.arms.look, at, lead, time);
   }
 
   dispose(): void {

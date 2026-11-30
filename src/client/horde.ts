@@ -43,8 +43,9 @@ export const HORDE = {
    */
   crates: {
     // (life 2 and 4 until 20/11/2026, Erick: the crates far too weak)
-    rare: { chance: 0.18, life: 6, energy: 0.6 },
-    epic: { chance: 0.06, from: 3, life: 12, energy: 1.5, cards: 0.6 },
+    // (a quarter lower on 29/11/2026, Erick: 6 and 12 before)
+    rare: { chance: 0.18, life: 4.5, energy: 0.6 },
+    epic: { chance: 0.06, from: 3, life: 9, energy: 1.5, cards: 0.6 },
   },
   /** The energy a fallen enemy leaves: a plain one, an elite (Player.badges), a boss (it also gives the boss's cards). */
   energy: { plain: 1, elite: 3, boss: 60 },

@@ -21,11 +21,15 @@ export interface ArmsHost {
   onRockets(position: Vec3): void;
 }
 
-/** What the renderer draws: the drones and the blades where they are, the field's reach. */
+/**
+ * What the renderer draws, around the player: the drones and the blades by their angle `a` (radians, this tick), their
+ * distance `r` and how fast they turn `w` (radians a second), and the field's reach. Around the player as drawn and
+ * turned on between two ticks (Erick, 29/11/2026: at 30 Hz, and around the simulation's player, they shook).
+ */
 export interface ArmsView {
-  drones: { x: number; y: number; z: number }[];
-  blades: { x: number; y: number; angle: number }[];
-  aura: { x: number; y: number; radius: number } | null;
+  drones: { a: number; r: number; w: number; z: number }[];
+  blades: { a: number; r: number; w: number }[];
+  aura: { radius: number } | null;
 }
 
 const level = (cards: CardLevels, id: 'blades' | 'nova' | 'aura' | 'drone' | 'homing') => CARD_LEVELS[id][cards[id] ?? 0] ?? 0;
@@ -66,7 +70,7 @@ export class HordeArms {
         const a = this.bladeAngle + (k * Math.PI * 2) / blades;
         const x = at.x + Math.cos(a) * radius;
         const y = at.y + Math.sin(a) * radius;
-        view.blades.push({ x, y, angle: a });
+        view.blades.push({ a, r: radius, w: (B.turn * Math.PI) / 180 });
         if (!fighting) continue;
         for (const p of enemies) {
           if ((this.bladeHit.get(p) ?? -Infinity) > this.time) continue;
@@ -80,7 +84,7 @@ export class HordeArms {
     // The field: whom it reaches, every so often
     const reach = level(cards, 'aura');
     if (reach) {
-      view.aura = { x: at.x, y: at.y, radius: reach };
+      view.aura = { radius: reach };
       this.auraClock += TICK;
       if (fighting && this.auraClock >= HORDE_ARMS.aura.gap) {
         this.auraClock = 0;
@@ -112,7 +116,7 @@ export class HordeArms {
       const D = HORDE_ARMS.drone;
       const a = this.time * 1.8 + (k * Math.PI * 2) / drones;
       const pos = new Vec3(at.x + Math.cos(a) * D.orbit, at.y + Math.sin(a) * D.orbit, 0.55 + Math.sin(this.time * 4 + k) * 0.05);
-      view.drones.push({ x: pos.x, y: pos.y, z: pos.z });
+      view.drones.push({ a, r: D.orbit, w: 1.8, z: pos.z });
       if (!fighting) continue;
       this.droneClocks[k] += TICK;
       if (this.droneClocks[k] < D.gap) continue;

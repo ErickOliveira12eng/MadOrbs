@@ -4976,3 +4976,110 @@
   background: linear-gradient(180deg, #66c0f4 0%, #2a75bb 100%);
   color: #0b1a2b;
 }
+
+/* The Waves' tips (src/client/tips.ts): the death screen's and the pause's line */
+.h-tip {
+  margin: 6px 0 0;
+  max-width: 460px;
+  color: #e9e4cf;
+  font: 600 14px/1.35 var(--h-ui);
+  text-wrap: pretty;
+}
+.h-tip b {
+  margin-right: 6px;
+  color: #ffd257;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 12px;
+}
+.h-pausecard > .h-tip {
+  grid-column: 1 / -1;
+  max-width: none;
+  margin: 14px 0 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(255, 210, 87, 0.08);
+  border: 1px solid rgba(255, 210, 87, 0.22);
+  text-align: left;
+}
+
+/* The demo's finale (ClientGame.startFinale): the HUD fades away, letterbox bars slide in, a white flash at the
+   player's blast, then the congratulations */
+.mo-hud.finale .h-stage {
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+.h-finale {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 50;
+}
+.h-fin-bars::before,
+.h-fin-bars::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 11%;
+  background: #000;
+  animation: h-fin-bar 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.h-fin-bars::before { top: 0; transform-origin: top; }
+.h-fin-bars::after { bottom: 0; transform-origin: bottom; }
+@keyframes h-fin-bar {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+.h-fin-flash {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 50%, #fff 0%, #fff6d6 45%, #ffb347 100%);
+  opacity: 0;
+}
+.h-finale.flash .h-fin-flash {
+  animation: h-fin-flash 3.2s ease-out both;
+}
+@keyframes h-fin-flash {
+  0% { opacity: 0; }
+  6% { opacity: 1; }
+  30% { opacity: 0.92; }
+  100% { opacity: 0.55; }
+}
+.h-fin-text {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6em;
+  text-align: center;
+  padding: 0 6%;
+  opacity: 0;
+}
+.h-finale.banner .h-fin-text {
+  animation: h-fin-in 1s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+.h-fin-text b {
+  font: 400 clamp(48px, 9vw, 140px) / 1 var(--h-display, 'Lilita One', sans-serif);
+  letter-spacing: 0.04em;
+  color: #ffd84a;
+  -webkit-text-stroke: 0.04em #5a2400;
+  paint-order: stroke fill;
+  text-shadow: 0 0.08em 0 #a24a00, 0 0.2em 0.5em rgba(120, 40, 0, 0.55);
+}
+.h-fin-text span {
+  font: 900 clamp(18px, 2.4vw, 36px) / 1.2 var(--h-ui, system-ui, sans-serif);
+  color: #3a1800;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+@keyframes h-fin-in {
+  from { opacity: 0; transform: scale(0.6); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .h-finale.banner .h-fin-text { animation: none; opacity: 1; }
+}

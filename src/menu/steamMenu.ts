@@ -10,15 +10,16 @@
 // official screen stays as it is. The lobby's own pieces (index.html #steamMenu, #smLogo and #smRun, the lobby's
 // pedestal and ranking; the CSS under #start.steam in menu.css), its buttons calling the lobby's own actions
 // (src/menu/menu.ts).
+import { pickTip, tipLine } from '../client/tips';
 import { DEMO, DEMO_LAST_WAVE } from '../client/demo';
 import { bossKind, loadWavesRecord, WAVES } from '../client/waves';
 import { weaponLook } from '../client/wavesPrize';
-import { CHECKPOINT, MILESTONES, affordable, checkpoints, loadProgress, saveProgress, startWeapons } from '../client/wavesProgress';
-import { num, t } from '../i18n';
+import { CHECKPOINT, MILESTONES, affordable, balance, checkpoints, loadProgress, saveProgress, startWeapons } from '../client/wavesProgress';
+import { bigNum, num, t } from '../i18n';
 import { icon } from './icons';
 import { openModal, startPadNav } from './padNav';
 import { SKIN_ORDER, availableSkins } from './settings';
-import { WavesModal } from './wavesModal';
+import { WavesModal, coreIcon } from './wavesModal';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -66,6 +67,10 @@ export class SteamMenu {
     document.querySelector<HTMLElement>('.perf-card')!.hidden = true;
     const play = () => actions.play(WavesModal.startChoice().startWave);
     $('smPlay').addEventListener('click', play);
+    // A tip under Play, another every 14 s while the screen is in sight (Erick, 29/11/2026)
+    const tip = () => ($('smTip').innerHTML = tipLine(pickTip(), 'sm-tip-line'));
+    tip();
+    setInterval(() => !document.hidden && !$('start').hidden && tip(), 14_000);
     $('smPrev').addEventListener('click', () => this.step(-1));
     $('smNext').addEventListener('click', () => this.step(1));
     // Enter plays (a button with the focus clicks itself; the name being typed only finishes)
@@ -122,9 +127,11 @@ export class SteamMenu {
     const bossWave = Math.max(WAVES.bossEvery, Math.ceil(startWave / WAVES.bossEvery) * WAVES.bossEvery);
     $('smBoss').textContent = t('lobby.nextBoss', { name: t(`boss.${bossKind(bossWave)}`), n: num(bossWave) });
     $('smPlaySub').textContent = t('steam.continueWeapon', { n: num(startWave), weapon: weaponLook(startWeapon).name });
-    // The Workshop: how many upgrades the Cores pay for (no daily reward on Steam: Erick, 20/11/2026)
+    // The Workshop: the Cores to spend (Erick, 29/11/2026: "how many upgrades they pay for" sat at all 17 once the Cores
+    // paid for everything; no daily reward on Steam: Erick, 20/11/2026)
     const canBuy = affordable(p);
-    $('smShopHint').textContent = canBuy > 0 ? t(canBuy === 1 ? 'menu.wavesCanBuyOne' : 'menu.wavesCanBuy', { n: canBuy }) : '';
+    const cash = balance(p);
+    $('smShopHint').innerHTML = cash > 0 ? `${coreIcon(13)}${bigNum(cash)}` : '';
     // Nothing bought yet and the Cores pay for some (Erick, 25/11/2026: five runs on Power 100, the Workshop never
     // opened): it glows
     $('smShop').classList.toggle('nudge', canBuy > 0 && Object.values(p.levels).every((v) => !v));

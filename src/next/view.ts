@@ -26,7 +26,8 @@ export const VIEW = {
   /** How far it may look past the map's edge before its own clamp (the view's clamp comes after). */
   lookPast: { x: 0, y: 1 },
   /** A jolt of `size` times the shake (half the original's: it gave headaches), at most `most`, fading `fade` a second. */
-  shake: { size: 0.05, most: 2.5, fade: 0.75 },
+  // (0.03 since 29/11/2026, Erick: still too much when an explosion hit him; 0.05 before)
+  shake: { size: 0.03, most: 2.5, fade: 0.75 },
 };
 
 export class Rig {

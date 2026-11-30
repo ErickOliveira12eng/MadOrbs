@@ -1479,7 +1479,7 @@ export class Player {
       v = rotateAboutAxis(v, randRange(0, 360), Z_AXIS).mul(3);
       return v.add(this.currentCF.vel.mul(0.25));
     };
-    if (this.lifePackChance >= 1 || Math.random() < this.lifePackChance) game.spawnProjectile(this.currentCF.position.clone(), dropVel(), this.playerID, PROJECTILE_LIFE_PACK, 0);
+    if (this.lifePackChance >= 1 || Math.random() < this.lifePackChance * game.lifeDropScale) game.spawnProjectile(this.currentCF.position.clone(), dropVel(), this.playerID, PROJECTILE_LIFE_PACK, 0);
     if (this.weapon && (this.weaponDropChance >= 1 || Math.random() < this.weaponDropChance)) {
       game.spawnProjectile(this.currentCF.position.clone(), dropVel(), this.playerID, PROJECTILE_DROPED_WEAPON, this.weapon.weaponID);
     }

@@ -6,6 +6,7 @@
 // Everything is laid out in a stage 900 design pixels high, scaled to the game view. While the
 // mouse is captured (pointer lock) the page gets no clicks: the death screen's weapon cards are
 // then clicked through clickAt() with the game's own cursor.
+import { pickTip, tipLine } from '../tips';
 import { feedbackForm } from '../feedback';
 import { openWishlist } from '../demo';
 import { starsFor, type CampaignLevel } from '../campaign';
@@ -656,7 +657,7 @@ export class HudLayer {
       (c.recordCores ? row(t('wend.record'), c.recordCores) : '') +
       (c.challengeCores ? row(t('wend.challenges'), c.challengeCores) : '') +
       `<div class="wc-total"><span>${t('wend.total')}</span><b>+${bigNum(c.total)}</b></div>` +
-      `<div class="wc-bal">${t('wend.balance', { n: bigNum(balance(e.progress)) })}${canBuy ? ` · <b>${t(canBuy === 1 ? 'wend.canBuyOne' : 'wend.canBuy', { n: canBuy })}</b>` : ''}</div></div>`;
+      `<div class="wc-bal">${t('wend.balance', { n: bigNum(balance(e.progress)) })}</div></div>`;
 
     // The milestones: those reached now, the next one with how far it is
     // The ranking's time to reach the wave, added up (Erick, 24/10/2026): the checkpoint it began from, the time
@@ -717,7 +718,8 @@ export class HudLayer {
     // Nothing bought yet and the Cores pay for some (Erick, 25/11/2026: a player ran five times on Power 100, never in
     // the Workshop): the Workshop is the panel's main button, Enter, with a line on why; else it shows how many
     const nudge = canBuy > 0 && !e.test && Object.values(e.progress.levels).every((v) => !v);
-    const count = canBuy > 0 ? `<b class="cnt">${canBuy}</b>` : '';
+    // (no count on it since 29/11/2026, Erick: with Cores to spare it sat at every upgrade; the balance is above)
+    const count = '';
     const buttons =
       `<button type="button" data-a="menu"><span class="h-key">Esc</span>${t('waves.menu')}</button>` +
       (nudge
@@ -885,7 +887,7 @@ export class HudLayer {
    * middle of the screen, the game stopped, the banner under them and the system's cursor. A click or the
    * keys 1, 2, 3 take one (after a moment: the shot that killed the boss must not pick a card by itself).
    */
-  showCards(offer: { id: CardID; level: number; up: number }[], onPick: (i: number) => void, wave?: number, reroll?: { left: number; onReroll: () => void }, levelUp?: number, crate?: 'epic' | 'metal'): void {
+  showCards(offer: { id: CardID; level: number; up: number }[], onPick: (i: number) => void, wave?: number, reroll?: { left: number; onReroll: () => void }, levelUp?: number, crate?: 'epic' | 'metal' | 'mini'): void {
     const cards = offer
       .map(({ id, level, up }, i) => {
         const def = cardDef(id);
@@ -905,8 +907,8 @@ export class HudLayer {
       .join('');
     // (the Horde: a level up's cards)
     // (the Horde: a level up's cards; an epic crate's)
-    const sub = crate === 'metal' ? t('waves.metalCards') : crate ? t('horde.crateCards') : levelUp ? t('horde.levelSub') : wave === undefined ? t('cards.sub') : t('cards.subWave', { n: wave });
-    const title = crate === 'metal' ? t('waves.metalCrate') : crate ? t('horde.crateEpic') : levelUp ? t('horde.levelUp', { n: levelUp }) : t('cards.title');
+    const sub = crate === 'mini' ? t('waves.miniCards') : crate === 'metal' ? t('waves.metalCards') : crate ? t('horde.crateCards') : levelUp ? t('horde.levelSub') : wave === undefined ? t('cards.sub') : t('cards.subWave', { n: wave });
+    const title = crate === 'mini' ? t('waves.miniDown') : crate === 'metal' ? t('waves.metalCrate') : crate ? t('horde.crateEpic') : levelUp ? t('horde.levelUp', { n: levelUp }) : t('cards.title');
     // The Workshop's Reroll cards: three others (R)
     const swapButton = reroll
       ? `<button type="button" class="h-reroll" data-reroll${reroll.left > 0 ? '' : ' disabled'}><span>${t('cards.reroll', { n: reroll.left })}</span><span class="h-key">R</span></button>`
@@ -1039,6 +1041,34 @@ export class HudLayer {
   }
 
   /** A line in the big banner at the top (the waves: a wave starts, is cleared, a power-up taken). */
+  // ---------------------------------------------------------------- the demo's finale (ClientGame.startFinale)
+  private finaleEl: HTMLElement | null = null;
+
+  /** The finale on: the HUD fades away, its layer over the view; off: gone. */
+  finale(on: boolean): void {
+    this.root.classList.toggle('finale', on);
+    this.finaleEl?.remove();
+    this.finaleEl = null;
+    if (!on) return;
+    this.finaleEl = document.createElement('div');
+    this.finaleEl.className = 'h-finale';
+    this.finaleEl.innerHTML = '<div class="h-fin-flash"></div><div class="h-fin-bars"></div><div class="h-fin-text"></div>';
+    this.root.appendChild(this.finaleEl);
+  }
+
+  /** The player's blast: a white flash. */
+  finaleFlash(): void {
+    this.finaleEl?.classList.add('flash');
+  }
+
+  /** Congratulations, the demo beaten. */
+  finaleBanner(): void {
+    const el = this.finaleEl?.querySelector<HTMLElement>('.h-fin-text');
+    if (!el) return;
+    el.innerHTML = `<b>${t('demo.finaleTitle')}</b><span>${t('demo.finaleSub')}</span>`;
+    this.finaleEl!.classList.add('banner');
+  }
+
   announceText(title: string, sub: string, color: { c1: string; c2: string; glow: string }, dur = 2.2, onShow?: () => void): void {
     const html = `<div class="ft" style="--c1:${color.c1};--c2:${color.c2};--glow:${color.glow}">${esc(title)}</div>` + (sub ? `<div class="fs">${esc(sub)}</div>` : '');
     if (this.featQueue.length >= 4) this.featQueue.shift();
@@ -2008,10 +2038,18 @@ export class HudLayer {
 
   // ---------------------------------------------------------------- death screen
 
+  /** The Waves' death screen's tip, one a death (tips.ts). */
+  private deathTip = '';
+  private tipDeath: unknown = null;
+
   private updateDeath(f: HudFrame): void {
     const r = this.r;
     const me = f.me;
     const d = this.death;
+    if (f.waves && (this.tipDeath !== d || !this.deathTip)) {
+      this.tipDeath = d;
+      this.deathTip = pickTip();
+    }
     if (d) {
       const w = weaponInfo(d.weaponID);
       const how = `${w.article} ${weaponIcon(this.art, d.weaponID, 'white')} <b>${esc(w.name)}</b>`;
@@ -2039,7 +2077,9 @@ export class HudLayer {
       html =
         `<div class="h-ringwrap"><svg viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="30" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="6"/>` +
         `<circle data-ring cx="36" cy="36" r="30" fill="none" stroke="#5fe27d" stroke-width="6" stroke-linecap="round" stroke-dasharray="${RESPAWN_C}"/></svg><b data-num></b></div>` +
-        `<div class="h-rtext"><strong data-title></strong><span>${t(f.waves ? 'waves.deathHint' : f.vesuvius ? 'vesuvius.deathHint' : 'death.pickBelow')}</span></div>`;
+        `<div class="h-rtext"><strong data-title></strong><span>${t(f.waves ? 'waves.deathHint' : f.vesuvius ? 'vesuvius.deathHint' : 'death.pickBelow')}</span>` +
+        // (the Waves: a tip under it; Erick, 29/11/2026)
+        `${f.waves && !f.vesuvius ? tipLine(this.deathTip, 'h-tip') : ''}</div>`;
     } else if (mode === 'click') {
       html = `<span class="h-play pulse">${t(first ? 'death.clickJoin' : 'death.clickRespawn')}</span><div class="h-rtext"><span>${t('death.anywhere')}</span></div>`;
     } else {

@@ -4,6 +4,7 @@
 // the room: the invitation link, the players and, for its host, the controls (start the match after
 // the warm-up, map, teams, kick, lock). Its "Crosshair" button (also on the waves' pause screen) opens the
 // crosshair's look: shape, colour and size (src/client/crosshair.ts, Erick, 02/11/2026).
+import { pickTip, tipLine } from '../tips';
 import { PLAYER_TEAM_AUTO_ASSIGN, PLAYER_TEAM_BLUE, PLAYER_TEAM_RED, PLAYER_TEAM_SPECTATOR, WEAPON_KNIVES, WEAPON_SMG } from '../../sim/constants';
 import { sv } from '../../sim/gameVar';
 import type { HostAction } from '../../net/protocol';
@@ -279,9 +280,13 @@ export class WeaponPicker {
     this.setVisible(!this.visible);
   }
 
+  /** The Waves' pause's tip (tips.ts), a new one each time it opens; none elsewhere (pauseStats: the Waves'). */
+  private pauseTip = '';
+
   private setVisible(v: boolean): void {
     if (this.visible === v) return;
     this.visible = v;
+    if (v) this.pauseTip = this.pauseOnly && this.pauseStats?.() != null ? pickTip() : '';
     // The tools start again from the wave being fought (a jump asked for begins as the game goes on)
     if (!v) {
       this.toolWave = this.toolQueued = 0;
@@ -326,7 +331,7 @@ export class WeaponPicker {
         // (the demo: "O que está achando?", the feedback box over the pause)
         (DEMO && this.onFeedback ? `<button type="button" class="h-ghost fb-ask" data-act="feedback">${t('feedback.button')}</button>` : '') +
         `<button type="button" class="h-play" data-act="back">${t('pick.back')} <span class="h-key">${keyLabel(bindings.pause)}</span></button>` +
-        `</div>${stats ? `<div class="h-pstats">${this.statsHtml}</div>` : ''}</div></div>`;
+        `</div>${this.pauseTip ? tipLine(this.pauseTip, 'h-tip') : ''}${stats ? `<div class="h-pstats">${this.statsHtml}</div>` : ''}</div></div>`;
       const panel = this.el.querySelector('.h-tools');
       if (panel) panel.scrollTop = scrolled;
       return;

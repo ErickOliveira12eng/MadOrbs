@@ -35,7 +35,7 @@ export const DEFAULT_ZOOM = 1.15;
  * How far the view shakes against the original (Game::update: viewShake * .1): half (Erick, 02/11/2026: players said it
  * shook too hard, a headache). Its length is the original's.
  */
-const SHAKE_SCALE = 0.5;
+const SHAKE_SCALE = 0.3; // (0.5 until 29/11/2026, Erick: less again; src/next/view.ts the same)
 
 export class GameCamera {
   readonly camera = new THREE.PerspectiveCamera(RENDER_FOV, VIEW_ASPECT, 1, 50 * LENS_HEIGHT);

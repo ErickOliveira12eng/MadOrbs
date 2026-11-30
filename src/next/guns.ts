@@ -61,18 +61,19 @@ export interface GunSpec {
  * bullets are one 0.4 here).
  * Then Erick's own tuning in the Laboratory (27/11/2026): tighter (submachine gun up to 7.5°, dual 12.5°, chain gun
  * 15°) and a little less damage a bullet (0.08, 0.1, 0.14, the shotgun's pellets 0.2); the photon rifle 0.41, the flame
- * thrower 0.12 a puff, 9.5° wide, its reach shrinking over 2 s.
+ * thrower 0.12 a puff, 9.5° wide, its reach shrinking over 2 s. And tighter again (Erick, 29/11/2026: the submachine
+ * gun almost paid off alone): the dual 3° to 10° (was 4° to 12.5°), the chain gun 4.5° to 12° (was 6° to 15°).
  */
 export const GUNS: Record<GunId, GunSpec> = {
   smg: { id: 'smg', interval: 0.1333, damage: 0.08, fan: [0], jitter: 0, spread: { min: 2, max: 7.5, perShot: 3, recover: 10 }, recoil: 0.25, range: 64, muzzle: { ahead: 0.35, sides: [0.05] } },
-  dual: { id: 'dual', interval: 0.1333, damage: 0.1, fan: [0], jitter: 0, spread: { min: 4, max: 12.5, perShot: 3, recover: 10 }, recoil: 0.4, range: 64, muzzle: { ahead: 0.3, sides: [0.15, -0.15] } },
+  dual: { id: 'dual', interval: 0.1333, damage: 0.1, fan: [0], jitter: 0, spread: { min: 3, max: 10, perShot: 3, recover: 10 }, recoil: 0.4, range: 64, muzzle: { ahead: 0.3, sides: [0.15, -0.15] } },
   chain: {
     id: 'chain',
     interval: 0.1333,
     damage: 0.14,
     fan: [0],
     jitter: 0,
-    spread: { min: 6, max: 15, perShot: 3, recover: 10 },
+    spread: { min: 4.5, max: 12, perShot: 3, recover: 10 },
     recoil: 1,
     range: 64,
     heat: { perShot: 0.052, cool: 0.25, resume: 0.5 },

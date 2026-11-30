@@ -5,6 +5,7 @@
 // checkpoint reached), the weapon (the SMG, or one a milestone gave), the daily reward, PLAY. Under them,
 // the milestones' track. Since 15/11/2026 also the Horde's tab (src/client/hordeProgress.ts): the same upgrades bought
 // with its own Essence, its best and PLAY on the right.
+import { DEMO } from '../client/demo';
 import { prizeArt, prizeName, prizeText, weaponLook } from '../client/wavesPrize';
 import { loadWavesRecord, WAVES } from '../client/waves';
 import { wavesPower } from '../client/wavesPower';
@@ -918,7 +919,8 @@ export class WavesModal {
       `<div class="wv-detail-head"><span class="wv-bigico">${icon(UPGRADE_ICON[u.id], 36)}</span>` +
       `<div><small>${t(`workshop.group.${u.group}`)}</small><h4>${t(`up.${u.id}`)}</h4><p>${t(`up.${u.id}.desc`)}</p></div></div>` +
       `<div class="wv-level"><span>${level > top ? t('workshop.mastery', { n: level - top }) : t('workshop.level', { n: level, max: top })}</span><span class="wv-bars">${bars}</span></div>` +
-      (max > top && level >= top - 1 ? `<p class="wv-mhint">${t('workshop.masteryHint')}</p>` : '') +
+      // (the demo has no mastery: it says the full game goes on; Erick, 29/11/2026, "I bought every level and it stops")
+      (max > top && level >= top - 1 ? `<p class="wv-mhint">${t(DEMO ? 'workshop.masteryFull' : 'workshop.masteryHint')}</p>` : '') +
       body;
   }
 

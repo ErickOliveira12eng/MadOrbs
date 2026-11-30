@@ -67,9 +67,11 @@ export const WAVES = {
   weaponDropChance: 0.07,
   /**
    * The crates for a hurt player: below `below` of his life, the life power-up's weight (POWERS) grows, up to `most`
-   * times at none (with half the life ~22% of the crates give life, with a quarter ~41%, near none ~53%).
+   * times at none (with half the life ~22% of the crates give life, with a quarter ~41%, near none ~53%). And the
+   * fallen's life packs (Erick, 29/11/2026: a little more when hurt): the chance times up to `drops` at none (7% at half
+   * the life, 14% at a quarter, 21% near none).
    */
-  lowLife: { below: 0.5, most: 4 },
+  lowLife: { below: 0.5, most: 4, drops: 3 },
   /** The bots' speed (they hunt the player down: a little slower, so there is room to run). */
   botSpeed: 0.7,
   /** The player's weapons, the same at each spawn (better ones come from the crates). */
@@ -81,7 +83,8 @@ export const WAVES = {
   /** Crates on the map: new ones at each break, one more now and then during a wave, at most so many. */
   // (`life`: a plain crate's, in weapon damage times the player's damage bonus; the sim's CRATE_LIFE 0.6, fixed, until
   // 20/11/2026, Erick: far too weak)
-  crates: { perBreak: 3, every: 20, max: 6, life: 1.5 },
+  // (the crates' lives a quarter lower on 29/11/2026, Erick: too strong; common 1.5, gold 6, metal 40 before)
+  crates: { perBreak: 3, every: 20, max: 6, life: 1.1 },
   /** Seconds a power-up waits on the floor, and how long the timed ones last. */
   powerOnFloor: 30,
   powerSeconds: 15,
@@ -375,7 +378,7 @@ export const GOALS = {
   cores: 10,
   perWave: 1.2,
   // (life 2.5 until 20/11/2026, Erick: the crates far too weak)
-  gold: { seconds: 15, life: 6, near: [3, 6] as const },
+  gold: { seconds: 15, life: 4.5, near: [3, 6] as const },
   frenzy: { seconds: 22, share: 0.45, least: 6 },
   // (`energy`: held, the zone also leaves a golden energy of that share of a level, 10 at least: Erick, 20/11/2026)
   zone: { seconds: 30, hold: 8, radius: 1.6, near: [3, 6] as const, energy: 0.5 },
@@ -850,7 +853,7 @@ export const LEVELS = {
    * cards (one of yours two levels up, an epic or legendary).
    */
   // (12 until 20/11/2026, Erick: the crates far too weak)
-  metal: { chance: 0.03, from: 10, life: 40 },
+  metal: { chance: 0.03, from: 10, life: 30 },
 } as const;
 
 /** The energy from level `level` to the next, in the Waves (LEVELS.need). */
