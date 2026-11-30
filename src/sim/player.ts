@@ -606,7 +606,7 @@ export class Player {
         // The installed simulation moves it (src/sim/hooks.ts): the keys on the velocity, then among the walls
         const b = this.syncBody();
         const i = this.input;
-        nextSim!.steer(b, (i.right ? 1 : 0) - (i.left ? 1 : 0), (i.up ? 1 : 0) - (i.down ? 1 : 0), this.pace, delay);
+        nextSim!.steer(b, (i.right ? 1 : 0) - (i.left ? 1 : 0), (i.up ? 1 : 0) - (i.down ? 1 : 0), this.pace, delay, game.nextGrid);
         nextSim!.move(b, game.nextGrid, delay);
         this.takeBody(b);
         this.currentCF.position.z = 0.25;

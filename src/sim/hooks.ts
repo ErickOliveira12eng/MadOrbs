@@ -400,7 +400,8 @@ export interface NextSim {
   /** Puts the body back just outside the round thing if they overlap (the share `bounce` of its speed into it comes back). */
   bounceOff(a: NextBody, b: NextRound, bounce: number): boolean;
   readonly BODIES: { orb: number };
-  steer(b: NextBody, wishX: number, wishY: number, pace: number, dt: number): void;
+  /** `grid`: the walls, to take the keys' way into one out first (an Orb held on a wall runs along it). */
+  steer(b: NextBody, wishX: number, wishY: number, pace: number, dt: number, grid?: NextGrid): void;
   move(b: NextBody, grid: NextGrid, dt: number): void;
   dash(b: NextBody, dirX: number, dirY: number, boost: number, t?: undefined, pace?: number): void;
   /** The bullet guns by this game's weapon ids (none: that weapon keeps this game's code). */

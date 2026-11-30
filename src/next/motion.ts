@@ -25,6 +25,11 @@ export interface MotionTuning {
   overDecay: number;
   /** The share of the speed into a wall that bounces back (0: none). */
   bounce: number;
+  /**
+   * Slower into a wall than this (cells a second), it doesn't bounce: it just stops going into it (Erick, 30/11/2026: held
+   * against a wall, the Orb shook along it, each tick a little bounce).
+   */
+  bounceFrom: number;
   /** A dash's speed and how long the top speed is lifted for it. */
   dashSpeed: number;
   dashTime: number;
@@ -45,6 +50,7 @@ export const MOTION: MotionTuning = {
   turn: 7.5,
   overDecay: 40,
   bounce: 0.7,
+  bounceFrom: 1.2,
   dashSpeed: 9,
   dashTime: 0.22,
   dashGrowth: 0.6,
@@ -109,6 +115,36 @@ export function steer(b: Body, wishX: number, wishY: number, pace: number, dt: n
   // Never faster than the top speed but for what a dash or a push left (that fades above)
   const now = Math.hypot(b.vx, b.vy);
   if (now > Math.max(top, speed)) scaleTo(b, Math.max(top, speed));
+}
+
+/**
+ * The keys' way with what goes into a wall the Orb touches taken out (Erick, 30/11/2026: a key into a wall, diagonal,
+ * held the Orb back: it went along the wall at 70% of the top speed, bouncing on it every tick). Held diagonally against
+ * a wall, the Orb runs along it at the full top speed; straight into one, no way left (it stops, as before).
+ */
+export function wallSlide(b: Body, grid: Grid, wishX: number, wishY: number): [number, number] {
+  if (!wishX && !wishY) return [0, 0];
+  const reach = b.r + 0.06;
+  let wx = wishX;
+  let wy = wishY;
+  for (let cy = Math.floor(b.y - reach); cy <= Math.floor(b.y + reach); cy++)
+    for (let cx = Math.floor(b.x - reach); cx <= Math.floor(b.x + reach); cx++) {
+      if (!isSolid(grid, cx, cy)) continue;
+      const px = Math.min(Math.max(b.x, cx), cx + 1);
+      const py = Math.min(Math.max(b.y, cy), cy + 1);
+      let nx = b.x - px;
+      let ny = b.y - py;
+      const d = Math.hypot(nx, ny);
+      if (d < 1e-9 || d > reach) continue;
+      nx /= d;
+      ny /= d;
+      const into = wx * nx + wy * ny;
+      if (into < 0) {
+        wx -= into * nx;
+        wy -= into * ny;
+      }
+    }
+  return Math.hypot(wx, wy) < 0.2 ? [0, 0] : [wx, wy];
 }
 
 /**
@@ -192,8 +228,10 @@ function collide(b: Body, grid: Grid, t: MotionTuning): boolean {
       b.y += ny * depth;
       const into = b.vx * nx + b.vy * ny;
       if (into < 0) {
-        b.vx -= (1 + t.bounce) * into * nx;
-        b.vy -= (1 + t.bounce) * into * ny;
+        // (a real hit bounces; a slow push only stops: no shaking along a wall)
+        const k = into < -t.bounceFrom ? 1 + t.bounce : 1;
+        b.vx -= k * into * nx;
+        b.vy -= k * into * ny;
       }
       hit = true;
     }

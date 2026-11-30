@@ -24,6 +24,7 @@ import { emptyInput } from './input';
  * pilot (tools/waves-sim.ts, TAKEN), today 37 blows a minute of 2.7 points, the new guns with today's aim 43 of 2.4.
  */
 const NEXT_AIM = 1.2;
+import { CRATE_RADIUS } from './crate';
 import type { Game } from './game';
 import type { Player, SkinInfo } from './player';
 import { Vec3, distance, randRange } from './vec';
@@ -41,9 +42,23 @@ export function findPath(game: Game, from: Vec3, to: Vec3): Vec3[] {
   const sy = Math.floor(from.y);
   const tx = Math.floor(to.x);
   const ty = Math.floor(to.y);
-  const passable = (x: number, y: number) => x >= 0 && y >= 0 && x < w && y < h && map.cells[y * w + x].passable;
-  if (!passable(tx, ty) || !passable(sx, sy)) return [];
   const idx = (x: number, y: number) => y * w + x;
+  // The crates (the waves', the Vesuvius's) block their cells: a crate is 0.64 across, the room left beside it in its
+  // cell is no Orb's (Erick, 30/11/2026: the paths went through the cells' middles, a crate on one, and the bots pushed on
+  // it for good). A cell the crate only grazes stays open; the start's and the goal's always do.
+  const crated = new Set<number>();
+  for (const c of game.crates) {
+    const reach = CRATE_RADIUS - 0.08;
+    for (let y = Math.floor(c.position.y - reach); y <= Math.floor(c.position.y + reach); y++)
+      for (let x = Math.floor(c.position.x - reach); x <= Math.floor(c.position.x + reach); x++) {
+        const nx = Math.max(x, Math.min(x + 1, c.position.x));
+        const ny = Math.max(y, Math.min(y + 1, c.position.y));
+        if (Math.hypot(nx - c.position.x, ny - c.position.y) < reach) crated.add(idx(x, y));
+      }
+  }
+  const open0 = (x: number, y: number) => x >= 0 && y >= 0 && x < w && y < h && map.cells[y * w + x].passable;
+  if (!open0(tx, ty) || !open0(sx, sy)) return [];
+  const passable = (x: number, y: number) => open0(x, y) && (!crated.has(idx(x, y)) || (x === sx && y === sy) || (x === tx && y === ty));
   const g = new Float32Array(w * h).fill(Infinity);
   const came = new Int32Array(w * h).fill(-1);
   const closed = new Uint8Array(w * h);
@@ -440,10 +455,12 @@ export class BotController {
     const map = this.player.game.map;
     const [w, h] = map.size;
     const pos = this.player.currentCF.position;
+    const crates = this.player.game.crates;
+    // (a crate there counts as a wall: the escape ran into them)
     const free = (x: number, y: number) => {
       const cx = Math.floor(x);
       const cy = Math.floor(y);
-      return cx >= 0 && cy >= 0 && cx < w && cy < h && map.cells[cy * w + cx].passable;
+      return cx >= 0 && cy >= 0 && cx < w && cy < h && map.cells[cy * w + cx].passable && !crates.some((c) => Math.hypot(c.position.x - x, c.position.y - y) < CRATE_RADIUS + 0.3);
     };
     let best = new Vec3(1, 0, 0);
     let bestScore = -Infinity;

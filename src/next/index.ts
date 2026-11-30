@@ -15,7 +15,7 @@ import { bornOf, burstCount, stepSpark } from './particles';
 import { balanceSides, countDown, freshClock, matchOutcome, pickSide, timeUp, touchFlags, waitOut } from './match';
 import { blast, Fire, GRENADE, MOLOTOV, Rocket, ROCKET, Throw } from './explosives';
 import { damageAt, Gun, GUNS, type GunId } from './guns';
-import { dash, move, steer } from './motion';
+import { dash, move, steer, wallSlide } from './motion';
 import { rayToWall } from './trace';
 
 /** The fire's own numbers an `opts` gives (the ones left out keep the molotov's). */
@@ -40,7 +40,11 @@ const spaceOf = (g: Grid3): Space => {
 const BY_ID: Record<number, GunId> = { 0: 'smg', 1: 'shotgun', 2: 'sniper', 3: 'dual', 4: 'chain', 5: 'bazooka', 6: 'photon', 7: 'flame' };
 
 export default {
-  steer: (b: Parameters<typeof steer>[0], x: number, y: number, pace: number, dt: number) => steer(b, x, y, pace, dt),
+  // (with the walls given, the keys' way into one is taken out first: wallSlide)
+  steer: (b: Parameters<typeof steer>[0], x: number, y: number, pace: number, dt: number, grid?: Parameters<typeof move>[1]) => {
+    const [wx, wy] = grid ? wallSlide(b, grid, x, y) : [x, y];
+    steer(b, wx, wy, pace, dt);
+  },
   move: (b: Parameters<typeof move>[0], grid: Parameters<typeof move>[1], dt: number) => move(b, grid, dt),
   dash: (b: Parameters<typeof dash>[0], x: number, y: number, boost: number, _t: undefined, pace = 1) => dash(b, x, y, boost, undefined, pace),
   gunFor: (weaponID: number) => (BY_ID[weaponID] ? new Gun(GUNS[BY_ID[weaponID]]) : null),
