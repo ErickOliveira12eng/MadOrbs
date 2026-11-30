@@ -154,6 +154,7 @@
           <nav id="steamMenu" class="steam-menu" data-i18n-attr="aria-label=steam.menu" aria-label="Main menu">
             <button id="smShop" class="sm-item hot" type="button"><span data-icon="wrench"></span><b data-i18n="workshop.title">Workshop</b><small id="smShopHint"></small></button>
             <button id="smOrbs" class="sm-item" type="button"><span data-icon="orbs"></span><b data-i18n="steam.collection">Collection</b><small id="smOrbsHint"></small></button>
+            <button id="smCards" class="sm-item" type="button"><span data-icon="cards"></span><b data-i18n="cards.collection">Cards</b><small id="smCardsHint"></small></button>
             <button id="smStats" class="sm-item" type="button"><span data-icon="trophy"></span><b data-i18n="account.stats">Stats</b><small></small></button>
             <button id="smTutorial" class="sm-item" type="button"><span data-icon="gamepad"></span><b data-i18n="lobby.tutorial">Tutorial</b><small></small></button>
             <!-- The demo's (src/client/demo.ts): the feedback box, src/client/feedback.ts -->
@@ -251,6 +252,7 @@
             <!-- The demo's card, in place of the ranking (the demo has none): the full game, its wishlist, the feedback -->
             <section id="demoCard" class="side-card demo-card demo-only" aria-labelledby="demoTitle">
               <h2 id="demoTitle" data-i18n="demo.cardTitle">You're playing the demo</h2>
+              <div class="dm-carry" data-i18n="demo.carry">Your demo progress carries over to the full game.</div>
               <p data-i18n="demo.cardText">The first 20 waves. The full game has endless waves, more weapons, legendary and mythic cards, crowns and the Steam ranking.</p>
               <button id="demoWish" class="dm-wishbtn" type="button"><span data-icon="heart"></span><span data-i18n="demo.wishlist">Add to wishlist</span></button>
               <button id="demoFeedback" class="dm-fbbtn" type="button"><span data-icon="message_circle"></span><span data-i18n="feedback.button">What do you think?</span></button>
@@ -672,6 +674,17 @@
     </div>
 
     <!-- Stats (the start screen's "Stats" button): src/menu/statsModal.ts -->
+    <!-- Every card of the Waves (src/menu/cardsModal.ts): the demo's locked ones, the full game's -->
+    <div id="cardsModal" class="modal" hidden>
+      <div class="modal-card cards-modal" role="dialog" aria-modal="true" aria-labelledby="cardsTitle">
+        <header class="modal-head">
+          <h2 id="cardsTitle" data-i18n="cards.collection">Cards</h2>
+          <button class="icon-btn modal-close" type="button" data-close data-i18n-attr="aria-label=controls.close" aria-label="Close"><span data-icon="x"></span></button>
+        </header>
+        <p class="modal-sub" data-i18n="cards.collectionSub">Every card the Waves can offer, at its top level.</p>
+        <div id="cardsBody" class="cc-body"></div>
+      </div>
+    </div>
     <div id="statsModal" class="modal" hidden>
       <div class="modal-card account-modal" role="dialog" aria-modal="true" aria-labelledby="statsTitle">
         <header class="modal-head">

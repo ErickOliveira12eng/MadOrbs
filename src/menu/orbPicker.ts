@@ -1,5 +1,6 @@
 // The Orb picker: every skin drawn as a real orb with the player's colours, the colours, a few
 // ready-made colour sets and a big preview that rolls.
+import { DEMO, DEMO_LAST_WAVE } from '../client/demo';
 import * as THREE from 'three';
 import { crownSway, frontFor, turning, type OrbStudio } from './orbStudio';
 import { SKIN_ORDER, availableCrowns, availableSkins, randomOrb, skinInfo, wornCrown, type Settings } from './settings';
@@ -10,6 +11,9 @@ import { icon } from './icons';
 import { t } from '../i18n';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+
+/** A lock's line: the wave that opens it, or in the demo past its last wave the full game. */
+const lockText = (wave: number): string => (DEMO && wave > DEMO_LAST_WAVE ? t('demo.fullGame') : t('orb.atWave', { n: wave }));
 
 /** The crown buttons say only the metal (the section's title says crown); the full name is the tooltip. */
 const CROWN_LABEL = { bronze: 'orb.crownBronze', silver: 'orb.crownSilver', gold: 'orb.crownGold', platinum: 'orb.crownPlatinum' } as const satisfies Record<CrownTier, string>;
@@ -60,7 +64,8 @@ export class OrbPicker {
       // The waves' exclusive Orbs: a badge, and a lock until their milestone
       if (wave) {
         b.classList.add('exclusive');
-        b.insertAdjacentHTML('beforeend', `<span class="orb-lock">${icon('lock', 14)}${t('orb.atWave', { n: wave })}</span>`);
+        // (in the demo, past its last wave: the full game's)
+        b.insertAdjacentHTML('beforeend', `<span class="orb-lock">${icon('lock', 14)}${lockText(wave)}</span>`);
       }
       b.addEventListener('click', () => {
         if (b.classList.contains('locked')) return;
@@ -96,7 +101,7 @@ export class OrbPicker {
       b.innerHTML =
         tier === 'none'
           ? `<span class="none">${icon('x', 20)}</span><b>${t('orb.crownNone')}</b>`
-          : `<img src="${crownPicture(tier)}" alt="" /><b>${t(CROWN_LABEL[tier])}</b><span class="orb-lock">${icon('lock', 12)}${t('orb.atWave', { n: CROWN_WAVES[tier] })}</span>`;
+          : `<img src="${crownPicture(tier)}" alt="" /><b>${t(CROWN_LABEL[tier])}</b><span class="orb-lock">${icon('lock', 12)}${lockText(CROWN_WAVES[tier])}</span>`;
       if (tier !== 'none') b.title = crownName(tier);
       b.addEventListener('click', () => {
         if (b.classList.contains('locked')) return;
@@ -132,7 +137,9 @@ export class OrbPicker {
       const b = canvas.parentElement!;
       const locked = !open.includes(skin);
       b.classList.toggle('locked', locked);
-      if (skinWave(skin)) b.title = locked ? t('orb.lockedTitle', { name: t(`orb.${skin}` as 'orb.skin24'), n: skinWave(skin)! }) : t(`orb.${skin}` as 'orb.skin24');
+      const wave = skinWave(skin);
+      const name = t(`orb.${skin}` as 'orb.skin24');
+      if (wave) b.title = !locked ? name : DEMO && wave > DEMO_LAST_WAVE ? `${name} · ${t('demo.fullGame')}` : t('orb.lockedTitle', { name, n: wave });
     }
     this.markSelected();
     this.lastTime = performance.now();

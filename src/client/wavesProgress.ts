@@ -2,7 +2,7 @@
 // survived, the kills, the bosses, a new record), spent in the Workshop on permanent upgrades; the
 // milestones of the record (starting weapons, exclusive Orbs) and the checkpoints to start from.
 // Kept in this browser (madorbs.wavesProgress) and, signed in, in the account (waves_progress).
-import { DEMO, DEMO_LAST_WAVE } from './demo';
+import { DEMO, DEMO_ABILITY_LEVELS, DEMO_LAST_WAVE } from './demo';
 import type { CrownTier } from '../sim/crowns';
 import { WEAPON_BAZOOKA, WEAPON_CHAIN_GUN, WEAPON_DUAL_MACHINE_GUN, WEAPON_FLAME_THROWER, WEAPON_SMG } from '../sim/constants';
 import { PERM_KINDS, expectedLevel, waveSpec, type PermKind } from './waves';
@@ -191,8 +191,11 @@ export function skinWave(skin: string): number | null {
 
 /** The next milestone above the record, or null when all were reached. */
 export function nextMilestone(record: number): Milestone | null {
-  return MILESTONES.find((m) => m.wave > record) ?? null;
+  return MILESTONES.find((m) => m.wave > record && demoGives(m)) ?? null;
 }
+
+/** The demo gives this milestone: a weapon before its last wave, an Orb or a crown up to it (the rest: the full game). */
+export const demoGives = (m: Milestone): boolean => !DEMO || ('weapon' in m ? m.wave < DEMO_LAST_WAVE : m.wave <= DEMO_LAST_WAVE);
 
 /**
  * Every CHECKPOINT waves a run can start from, once that wave was finished (the next one began: the record is past
@@ -490,7 +493,7 @@ export function addCores(n: number): WavesProgress {
 /** The price of an upgrade's next level, or null at the top. */
 export function nextCost(u: Upgrade, levels: Levels): number | null {
   // (the demo: no Mastery, the upgrade's last level is its top; the levels a full game's save has stay as they are)
-  return levels[u.id] < (DEMO ? u.costs.length : topLevel(u)) ? levelCost(u, levels[u.id]) : null;
+  return levels[u.id] < (DEMO ? demoTop(u) : topLevel(u)) ? levelCost(u, levels[u.id]) : null;
 }
 
 /** Buys an upgrade's next level when the Cores reach; returns the new progress, or null. */
@@ -525,6 +528,19 @@ export function resetWorkshop(): (WavesProgress & { fee: number; back: number })
   p.earned = Math.max(0, p.earned - q.fee);
   saveProgress(p);
   return { ...p, fee: q.fee, back: q.back };
+}
+
+/**
+ * The demo's top level of an upgrade: no Mastery, and the abilities only to DEMO_ABILITY_LEVELS (the rest the full
+ * game's, shown locked).
+ */
+export function demoTop(u: Upgrade): number {
+  return u.group === 'abilities' ? Math.min(u.costs.length, DEMO_ABILITY_LEVELS) : u.costs.length;
+}
+
+/** The demo stops this upgrade short of what the full game has (its next level: "Full game"). */
+export function demoLocked(u: Upgrade, levels: Levels): boolean {
+  return DEMO && levels[u.id] >= demoTop(u) && levels[u.id] < topLevel(u);
 }
 
 /** How many upgrades the balance pays for right now (one level each): the menu's badge. */

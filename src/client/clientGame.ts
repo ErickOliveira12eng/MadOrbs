@@ -5,6 +5,7 @@
 //  - offline: the whole simulation runs here, against bots;
 //  - online:  the simulation runs in 'client' mode: our babo is driven here and sent to the server
 //             every 2 frames, the server's snapshots and events drive everything else.
+import { demoEvent } from './demoEvents';
 import { QUALITY_SCALE, graphics, graphicsVersion } from './graphics';
 import type { CrownTier } from '../sim/crowns';
 import * as THREE from 'three';
@@ -822,6 +823,7 @@ export class ClientGame {
     this.input.exitPointerLock();
     this.renderer.domElement.style.cursor = 'auto';
     // (the demo's last boss down: the demo's own summary, src/client/demo.ts)
+    if (end.demo && !end.test) demoEvent('finish', 'end', end.wave);
     if (end.demo) this.hud.showDemoEnd({ ...end, onAction: (action) => this.opts.onWavesAction?.(action) });
     else this.hud.showWavesEnd({ ...end, skin: this.me.skin, guest: !this.opts.signedIn, onAction: (action) => this.opts.onWavesAction?.(action) });
   }

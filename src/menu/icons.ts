@@ -73,6 +73,8 @@ const ICONS = {
   shieldHalf: '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" /> <path d="M12 22V2" />',
   radio: '<path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9" /> <path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5" /> <circle cx="12" cy="12" r="2" /> <path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5" /> <path d="M19.1 4.9C23 8.8 23 15.1 19.1 19" />',
   wrench: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />',
+  // Two cards, one over the other (the cards' collection)
+  cards: '<rect x="2.5" y="6.5" width="11" height="15" rx="2" transform="rotate(-10 8 14)" /> <rect x="10" y="2.5" width="11" height="15" rx="2" />',
   // Own pictograms: two orbs (lives), a Core (the waves' currency)
   orbs: '<circle cx="9" cy="12" r="6" /> <path d="M15 6.5a6 6 0 1 1 0 11" />',
   // Obsidian, the Vesuvius's currency: a cut gem of dark glass

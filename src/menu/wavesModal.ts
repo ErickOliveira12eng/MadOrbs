@@ -35,6 +35,7 @@ import {
   loadProgress,
   nextCost,
   nextMilestone,
+  demoGives,
   saveProgress,
   startWeapons,
   type Levels,
@@ -44,6 +45,8 @@ import {
   type UpgradeID,
   type WavesProgress,
   levelCost,
+  demoLocked,
+  demoTop,
   topLevel,
   workshopFactor,
 } from '../client/wavesProgress';
@@ -197,6 +200,13 @@ function upgradeValue(id: UpgradeID, level: number): string {
 /** A milestone's prize in a couple of words (the track's "next" line). */
 
 /** A Core, the waves' currency. */
+/** A level pip: bought, or in the demo past its top (the full game's, locked), or still to buy. */
+const pip = (u: Upgrade, i: number, level: number): string => (i < level ? 'on' : DEMO && i >= demoTop(u) ? 'lock' : '');
+
+/** The price spot of an upgrade with no next level: the top, or in the demo the full game's. */
+const maxPrice = (u: Upgrade, levels: Levels): string =>
+  demoLocked(u, levels) ? `<span class="wv-price max full">${icon('lock', 11)}${t('demo.fullGame')}</span>` : `<span class="wv-price max">${t('workshop.max')}</span>`;
+
 export const coreIcon = (size = 18) => `<span class="core-ico">${icon('core', size)}</span>`;
 /** Essence, the Horde's currency: a violet crystal. */
 export const essenceIcon = (size = 18) => `<span class="essence-ico">${icon('essence', size)}</span>`;
@@ -776,9 +786,8 @@ export class WavesModal {
     // Past the top, the mastery's levels (MASTERY)
     const mastery = level > u.costs.length ? `<span class="wv-lvtext wv-mastery">+${level - u.costs.length}</span>` : '';
     const pips =
-      (u.costs.length > 5 ? `<span class="wv-lvtext">${Math.min(level, u.costs.length)}/${u.costs.length}</span>` : u.costs.map((_, i) => `<i class="${i < level ? 'on' : ''}"></i>`).join('')) + mastery;
-    const price =
-      cost === null ? `<span class="wv-price max">${t('workshop.max')}</span>` : `<span class="wv-price${cost > cash ? ' off' : ''}">${this.cur(12)}${bigNum(cost)}</span>`;
+      (u.costs.length > 5 ? `<span class="wv-lvtext">${Math.min(level, u.costs.length)}/${u.costs.length}</span>` : u.costs.map((_, i) => `<i class="${pip(u, i, level)}"></i>`).join('')) + mastery;
+    const price = cost === null ? maxPrice(u, levels) : `<span class="wv-price${cost > cash ? ' off' : ''}">${this.cur(12)}${bigNum(cost)}</span>`;
     return (
       `<button type="button" class="wv-row ${u.group}${u.id === this.selected ? ' on' : ''}" data-pick="${u.id}" title="${t(`up.${u.id}.desc`)}">` +
       `<span class="wv-ico">${icon(UPGRADE_ICON[u.id], 16)}</span><span class="wv-name">${t(`up.${u.id}`)}</span>` +
@@ -828,8 +837,8 @@ export class WavesModal {
     const top = u.costs.length;
     const cost = nextCost(u, levels);
     const off = cost !== null && cost > cash;
-    const pips = u.costs.map((_, i) => `<i class="${i < level ? 'on' : ''}"></i>`).join('') + (level > top ? `<span class="wv-lvtext wv-mastery">+${level - top}</span>` : '');
-    const price = cost === null ? `<span class="wv-price max">${t('workshop.max')}</span>` : `<span class="wv-price${off ? ' off' : ''}">${this.cur(12)}${bigNum(cost)}</span>`;
+    const pips = u.costs.map((_, i) => `<i class="${pip(u, i, level)}"></i>`).join('') + (level > top ? `<span class="wv-lvtext wv-mastery">+${level - top}</span>` : '');
+    const price = cost === null ? maxPrice(u, levels) : `<span class="wv-price${off ? ' off' : ''}">${this.cur(12)}${bigNum(cost)}</span>`;
     const value = cost === null ? `<b>${upgradeValue(u.id, level)}</b>` : `${upgradeValue(u.id, level)} → <b>${upgradeValue(u.id, level + 1)}</b>`;
     return (
       `<button type="button" class="wv-card ${u.group}${u.id === this.selected ? ' on' : ''}${off ? ' off' : ''}${cost === null ? ' maxed' : ''}" data-pick="${u.id}" title="${t(`up.${u.id}.desc`)}">` +
@@ -878,14 +887,17 @@ export class WavesModal {
     const max = topLevel(u);
     const cost = nextCost(u, levels);
     const horde = this.mode === 'horde';
-    const bars = u.costs.map((_, i) => `<i class="${i < level ? 'on' : i === level ? 'next' : ''}"></i>`).join('');
+    const bars = u.costs.map((_, i) => `<i class="${i < level ? 'on' : DEMO && i >= demoTop(u) ? 'lock' : i === level ? 'next' : ''}"></i>`).join('');
     // A level's name: its number, or past the top its mastery's
     const name = (l: number) => (l > top ? t('workshop.mastery', { n: l - top }) : t('workshop.levelN', { n: l }));
     let body: string;
     if (cost === null) {
       body =
-        `<div class="wv-compare maxed"><div class="wv-now on"><small>${t('workshop.maxed')}</small><b>${upgradeValue(u.id, level)}</b></div></div>` +
-        `<div class="wv-buyzone"><span class="wv-done">${icon('check', 18)}${t('workshop.maxed')}</span></div>`;
+        `<div class="wv-compare maxed"><div class="wv-now on"><small>${t(demoLocked(u, levels) ? 'workshop.now' : 'workshop.maxed')}</small><b>${upgradeValue(u.id, level)}</b></div></div>` +
+        // (the demo's top: the rest is the full game's)
+        (demoLocked(u, levels)
+          ? `<div class="wv-buyzone"><span class="wv-done full">${icon('lock', 18)}${t('demo.fullGame')}</span></div>`
+          : `<div class="wv-buyzone"><span class="wv-done">${icon('check', 18)}${t('workshop.maxed')}</span></div>`);
     } else {
       const later = [];
       for (let l = level + 2; l <= Math.min(max, level + 1 + LATER_LEVELS); l++) {
@@ -1019,7 +1031,10 @@ export class WavesModal {
         const got = record >= m.wave;
         const pic = 'skin' in m ? this.orbPics.get(`${m.skin}|${colours.redDecal}|${colours.greenDecal}|${colours.blueDecal}`) : undefined;
         const art = 'skin' in m && !pic ? '<i class="o"></i>' : prizeArt(m, pic);
-        return `<span class="wv-node${got ? ' got' : ''}${m === next ? ' next' : ''}" title="${prizeText(m)}"><span class="dot">${art}</span><b>${m.wave}</b><small class="nm">${prizeName(m)}</small></span>`;
+        // (in the demo, the full game's prizes: a lock and "Full game" where the wave was)
+        const full = !demoGives(m);
+        const at = full ? `<b class="full">${icon('lock', 11)}${t('demo.fullGame')}</b>` : `<b>${m.wave}</b>`;
+        return `<span class="wv-node${got ? ' got' : ''}${m === next ? ' next' : ''}${full ? ' full' : ''}" title="${prizeText(m)}"><span class="dot">${art}</span>${at}<small class="nm">${prizeName(m)}</small></span>`;
       }).join('') +
       '</div>';
   }

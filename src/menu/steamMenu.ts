@@ -10,6 +10,7 @@
 // official screen stays as it is. The lobby's own pieces (index.html #steamMenu, #smLogo and #smRun, the lobby's
 // pedestal and ranking; the CSS under #start.steam in menu.css), its buttons calling the lobby's own actions
 // (src/menu/menu.ts).
+import { CardsModal, cardsCount } from './cardsModal';
 import { pickTip, tipLine } from '../client/tips';
 import { DEMO, DEMO_LAST_WAVE } from '../client/demo';
 import { bossKind, loadWavesRecord, WAVES } from '../client/waves';
@@ -89,6 +90,9 @@ export class SteamMenu {
     });
     $('smShop').addEventListener('click', () => actions.workshop());
     $('smOrbs').addEventListener('click', () => actions.orbs());
+    // The cards' collection (src/menu/cardsModal.ts)
+    const cards = new CardsModal();
+    $('smCards').addEventListener('click', () => cards.open());
     $('smStats').addEventListener('click', () => actions.stats());
     $('smTutorial').addEventListener('click', () => actions.tutorial());
     this.render();
@@ -136,6 +140,8 @@ export class SteamMenu {
     // opened): it glows
     $('smShop').classList.toggle('nudge', canBuy > 0 && Object.values(p.levels).every((v) => !v));
     $('smOrbsHint').textContent = t('steam.collectionHint', { n: availableSkins().length, m: SKIN_ORDER.length });
+    const deck = cardsCount();
+    $('smCardsHint').textContent = deck.n < deck.m ? t('cards.countHint', { n: deck.n, m: deck.m }) : String(deck.m);
   }
 
   /** The checkpoint `d` steps from the chosen one (the arrows: none past the first or the last open). */

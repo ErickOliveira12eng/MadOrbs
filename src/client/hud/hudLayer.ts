@@ -8,7 +8,7 @@
 // then clicked through clickAt() with the game's own cursor.
 import { pickTip, tipLine } from '../tips';
 import { feedbackForm } from '../feedback';
-import { openWishlist } from '../demo';
+import { wishlistClick } from '../demoEvents';
 import { starsFor, type CampaignLevel } from '../campaign';
 import type { FeatKind } from '../../sim/feats';
 import { drawMapPreview } from '../mapPreview';
@@ -777,6 +777,8 @@ export class HudLayer {
       `<button type="button" class="primary dm-wish">${t('demo.wishlist')}</button>`;
     this.openEndPanel(
       `<div class="t won">${t('demo.endTitle')}</div><div class="sub dm-text">${t('demo.endText')}</div>${stats}${cards}` +
+        // (what the full game adds, and that the progress goes along: Erick, 30/11/2026)
+        `<div class="dm-more">${t('demo.fullList')}</div><div class="dm-carry">${t('demo.carry')}</div>` +
         `<div class="dm-fb"></div><div class="btns">${buttons}</div>`,
       'retry',
       (a) => e.onAction(a === 'menu' ? 'menu' : 'retry'),
@@ -784,7 +786,7 @@ export class HudLayer {
     this.r.campcard.classList.add('waves', 'demo-end');
     this.r.campcard.querySelector('.dm-fb')!.append(feedbackForm('end', e.wave));
     // (the wishlist opens the full game's page and the panel stays: no data-a)
-    this.r.campcard.querySelector('.dm-wish')!.addEventListener('click', () => openWishlist());
+    this.r.campcard.querySelector('.dm-wish')!.addEventListener('click', () => wishlistClick('end'));
     requestAnimationFrame(() => this.fitEndPanel());
   }
 
@@ -2376,7 +2378,7 @@ const CARD_PATHS: Record<CardID, string> = {
   xfire: '<path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/>',
   xarmor: '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="M12 9v6M9 12h6"/>',
 };
-const cardIcon = (id: CardID, cls = 'h-cardico') =>
+export const cardIcon = (id: CardID, cls = 'h-cardico') =>
   `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${CARD_PATHS[id]}</svg>`;
 
 /** The ad spots' plea while an ad blocker is on (HudLayer.adOrPlea). */
