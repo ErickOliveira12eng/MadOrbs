@@ -1,14 +1,17 @@
 // The Horde's own cards on screen (src/client/hordeArms.ts): the blades turning around the player (a bright gold blade
-// over a soft glow), the drones (a little flying saucer: a silver hull shaded top to bottom, an orange dome, lights
-// running round its rim and a glow under it, with its shadow on the floor; Erick, 29/11/2026: the cyan diamond read as
-// the energy on the floor), and the energy field (a violet disc breathing with a ring at its reach). The player's cards
-// are gold elsewhere; the drones and the field have their own colours so they read apart from the shots. All of it
-// around the player as drawn, turned on between two ticks (they shook at 30 Hz).
+// over a soft glow), the drones (a little quadcopter: a dark X body with a motor at each arm's end, a teal rotor
+// spinning over each one, an orange light in the middle and its shadow on the floor; Erick, 30/11/2026, from an icon he
+// sent: the flying saucer of the day before was too big), and the energy field (a violet disc breathing with a ring at
+// its reach). The player's cards are gold elsewhere; the drones and the field have their own colours so they read apart
+// from the shots. All of it around the player as drawn, turned on between two ticks (they shook at 30 Hz).
 import * as THREE from 'three';
 import { FX_RENDER_ORDER } from '../fx/effects';
 import type { ArmsView } from '../hordeArms';
 
 const ABOVE_FLOOR = FX_RENDER_ORDER.floorMarks + 2;
+
+/** The drone's size: the arm tips this far from its middle, diagonally (cells; an Orb is 0.25 across its radius). */
+const DRONE_ARM = 0.11;
 
 export class HordeArmsRenderer {
   private readonly root = new THREE.Group();
@@ -17,22 +20,27 @@ export class HordeArmsRenderer {
   private readonly glowGeometry = new THREE.CircleGeometry(0.2, 24);
   // (blended, not added: added on the light sand it went white)
   private readonly bladeGlow = new THREE.MeshBasicMaterial({ color: 0xffb428, transparent: true, opacity: 0.3, depthWrite: false });
-  private readonly hullGeometry = shadedSaucer();
-  private readonly hullMaterial = new THREE.MeshBasicMaterial({ vertexColors: true });
-  private readonly domeGeometry = new THREE.SphereGeometry(0.075, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2);
-  private readonly domeMaterial = new THREE.MeshBasicMaterial({ color: 0xff8a2e });
-  private readonly lightGeometry = new THREE.SphereGeometry(0.022, 8, 6);
-  private readonly lightMaterial = new THREE.MeshBasicMaterial({ color: 0xfff1a8 });
-  private readonly thrustGeometry = new THREE.CircleGeometry(0.16, 20);
-  private readonly thrustMaterial = new THREE.MeshBasicMaterial({ color: 0xff7a1e, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false });
-  private readonly shadowGeometry = new THREE.CircleGeometry(0.19, 20);
-  private readonly shadowMaterial = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28, depthWrite: false });
+  // The drone: two crossed arms, a hub, a motor at each tip, a rotor (an open ring, so its turning shows) over each motor
+  private readonly armGeometry = new THREE.BoxGeometry(DRONE_ARM * 2 * Math.SQRT2, 0.032, 0.02);
+  private readonly hubGeometry = new THREE.CylinderGeometry(0.048, 0.048, 0.03, 18).rotateX(Math.PI / 2);
+  private readonly motorGeometry = new THREE.CylinderGeometry(0.02, 0.02, 0.03, 12).rotateX(Math.PI / 2);
+  private readonly bodyMaterial = new THREE.MeshBasicMaterial({ color: 0x1c2027 });
+  private readonly rimGeometry = new THREE.RingGeometry(0.04, 0.048, 18);
+  private readonly rimMaterial = new THREE.MeshBasicMaterial({ color: 0x3a414d });
+  private readonly rotorGeometry = new THREE.RingGeometry(0.036, 0.047, 24, 1, 0, Math.PI * 1.65);
+  private readonly rotorMaterial = new THREE.MeshBasicMaterial({ color: 0x22d3b8, side: THREE.DoubleSide });
+  private readonly blurGeometry = new THREE.CircleGeometry(0.044, 20);
+  private readonly blurMaterial = new THREE.MeshBasicMaterial({ color: 0x22d3b8, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide });
+  private readonly lightGeometry = new THREE.SphereGeometry(0.016, 10, 8);
+  private readonly lightMaterial = new THREE.MeshBasicMaterial({ color: 0xff8a2e });
+  private readonly shadowGeometry = new THREE.CircleGeometry(0.11, 20);
+  private readonly shadowMaterial = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.26, depthWrite: false });
   private readonly auraDisc: THREE.Mesh;
   private readonly auraRing: THREE.Mesh;
   private readonly auraDiscMaterial = new THREE.MeshBasicMaterial({ color: 0x9a5cff, transparent: true, opacity: 0.16, depthWrite: false });
   private readonly auraRingMaterial = new THREE.MeshBasicMaterial({ color: 0xa66bff, transparent: true, opacity: 0.75, depthWrite: false });
   private readonly blades: { blade: THREE.Mesh; glow: THREE.Mesh }[] = [];
-  private readonly drones: { ship: THREE.Group; lights: THREE.Group; thrust: THREE.Mesh; shadow: THREE.Mesh }[] = [];
+  private readonly drones: { ship: THREE.Group; rotors: THREE.Mesh[]; light: THREE.Mesh; shadow: THREE.Mesh }[] = [];
 
   constructor(private readonly scene: THREE.Scene) {
     this.auraDisc = new THREE.Mesh(new THREE.CircleGeometry(1, 48), this.auraDiscMaterial);
@@ -44,6 +52,37 @@ export class HordeArmsRenderer {
       this.root.add(m);
     }
     scene.add(this.root);
+  }
+
+  /** A drone's pieces, its middle at the group's origin. */
+  private makeDrone(): { ship: THREE.Group; rotors: THREE.Mesh[]; light: THREE.Mesh } {
+    const ship = new THREE.Group();
+    for (const turn of [Math.PI / 4, -Math.PI / 4]) {
+      const arm = new THREE.Mesh(this.armGeometry, this.bodyMaterial);
+      arm.rotation.z = turn;
+      ship.add(arm);
+    }
+    const hub = new THREE.Mesh(this.hubGeometry, this.bodyMaterial);
+    const rim = new THREE.Mesh(this.rimGeometry, this.rimMaterial);
+    rim.position.z = 0.016;
+    const light = new THREE.Mesh(this.lightGeometry, this.lightMaterial);
+    light.position.z = 0.02;
+    ship.add(hub, rim, light);
+    const rotors: THREE.Mesh[] = [];
+    for (let k = 0; k < 4; k++) {
+      const a = Math.PI / 4 + (k * Math.PI) / 2;
+      const x = Math.cos(a) * DRONE_ARM;
+      const y = Math.sin(a) * DRONE_ARM;
+      const motor = new THREE.Mesh(this.motorGeometry, this.bodyMaterial);
+      motor.position.set(x, y, 0.005);
+      const blur = new THREE.Mesh(this.blurGeometry, this.blurMaterial);
+      blur.position.set(x, y, 0.024);
+      const rotor = new THREE.Mesh(this.rotorGeometry, this.rotorMaterial);
+      rotor.position.set(x, y, 0.026);
+      ship.add(motor, blur, rotor);
+      rotors.push(rotor);
+    }
+    return { ship, rotors, light };
   }
 
   /** `at`: the player as drawn; `lead`: the seconds since the view's tick (what they turned since). */
@@ -70,40 +109,30 @@ export class HordeArmsRenderer {
     });
     // Drones
     while (this.drones.length < view.drones.length) {
-      const ship = new THREE.Group();
-      const hull = new THREE.Mesh(this.hullGeometry, this.hullMaterial);
-      const dome = new THREE.Mesh(this.domeGeometry, this.domeMaterial);
-      dome.position.z = 0.02;
-      const lights = new THREE.Group();
-      for (let k = 0; k < 5; k++) {
-        const l = new THREE.Mesh(this.lightGeometry, this.lightMaterial);
-        const a = (k * Math.PI * 2) / 5;
-        l.position.set(Math.cos(a) * 0.15, Math.sin(a) * 0.15, -0.005);
-        lights.add(l);
-      }
-      ship.add(hull, dome, lights);
-      ship.scale.setScalar(1.25);
-      const thrust = new THREE.Mesh(this.thrustGeometry, this.thrustMaterial);
+      const d = this.makeDrone();
       const shadow = new THREE.Mesh(this.shadowGeometry, this.shadowMaterial);
-      thrust.renderOrder = shadow.renderOrder = ABOVE_FLOOR;
-      this.root.add(shadow, thrust, ship);
-      this.drones.push({ ship, lights, thrust, shadow });
+      shadow.renderOrder = ABOVE_FLOOR;
+      this.root.add(shadow, d.ship);
+      this.drones.push({ ...d, shadow });
     }
     this.drones.forEach((v, i) => {
       const d = view.drones[i];
-      v.ship.visible = v.thrust.visible = v.shadow.visible = !!d;
+      v.ship.visible = v.shadow.visible = !!d;
       if (!d) return;
       const a = d.a + d.w * lead;
       const x = at.x + Math.cos(a) * d.r;
       const y = at.y + Math.sin(a) * d.r;
-      const z = 0.55 + Math.sin(time * 4 + i) * 0.05;
+      const z = 0.55 + Math.sin(time * 4 + i) * 0.04;
       v.ship.position.set(x, y, z);
-      // (leaning into the turn, the lights running round)
-      v.ship.rotation.set(Math.sin(a) * 0.35, -Math.cos(a) * 0.35, 0);
-      v.lights.rotation.z = time * 4;
-      v.thrust.position.set(x, y, z - 0.06);
-      v.thrust.scale.setScalar(1 + Math.sin(time * 28 + i) * 0.12);
-      v.shadow.position.set(x + 0.08, y - 0.08, 0.03);
+      // (nose along the way it goes round, leaning a little into the turn)
+      v.ship.rotation.set(0, 0, 0);
+      v.ship.rotateZ(a + Math.PI / 2);
+      v.ship.rotateY(0.22);
+      // (each rotor spinning, the two pairs opposite ways, as a quadcopter's do)
+      v.rotors.forEach((r, k) => (r.rotation.z = (k % 2 ? -1 : 1) * time * 38 + k));
+      // (its light blinking)
+      v.light.visible = (time * 2 + i * 0.37) % 1 < 0.6;
+      v.shadow.position.set(x + 0.06, y - 0.06, 0.03);
     });
     // The field
     const a = view.aura;
@@ -120,27 +149,9 @@ export class HordeArmsRenderer {
 
   dispose(): void {
     this.scene.remove(this.root);
-    const geometries = [this.bladeGeometry, this.glowGeometry, this.hullGeometry, this.domeGeometry, this.lightGeometry, this.thrustGeometry, this.shadowGeometry];
+    const geometries = [this.bladeGeometry, this.glowGeometry, this.armGeometry, this.hubGeometry, this.motorGeometry, this.rimGeometry, this.rotorGeometry, this.blurGeometry, this.lightGeometry, this.shadowGeometry];
     for (const g of [...geometries, this.auraDisc.geometry, this.auraRing.geometry]) g.dispose();
-    const materials = [this.bladeMaterial, this.bladeGlow, this.hullMaterial, this.domeMaterial, this.lightMaterial, this.thrustMaterial, this.shadowMaterial];
+    const materials = [this.bladeMaterial, this.bladeGlow, this.bodyMaterial, this.rimMaterial, this.rotorMaterial, this.blurMaterial, this.lightMaterial, this.shadowMaterial];
     for (const m of [...materials, this.auraDiscMaterial, this.auraRingMaterial]) m.dispose();
   }
-}
-
-/** The saucer's hull: a flattened sphere, light on top and dark underneath (no lights in the scene: vertex colours). */
-function shadedSaucer(): THREE.BufferGeometry {
-  const g = new THREE.SphereGeometry(0.16, 24, 12);
-  g.scale(1, 1, 0.32);
-  const pos = g.getAttribute('position');
-  const colors = new Float32Array(pos.count * 3);
-  const top = new THREE.Color(0xf2f5fa);
-  const bottom = new THREE.Color(0x3b4250);
-  const c = new THREE.Color();
-  for (let i = 0; i < pos.count; i++) {
-    const k = THREE.MathUtils.clamp(0.5 + pos.getZ(i) / 0.1, 0, 1);
-    c.copy(bottom).lerp(top, k * k);
-    colors.set([c.r, c.g, c.b], i * 3);
-  }
-  g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-  return g;
 }
