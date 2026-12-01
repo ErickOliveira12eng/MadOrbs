@@ -533,6 +533,8 @@ export const esEs: Partial<Record<Key, string>> = {
   'tip.11': "El minijefe de las oleadas 5, 15 y 25 da una elección de cartas al caer.",
   'tip.12': "Cada 10 oleadas llega un jefe. Derribarlo da una elección de cartas mejores.",
   'tip.13': "Una carta que ya tienes puede subir dos niveles de una vez: busca la franja verde.",
+  'tip.14': "Las cajas azules y moradas son raras: dan mucha energía, mejoras o una elección de cartas. Vale la pena desviarse para romperlas.",
+  'tip.15': "Desde la oleada 10 puede aparecer la caja de metal: rómpela para elegir una carta de jefe.",
   'tip.label': "Consejo",
   'waves.miniDown': "¡Minijefe derribado!",
   'waves.miniCards': "Elige una carta: una mejora para el resto de la partida",

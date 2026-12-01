@@ -533,6 +533,8 @@ export const pl: Partial<Record<Key, string>> = {
   'tip.11': "Mini-boss fal 5, 15 i 25 daje wybór kart, gdy padnie.",
   'tip.12': "Co 10 fal przychodzi boss. Pokonanie go daje wybór lepszych kart.",
   'tip.13': "Karta, którą już masz, może wskoczyć o dwa poziomy naraz: szukaj zielonej wstęgi.",
+  'tip.14': "Niebieskie i fioletowe skrzynie są rzadkie: dają dużo energii, ulepszenia albo wybór kart. Warto zboczyć z drogi, żeby je rozbić.",
+  'tip.15': "Od fali 10 może pojawić się metalowa skrzynia: rozbij ją, aby wybrać kartę bossa.",
   'tip.label': "Wskazówka",
   'waves.miniDown': "Mini-boss pokonany!",
   'waves.miniCards': "Wybierz kartę: ulepszenie do końca rozgrywki",

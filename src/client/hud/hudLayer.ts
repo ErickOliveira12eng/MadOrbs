@@ -762,7 +762,8 @@ export class HudLayer {
     const stats =
       `<div class="dm-stats">` +
       stat(t('waves.label'), String(e.wave)) +
-      stat(t('demo.time'), clock(e.seconds)) +
+      // (the ranking's time, the checkpoint's best one counted in: from wave 10 it showed only this run's; Erick, 30/11/2026)
+      stat(t('demo.time'), clock(e.time ?? e.startTime + e.seconds)) +
       stat(t('demo.deaths'), String(e.allDeaths ?? e.deaths)) +
       stat(t('demo.power'), bigNum(e.power ?? 0)) +
       stat(t('demo.kills'), bigNum(e.kills)) +

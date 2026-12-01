@@ -533,6 +533,8 @@ export const fr: Partial<Record<Key, string>> = {
   'tip.11': "Le mini-boss des vagues 5, 15 et 25 donne un choix de cartes quand il tombe.",
   'tip.12': "Un boss arrive toutes les 10 vagues. L'abattre donne un choix de meilleures cartes.",
   'tip.13': "Une carte que tu as déjà peut monter de deux niveaux d'un coup : cherche le ruban vert.",
+  'tip.14': "Les caisses bleues et violettes sont rares : elles donnent beaucoup d'énergie, des améliorations ou un choix de cartes. Ça vaut le détour.",
+  'tip.15': "Dès la vague 10, une caisse en métal peut apparaître : casse-la pour choisir une carte de boss.",
   'tip.label': "Astuce",
   'waves.miniDown': "Mini-boss abattu !",
   'waves.miniCards': "Choisis une carte : une amélioration pour le reste de la partie",

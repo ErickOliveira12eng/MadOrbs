@@ -533,6 +533,8 @@ export const ptPt: Partial<Record<Key, string>> = {
   'tip.11': "O minichefe das vagas 5, 15 e 25 dá uma escolha de cartas quando cai.",
   'tip.12': "A cada 10 vagas vem um chefe. Derrubá-lo dá uma escolha de cartas melhores.",
   'tip.13': "Uma carta que já tens pode subir dois níveis de uma vez: procura a faixa verde.",
+  'tip.14': "As caixas azuis e roxas são raras: dão energia de sobra, melhorias ou uma escolha de cartas. Vale a pena desviar o caminho para as partir.",
+  'tip.15': "Da vaga 10 em diante pode aparecer a caixa de metal: parte-a para escolheres uma carta de chefe.",
   'tip.label': "Dica",
   'waves.miniDown': "Minichefe derrubado!",
   'waves.miniCards': "Escolhe uma carta: uma melhoria para o resto da partida",

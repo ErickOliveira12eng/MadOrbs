@@ -189,7 +189,8 @@ export function skinInfo(s: Pick<Settings, 'skin' | 'red' | 'green' | 'blue'>): 
  * Every channel a little lower whatever its slider (Erick, 29/11/2026: the game too loud, the music more so): the effects
  * and the ambience about 2.5 dB down, the music about 5 dB; the sliders stay where they were.
  */
-const OUTPUT_TRIM = { music: 0.56, sfx: 0.75, ambient: 0.75 };
+// (lower again on 30/11/2026, Erick: still a little blown out in the desktop program; it was music 0.56, the rest 0.75)
+const OUTPUT_TRIM = { music: 0.5, sfx: 0.62, ambient: 0.65 };
 
 /** Slider positions feel linear when the gain follows their square. */
 export function applyAudioSettings(s: Settings): void {

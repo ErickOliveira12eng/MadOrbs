@@ -533,6 +533,8 @@ export const de: Partial<Record<Key, string>> = {
   'tip.11': "Der Mini-Boss der Wellen 5, 15 und 25 gibt eine Kartenwahl, wenn er fällt.",
   'tip.12': "Alle 10 Wellen kommt ein Boss. Ihn zu besiegen gibt eine Wahl besserer Karten.",
   'tip.13': "Eine Karte, die du schon hast, kann zwei Stufen auf einmal steigen: Achte auf das grüne Band.",
+  'tip.14': "Blaue und lila Kisten sind selten: Sie geben viel Energie, Verbesserungen oder eine Kartenwahl. Der Umweg lohnt sich.",
+  'tip.15': "Ab Welle 10 kann eine Metallkiste auftauchen: Zerstör sie für eine Wahl an Boss-Karten.",
   'tip.label': "Tipp",
   'waves.miniDown': "Mini-Boss besiegt!",
   'waves.miniCards': "Wähl eine Karte: eine Verbesserung für den Rest der Runde",

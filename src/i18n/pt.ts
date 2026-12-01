@@ -944,6 +944,8 @@ export const pt: Record<Key, string> = {
   'tip.11': "O minichefe das ondas 5, 15 e 25 dá uma escolha de cartas quando cai.",
   'tip.12': "A cada 10 ondas vem um chefão. Derrubá-lo dá uma escolha de cartas melhores.",
   'tip.13': "Uma carta que você já tem pode subir dois níveis de uma vez: procure a faixa verde.",
+  'tip.14': "Caixas azuis e roxas são raras: dão energia de sobra, melhorias ou uma escolha de cartas. Vale desviar o caminho para quebrá-las.",
+  'tip.15': "Da onda 10 em diante pode aparecer a caixa de metal: quebre-a para escolher uma carta de chefão.",
   'tip.label': "Dica",
   'waves.miniDown': "Minichefe derrubado!",
   'waves.miniCards': "Escolha uma carta: uma melhoria para o resto da partida",

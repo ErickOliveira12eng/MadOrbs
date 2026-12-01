@@ -533,6 +533,8 @@ export const it: Partial<Record<Key, string>> = {
   'tip.11': "Il mini-boss delle ondate 5, 15 e 25 dà una scelta di carte quando cade.",
   'tip.12': "Ogni 10 ondate arriva un boss. Abbatterlo dà una scelta di carte migliori.",
   'tip.13': "Una carta che hai già può salire di due livelli in una volta: cerca il nastro verde.",
+  'tip.14': "Le casse blu e viola sono rare: danno tanta energia, potenziamenti o una scelta di carte. Vale la pena deviare per romperle.",
+  'tip.15': "Dall'ondata 10 può comparire la cassa di metallo: rompila per scegliere una carta del boss.",
   'tip.label': "Consiglio",
   'waves.miniDown': "Mini-boss abbattuto!",
   'waves.miniCards': "Scegli una carta: un potenziamento per il resto della partita",

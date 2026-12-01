@@ -2,7 +2,7 @@
 // the same twice in a row. The texts are tip.1 ... tip.N in the dictionaries (src/i18n/).
 import { t } from '../i18n';
 
-export const TIP_COUNT = 13;
+export const TIP_COUNT = 15;
 let last = -1;
 
 /** A tip, not the one shown last. */

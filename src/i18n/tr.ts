@@ -533,6 +533,8 @@ export const tr: Partial<Record<Key, string>> = {
   'tip.11': "5, 15 ve 25. dalgaların mini boss'u düşünce kart seçimi verir.",
   'tip.12': "Her 10 dalgada bir boss gelir. Onu yenmek daha iyi bir kart seçimi verir.",
   'tip.13': "Zaten sahip olduğun bir kart tek seferde iki seviye atlayabilir: yeşil şeride bak.",
+  'tip.14': "Mavi ve mor sandıklar nadirdir: bol enerji, geliştirme ya da kart seçimi verir. Onları kırmak için yolunu değiştirmeye değer.",
+  'tip.15': "10. dalgadan itibaren metal sandık çıkabilir: boss kartı seçmek için onu kır.",
   'tip.label': "İpucu",
   'waves.miniDown': "Mini boss yenildi!",
   'waves.miniCards': "Bir kart seç: oyunun geri kalanı için bir geliştirme",

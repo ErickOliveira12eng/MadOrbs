@@ -162,10 +162,19 @@ function createWindow() {
   win.once('ready-to-show', () => (TEST ? win.showInactive() : win.show()));
   // (the Steam overlay draws on the window's frames: a still menu sends none, so a frame is asked for 60 times a second)
   if (FROM_STEAM) {
-    const frames = setInterval(() => (win && !win.isDestroyed() ? win.webContents.invalidate() : clearInterval(frames)), 1000 / 60);
+    // (only with the game in front: Alt+Tab out of a paused game left several ghost "Mad Orbs Demo" windows; Erick,
+    // 30/11/2026: under suspicion; the overlay is only opened over a focused game anyway)
+    const frames = setInterval(() => {
+      if (!win || win.isDestroyed()) return clearInterval(frames);
+      if (win.isFocused() && !win.isMinimized()) win.webContents.invalidate();
+    }, 1000 / 60);
   }
   // The window's title is the game's, not the page's (the site's long title for search engines)
   win.on('page-title-updated', (e) => e.preventDefault());
+  // (what the window does, for the ghost windows of Alt+Tab: each one written down with its process)
+  for (const what of ['blur', 'focus', 'minimize', 'restore', 'hide', 'show', 'enter-full-screen', 'leave-full-screen']) {
+    win.on(what, () => log('[window]', what, `windows=${BrowserWindow.getAllWindows().length}`));
+  }
   // The page's process gone (a crash, the GPU lost): written down, and the game opened again
   win.webContents.on('render-process-gone', (_e, details) => {
     log('[page gone]', details.reason, details.exitCode);
@@ -314,7 +323,10 @@ async function serve(req) {
   return net.fetch(pathToFileURL(file).toString(), { headers: req.headers, bypassCustomProtocolHandlers: true });
 }
 
+app.on('browser-window-created', (_e, w) => log('[window] created', w.id, `windows=${BrowserWindow.getAllWindows().length}`));
+app.on('web-contents-created', (_e, c) => log('[contents] created', c.getType()));
 app.whenReady().then(() => {
+  log('[start]', `pid=${process.pid}`, `parent=${process.ppid}`, `steam=${FROM_STEAM}`, process.argv.slice(1).join(' '));
   Menu.setApplicationMenu(null);
   protocol.handle('app', serve);
   startSteam();

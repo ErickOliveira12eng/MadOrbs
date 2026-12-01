@@ -954,6 +954,8 @@ export const en = {
   'tip.11': "The mini-boss of waves 5, 15 and 25 gives a choice of cards when it falls.",
   'tip.12': "A boss comes every 10 waves. Bringing it down gives a choice of better cards.",
   'tip.13': "A card you already have can go up two levels at once: look for the green ribbon.",
+  'tip.14': "Blue and purple crates are rare: they give plenty of energy, power-ups or a choice of cards. Go out of your way to break them.",
+  'tip.15': "From wave 10 a metal crate can show up: break it for a choice of boss cards.",
   'tip.label': "Tip",
   'waves.miniDown': "Mini-boss down!",
   'waves.miniCards': "Pick a card: an upgrade for the rest of the run",

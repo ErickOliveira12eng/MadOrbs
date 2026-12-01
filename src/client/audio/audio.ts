@@ -34,12 +34,12 @@ export type SoundBus = 'sfx' | 'ambient';
  * than on wave 1 and peak under -2 dB).
  */
 const MAX_SAME_SOUND = 8;
-const MAX_SFX = 64;
+const MAX_SFX = 48; // (64 until 30/11/2026, Erick: blown out with a crowd)
 const STEAL_FADE = 0.05;
 const CROWD_TICK = 0.05;
 const CROWD_RISE = 0.15;
 const CROWD_FALL = 0.6;
-const CROWD_RMS = 10 ** (-18 / 20);
+const CROWD_RMS = 10 ** (-20 / 20); // (-18 dB until 30/11/2026)
 const CROWD_EXP = 0.7;
 /**
  * How often a sound of a kind may start, at most (seconds between two; Erick, 01/11/2026: with the Waves' shot cards
