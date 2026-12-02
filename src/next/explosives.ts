@@ -52,6 +52,8 @@ export const GRENADE = {
   floorSlide: 0.5,
   /** Rolling, it slows down this much a second. */
   roll: 5,
+  /** The speed (cells a second) it slides off a wall's top at. */
+  slideOff: 2,
   blast: { radius: 3, damage: 1.5 } as BlastSpec,
 };
 
@@ -191,6 +193,16 @@ export class Throw {
     // Up and down: the floor, or the top of the wall it is over
     const ground = wallAt(grid, this.x, this.y) + 0.05;
     if (this.rolling && ground > 0.06 && this.z > ground + 0.05) this.rolling = false;
+    // The grenade comes down on top of a wall (it went over a lower one) and does not stay there: it slides off, to the
+    // open floor nearest (Erick, 01/12/2026: some stopped on the walls, his and the bots')
+    if (this.kind === 'grenade' && ground > 0.06 && ground < 50 && this.z <= ground + 0.05) {
+      const off = nearestOpen(grid, this.x, this.y);
+      if (off) {
+        const l = Math.hypot(off.x - this.x, off.y - this.y) || 1;
+        this.vx = ((off.x - this.x) / l) * g.slideOff;
+        this.vy = ((off.y - this.y) / l) * g.slideOff;
+      }
+    }
     if (!this.rolling) {
       this.vz -= GRAVITY * dt;
       this.z += this.vz * dt;
@@ -266,6 +278,26 @@ export class Fire<T extends object> {
   burning(c: T): boolean {
     return this.alight.has(c);
   }
+}
+
+/** The middle of the open cell nearest to (x, y), looking up to 4 cells around (null if none). */
+function nearestOpen(grid: Grid, x: number, y: number): { x: number; y: number } | null {
+  const cx = Math.floor(x);
+  const cy = Math.floor(y);
+  let best: { x: number; y: number } | null = null;
+  let bestD = Infinity;
+  for (let dy = -4; dy <= 4; dy++)
+    for (let dx = -4; dx <= 4; dx++) {
+      const i = cx + dx;
+      const j = cy + dy;
+      if (i < 0 || j < 0 || i >= grid.width || j >= grid.height || grid.solid(i, j)) continue;
+      const d = Math.hypot(i + 0.5 - x, j + 0.5 - y);
+      if (d < bestD) {
+        bestD = d;
+        best = { x: i + 0.5, y: j + 0.5 };
+      }
+    }
+  return best;
 }
 
 /** How tall the wall at (x, y) is (0: open floor; outside the map, or no heights given: taller than anything). */

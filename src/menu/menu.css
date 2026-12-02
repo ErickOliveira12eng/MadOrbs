@@ -6782,8 +6782,21 @@ html.steam-ui .stats-tiles span {
 }
 
 .sm-item small {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   color: #a3add0;
-  font: 800 13px var(--font-ui);
+  font: 800 15px/1 var(--font-ui);
+}
+
+/* (the Cores' ball beside the number: the menu's 22 px icon rule made it bigger than the number and sat it above it; Erick, 01/12/2026) */
+.sm-item small .core-ico {
+  display: inline-flex;
+}
+
+.sm-item small .icon {
+  width: 16px;
+  height: 16px;
 }
 
 .sm-item.hot {
