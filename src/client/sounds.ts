@@ -18,6 +18,8 @@ export interface GameSounds {
   photonStart: SoundHandle;
   shotgunReload: SoundHandle;
   siren: SoundHandle;
+  /** The low-life heartbeat (audio.setDanger): four beats to loop. */
+  heartbeat: SoundHandle;
   chat: SoundHandle;
   button: SoundHandle;
   /** CTF (Game.cpp sfx_fcapture / sfx_ecapture / sfx_return): our team / the enemy took a flag, a flag went home. */
@@ -55,6 +57,7 @@ export function gameSounds(): GameSounds {
     photonStart: S('PhotonStart.wav'),
     shotgunReload: S('shotgunReload.wav'),
     siren: S('Siren.WAV'),
+    heartbeat: S('Heartbeat.wav'),
     chat: S('Chat.wav'),
     button: S('Button.wav'),
     flagTookFriend: S('ftook.wav'),

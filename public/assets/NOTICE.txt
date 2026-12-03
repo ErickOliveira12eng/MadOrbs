@@ -28,5 +28,10 @@ Exception: the music is by GTDStudio (Palrom), from OpenGameArt.org:
 Changes: the volume was lowered, the three tracks were joined into one loop, the menu track lost its
 first tenth of a second of silence, and both were encoded as Ogg Vorbis.
 
+Exception: sounds/Heartbeat.wav (the low-life heartbeat) is four beats of "heartbeat-60bpm.wav" by loudernoises,
+https://freesound.org/s/332821/, a synthesised heartbeat released under Creative Commons 0 (public domain,
+http://creativecommons.org/publicdomain/zero/1.0/): no credit is required, given here anyway. Changes: four beats cut
+where the sound is silent between two, 22.05 kHz, normalised (tools/make-heartbeat.py in the source code).
+
 ORIGINAL-LICENSE.txt is the end-user license that shipped with the 2006 freeware game; it is part
 of the content folder as it was published.

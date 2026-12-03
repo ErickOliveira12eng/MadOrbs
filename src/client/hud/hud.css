@@ -453,6 +453,74 @@
   margin-top: -13px;
 }
 
+/*
+ * Our own Orb's bar, over it (HudLayer.updateOwnBar; Erick, 02/12/2026): the life in green (red when low) and, if the
+ * Workshop gave a shield, its share of the same bar beside it, grey when empty and blue as it fills back. Only once hurt.
+ */
+.h-mybar {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  gap: 2px;
+  width: 74px;
+  height: 9px;
+  padding: 2px;
+  box-sizing: content-box;
+  border-radius: 6px;
+  background: rgba(8, 10, 24, 0.82);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6);
+  opacity: 0;
+  transition: opacity 0.35s;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.h-mybar.on {
+  opacity: 1;
+}
+
+.h-mybar .lf,
+.h-mybar .sh {
+  position: relative;
+  flex-basis: 0;
+  flex-shrink: 1;
+  height: 100%;
+  border-radius: 4px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+/* the shield's part when empty: grey, and a hair apart from the life's */
+.h-mybar .sh {
+  background: rgba(150, 160, 185, 0.38);
+}
+
+.h-mybar i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+}
+
+.h-mybar .g {
+  background: rgba(255, 255, 255, 0.85);
+}
+
+.h-mybar .f {
+  background: #4be07a;
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.25);
+}
+
+.h-mybar .f.lo {
+  background: #ff4d5e;
+}
+
+.h-mybar .sh i {
+  background: #59b7ff;
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.3);
+}
+
 /* The waves' elites: their traits' icons before the name */
 .h-trait {
   width: 13px;

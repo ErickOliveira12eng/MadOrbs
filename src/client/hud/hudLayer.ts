@@ -7,6 +7,7 @@
 // mouse is captured (pointer lock) the page gets no clicks: the death screen's weapon cards are
 // then clicked through clickAt() with the game's own cursor.
 import { pickTip, tipLine } from '../tips';
+import { DANGER_BELOW } from '../danger';
 import { feedbackForm } from '../feedback';
 import { wishlistClick } from '../demoEvents';
 import { starsFor, type CampaignLevel } from '../campaign';
@@ -203,6 +204,9 @@ export class HudLayer {
   /** Each name tag's life bar: the white trail of the last damage (its life, and until when it holds). */
   private readonly hpTrail = new Map<number, { life: number; holdUntil: number }>();
   private hpTime = 0;
+  /** Our own Orb's bar over it (updateOwnBar), and the white trail of the last blow on it. */
+  private ownBar: HTMLElement | null = null;
+  private ownTrail = { life: 1, holdUntil: 0 };
   private view: ViewRect = { x: 0, y: 0, w: 1, h: 1 };
   private k = 1;
   private time = 0;
@@ -1915,9 +1919,56 @@ export class HudLayer {
       el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
     }
     for (let i = n; i < this.tagEls.length; i++) show(this.tagEls[i], false);
+    this.updateOwnBar(f, now, dt);
     // Trails of players gone (left, dead) are forgotten
     if (this.hpTrail.size > 64) this.hpTrail.clear();
     for (const [id] of this.hpTrail) if (!f.players[id]?.isAlive) this.hpTrail.delete(id);
+  }
+
+  /**
+   * Our own Orb's bar, over it (Erick, 02/12/2026: players had to look down at the HUD's bar to know if they were dying):
+   * one bar, the life in green (red from the low life's danger, DANGER_BELOW) and, if the Workshop gave a shield, its
+   * share of the bar beside it, grey when empty and blue as it fills back. The life lost stays white a moment, as on the
+   * enemies' bars. It shows once hurt (the life or the shield below full) and fades away when everything is back.
+   */
+  private updateOwnBar(f: HudFrame, now: number, dt: number): void {
+    const me = f.me;
+    let el = this.ownBar;
+    if (!el) {
+      el = document.createElement('span');
+      el.className = 'h-mybar';
+      el.innerHTML = '<span class="lf"><i class="g"></i><i class="f"></i></span><span class="sh"><i></i></span>';
+      this.r.tags.appendChild(el);
+      this.ownBar = el;
+    }
+    const life = Math.max(0, Math.min(1, me.life));
+    const shieldMax = Math.max(0, me.barrierMax);
+    const shield = shieldMax > 0 ? Math.max(0, Math.min(1, me.barrier / shieldMax)) : 1;
+    // (the trail: held 0.45 s after a blow, then down to the life; a heal moves it up at once)
+    const tr = this.ownTrail;
+    if (life > tr.life) tr.life = life;
+    else if (life < tr.life - 0.001 && tr.holdUntil < now - 0.05) tr.holdUntil = now + 0.45;
+    if (now > tr.holdUntil) tr.life = Math.max(life, tr.life - dt * 1.2);
+    const hurt = life < 0.995 || tr.life > life + 0.005 || (shieldMax > 0 && shield < 0.995);
+    const pt = me.isAlive ? f.project(me) : null;
+    const on = !!pt && hurt;
+    el.classList.toggle('on', on);
+    if (!pt) return;
+    // The bar's life part and the shield part share its width as they share the points: life lifeMax, shield barrierMax
+    const total = me.lifeMax + shieldMax;
+    const lf = el.firstElementChild as HTMLElement;
+    const sh = el.lastElementChild as HTMLElement;
+    show(sh, shieldMax > 0);
+    setStyle(lf, 'flex-grow', ((me.lifeMax / total) * 100).toFixed(2));
+    setStyle(sh, 'flex-grow', ((shieldMax / total) * 100).toFixed(2));
+    (lf.firstElementChild as HTMLElement).style.width = `${(tr.life * 100).toFixed(1)}%`;
+    const fill = lf.lastElementChild as HTMLElement;
+    fill.style.width = `${(life * 100).toFixed(1)}%`;
+    const tone = life > DANGER_BELOW ? 'hi' : 'lo';
+    if (fill.className !== `f ${tone}`) fill.className = `f ${tone}`;
+    (sh.firstElementChild as HTMLElement).style.width = `${(shield * 100).toFixed(1)}%`;
+    const [x, y] = this.toStage(pt.x, pt.top);
+    el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, calc(-100% - 7px))`;
   }
 
   /**

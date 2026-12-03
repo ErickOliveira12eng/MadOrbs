@@ -11,10 +11,28 @@ export interface OverlayState {
   /** Cursor in canvas CSS pixels (centre of the scope). */
   mouseX: number;
   mouseY: number;
-  /** Player::screenHit 0..1, drawn with alpha screenHit * 3. */
+  /** Player::screenHit 0..1: the share of the bar the latest blows took (the original drew it with alpha screenHit * 3). */
   screenHit: number;
+  /** The red edges' flash for a blow of any size (it fades by itself), 0..1. */
+  hurt: number;
+  /** Low life (src/client/danger.ts), 0..1, and the heartbeat's thump right now, 0..1: the edges stay on and beat. */
+  danger: number;
+  beat: number;
   /** The Esc menu is open: the scope blacks out the whole view behind it. */
   menuOpen: boolean;
+}
+
+/**
+ * The red edges (screenHit.tga, the original's flash). Erick, 02/12/2026: too subtle, a player in the waves took a blow
+ * of 2% of the bar, which the original's x3 drew at 6% for a tenth of a second. Now the blow's share counts x6, a blow of any
+ * size flashes at least `hurt`, and from low life they stay on and beat with the heart, whichever is the strongest.
+ */
+const HIT_GAIN = 6;
+
+export function edgeAlpha(s: Pick<OverlayState, 'screenHit' | 'hurt' | 'danger' | 'beat'>): number {
+  const ramp = Math.min(1, s.danger * 5);
+  const low = ramp * (0.16 + 0.3 * s.danger + s.beat * (0.12 + 0.28 * s.danger));
+  return Math.min(1, Math.max(s.screenHit * HIT_GAIN, s.hurt, low));
 }
 
 /** ClientRender.cpp: the scope fades in when the camera goes above 8 (opaque from 10). */
@@ -57,7 +75,8 @@ export class ViewOverlay {
   }
 
   render(renderer: THREE.WebGLRenderer, s: OverlayState): void {
-    if (s.scope <= 0 && s.screenHit <= 0) return;
+    const edges = edgeAlpha(s);
+    if (s.scope <= 0 && edges <= 0.002) return;
     const d = this.draw;
     d.begin(this.canvas.clientWidth, this.canvas.clientHeight);
     d.orthoPixels();
@@ -78,9 +97,14 @@ export class ViewOverlay {
         d.renderTexturedQuad(x + r, y - r, W - (x + r), r * 2, null);
       }
     }
-    if (s.screenHit > 0) {
-      d.color(1, 1, 1, s.screenHit * 3);
+    if (edges > 0.002) {
+      d.color(1, 1, 1, edges);
       d.renderTexturedQuad(0, 0, W, H, this.texScreenHit);
+      // (a second layer where it is strong: the edges thicken and go a deeper red)
+      if (edges > 0.3) {
+        d.color(1, 1, 1, edges * 0.5);
+        d.renderTexturedQuad(0, 0, W, H, this.texScreenHit);
+      }
     }
     d.flush(renderer);
   }

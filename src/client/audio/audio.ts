@@ -64,6 +64,20 @@ export const SOUND_VARY = { fire: 0.03, hit: 0.05, impact: 0.05, shell: 0.05 };
  */
 const LIMITER_TRIM = 10 ** (-1.37 / 20);
 
+/**
+ * Low life (Erick, 02/12/2026: players had to keep looking at the bar under the screen to know they were dying): every
+ * sound but the heartbeat is muffled by a low-pass that closes from MUFFLE_OPEN to MUFFLE_CLOSED Hz as the danger goes
+ * from 0 to 1 (the shots, the music and the rain go dull, as in a daze), and a heartbeat (Heartbeat.wav, four beats of a
+ * 60 bpm one, CC0) beats over them, louder and a little faster the closer to death (`setDanger`). Its own path, past the
+ * muffle, at the effects' volume setting.
+ */
+const MUFFLE_OPEN = 20000;
+const MUFFLE_CLOSED = 1000;
+/** The heartbeat's volume at the start of the danger and at its worst, of the effects' level; its speed at 0.4 and 0.75. */
+const HEART_QUIET = 0.45;
+const HEART_LOUD = 1;
+const HEART_SPEED = [1, 1.15, 1.3] as const;
+
 /** An effect playing (not the loops nor the ambience). */
 interface Voice {
   sound: SoundHandle;
@@ -91,6 +105,15 @@ class AudioSystem {
   private sfxCrowd!: GainNode;
   private sfxBus!: GainNode;
   private sfxLimiter!: DynamicsCompressorNode;
+  /** The low-life muffle every sound but the heartbeat goes through, and the heartbeat's own path (see MUFFLE_OPEN). */
+  private muffle!: BiquadFilterNode;
+  private muffleOpen = MUFFLE_OPEN;
+  private heartBus!: GainNode;
+  private heartMeter!: AnalyserNode;
+  private heartBuf = new Float32Array(256);
+  private heart: { src: AudioBufferSourceNode; gain: GainNode } | null = null;
+  private danger = -1;
+  private heartPower = 0;
   /** The effects' smoothed power, and the crowd's level now. */
   private crowdPower = 0;
   private crowdLevel = 1;
@@ -144,12 +167,23 @@ class AudioSystem {
     this.sfxLimiter.release.value = 0.1;
     const trim = this.ctx.createGain();
     trim.gain.value = LIMITER_TRIM;
-    this.sfxIn.connect(this.sfxCrowd).connect(this.sfxBus).connect(this.sfxLimiter).connect(trim).connect(this.master);
+    // (everything but the heartbeat goes through the low-life muffle, open and all but transparent until the danger)
+    this.muffle = this.ctx.createBiquadFilter();
+    this.muffle.type = 'lowpass';
+    this.muffleOpen = Math.min(MUFFLE_OPEN, this.ctx.sampleRate * 0.45);
+    this.muffle.frequency.value = this.muffleOpen;
+    this.muffle.Q.value = 0.5;
+    this.muffle.connect(this.master);
+    this.heartBus = this.ctx.createGain();
+    this.heartBus.connect(this.master);
+    this.heartMeter = this.ctx.createAnalyser();
+    this.heartMeter.fftSize = this.heartBuf.length;
+    this.sfxIn.connect(this.sfxCrowd).connect(this.sfxBus).connect(this.sfxLimiter).connect(trim).connect(this.muffle);
     window.setInterval(() => this.updateCrowd(), CROWD_TICK * 1000);
     this.musicBus = this.ctx.createGain();
-    this.musicBus.connect(this.master);
+    this.musicBus.connect(this.muffle);
     this.ambientBus = this.ctx.createGain();
-    this.ambientBus.connect(this.master);
+    this.ambientBus.connect(this.muffle);
     this.applyVolumes();
     // Decode anything that was requested before the context existed.
     for (const [url, handle] of this.cache) if (!handle.buffer) void this.decodeInto(url, handle);
@@ -191,6 +225,66 @@ class AudioSystem {
     this.musicBus.gain.setTargetAtTime(this.musicOff ? 0 : this.musicLevel, t, 0.03);
     this.sfxBus.gain.setTargetAtTime(this.sfxOff ? 0 : this.sfxLevel, t, 0.03);
     this.ambientBus.gain.setTargetAtTime(this.ambientOff ? 0 : this.ambientLevel, t, 0.03);
+    this.heartBus.gain.setTargetAtTime(this.sfxOff ? 0 : this.sfxLevel, t, 0.03);
+  }
+
+  /**
+   * Low life: `level` 0 (fine) to 1 (about to die). The muffle closes with it and the heartbeat (`heart`, the sound's
+   * loop; null: none) fades in, louder and faster; at 0 both go away. Called every frame, it only acts on a change.
+   */
+  setDanger(level: number, heart: SoundHandle | null): void {
+    if (!this.ctx) return;
+    const d = Math.max(0, Math.min(1, level));
+    const beating = d > 0.005 && !!heart?.buffer;
+    if (Math.abs(d - this.danger) < 0.01 && beating === !!this.heart) return;
+    const t = this.ctx.currentTime;
+    const prev = this.danger;
+    this.danger = d;
+    // (it closes fast and opens slowly, as a ringing in the ears)
+    this.muffle.frequency.setTargetAtTime(this.muffleOpen * (MUFFLE_CLOSED / this.muffleOpen) ** d, t, d > prev ? 0.25 : 0.6);
+    if (beating && heart?.buffer) {
+      if (!this.heart) {
+        const src = this.ctx.createBufferSource();
+        src.buffer = heart.buffer;
+        src.loop = true;
+        const gain = this.ctx.createGain();
+        gain.gain.value = 0;
+        src.connect(this.heartMeter);
+        src.connect(gain).connect(this.heartBus);
+        src.start();
+        this.heart = { src, gain };
+      }
+      const speed = HEART_SPEED[d > 0.75 ? 2 : d > 0.4 ? 1 : 0];
+      this.heart.src.playbackRate.setTargetAtTime(speed, t, 0.5);
+      this.heart.gain.gain.setTargetAtTime(HEART_QUIET + (HEART_LOUD - HEART_QUIET) * d, t, 0.35);
+    } else if (this.heart) {
+      const { src, gain } = this.heart;
+      this.heart = null;
+      gain.gain.setTargetAtTime(0, t, 0.3);
+      window.setTimeout(() => {
+        try {
+          src.stop();
+        } catch {
+          /* already stopped */
+        }
+        src.disconnect();
+        gain.disconnect();
+      }, 2000);
+    }
+  }
+
+  /** How loud the heartbeat is this moment, 0..1 (a thump is a 1 that dies away in a fifth of a second): the screen beats with it. */
+  heartPulse(dt: number): number {
+    if (!this.ctx || !this.heart) {
+      this.heartPower = Math.max(0, this.heartPower - dt * 4);
+      return this.heartPower;
+    }
+    this.heartMeter.getFloatTimeDomainData(this.heartBuf);
+    let sum = 0;
+    for (const v of this.heartBuf) sum += v * v;
+    const level = Math.min(1, Math.sqrt(sum / this.heartBuf.length) * 3);
+    this.heartPower = Math.max(level, this.heartPower - dt * 5);
+    return this.heartPower;
   }
 
   private bus(kind: SoundBus): GainNode {

@@ -92,6 +92,7 @@ import { BaboVisual } from './render/baboRenderer';
 import { FlagRenderer } from './render/flagRenderer';
 import { ProjectileRenderer } from './render/projectileRenderer';
 import { gameSounds } from './sounds';
+import { dangerOf } from './danger';
 import { desktop } from './desktop';
 import { openFeedback } from './feedback';
 import type { OrbPictureFn } from './hud/hudArt';
@@ -113,6 +114,13 @@ import { VIEW_ASPECT, fitView, type ViewRect } from './view';
 import { modeName, modeOfGameType, teamName } from './modes';
 import { track } from './analytics';
 import { t, type Key } from '../i18n';
+
+// The red edges' flash for a blow of any size (the original's screenHit x3 hid a small one): at least HURT_FLOOR, plus
+// HURT_GAIN times its share of the bar, at most HURT_MAX, fading at HURT_FADE a second (Erick, 02/12/2026)
+const HURT_FLOOR = 0.22;
+const HURT_GAIN = 2;
+const HURT_MAX = 0.55;
+const HURT_FADE = 2.2;
 
 const Z_AXIS = new Vec3(0, 0, 1);
 /**
@@ -1292,6 +1300,7 @@ export class ClientGame {
     window.removeEventListener('focus', this.onAway);
     document.removeEventListener('visibilitychange', this.onAway);
     audio.stopMusic();
+    audio.setDanger(0, null);
     cancelAnimationFrame(this.rafId);
     this.input.exitPointerLock();
     this.resizeObserver.disconnect();
@@ -1608,8 +1617,23 @@ export class ClientGame {
 
     const me = this.me;
     const scope = me.isAlive && me.weapon?.weaponID === WEAPON_SNIPER ? scopeAlpha(this.cam.renderHeight) : 0;
-    this.overlay.render(this.renderer, { scope, mouseX: this.input.mouseX, mouseY: this.input.mouseY, screenHit: me.screenHit, menuOpen });
+    // Low life: the sounds muffled and the heart beating (audio.setDanger), the red edges on and beating with it
+    const danger = this.dangerNow(menuOpen);
+    audio.setDanger(danger, this.sounds.heartbeat);
+    const beat = audio.heartPulse(dt);
+    this.hurtFlash = Math.max(0, this.hurtFlash - dt * HURT_FADE);
+    this.overlay.render(this.renderer, { scope, mouseX: this.input.mouseX, mouseY: this.input.mouseY, screenHit: me.screenHit, hurt: this.hurtFlash, danger, beat, menuOpen });
     this.hud.update(dt, this.hudFrame(scope));
+  }
+
+  /** The red edges' flash: how much a blow of any size lights them (HURT_FLOOR, plus HURT_GAIN of its share of the bar, at most HURT_MAX) and how fast it fades. */
+  private hurtFlash = 0;
+
+  /** How close to death we are for the heartbeat and the edges (src/client/danger.ts): none when dead, paused, in a menu or at the finale. */
+  private dangerNow(menuOpen: boolean): number {
+    const me = this.me;
+    if (!this.running || !me.isAlive || menuOpen || this.paused || this.finale || this.blownUp) return 0;
+    return dangerOf(me.life);
   }
 
   private tick(): void {
@@ -2111,6 +2135,8 @@ export class ClientGame {
             if (e.damage > 1) me.screenHit = 0;
           }
         }
+        // The screen's red edges flash on every blow that reaches the life, however small (Erick, 02/12/2026: too subtle)
+        if (victim === me && e.damage > 0) this.hurtFlash = Math.max(this.hurtFlash, Math.min(HURT_MAX, HURT_FLOOR + e.damage * HURT_GAIN));
         // Our direct shots already showed their hits when we fired
         const shown = fromServer && e.fromID === me.playerID && weaponDefs[e.weaponID]?.projectileType === PROJECTILE_DIRECT && this.takePredictedHit(e.playerID);
         if (!shown) {

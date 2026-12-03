@@ -32,6 +32,13 @@ the sound effects stays the same), the menu track's first 0.12 s of silence cut,
 allow commercial use and ask for credit: in this file, `public/assets/NOTICE.txt` and the Terms of use
 ("Source code and license").
 
+## Low-life heartbeat (CC0)
+
+`sounds/Heartbeat.wav`: four beats (4 s, 22.05 kHz mono) of "heartbeat-60bpm.wav" by **loudernoises**
+([Freesound 332821](https://freesound.org/s/332821/), "A synthesised heartbeat created using MATLAB"), released under
+Creative Commons 0. No credit is required, it is given anyway. The cut starts in the silence between two beats so the
+loop has no click; `tools/make-heartbeat.py` makes it from the original (`soundlab/sources/heartbeat/`, private).
+
 ## Original Babo Violent 2 content (GPL v3)
 
 David St-Louis ("Daivuk"), one of the game's creators at RndLabs, published the whole content
