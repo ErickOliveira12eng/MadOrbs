@@ -13,26 +13,21 @@ export interface OverlayState {
   mouseY: number;
   /** Player::screenHit 0..1: the share of the bar the latest blows took (the original drew it with alpha screenHit * 3). */
   screenHit: number;
-  /** The red edges' flash for a blow of any size (it fades by itself), 0..1. */
-  hurt: number;
-  /** Low life (src/client/danger.ts), 0..1, and the heartbeat's thump right now, 0..1: the edges stay on and beat. */
+  /** Low life (src/client/danger.ts), 0..1: the red edges get stronger only when dying. */
   danger: number;
-  beat: number;
   /** The Esc menu is open: the scope blacks out the whole view behind it. */
   menuOpen: boolean;
 }
 
 /**
- * The red edges (screenHit.tga, the original's flash). Erick, 02/12/2026: too subtle, a player in the waves took a blow
- * of 2% of the bar, which the original's x3 drew at 6% for a tenth of a second. Now the blow's share counts x6, a blow of any
- * size flashes at least `hurt`, and from low life they stay on and beat with the heart, whichever is the strongest.
+ * The red edges (screenHit.tga, the original's flash): as the original drew it, a blow's share of the bar x3, until the life
+ * is low (Erick, 02/12/2026: stronger, but only when dying; a first try that flashed on every blow and beat with the heart
+ * blinked too much). `k` is 0 until the life is in danger and grows fast near death: the blow's flash counts up to x9 and the
+ * edges stay on, at most 0.5, steady (no blinking).
  */
-const HIT_GAIN = 6;
-
-export function edgeAlpha(s: Pick<OverlayState, 'screenHit' | 'hurt' | 'danger' | 'beat'>): number {
-  const ramp = Math.min(1, s.danger * 5);
-  const low = ramp * (0.16 + 0.3 * s.danger + s.beat * (0.12 + 0.28 * s.danger));
-  return Math.min(1, Math.max(s.screenHit * HIT_GAIN, s.hurt, low));
+export function edgeAlpha(s: Pick<OverlayState, 'screenHit' | 'danger'>): number {
+  const k = s.danger ** 1.5;
+  return Math.min(1, Math.max(s.screenHit * (3 + 6 * k), 0.5 * k));
 }
 
 /** ClientRender.cpp: the scope fades in when the camera goes above 8 (opaque from 10). */
@@ -100,8 +95,8 @@ export class ViewOverlay {
     if (edges > 0.002) {
       d.color(1, 1, 1, edges);
       d.renderTexturedQuad(0, 0, W, H, this.texScreenHit);
-      // (a second layer where it is strong: the edges thicken and go a deeper red)
-      if (edges > 0.3) {
+      // (a second layer when dying: the edges thicken and go a deeper red)
+      if (s.danger > 0.5) {
         d.color(1, 1, 1, edges * 0.5);
         d.renderTexturedQuad(0, 0, W, H, this.texScreenHit);
       }

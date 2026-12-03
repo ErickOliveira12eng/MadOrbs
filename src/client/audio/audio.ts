@@ -75,7 +75,7 @@ const MUFFLE_OPEN = 20000;
 const MUFFLE_CLOSED = 1000;
 /** The heartbeat's volume at the start of the danger and at its worst, of the effects' level; its speed at 0.4 and 0.75. */
 const HEART_QUIET = 0.45;
-const HEART_LOUD = 1;
+const HEART_LOUD = 1.1;
 const HEART_SPEED = [1, 1.15, 1.3] as const;
 
 /** An effect playing (not the loops nor the ambience). */
@@ -109,11 +109,8 @@ class AudioSystem {
   private muffle!: BiquadFilterNode;
   private muffleOpen = MUFFLE_OPEN;
   private heartBus!: GainNode;
-  private heartMeter!: AnalyserNode;
-  private heartBuf = new Float32Array(256);
   private heart: { src: AudioBufferSourceNode; gain: GainNode } | null = null;
   private danger = -1;
-  private heartPower = 0;
   /** The effects' smoothed power, and the crowd's level now. */
   private crowdPower = 0;
   private crowdLevel = 1;
@@ -176,8 +173,6 @@ class AudioSystem {
     this.muffle.connect(this.master);
     this.heartBus = this.ctx.createGain();
     this.heartBus.connect(this.master);
-    this.heartMeter = this.ctx.createAnalyser();
-    this.heartMeter.fftSize = this.heartBuf.length;
     this.sfxIn.connect(this.sfxCrowd).connect(this.sfxBus).connect(this.sfxLimiter).connect(trim).connect(this.muffle);
     window.setInterval(() => this.updateCrowd(), CROWD_TICK * 1000);
     this.musicBus = this.ctx.createGain();
@@ -249,7 +244,6 @@ class AudioSystem {
         src.loop = true;
         const gain = this.ctx.createGain();
         gain.gain.value = 0;
-        src.connect(this.heartMeter);
         src.connect(gain).connect(this.heartBus);
         src.start();
         this.heart = { src, gain };
@@ -271,20 +265,6 @@ class AudioSystem {
         gain.disconnect();
       }, 2000);
     }
-  }
-
-  /** How loud the heartbeat is this moment, 0..1 (a thump is a 1 that dies away in a fifth of a second): the screen beats with it. */
-  heartPulse(dt: number): number {
-    if (!this.ctx || !this.heart) {
-      this.heartPower = Math.max(0, this.heartPower - dt * 4);
-      return this.heartPower;
-    }
-    this.heartMeter.getFloatTimeDomainData(this.heartBuf);
-    let sum = 0;
-    for (const v of this.heartBuf) sum += v * v;
-    const level = Math.min(1, Math.sqrt(sum / this.heartBuf.length) * 3);
-    this.heartPower = Math.max(level, this.heartPower - dt * 5);
-    return this.heartPower;
   }
 
   private bus(kind: SoundBus): GainNode {
