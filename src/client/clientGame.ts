@@ -92,7 +92,7 @@ import { BaboVisual } from './render/baboRenderer';
 import { FlagRenderer } from './render/flagRenderer';
 import { ProjectileRenderer } from './render/projectileRenderer';
 import { gameSounds } from './sounds';
-import { dangerOf } from './danger';
+import { barShare, dangerOf } from './danger';
 import { desktop } from './desktop';
 import { openFeedback } from './feedback';
 import type { OrbPictureFn } from './hud/hudArt';
@@ -1621,7 +1621,7 @@ export class ClientGame {
   private dangerNow(menuOpen: boolean): number {
     const me = this.me;
     if (!this.running || !me.isAlive || menuOpen || this.paused || this.finale || this.blownUp) return 0;
-    return dangerOf(me.life);
+    return dangerOf(barShare(me));
   }
 
   private tick(): void {

@@ -1929,7 +1929,7 @@ export class HudLayer {
    * one bar, the life in green and, right after it, the Workshop's energy shield in grey, each as long as its points (the
    * bar holds `lifeMax` of life and `barrierMax` of shield at most). A blow takes the grey first and then the green, so the
    * bar shrinks from the right; the shield coming back fills the grey again after the green, and the bar grows. The green
-   * turns red at the low life's danger (DANGER_BELOW). It shows once hurt and fades away when everything is back.
+   * turns red when the whole bar (green and grey) is at the low life's danger (DANGER_BELOW). It shows once hurt and fades away when everything is back.
    */
   private updateOwnBar(f: HudFrame): void {
     const me = f.me;
@@ -1958,7 +1958,7 @@ export class HudLayer {
     fill.style.width = `${(green * 100).toFixed(1)}%`;
     sh.style.left = `${(green * 100).toFixed(1)}%`;
     sh.style.width = `${(grey * 100).toFixed(1)}%`;
-    const tone = life > DANGER_BELOW ? 'hi' : 'lo';
+    const tone = green + grey > DANGER_BELOW ? 'hi' : 'lo';
     if (fill.className !== `f ${tone}`) fill.className = `f ${tone}`;
     const [x, y] = this.toStage(pt.x, pt.top);
     el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, calc(-100% - 7px))`;
