@@ -14,7 +14,9 @@ const DEBUG_UNLOCK_KEY = 'madorbs.debugUnlock';
 /** The testers' switch: the original movement and recoil in the offline modes (CLASSIC_HANDLING), to compare. */
 const DEBUG_CLASSIC_MOVE_KEY = 'madorbs.debugClassicMove';
 /** The testers' switch: the movement, walls, guns and explosives of before the rewrite in the offline modes, to compare. */
-const DEBUG_NEXT_SIM_KEY = 'madorbs.debugNextSim';
+// (its own key since 03/12/2026: 'madorbs.debugNextSim' was the box "the new simulation" of 27/11/2026, so a browser that had
+// ticked that one played the code of before from the next day on, without knowing; Erick found it by Bouncing Bullets)
+const DEBUG_NEXT_SIM_KEY = 'madorbs.debugOldSim';
 /** The testers' switch: Mad Orbs' own sound effects (28/11/2026) in place of the original ones (src/client/audio). */
 const DEBUG_NEW_SOUNDS_KEY = 'madorbs.debugNewSounds';
 
