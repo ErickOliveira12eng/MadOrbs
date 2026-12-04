@@ -2436,6 +2436,28 @@ kbd.mouse .icon {
 }
 
 /* The Survival crowns: none, bronze, silver, gold, platinum (the locked ones dimmed, with the wave that gives them) */
+/* The Orb types (testers) */
+.orb-types {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.orb-types button {
+  padding: 9px 6px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text);
+  font: 800 13px var(--font-ui);
+  cursor: pointer;
+}
+
+.orb-types button[aria-checked='true'] {
+  border-color: var(--gold-1);
+  background: rgba(255, 224, 102, 0.12);
+}
+
 .orb-crowns {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));

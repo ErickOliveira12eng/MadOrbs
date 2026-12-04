@@ -8,6 +8,7 @@
 import { demoEvent } from './demoEvents';
 import { QUALITY_SCALE, graphics, graphicsVersion } from './graphics';
 import type { CrownTier } from '../sim/crowns';
+import type { OrbType } from '../sim/orbTypes';
 import * as THREE from 'three';
 import {
   GAME_BLUE_WIN,
@@ -129,6 +130,8 @@ export interface ClientGameOptions {
   skin: SkinInfo;
   /** The Survival crown the player wears (online: asked of the server, which checks the account's record). */
   crown?: CrownTier | null;
+  /** The Orb type's gear (testers, offline only for now). */
+  orbType?: OrbType | null;
   /** Game mode: the room joined online, the rules offline. */
   mode: RoomMode;
   /** Called when the game ends (menu, disconnect); `reason` explains an unexpected end. */
@@ -391,6 +394,7 @@ export class ClientGame {
     this.me = this.game.addPlayer(this.opts.playerName || 'Orb')!;
     this.me.skin = this.opts.skin;
     this.me.crown = this.opts.crown ?? null;
+    this.me.orbType = this.opts.orbType ?? null;
     const names = [...BOT_NAMES].sort(() => Math.random() - 0.5);
     for (let i = 0; i < (this.opts.botCount ?? 0); i++) {
       const p = this.game.addPlayer(names[i % names.length], true);
@@ -430,6 +434,7 @@ export class ClientGame {
     this.me = this.game.addPlayer(this.opts.playerName || 'Orb')!;
     this.me.skin = this.opts.skin;
     this.me.crown = this.opts.crown ?? null;
+    this.me.orbType = this.opts.orbType ?? null;
     this.me.teamID = PLAYER_TEAM_BLUE;
     this.me.lives = WAVES.lives + setup.levels.lives;
     // (nothing hurts the player in the tutorial)
@@ -619,6 +624,7 @@ export class ClientGame {
     this.me = this.game.addPlayer(this.opts.playerName || 'Orb')!;
     this.me.skin = this.opts.skin;
     this.me.crown = this.opts.crown ?? null;
+    this.me.orbType = this.opts.orbType ?? null;
     this.me.teamID = PLAYER_TEAM_BLUE;
     this.me.lives = VESUVIUS_LIVES + setup.levels.lives;
     this.me.damageScale = VES.playerDamage;
@@ -720,6 +726,7 @@ export class ClientGame {
     this.me = this.game.addPlayer(this.opts.playerName || 'Orb')!;
     this.me.skin = this.opts.skin;
     this.me.crown = this.opts.crown ?? null;
+    this.me.orbType = this.opts.orbType ?? null;
     // Nothing hurts the player here (the targets don't shoot; its own rockets and grenades neither)
     this.me.damageScale = 0;
     this.me.nextSpawnWeapon = WEAPON_SMG;
@@ -879,6 +886,7 @@ export class ClientGame {
     this.me = this.game.addPlayer(this.opts.playerName || 'Orb')!;
     this.me.skin = this.opts.skin;
     this.me.crown = this.opts.crown ?? null;
+    this.me.orbType = this.opts.orbType ?? null;
     this.me.teamID = PLAYER_TEAM_BLUE;
     this.me.lives = 1;
     this.me.damageScale = level.playerDamage;
@@ -1077,6 +1085,7 @@ export class ClientGame {
     this.me.locallyControlled = true;
     this.me.skin = this.opts.skin;
     this.me.crown = this.opts.crown ?? null;
+    this.me.orbType = this.opts.orbType ?? null;
     this.me.timeToSpawn = 0;
     for (const p of welcome.projectiles) this.addNetProjectile(p);
     this.game.gameTimeLeft = welcome.gt;

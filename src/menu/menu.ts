@@ -27,7 +27,7 @@ import { Embers } from './embers';
 import { icon, type IconName } from './icons';
 import { OrbPicker } from './orbPicker';
 import { crownSway, turning, type OrbStudio } from './orbStudio';
-import { FREE_SKINS, availableSkins, liveSkin, saveSettings, setTestUnlock, skinInfo, wornCrown, type Settings } from './settings';
+import { FREE_SKINS, availableSkins, liveSkin, saveSettings, setTestUnlock, skinInfo, wornCrown, wornType, setTester, type Settings } from './settings';
 import { TrainingModal } from './training';
 import { TutorialModal, tutorialSeen, type TutorialAnswer } from './tutorialModal';
 import type { TutorialKind } from '../client/tutorial';
@@ -44,6 +44,8 @@ export type PlayMode = 'online' | 'offline';
 /** The lobby is laid out at this size (design px) and zoomed into the window. */
 const LOBBY_W = 1290;
 const LOBBY_H = 680;
+/** The Steam screen's is taller: the tip under PLAY (sm-tip) sat on the footer's links (Erick, 03/12/2026). */
+const STEAM_LOBBY_H = 724;
 /** Room the top bar takes above the lobby, and the footer below it (real px). */
 const TOP_ROOM = 74;
 const BOTTOM_ROOM = 30;
@@ -525,6 +527,7 @@ export class StartScreen {
   /** The testers' "every style and crown open" (the account window), on an account the server allows. */
   private applyTestUnlock(): void {
     setTestUnlock(debugUnlockOn(this.account.debugTools.zoom));
+    setTester(this.account.debugTools.zoom);
   }
 
   /** The account window (a guest's invitation at the end of a waves run). */
@@ -636,7 +639,7 @@ export class StartScreen {
     this.adSlot = narrow || !adsAllowed() ? null : fits(SKY) ? SKY : fits(RECT) ? RECT : null;
     const gutter = this.adSlot ? this.adSlot.width + AD_MARGIN * 2 : 0;
     document.documentElement.style.setProperty('--ad-gutter', `${gutter}px`);
-    const k = narrow ? Math.max(0.5, Math.min(1, (w - 24) / 560)) : Math.max(0.55, Math.min(1.5, room / LOBBY_H, (w - gutter - 32) / LOBBY_W));
+    const k = narrow ? Math.max(0.5, Math.min(1, (w - 24) / 560)) : Math.max(0.55, Math.min(1.5, room / (this.root.classList.contains('steam') ? STEAM_LOBBY_H : LOBBY_H), (w - gutter - 32) / LOBBY_W));
     document.documentElement.style.setProperty('--menu-k', k.toFixed(3));
     // The orb's canvas as sharp as the screen shows it (zoomed, times the pixel ratio)
     const px = Math.min(768, Math.max(190, Math.ceil(ORB_PX * k * (window.devicePixelRatio || 1))));
@@ -767,7 +770,7 @@ export class StartScreen {
     this.drawing = true;
     void this.studio
       .texture(skinInfo(this.settings), true)
-      .then((tex) => this.studio.draw(this.preview, tex, turning(this.settings.skin, this.spin, 1.1), wornCrown(this.settings), crownSway(this.spin)))
+      .then((tex) => this.studio.draw(this.preview, tex, turning(this.settings.skin, this.spin, 1.1), wornCrown(this.settings), crownSway(this.spin), wornType(this.settings)))
       .finally(() => (this.drawing = false));
   }
 

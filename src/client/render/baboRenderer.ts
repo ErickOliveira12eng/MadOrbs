@@ -9,6 +9,8 @@ import { createDkoObject3D, setDkoFrame } from '../engine/dko';
 import { loadTextureAsync } from '../engine/textures';
 import { recolorMix, upscaleSkinMix, type SkinMix, type SkinPixels } from './skinUpscale';
 import { makeCrown } from './crown';
+import { makeGear, type Gear } from './gear';
+import type { OrbType } from '../../sim/orbTypes';
 import type { CrownTier } from '../../sim/crowns';
 import { getModel, getTexture, MODEL_SHIELD_MAGNET, TEXTURES } from '../assets';
 
@@ -377,6 +379,10 @@ export class BaboVisual {
   /** The Survival crown it wears (Player.crown), upright on the Orb, turned with the aim like the weapon. */
   private crown: THREE.Group | null = null;
   private crownTier: CrownTier | null = null;
+  /** The Orb type's gear (Player.orbType), on the Orb and turned with the aim like the crown; its tails' pace. */
+  private gear: Gear | null = null;
+  private gearType: OrbType | null = null;
+  private gearSpeed = 0;
   private roll = new THREE.Quaternion();
   /** The roll at the previous tick: frames in between interpolate, like the position. */
   private prevRoll = new THREE.Quaternion();
@@ -433,6 +439,18 @@ export class BaboVisual {
     this.root.add(this.crown);
   }
 
+  private setGear(type: OrbType | null): void {
+    this.gearType = type;
+    if (this.gear) {
+      this.gear.group.removeFromParent();
+      this.gear.dispose();
+      this.gear = null;
+    }
+    if (!type) return;
+    this.gear = makeGear(type);
+    if (this.gear) this.root.add(this.gear.group);
+  }
+
   setSkin(info: SkinInfo): void {
     const key = `${info.skin}|${info.redDecal}|${info.greenDecal}|${info.blueDecal}`;
     if (key === this.skinKey) return;
@@ -455,6 +473,8 @@ export class BaboVisual {
   tick(player: Player, delay: number): void {
     this.setSkin(player.displaySkin);
     if (player.crown !== this.crownTier) this.setCrown(player.crown);
+    if (player.orbType !== this.gearType) this.setGear(player.orbType);
+    this.gearSpeed = Math.min(1, Math.hypot(player.currentCF.vel.x, player.currentCF.vel.y) / 3.25);
     const alive = player.isAlive;
     const pos = player.currentCF.position;
     this.prevRoll.copy(this.roll);
@@ -571,6 +591,12 @@ export class BaboVisual {
       this.crown.scale.setScalar(k);
       this.crown.rotation.z = this.weaponHolder.rotation.z;
     }
+    if (this.gear) {
+      this.gear.group.position.copy(this.sphere.position);
+      this.gear.group.scale.setScalar(k);
+      this.gear.group.rotation.z = this.weaponHolder.rotation.z;
+      this.gear.animate(performance.now() / 1000, this.gearSpeed);
+    }
     this.weapon?.render(player.weapon?.modelAnim ?? 0);
     this.melee?.render(player.meleeWeapon?.modelAnim ?? 0);
     if (this.reflector) {
@@ -603,6 +629,7 @@ export class BaboVisual {
     this.melee?.dispose();
     this.reflector?.dispose();
     this.setCrown(null);
+    this.setGear(null);
     this.root.removeFromParent();
     this.botRoot.removeFromParent();
   }

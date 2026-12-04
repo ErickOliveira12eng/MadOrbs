@@ -3,7 +3,8 @@
 import { DEMO, DEMO_LAST_WAVE } from '../client/demo';
 import * as THREE from 'three';
 import { crownSway, frontFor, turning, type OrbStudio } from './orbStudio';
-import { SKIN_ORDER, availableCrowns, availableSkins, randomOrb, skinInfo, wornCrown, type Settings } from './settings';
+import { SKIN_ORDER, availableCrowns, availableSkins, randomOrb, skinInfo, wornCrown, wornType, isTester, type Settings } from './settings';
+import { ORB_TYPES } from '../sim/orbTypes';
 import { CROWN_TIERS, CROWN_WAVES, type CrownTier } from '../sim/crowns';
 import { crownName, crownPicture } from '../client/wavesPrize';
 import { skinWave } from '../client/wavesProgress';
@@ -110,6 +111,20 @@ export class OrbPicker {
       });
       crowns.appendChild(b);
     }
+    // The Orb types (testers only for now; a look only)
+    const types = $('orbTypes');
+    for (const type of ORB_TYPES) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.setAttribute('role', 'radio');
+      b.dataset.type = type;
+      b.textContent = t(`orb.type.${type}`);
+      b.addEventListener('click', () => {
+        this.settings.orbType = type;
+        this.changed(false);
+      });
+      types.appendChild(b);
+    }
     $('orbRandom').addEventListener('click', () => this.randomize());
     for (const el of this.modal.querySelectorAll('[data-close]')) el.addEventListener('click', () => this.close());
     this.modal.addEventListener('pointerdown', (e) => {
@@ -130,6 +145,7 @@ export class OrbPicker {
     this.colorInputs[1].value = s.green;
     this.colorInputs[2].value = s.blue;
     this.modal.hidden = false;
+    $('orbTypeBox').hidden = !isTester();
     this.thumbsDirty = true;
     // The exclusive Orbs won so far
     const open = availableSkins();
@@ -174,6 +190,7 @@ export class OrbPicker {
 
   private markSelected(): void {
     for (const [skin, canvas] of this.thumbs) canvas.parentElement!.setAttribute('aria-selected', String(skin === this.settings.skin));
+    for (const b of $('orbTypes').querySelectorAll<HTMLButtonElement>('[data-type]')) b.setAttribute('aria-checked', String(b.dataset.type === this.settings.orbType));
     const worn = wornCrown(this.settings);
     const open = availableCrowns();
     for (const b of $('orbCrowns').querySelectorAll<HTMLButtonElement>('[data-crown]')) {
@@ -200,7 +217,7 @@ export class OrbPicker {
     try {
       const s = this.settings;
       // Rolls slowly towards the viewer, like on the ground (the eye looks at us)
-      this.studio.draw(this.big, await this.studio.texture(skinInfo(s), true), turning(s.skin, this.spin, 1.4), wornCrown(s), crownSway(this.spin));
+      this.studio.draw(this.big, await this.studio.texture(skinInfo(s), true), turning(s.skin, this.spin, 1.4), wornCrown(s), crownSway(this.spin), wornType(s));
       // The gallery is redrawn a few orbs per frame, so the page stays responsive
       if (this.thumbsDirty) {
         this.thumbsDirty = false;

@@ -6,6 +6,7 @@ import { loadWavesRecord } from '../client/waves';
 import { WAVES_SKINS, skinUnlocked, skinWave } from '../client/wavesProgress';
 import { SKIN_COUNT } from '../net/protocol';
 import { CROWN_TIERS, CROWN_WAVES, isCrownTier, type CrownTier } from '../sim/crowns';
+import { isOrbType, type OrbType } from '../sim/orbTypes';
 import { RETIRED_SKINS } from '../sim/constants';
 
 const KEY = 'madorbs.settings';
@@ -27,6 +28,16 @@ let testUnlock = false;
 export function setTestUnlock(on: boolean): void {
   testUnlock = on;
 }
+
+/** A testers' account (DEBUG_USER_IDS): it sees what is still being tried, like the Orb types. */
+let tester = false;
+export function setTester(on: boolean): void {
+  tester = on;
+}
+export const isTester = (): boolean => tester;
+
+/** The Orb type worn: the one chosen, only on a testers' account. */
+export const wornType = (s: Settings): OrbType | null => (tester ? s.orbType : null);
 
 /** The styles this player can pick: the free ones and the ones won in the waves. */
 export function availableSkins(): string[] {
@@ -54,6 +65,8 @@ export interface Settings {
   skin: string;
   /** The Survival crown: the best won ('auto'), one of them, or none. */
   crown: 'auto' | 'none' | CrownTier;
+  /** The Orb type (testers only for now, src/sim/orbTypes.ts). */
+  orbType: OrbType;
   /** The skin's three decal colours (#rrggbb). */
   red: string;
   green: string;
@@ -81,6 +94,7 @@ export const DEFAULT_SETTINGS: Settings = {
   name: '',
   skin: 'skin10',
   crown: 'auto',
+  orbType: 'soldier',
   // cl_redDecal (.5,.5,1), cl_greenDecal (0,0,1), cl_blueDecal (0,0,.5)
   red: '#8080ff',
   green: '#0000ff',
@@ -141,6 +155,7 @@ export function loadSettings(): Settings {
     }
     if (typeof raw.skin === 'string' && SKINS.includes(raw.skin)) s.skin = liveSkin(raw.skin);
     if (raw.crown === 'auto' || raw.crown === 'none' || isCrownTier(raw.crown)) s.crown = raw.crown;
+    if (isOrbType(raw.orbType)) s.orbType = raw.orbType;
     if (isHex(raw.red)) s.red = raw.red;
     if (isHex(raw.green)) s.green = raw.green;
     if (isHex(raw.blue)) s.blue = raw.blue;

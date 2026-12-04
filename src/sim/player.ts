@@ -1,5 +1,6 @@
 // Port of Player.cpp / PlayerUpdate.cpp (simulation side).
 import type { CrownTier } from './crowns';
+import type { OrbType } from './orbTypes';
 import { newFeats, onDeath, onKill } from './feats';
 import {
   GAME_TYPE_CTF,
@@ -283,6 +284,8 @@ export class Player {
   ownColors = false;
   /** The Survival crown it wears (src/sim/crowns.ts), a look only; online, the one the server allowed. */
   crown: CrownTier | null = null;
+  /** The Orb type it wears the gear of (src/sim/orbTypes.ts), a look only; the testers' for now, offline. */
+  orbType: OrbType | null = null;
   /** Seconds before the Double shot card's second volley (0: none waiting). */
   private extraShotIn = 0;
   /** Marks shown before the name over the orb (the waves' elites: 'fast', 'brute', 'sniper', 'tank'). */

@@ -1,6 +1,8 @@
 // Draws orbs (the game's babo: GLU sphere with its recoloured skin) into 2D canvases. The whole
 // start screen shares this one WebGL context: the previews, the style gallery and the background.
 import { makeCrown } from '../client/render/crown';
+import { makeGear, type Gear } from '../client/render/gear';
+import type { OrbType } from '../sim/orbTypes';
 import type { CrownTier } from '../sim/crowns';
 import * as THREE from 'three';
 import '../client/engine/renderer'; // colour management off, like the game
@@ -101,11 +103,29 @@ export class OrbStudio {
     return tex;
   }
 
+  /** The types' gear, made when first worn (null: not drawn yet). */
+  private readonly gears = new Map<OrbType, Gear | null>();
+
   /**
    * Draws the orb, turned by `rotation`, over the whole canvas; with `crown`, wearing it upright (never rolling with
    * the orb), turned `crownTurn` radians.
    */
-  draw(canvas: HTMLCanvasElement, tex: THREE.Texture, rotation: THREE.Quaternion, crown: CrownTier | null = null, crownTurn = 0): void {
+  draw(canvas: HTMLCanvasElement, tex: THREE.Texture, rotation: THREE.Quaternion, crown: CrownTier | null = null, crownTurn = 0, type: OrbType | null = null): void {
+    for (const [name, gear] of this.gears) if (gear) gear.group.visible = name === type;
+    if (type) {
+      let gear = this.gears.get(type);
+      if (gear === undefined) {
+        gear = makeGear(type);
+        this.gears.set(type, gear);
+        if (gear) this.scene.add(gear.group);
+      }
+      if (gear) {
+        gear.group.visible = true;
+        // (aiming a little to the viewer's side, swaying with the crown: the knot and tails show behind)
+        gear.group.rotation.z = Math.PI * 0.78 + (crownTurn - CROWN_FRONT);
+        gear.animate(performance.now() / 1000, 0.3);
+      }
+    }
     for (const [tier, group] of this.crowns) group.visible = tier === crown;
     if (crown) {
       let group = this.crowns.get(crown);
