@@ -537,6 +537,7 @@ export class StartScreen {
     setTester(this.account.debugTools.zoom);
     // (the next screens: the start screen without the run's choices, they moved to the prepare screen)
     document.documentElement.classList.toggle('next-ui', nextUi());
+    this.steamMenu?.render();
   }
 
   /** The account window (a guest's invitation at the end of a waves run). */

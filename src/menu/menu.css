@@ -8871,6 +8871,81 @@ html.next-ui #smRun .sm-run-box { display: none; }
    rest stays even above and below the column */
 html.next-ui .sm-logo { width: 480px; margin: -24px 0 -52px; position: relative; top: -44px; }
 
+/* Board 4A (Erick, 05/12/2026: the start screen was three uneven columns): symmetric. The top line edge to edge (you on the
+   left; the Power, the Cores and the page's buttons on the right), the logo big in the middle as the screen's title, the
+   menu and the ranking in two boxes of the same size and height under it, your Orb between them and PLAY under it, as
+   wide as the stage */
+.top-chip { display: none; }
+html.next-ui #start.steam .topbar .brand { display: none; }
+html.next-ui #start.steam .topbar-right { flex: 1; margin-top: 4px; }
+html.next-ui #start.steam .topbar .account-btn { order: -1; margin-right: auto; height: 52px; padding: 0 16px 0 8px; border-radius: 16px; }
+html.next-ui #start.steam .top-chip {
+  display: inline-flex; align-items: center; gap: 10px; height: 52px; padding: 0 18px 0 8px; box-sizing: border-box;
+  border-radius: 16px; background: rgba(20, 25, 52, 0.85); border: 1px solid #2c3463;
+}
+html.next-ui .top-chip i { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; }
+html.next-ui .top-chip.power i { background: rgba(255, 210, 63, 0.15); color: var(--gold-1); }
+html.next-ui .top-chip.cores i { background: rgba(75, 232, 216, 0.14); }
+html.next-ui .top-chip span { display: flex; flex-direction: column; line-height: 1; gap: 2px; }
+html.next-ui .top-chip small { font: 800 10.5px/1 var(--font-ui); letter-spacing: 1.5px; text-transform: uppercase; color: #8a91c0; }
+html.next-ui .top-chip b { font: 400 22px/1 var(--font-display); color: #eef0ff; }
+html.next-ui .top-chip.power b { color: var(--gold-1); }
+
+html.next-ui #start.steam .lobby-grid {
+  grid-template-columns: 340px minmax(0, 1fr) 340px;
+  grid-template-rows: 150px minmax(0, 1fr);
+  grid-template-areas: 'logo hero logo2' 'menu hero side';
+  gap: 0 26px;
+}
+html.next-ui #start.steam .steam-menu, html.next-ui #start.steam .lobby-side { align-self: stretch; margin-bottom: 96px; }
+html.next-ui #start.steam .hero { grid-row: 1 / 3; justify-content: flex-start; gap: 4px; }
+html.next-ui .sm-logo { width: 540px; max-width: none; margin: -22px -100px -10px; top: 0; }
+html.next-ui #start.steam .hero .orb-row .orb-stage { zoom: 0.96; }
+html.next-ui #start.steam .hero-id { margin-top: -6px; }
+html.next-ui #smRun { margin-top: auto; width: 100%; max-width: 560px; align-items: stretch; }
+html.next-ui #smRun .sm-play { height: 92px; justify-content: center; }
+html.next-ui #smRun .sm-play-text b { font-size: 44px; }
+
+/* The menu: a label, the Workshop larger, the Collection and the Cards, then the Stats and the Tutorial side by side */
+html.next-ui #start.steam .steam-menu {
+  display: grid; grid-template-columns: 1fr 1fr; align-content: start; gap: 10px;
+  box-sizing: border-box; padding: 16px 14px; border-radius: 22px; background: rgba(21, 26, 54, 0.92); border: 1px solid #2c3463;
+}
+html.next-ui #start.steam .lobby-side { display: flex; flex-direction: column; }
+html.next-ui #start.steam .lobby-side .ranking-card { flex: 1; }
+html.next-ui #start.steam .steam-menu::before {
+  content: attr(aria-label); grid-column: 1 / -1; padding: 0 0 2px 6px; color: #8a91c0;
+  font: 900 12px/1 var(--font-ui); letter-spacing: 2px; text-transform: uppercase;
+}
+html.next-ui .steam-menu .sm-item {
+  grid-column: 1 / -1; height: 76px; padding: 0 18px 0 12px; border-radius: 20px; border: 2px solid transparent;
+  background: rgba(38, 46, 89, 0.5); display: grid; grid-template-columns: 48px minmax(0, 1fr); grid-template-rows: auto auto;
+  column-gap: 14px; row-gap: 3px; align-content: center;
+}
+html.next-ui .steam-menu .sm-item:hover { border-color: #3a4270; background: rgba(38, 46, 89, 0.92); }
+html.next-ui .steam-menu .sm-item > span:first-child {
+  grid-row: 1 / 3; width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center;
+  background: rgba(169, 180, 255, 0.14); color: #c3cbe6;
+}
+html.next-ui .steam-menu .sm-item .icon { width: 24px; height: 24px; color: inherit; }
+html.next-ui .steam-menu .sm-item b { font-size: 24px; line-height: 1; align-self: end; }
+html.next-ui .steam-menu .sm-item small { align-self: start; font-size: 13px; }
+html.next-ui .steam-menu .sm-item small:empty { display: none; }
+html.next-ui .steam-menu .sm-item:has(small:empty) b { grid-row: 1 / 3; align-self: center; }
+html.next-ui .steam-menu #smShop { height: 86px; border-color: rgba(255, 210, 63, 0.75); background: rgba(38, 46, 89, 0.92); }
+html.next-ui .steam-menu #smShop > span:first-child { background: rgba(255, 210, 63, 0.16); color: var(--gold-1); }
+html.next-ui .steam-menu #smShop b { font-size: 28px; }
+html.next-ui .steam-menu #smCards > span:first-child { background: rgba(75, 232, 216, 0.14); color: #4be8d8; }
+html.next-ui .steam-menu #smStats, html.next-ui .steam-menu #smTutorial { grid-column: auto; }
+/* (the two small ones: the icon over the name, so "Estatísticas" fits whole) */
+html.next-ui .steam-menu #smStats, html.next-ui .steam-menu #smTutorial { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 5px; padding: 0 6px; }
+html.next-ui .steam-menu #smStats > span:first-child, html.next-ui .steam-menu #smTutorial > span:first-child { width: 34px; height: 34px; border-radius: 10px; }
+html.next-ui .steam-menu #smStats .icon, html.next-ui .steam-menu #smTutorial .icon { width: 19px; height: 19px; }
+html.next-ui .steam-menu #smStats b, html.next-ui .steam-menu #smTutorial b { flex: none; font-size: 18px; align-self: center; }
+html.next-ui .steam-menu #smStats small, html.next-ui .steam-menu #smTutorial small { display: none; }
+html.next-ui .steam-menu #smStats > span:first-child { color: var(--gold-1); background: rgba(255, 210, 63, 0.12); }
+html.next-ui .steam-menu #smTutorial > span:first-child { color: #6ee7a0; background: rgba(110, 231, 160, 0.12); }
+
 .prep, .shopn { padding: 2vh 2vw; }
 .prep-card, .shopn-card {
   width: min(1560px, 100%);
@@ -9013,11 +9088,13 @@ button.prep-gun:hover { border-color: #3a4270; }
 .shopn-ico {
   width: 52px; height: 52px; flex: none; border-radius: 14px; display: grid; place-items: center; color: var(--tone);
   background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--tone) 30%, transparent), color-mix(in srgb, var(--tone) 10%, transparent));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 35%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 35%, transparent), 0 0 14px color-mix(in srgb, var(--tone) 18%, transparent);
 }
-.shopn-ico svg { stroke-width: 2.2; filter: drop-shadow(0 0 6px color-mix(in srgb, var(--tone) 45%, transparent)); }
+/* (no filter on the icon: a drop-shadow makes Chrome draw it as a picture, jagged on screens scaled 125% or 150%) */
+.shopn-ico svg { stroke-width: 2; shape-rendering: geometricPrecision; }
 .shopn-tx { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
-.shopn-tile b { font-size: 15px; font-weight: 900; line-height: 1.15; }
+/* (Nunito 800 named outright, no inherited weight or shadow: at 900 the names looked heavy and smudged) */
+.shopn-tile b { font-family: var(--font-ui); font-size: 15px; font-weight: 800; line-height: 1.2; text-shadow: none; -webkit-font-smoothing: antialiased; }
 .shopn-pips { display: flex; gap: 3px; align-items: center; flex-wrap: wrap; }
 .shopn-pips i { width: 10px; height: 10px; border-radius: 3px; background: #3a4270; }
 .shopn-pips i.on { background: var(--gold-1); }
@@ -9036,13 +9113,13 @@ button.prep-gun:hover { border-color: #3a4270; }
   background: linear-gradient(180deg, var(--gold-1), #ffb52e); box-shadow: 0 5px 0 #b8860b;
   display: flex; align-items: center; justify-content: center; gap: 14px;
 }
-.shopn-buy span { font-size: 17px; font-weight: 900; }
+.shopn-buy span { font-family: var(--font-ui); font-size: 17px; font-weight: 800; }
 .shopn-buy b { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-display); font-weight: 400; font-size: 26px; }
 .shopn-buy:disabled { filter: grayscale(0.8) brightness(0.6); cursor: default; }
 .shopn-buy.off { background: #262e59; box-shadow: none; color: #a9b0d8; font-weight: 900; font-size: 17px; cursor: default; }
 .shopn-buy.danger { background: #ff5a5a; box-shadow: 0 5px 0 #a02a2a; color: #fff; font-weight: 900; font-size: 18px; width: 200px; }
 .shopn-ghost { height: 60px; padding: 0 24px; border-radius: 16px; border: 1px solid #3a4270; background: transparent; color: #eef0ff; font: 900 16px/1 var(--font-ui); cursor: pointer; }
-/* MAX on a true top; Mastery in violet: a dim ∞ while the steps fill, then lit with its level */
+/* MAX on a true top; Mastery in the Workshop's gold (Erick: no violet): a dim ∞ while the steps fill, then lit with its level */
 .shopn-chip {
   position: absolute; top: 8px; right: 8px; padding: 3px 8px; border-radius: 999px; background: #6ee7a0; color: #0b2a18;
   font: 900 11px/1 var(--font-ui); letter-spacing: 1px;
@@ -9051,13 +9128,11 @@ button.prep-gun:hover { border-color: #3a4270; }
 .shopn-tile.max.on { border-color: var(--gold-1); }
 .shopn-pips em.shopn-inf { margin-left: 4px; font: 900 15px/1 var(--font-ui); color: #6b73a6; }
 .shopn-pips em.shopn-mast {
-  margin-left: 6px; padding: 2px 7px; border-radius: 999px; background: rgba(184, 140, 255, 0.18); color: #c9a8ff;
-  box-shadow: inset 0 0 0 1px rgba(184, 140, 255, 0.5); font: 900 12px/1.2 var(--font-ui); white-space: nowrap;
+  margin-left: 6px; padding: 2px 7px; border-radius: 999px; background: rgba(255, 210, 63, 0.14); color: var(--gold-1);
+  box-shadow: inset 0 0 0 1px rgba(255, 210, 63, 0.5); font: 800 12px/1.2 var(--font-ui); white-space: nowrap;
 }
-.shopn-tile.mastering .shopn-pips i.on { background: #b88cff; }
-.shopn-tile.mastering { background: linear-gradient(135deg, #1e2548 60%, rgba(120, 80, 200, 0.28)); }
-.shopn-masthint { margin-top: 4px; font: 800 13px/1.3 var(--font-ui); color: #c9a8ff; }
-.shopn-buy.mast { background: linear-gradient(180deg, #d4b8ff, #a77bff); box-shadow: 0 5px 0 #6b45b8; color: #1e0d3d; }
+.shopn-tile.mastering .shopn-pips i.on { box-shadow: 0 0 6px rgba(255, 210, 63, 0.55); }
+.shopn-masthint { margin-top: 4px; font: 700 13px/1.3 var(--font-ui); color: #e8c766; }
 .shopn-reset {
   display: inline-flex; align-items: center; gap: 8px; height: 48px; padding: 0 18px; border-radius: 14px; cursor: pointer;
   border: 1px solid rgba(255, 122, 122, 0.55); background: rgba(255, 90, 90, 0.1); color: #ff9a9a; font: 900 15px/1 var(--font-ui);

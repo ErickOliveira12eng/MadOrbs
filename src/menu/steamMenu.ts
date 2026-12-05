@@ -19,7 +19,8 @@ import { CHECKPOINT, MILESTONES, affordable, balance, checkpoints, loadProgress,
 import { bigNum, num, t } from '../i18n';
 import { icon } from './icons';
 import { openModal, startPadNav } from './padNav';
-import { SKIN_ORDER, availableSkins } from './settings';
+import { SKIN_ORDER, availableSkins, loadSettings, wornType } from './settings';
+import { wavesPower } from '../client/wavesPower';
 import { WavesModal, coreIcon } from './wavesModal';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -136,6 +137,12 @@ export class SteamMenu {
     const canBuy = affordable(p);
     const cash = balance(p);
     $('smShopHint').innerHTML = cash > 0 ? `${coreIcon(13)}${bigNum(cash)}` : '';
+    // The next screen (board 4A): the Power (the run's weapon and the type worn) and the Cores in the top line
+    // (written always, shown only there: html.next-ui)
+    const power = wavesPower(p.levels, startWeapon, wornType(loadSettings())).power;
+    const chip = (ico: string, label: string, n: number) => `<i>${ico}</i><span><small>${label}</small><b>${bigNum(n)}</b></span>`;
+    $('smPowerChip').innerHTML = chip(icon('zap', 20), t('workshop.power'), power);
+    $('smCoresChip').innerHTML = chip(coreIcon(20), t('workshop.cores'), cash);
     // Nothing bought yet and the Cores pay for some (Erick, 25/11/2026: five runs on Power 100, the Workshop never
     // opened): it glows
     $('smShop').classList.toggle('nudge', canBuy > 0 && Object.values(p.levels).every((v) => !v));
