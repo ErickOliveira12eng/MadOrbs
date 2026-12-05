@@ -8869,7 +8869,7 @@ html.demo .demo-card .dm-fbbtn {
 html.next-ui #smRun .sm-run-box { display: none; }
 /* The space the run's choices left (~165 of the lobby's 724 px): ~75 px of it for a larger logo (310 -> 480 px wide), the
    rest stays even above and below the column */
-html.next-ui .sm-logo { width: 480px; margin: -24px 0 -52px; }
+html.next-ui .sm-logo { width: 480px; margin: -24px 0 -52px; position: relative; top: -44px; }
 
 .prep, .shopn { padding: 2vh 2vw; }
 .prep-card, .shopn-card {
