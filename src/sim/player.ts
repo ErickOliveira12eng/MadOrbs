@@ -1,6 +1,6 @@
 // Port of Player.cpp / PlayerUpdate.cpp (simulation side).
 import type { CrownTier } from './crowns';
-import type { OrbType } from './orbTypes';
+import { SOLDIER_DAMAGE, type OrbType } from './orbTypes';
 import { newFeats, onDeath, onKill } from './feats';
 import {
   GAME_TYPE_CTF,
@@ -284,8 +284,12 @@ export class Player {
   ownColors = false;
   /** The Survival crown it wears (src/sim/crowns.ts), a look only; online, the one the server allowed. */
   crown: CrownTier | null = null;
-  /** The Orb type it wears the gear of (src/sim/orbTypes.ts), a look only; the testers' for now, offline. */
+  /** The Orb type (src/sim/orbTypes.ts): its gear and, for the Soldier, its bonus; the testers' for now, offline. */
   orbType: OrbType | null = null;
+  /** The bonus of the main weapon's own hits: the shot cards' (weaponBoost) and the Soldier's. */
+  get mainBoost(): number {
+    return this.weaponBoost * (this.orbType === 'soldier' ? SOLDIER_DAMAGE : 1);
+  }
   /** Seconds before the Double shot card's second volley (0: none waiting). */
   private extraShotIn = 0;
   /** Marks shown before the name over the orb (the waves' elites: 'fast', 'brute', 'sniper', 'tank'). */
@@ -1286,7 +1290,7 @@ export class Player {
           damage: cdamage,
           self: from === this,
           enemy: from.teamID !== this.teamID,
-          boost: (1 + (from.damageBoost - 1) * bonus) * from.shotScale * (from.weapon && fromWeaponID === from.weapon.weaponID ? from.weaponBoost : 1) * this.slainBy(from),
+          boost: (1 + (from.damageBoost - 1) * bonus) * from.shotScale * (from.weapon && fromWeaponID === from.weapon.weaponID ? from.mainBoost : 1) * this.slainBy(from),
           crit: canCrit ? from.critChance : 0,
           reaper: from.reaper,
         },
@@ -1307,7 +1311,7 @@ export class Player {
       // A tougher babo (the campaign's bosses); the waves' power-ups (fury on the shooter, shield here)
       cdamage *= this.damageScale * this.armorBoost;
       if (from !== this) cdamage *= (1 + (from.damageBoost - 1) * bonus) * from.shotScale * this.slainBy(from);
-      if (from !== this && from.weapon && fromWeaponID === from.weapon.weaponID) cdamage *= from.weaponBoost;
+      if (from !== this && from.weapon && fromWeaponID === from.weapon.weaponID) cdamage *= from.mainBoost;
       // The waves' cards: a critical hit (double damage), a dodged one (both shown: the damage numbers)
       crit = from !== this && canCrit && from.critChance > 0 && Math.random() < from.critChance;
       if (crit) cdamage *= 2;

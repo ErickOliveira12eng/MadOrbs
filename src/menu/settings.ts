@@ -94,7 +94,7 @@ export const DEFAULT_SETTINGS: Settings = {
   name: '',
   skin: 'skin10',
   crown: 'auto',
-  orbType: 'soldier',
+  orbType: 'default',
   // cl_redDecal (.5,.5,1), cl_greenDecal (0,0,1), cl_blueDecal (0,0,.5)
   red: '#8080ff',
   green: '#0000ff',

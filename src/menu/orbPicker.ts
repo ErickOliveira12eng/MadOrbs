@@ -111,7 +111,7 @@ export class OrbPicker {
       });
       crowns.appendChild(b);
     }
-    // The Orb types (testers only for now; a look only)
+    // The Orb types (testers only for now)
     const types = $('orbTypes');
     for (const type of ORB_TYPES) {
       const b = document.createElement('button');
@@ -191,6 +191,8 @@ export class OrbPicker {
   private markSelected(): void {
     for (const [skin, canvas] of this.thumbs) canvas.parentElement!.setAttribute('aria-selected', String(skin === this.settings.skin));
     for (const b of $('orbTypes').querySelectorAll<HTMLButtonElement>('[data-type]')) b.setAttribute('aria-checked', String(b.dataset.type === this.settings.orbType));
+    const type = this.settings.orbType;
+    $('orbTypeHint').textContent = t(type === 'default' || type === 'soldier' ? `orb.type.${type}.hint` : 'orb.type.soon');
     const worn = wornCrown(this.settings);
     const open = availableCrowns();
     for (const b of $('orbCrowns').querySelectorAll<HTMLButtonElement>('[data-crown]')) {
