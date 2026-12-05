@@ -8,6 +8,8 @@ import * as THREE from 'three';
 import '../client/engine/renderer'; // colour management off, like the game
 import { createGluSphere, loadSkinBase, recolorSkin, recolorSkinHD } from '../client/render/baboRenderer';
 import type { SkinInfo } from '../sim/player';
+import { weaponDefs } from '../sim/gameVar';
+import { createDkoObject3D, loadDko } from '../client/engine/dko';
 
 const SIZE = 512;
 const MAX_TEXTURES = 80;
@@ -41,6 +43,8 @@ export function turning(skin: string, t: number, speed: number): THREE.Quaternio
 
 /** A crown at rest faces the viewer with a point (its five points: one at the front). */
 const CROWN_FRONT = -Math.PI / 2;
+/** Where an Orb holding a weapon aims in the studio: to the viewer's right and a little towards them. */
+const WEAPON_AIM = -Math.PI * 0.38;
 
 /** A worn crown on a turning orb (the pedestal, the picker): it sways a little around the front, upright. */
 export const crownSway = (t: number): number => CROWN_FRONT + Math.sin(t * 0.7) * 0.45;
@@ -103,6 +107,29 @@ export class OrbStudio {
     return tex;
   }
 
+  /** The weapons held (the prepare screen), loaded when first asked for (null: still loading or failed). */
+  private readonly weapons = new Map<number, THREE.Group | null>();
+
+  /** The weapon model in the orb's hand, like the game's (WEAPON_SCALE, from the floor, turned with the aim); null while it loads. */
+  private weaponGroup(id: number): THREE.Group | null {
+    if (this.weapons.has(id)) return this.weapons.get(id)!;
+    this.weapons.set(id, null);
+    const def = weaponDefs[id];
+    if (def)
+      void loadDko(def.model)
+        .then((model) => {
+          const holder = new THREE.Group();
+          holder.add(createDkoObject3D(model, 0));
+          holder.scale.setScalar(0.005);
+          holder.position.z = -0.25;
+          holder.visible = false;
+          this.scene.add(holder);
+          this.weapons.set(id, holder);
+        })
+        .catch(() => undefined);
+    return null;
+  }
+
   /** The types' gear, made when first worn (null: not drawn yet). */
   private readonly gears = new Map<OrbType, Gear | null>();
 
@@ -110,7 +137,18 @@ export class OrbStudio {
    * Draws the orb, turned by `rotation`, over the whole canvas; with `crown`, wearing it upright (never rolling with
    * the orb), turned `crownTurn` radians.
    */
-  draw(canvas: HTMLCanvasElement, tex: THREE.Texture, rotation: THREE.Quaternion, crown: CrownTier | null = null, crownTurn = 0, type: OrbType | null = null): void {
+  draw(canvas: HTMLCanvasElement, tex: THREE.Texture, rotation: THREE.Quaternion, crown: CrownTier | null = null, crownTurn = 0, type: OrbType | null = null, weapon: number | null = null): void {
+    // Holding a weapon (the prepare screen), the Orb aims to the viewer's right, so the weapon shows side on; else the
+    // gear faces a little to the side, swaying with the crown (the knot and tails show behind)
+    const aim = weapon !== null ? WEAPON_AIM + Math.sin(performance.now() / 1400) * 0.2 : Math.PI * 0.78 + (crownTurn - CROWN_FRONT);
+    for (const [id, g] of this.weapons) if (g) g.visible = id === weapon;
+    if (weapon !== null) {
+      const g = this.weaponGroup(weapon);
+      if (g) {
+        g.visible = true;
+        g.rotation.z = aim;
+      }
+    }
     for (const [name, gear] of this.gears) if (gear) gear.group.visible = name === type;
     if (type) {
       let gear = this.gears.get(type);
@@ -121,8 +159,7 @@ export class OrbStudio {
       }
       if (gear) {
         gear.group.visible = true;
-        // (aiming a little to the viewer's side, swaying with the crown: the knot and tails show behind)
-        gear.group.rotation.z = Math.PI * 0.78 + (crownTurn - CROWN_FRONT);
+        gear.group.rotation.z = aim;
         gear.animate(performance.now() / 1000, 0.3);
       }
     }

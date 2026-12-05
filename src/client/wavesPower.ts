@@ -13,6 +13,7 @@
 // anywhere (a ranking can recompute it from the levels the account keeps, waves_progress).
 import { WEAPON_BAZOOKA, WEAPON_CHAIN_GUN, WEAPON_DUAL_MACHINE_GUN, WEAPON_FLAME_THROWER, WEAPON_SMG } from '../sim/constants';
 import { WAVES } from './waves';
+import { SOLDIER_DAMAGE, type OrbType } from '../sim/orbTypes';
 import { BARRIER_SIZE, BREATHER, DASH_COOLDOWN, SECOND_WIND_LIFE, SHOCK, SHOCK_COOLDOWN, UPGRADE_STEP, startWeapons, type Levels, workshopFactor } from './wavesProgress';
 
 /**
@@ -44,12 +45,14 @@ export interface WavesPower {
   growth: number;
 }
 
-export function wavesPower(lv: Levels, weapon: number): WavesPower {
+/** `type`: the Orb type worn (src/sim/orbTypes.ts): the Soldier's main weapon hits harder; the others change nothing yet. */
+export function wavesPower(lv: Levels, weapon: number, type: OrbType | null = null): WavesPower {
   const hit = workshopFactor('damage', lv.damage);
   const shock = lv.shock ? (SHOCK_TARGETS * SHOCK.lives * SHOCK_USE) / SHOCK_COOLDOWN[lv.shock] : 0;
   // (the grenades get only part of the damage: WAVES.grenadeBonus)
   const grenades = GRENADE_ATTACK * lv.grenades * (1 + (hit - 1) * WAVES.grenadeBonus);
-  const attack = (WEAPON_POWER[weapon] ?? 1) * hit * workshopFactor('fire', lv.fire) + hit * shock + grenades;
+  const main = type === 'soldier' ? SOLDIER_DAMAGE : 1;
+  const attack = (WEAPON_POWER[weapon] ?? 1) * hit * main * workshopFactor('fire', lv.fire) + hit * shock + grenades;
 
   const lives = WAVES.lives + lv.lives;
   const toughness =

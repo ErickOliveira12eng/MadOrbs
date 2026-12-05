@@ -71,7 +71,7 @@ const TEST_START = 9;
 /** The start picker's dots shown at once (the open checkpoints around the chosen one). */
 const DOTS = 6;
 
-const UPGRADE_ICON: Record<UpgradeID, IconName> = {
+export const UPGRADE_ICON: Record<UpgradeID, IconName> = {
   life: 'heart',
   armor: 'shield',
   drops: 'medkit',
@@ -158,7 +158,7 @@ const FIT_MIN = 0.6;
 const FIT_MIN_WIDTH = 700;
 
 /** What an upgrade gives at a level, as the Workshop says it. */
-function upgradeValue(id: UpgradeID, level: number): string {
+export function upgradeValue(id: UpgradeID, level: number): string {
   const pct = (x: number) => `+${Math.round(x * 100)}%`;
   switch (id) {
     // (damage, attack speed, life and defence go on past their top: the mastery, workshopFactor)

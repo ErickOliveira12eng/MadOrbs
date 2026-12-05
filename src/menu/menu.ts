@@ -20,6 +20,9 @@ import { AdblockModal } from './adblockModal';
 import { RankingModal } from './rankingModal';
 import { LobbyRanking } from './lobbyRanking';
 import { SteamMenu, steamUi } from './steamMenu';
+import { nextUi } from './nextUi';
+import { PrepareModal } from './prepareModal';
+import { ShopNext } from './shopNext';
 import { PcOnlyModal, sendLink, touchOnly } from './pcOnly';
 import { RoomModal, type PrivateRoomJoin } from './roomModal';
 import { isOldGeneratedName, randomGuestName } from './guestNames';
@@ -236,20 +239,24 @@ export class StartScreen {
     this.buildModes();
     // The Steam start screen to try (?ui=steam, Erick, 18/11/2026): the Waves only, its menu calling these same actions
     if (steamUi()) {
+      const runWaves = (startWave: number) => {
+        const wp = loadWavesProgress();
+        if (wp.startWave !== startWave) saveWavesProgress({ ...wp, startWave });
+        void this.firstTime('waves').then((a) => {
+          if (a === 'tutorial') tutorial('waves');
+          else if (a === 'play' || a === 'none') {
+            this.play('offline', false);
+            this.playedTab = 'waves';
+            onWaves();
+          }
+        });
+      };
+      // The next screens to try (?ui=next, the testers: src/menu/nextUi.ts): PLAY opens the prepare screen, the Workshop is the cleaner one
+      const prepare = new PrepareModal(studio, settings, runWaves);
+      const shop = new ShopNext(account, settings, () => this.renderProgress());
       this.steamMenu = new SteamMenu({
-        play: (startWave) => {
-          const wp = loadWavesProgress();
-          if (wp.startWave !== startWave) saveWavesProgress({ ...wp, startWave });
-          void this.firstTime('waves').then((a) => {
-            if (a === 'tutorial') tutorial('waves');
-            else if (a === 'play' || a === 'none') {
-              this.play('offline', false);
-              this.playedTab = 'waves';
-              onWaves();
-            }
-          });
-        },
-        workshop: () => this.waves.openSteam(),
+        play: (startWave) => (nextUi() ? prepare.open() : runWaves(startWave)),
+        workshop: () => (nextUi() ? shop.open() : this.waves.openSteam()),
         orbs: () => this.picker.open(),
         stats: () => $('btnStats').click(),
         // (the Waves only: its tutorial, no training window with the online modes)
@@ -528,6 +535,8 @@ export class StartScreen {
   private applyTestUnlock(): void {
     setTestUnlock(debugUnlockOn(this.account.debugTools.zoom));
     setTester(this.account.debugTools.zoom);
+    // (the next screens: the start screen without the run's choices, they moved to the prepare screen)
+    document.documentElement.classList.toggle('next-ui', nextUi());
   }
 
   /** The account window (a guest's invitation at the end of a waves run). */

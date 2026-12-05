@@ -7,7 +7,10 @@ import { SKIN_ORDER, availableCrowns, availableSkins, randomOrb, skinInfo, wornC
 import { ORB_TYPES } from '../sim/orbTypes';
 import { CROWN_TIERS, CROWN_WAVES, type CrownTier } from '../sim/crowns';
 import { crownName, crownPicture } from '../client/wavesPrize';
-import { skinWave } from '../client/wavesProgress';
+import { MILESTONES, skinWave } from '../client/wavesProgress';
+import { loadWavesRecord } from '../client/waves';
+import { prizeArt, prizeName } from '../client/wavesPrize';
+import { nextUi } from './nextUi';
 import { icon } from './icons';
 import { t } from '../i18n';
 
@@ -125,6 +128,19 @@ export class OrbPicker {
       });
       types.appendChild(b);
     }
+    // The next screens (src/menu/nextUi.ts): the milestones in the Collection, a tab beside the Orbs
+    this.tabs.className = 'orb-tabs';
+    this.tabs.hidden = true;
+    this.tabs.setAttribute('role', 'tablist');
+    this.tabs.innerHTML = `<button type="button" role="tab" data-tab="orbs">${t('orb.tabOrbs')}</button><button type="button" role="tab" data-tab="marks">${t('orb.tabMarks')}</button>`;
+    this.modal.querySelector('.modal-head h2')!.after(this.tabs);
+    this.marks.className = 'orb-marks';
+    this.marks.hidden = true;
+    this.modal.querySelector('.orb-picker')!.after(this.marks);
+    this.tabs.addEventListener('click', (e) => {
+      const tab = (e.target as HTMLElement).closest<HTMLElement>('[data-tab]')?.dataset.tab;
+      if (tab) this.showTab(tab === 'marks');
+    });
     $('orbRandom').addEventListener('click', () => this.randomize());
     for (const el of this.modal.querySelectorAll('[data-close]')) el.addEventListener('click', () => this.close());
     this.modal.addEventListener('pointerdown', (e) => {
@@ -133,6 +149,38 @@ export class OrbPicker {
     window.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && !this.modal.hidden) this.close();
     });
+  }
+
+  private readonly tabs = document.createElement('div');
+  private readonly marks = document.createElement('div');
+
+  /** The Collection's tab: the Orbs (style, colours, crown) or the milestones. */
+  private showTab(marks: boolean): void {
+    this.modal.querySelector<HTMLElement>('.orb-picker')!.hidden = marks;
+    this.marks.hidden = !marks;
+    for (const b of this.tabs.querySelectorAll<HTMLElement>('[data-tab]')) b.setAttribute('aria-selected', String((b.dataset.tab === 'marks') === marks));
+    if (marks) this.renderMarks();
+  }
+
+  /** The milestones of the record: the next one big, then every one as won, next or locked. */
+  private renderMarks(): void {
+    const best = loadWavesRecord()?.wave ?? 0;
+    const next = MILESTONES.find((m) => m.wave > best);
+    const card = (m: (typeof MILESTONES)[number]) => {
+      const state = m.wave <= best ? 'won' : m === next ? 'next' : 'locked';
+      return (
+        `<div class="orb-mark ${state}"><span class="orb-mark-wave">${m.wave}</span>${prizeArt(m)}<b>${prizeName(m)}</b>` +
+        `<small>${state === 'won' ? t('marks.won') : state === 'next' ? t('marks.next') : lockText(m.wave)}</small></div>`
+      );
+    };
+    const head = next
+      ? `<div class="orb-mark-head">${prizeArt(next)}<div><small>${t('marks.next')}</small><b>${prizeName(next)}</b><span>${t('workshop.nextIn', { n: next.wave, left: next.wave - best })}</span></div>` +
+        `<span class="orb-mark-bar"><i style="width:${Math.min(100, (100 * best) / next.wave).toFixed(1)}%"></i></span></div>`
+      : '';
+    this.marks.innerHTML = head + `<div class="orb-mark-grid">${MILESTONES.map(card).join('')}</div>`;
+    // (the Orbs drawn in the player's colours)
+    const info = skinInfo(this.settings);
+    for (const img of this.marks.querySelectorAll<HTMLImageElement>('img[data-orb]')) void this.studio.picture({ ...info, skin: img.dataset.orb! }, 96).then((src) => (img.src = src));
   }
 
   get isOpen(): boolean {
@@ -145,7 +193,11 @@ export class OrbPicker {
     this.colorInputs[1].value = s.green;
     this.colorInputs[2].value = s.blue;
     this.modal.hidden = false;
-    $('orbTypeBox').hidden = !isTester();
+    // (on the next screens the type is chosen on the prepare screen, and the milestones get their tab)
+    const next = nextUi();
+    $('orbTypeBox').hidden = !isTester() || next;
+    this.tabs.hidden = !next;
+    this.showTab(false);
     this.thumbsDirty = true;
     // The exclusive Orbs won so far
     const open = availableSkins();
