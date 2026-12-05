@@ -714,6 +714,7 @@ export const ko: Partial<Record<Key, string>> = {
   'workshop.group.abilities': "스킬",
   'workshop.group.cards': "카드",
   'workshop.group.limits': "한계",
+  'workshop.group.utility': '유틸리티',
   'workshop.now': "현재",
   'workshop.levelN': "레벨 {n}",
   'workshop.upgradeTo': "레벨 {n}(으)로 강화",

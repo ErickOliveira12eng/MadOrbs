@@ -714,6 +714,7 @@ export const tr: Partial<Record<Key, string>> = {
   'workshop.group.abilities': "Yetenekler",
   'workshop.group.cards': "Kartlar",
   'workshop.group.limits': "Sınırlar",
+  'workshop.group.utility': 'Yardımcı',
   'workshop.now': "Şimdi",
   'workshop.levelN': "Seviye {n}",
   'workshop.upgradeTo': "Seviye {n}'e yükselt",

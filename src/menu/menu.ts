@@ -252,7 +252,7 @@ export class StartScreen {
         });
       };
       // The next screens to try (?ui=next, the testers: src/menu/nextUi.ts): PLAY opens the prepare screen, the Workshop is the cleaner one
-      const prepare = new PrepareModal(studio, settings, runWaves);
+      const prepare = new PrepareModal(studio, settings, runWaves, (back) => this.picker.open(back));
       const shop = new ShopNext(account, settings, () => this.renderProgress());
       this.steamMenu = new SteamMenu({
         play: (startWave) => (nextUi() ? prepare.open() : runWaves(startWave)),

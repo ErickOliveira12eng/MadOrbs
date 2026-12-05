@@ -714,6 +714,7 @@ export const de: Partial<Record<Key, string>> = {
   'workshop.group.abilities': "Fähigkeiten",
   'workshop.group.cards': "Karten",
   'workshop.group.limits': "Grenzen",
+  'workshop.group.utility': 'Hilfsmittel',
   'workshop.now': "Jetzt",
   'workshop.levelN': "Stufe {n}",
   'workshop.upgradeTo': "Auf Stufe {n} verbessern",

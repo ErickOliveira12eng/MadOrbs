@@ -1136,6 +1136,7 @@ export const en = {
   'workshop.group.abilities': 'Abilities',
   'workshop.group.cards': 'Cards',
   'workshop.group.limits': 'Limits',
+  'workshop.group.utility': 'Utility',
   'workshop.now': 'Now',
   'workshop.levelN': 'Level {n}',
   'workshop.upgradeTo': 'Upgrade to level {n}',

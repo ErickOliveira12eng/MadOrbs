@@ -714,6 +714,7 @@ export const zhTw: Partial<Record<Key, string>> = {
   'workshop.group.abilities': "技能",
   'workshop.group.cards': "卡牌",
   'workshop.group.limits': "上限",
+  'workshop.group.utility': '輔助',
   'workshop.now': "目前",
   'workshop.levelN': "等級 {n}",
   'workshop.upgradeTo': "升到等級 {n}",

@@ -714,6 +714,7 @@ export const ja: Partial<Record<Key, string>> = {
   'workshop.group.abilities': "スキル",
   'workshop.group.cards': "カード",
   'workshop.group.limits': "上限",
+  'workshop.group.utility': 'ユーティリティ',
   'workshop.now': "現在",
   'workshop.levelN': "レベル {n}",
   'workshop.upgradeTo': "レベル {n} に強化",

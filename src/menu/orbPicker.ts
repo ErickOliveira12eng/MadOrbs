@@ -187,7 +187,11 @@ export class OrbPicker {
     return !this.modal.hidden;
   }
 
-  open(): void {
+  /** Called once when the picker closes (the prepare screen comes back). */
+  private after: (() => void) | null = null;
+
+  open(after: (() => void) | null = null): void {
+    this.after = after;
     const s = this.settings;
     this.colorInputs[0].value = s.red;
     this.colorInputs[1].value = s.green;
@@ -218,6 +222,10 @@ export class OrbPicker {
     if (this.modal.hidden) return;
     this.modal.hidden = true;
     cancelAnimationFrame(this.rafId);
+    const after = this.after;
+    this.after = null;
+    // (after this key's other listeners: the prepare screen's own Esc would close it again at once)
+    if (after) setTimeout(after, 0);
   }
 
   private setColors(c1: string, c2: string, c3: string): void {

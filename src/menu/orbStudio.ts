@@ -11,7 +11,7 @@ import type { SkinInfo } from '../sim/player';
 import { weaponDefs } from '../sim/gameVar';
 import { createDkoObject3D, loadDko } from '../client/engine/dko';
 
-const SIZE = 512;
+const SIZE = 1024;
 const MAX_TEXTURES = 80;
 /** The big orbs get their skin 8x bigger (512x256): the 64x32 originals look blurry up close. */
 const HD_SCALE = 8;
@@ -55,6 +55,8 @@ export class OrbStudio {
   private readonly camera = new THREE.PerspectiveCamera(16, 1, 0.1, 20);
   /** With a crown on: a little wider and higher, so its points fit. */
   private readonly crownCamera = new THREE.PerspectiveCamera(21, 1, 0.1, 20);
+  /** Holding a weapon (the prepare screen): wider still, the Orb smaller, so the weapon and the gear fit whole. */
+  private readonly weaponCamera = new THREE.PerspectiveCamera(30, 1, 0.1, 20);
   /** The crowns, made when first worn (src/client/render/crown.ts). */
   private readonly crowns = new Map<CrownTier, THREE.Group>();
   private readonly material = new THREE.MeshLambertMaterial({ color: 0xffffff });
@@ -76,6 +78,9 @@ export class OrbStudio {
     this.crownCamera.position.copy(this.camera.position);
     this.crownCamera.up.set(0, 0, 1);
     this.crownCamera.lookAt(0, 0, 0.1);
+    this.weaponCamera.position.copy(this.camera.position);
+    this.weaponCamera.up.set(0, 0, 1);
+    this.weaponCamera.lookAt(0.05, 0, 0.06);
     this.scene.add(new THREE.AmbientLight(0xffffff, 0.5 * Math.PI));
     const sun = new THREE.DirectionalLight(0xffffff, 1.0 * Math.PI);
     sun.position.set(-1.3, -1.2, 2.4);
@@ -179,14 +184,16 @@ export class OrbStudio {
       this.material.map = tex;
     }
     this.sphere.quaternion.copy(rotation);
-    // Only as many pixels as the target needs (small thumbnails are cheap)
-    const n = Math.min(SIZE, Math.max(canvas.width, canvas.height));
+    // 1.25 times the pixels the target needs, scaled down smoothly (smoother edges than the GPU's own antialiasing alone)
+    const n = Math.min(SIZE, Math.ceil(Math.max(canvas.width, canvas.height) * 1.25));
     this.renderer.setScissorTest(true);
     this.renderer.setScissor(0, 0, n, n);
     this.renderer.setViewport(0, 0, n, n);
-    this.renderer.render(this.scene, crown ? this.crownCamera : this.camera);
+    this.renderer.render(this.scene, weapon !== null ? this.weaponCamera : crown ? this.crownCamera : this.camera);
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     // GL's viewport starts at the bottom left
     ctx.drawImage(this.renderer.domElement, 0, SIZE - n, n, n, 0, 0, canvas.width, canvas.height);

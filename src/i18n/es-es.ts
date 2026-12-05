@@ -714,6 +714,7 @@ export const esEs: Partial<Record<Key, string>> = {
   'workshop.group.abilities': "Habilidades",
   'workshop.group.cards': "Cartas",
   'workshop.group.limits': "Límites",
+  'workshop.group.utility': 'Utilidades',
   'workshop.now': "Ahora",
   'workshop.levelN': "Nivel {n}",
   'workshop.upgradeTo': "Mejorar al nivel {n}",

@@ -8867,6 +8867,9 @@ html.demo .demo-card .dm-fbbtn {
 /* ---------------------------------------------------------------- the next screens (?ui=next, testers: src/menu/nextUi.ts) */
 /* The start screen without the run's choices: they moved to the prepare screen */
 html.next-ui #smRun .sm-run-box { display: none; }
+/* The space the run's choices left (~165 of the lobby's 724 px): ~75 px of it for a larger logo (310 -> 480 px wide), the
+   rest stays even above and below the column */
+html.next-ui .sm-logo { width: 480px; margin: -24px 0 -52px; }
 
 .prep, .shopn { padding: 2vh 2vw; }
 .prep-card, .shopn-card {
@@ -8886,12 +8889,12 @@ html.next-ui #smRun .sm-run-box { display: none; }
   overflow: hidden;
 }
 .prep-head { display: flex; align-items: center; gap: 18px; }
-.prep-head h2 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 38px; }
-.prep-back {
-  display: inline-flex; align-items: center; gap: 6px; height: 44px; padding: 0 16px 0 10px;
-  border-radius: 12px; border: 1px solid #3a4270; background: #1a2040; color: #eef0ff; font: 800 15px/1 inherit; cursor: pointer;
+.prep-head h2 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 38px; letter-spacing: 0.5px; }
+.prep-x {
+  width: 48px; height: 48px; flex: none; border-radius: 14px; border: 1px solid #3a4270; background: #1a2040; color: #c9cef0;
+  display: grid; place-items: center; cursor: pointer; transition: border-color 0.15s, color 0.15s, transform 0.15s;
 }
-.prep-back:hover { border-color: var(--gold-1); }
+.prep-x:hover { border-color: #ff7a7a; color: #fff; transform: rotate(90deg); }
 .prep-record { margin-left: auto; color: #a9b0d8; font-weight: 800; font-size: 15px; }
 .prep-record b { font-family: var(--font-display); font-weight: 400; font-size: 24px; color: #eef0ff; margin-left: 4px; }
 
@@ -8923,15 +8926,21 @@ html.next-ui #smRun .sm-run-box { display: none; }
 .prep-stage[data-type='glass'] { --glow: #43285e; }
 .prep-stage[data-type='runner'] { --glow: #5a3a14; }
 .prep-stage[data-type='collector'] { --glow: #5a4a14; }
-.prep-stage canvas { width: min(440px, 50vh); height: min(440px, 50vh); margin-top: -40px; position: relative; z-index: 1; }
+.prep-stage canvas { width: min(560px, 58vh, 100%); aspect-ratio: 1; height: auto; margin-top: -30px; position: relative; z-index: 1; }
 .prep-pedestal {
-  width: min(300px, 32vh); height: 34px; margin-top: -48px; border-radius: 50%;
+  width: min(220px, 24vh); height: 28px; margin-top: calc(min(560px, 58vh) * -0.29); border-radius: 50%;
   background: radial-gradient(ellipse at center, rgba(120, 200, 255, 0.35), rgba(20, 30, 70, 0.9) 70%);
   border: 2px solid rgba(120, 200, 255, 0.5);
 }
 .prep-stage .prep-name { margin: 6px 0 0; text-transform: none; letter-spacing: 0; color: #eef0ff; font-family: var(--font-display); font-weight: 400; font-size: 50px; line-height: 1; }
 .prep-bonus { margin: 4px 0 0; font-size: 19px; font-weight: 900; color: #a9b0d8; }
 .prep-about { margin: 0; font-size: 15px; color: #a9b0d8; }
+.prep-custom {
+  margin-top: 12px; display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 20px; border-radius: 999px;
+  border: 1px solid #3a4270; background: rgba(16, 20, 43, 0.7); color: #eef0ff; font: 800 15px/1 var(--font-ui); cursor: pointer;
+}
+.prep-custom svg { color: var(--gold-1); }
+.prep-custom:hover { border-color: var(--gold-1); }
 .prep-power { position: absolute; top: 20px; left: 24px; display: flex; flex-direction: column; gap: 2px; z-index: 2; }
 .prep-power small { font-size: 12px; font-weight: 900; letter-spacing: 2px; text-transform: uppercase; color: #a9b0d8; }
 .prep-power b { font-family: var(--font-display); font-weight: 400; font-size: 58px; line-height: 1; color: var(--gold-1); }
@@ -8971,28 +8980,46 @@ button.prep-gun:hover { border-color: #3a4270; }
 .prep-hint { margin: 0; text-align: center; font-size: 12.5px; color: #8a91c0; }
 
 /* The cleaner Workshop */
-.shopn-power, .shopn-cores { display: inline-flex; align-items: center; gap: 8px; font-family: var(--font-display); font-size: 32px; }
-.shopn-power { margin-left: auto; color: var(--gold-1); }
-.shopn-power small { font-family: inherit; font-size: 15px; color: #a9b0d8; font-weight: 800; }
+/* (Lilita One has one weight: a bold asked of it is drawn fake and the letters run into each other) */
+.shopn-power, .shopn-cores { display: inline-flex; align-items: center; gap: 10px; padding: 6px 16px 6px 8px; border-radius: 14px; background: #1a2040; }
+.shopn-power { margin-left: auto; }
+.shopn-power > i, .shopn-cores > i { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; background: rgba(255, 224, 102, 0.14); color: var(--gold-1); }
+.shopn-cores > i { background: rgba(75, 232, 216, 0.14); color: #4be8d8; }
+.shopn-power > span, .shopn-cores > span { display: flex; flex-direction: column; line-height: 1; gap: 3px; }
+.shopn-power small, .shopn-cores small { font: 800 11px/1 var(--font-ui); letter-spacing: 1.5px; text-transform: uppercase; color: #8a91c0; }
+.shopn-power b, .shopn-cores b { font-family: var(--font-display); font-weight: 400; font-size: 28px; letter-spacing: 0.5px; }
+.shopn-power b { color: var(--gold-1); }
 .shopn-power.bought { animation: shopn-pop 0.5s ease-out; }
-@keyframes shopn-pop { 30% { transform: scale(1.18); } }
-.shopn-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 14px; }
-.shopn-tile {
+@keyframes shopn-pop { 30% { transform: scale(1.12); } }
+.shopn-grid { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; padding-right: 4px; }
+.shopn-group {
   --tone: var(--gold-1);
-  border-radius: 18px; border: 2px solid transparent; background: #1a2040; color: #eef0ff; cursor: pointer; font: inherit;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 10px; position: relative;
+  flex: 1; min-height: 96px; display: grid; grid-template-columns: 200px minmax(0, 1fr); align-items: stretch; gap: 14px;
+  padding: 10px 12px 10px 0; border-radius: 20px; background: #151a36; border-left: 4px solid var(--tone);
 }
-.shopn-tile.defense { --tone: #ff7a7a; }
-.shopn-tile.survival { --tone: #6ee7a0; }
-.shopn-tile.abilities { --tone: #a9b4ff; }
-.shopn-tile.cards { --tone: #4be8d8; }
+.shopn-group.defense { --tone: #ff7a7a; }
+.shopn-group.survival { --tone: #6ee7a0; }
+.shopn-group.utility { --tone: #a9b4ff; }
+.shopn-group h3 { margin: 0; padding-left: 18px; display: flex; align-items: center; gap: 10px; color: var(--tone); font: 900 14px/1.1 var(--font-ui); letter-spacing: 1px; text-transform: uppercase; min-width: 0; }
+.shopn-tiles { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+.shopn-tile {
+  border-radius: 16px; border: 2px solid transparent; background: #1e2548; color: #eef0ff; cursor: pointer; font: inherit; text-align: left;
+  display: flex; align-items: center; gap: 12px; padding: 8px 12px 8px 10px; position: relative; min-width: 0;
+  transition: border-color 0.12s, background 0.12s;
+}
 .shopn-tile:hover { border-color: #3a4270; }
-.shopn-tile.on { border-color: var(--gold-1); background: #262e59; }
-.shopn-tile.can::after { content: ''; position: absolute; top: 10px; right: 10px; width: 9px; height: 9px; border-radius: 50%; background: #4be8d8; }
-.shopn-ico { color: var(--tone); display: grid; place-items: center; }
-.shopn-tile b { font-size: 16px; font-weight: 900; text-align: center; line-height: 1.15; }
-.shopn-pips { display: flex; gap: 4px; align-items: center; }
-.shopn-pips i { width: 11px; height: 11px; border-radius: 3px; background: #3a4270; }
+.shopn-tile.on { border-color: var(--gold-1); background: #2a3260; }
+.shopn-tile.can::after { content: ''; position: absolute; top: 8px; right: 8px; width: 9px; height: 9px; border-radius: 50%; background: #4be8d8; box-shadow: 0 0 8px #4be8d8; }
+.shopn-ico {
+  width: 52px; height: 52px; flex: none; border-radius: 14px; display: grid; place-items: center; color: var(--tone);
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--tone) 30%, transparent), color-mix(in srgb, var(--tone) 10%, transparent));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 35%, transparent);
+}
+.shopn-ico svg { stroke-width: 2.2; filter: drop-shadow(0 0 6px color-mix(in srgb, var(--tone) 45%, transparent)); }
+.shopn-tx { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+.shopn-tile b { font-size: 15px; font-weight: 900; line-height: 1.15; }
+.shopn-pips { display: flex; gap: 3px; align-items: center; flex-wrap: wrap; }
+.shopn-pips i { width: 10px; height: 10px; border-radius: 3px; background: #3a4270; }
 .shopn-pips i.on { background: var(--gold-1); }
 .shopn-pips em { font-style: normal; font-size: 12px; font-weight: 900; color: var(--gold-1); margin-left: 2px; }
 .shopn-tile.max .shopn-pips i.on { background: #6ee7a0; }
@@ -9000,7 +9027,7 @@ button.prep-gun:hover { border-color: #3a4270; }
 .shopn-what { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; }
 .shopn-what b { font-family: var(--font-display); font-weight: 400; font-size: 32px; }
 .shopn-what span { font-size: 16px; color: #a9b0d8; }
-.shopn-values { display: flex; align-items: center; gap: 12px; font-family: var(--font-display); font-size: 38px; color: #a9b0d8; }
+.shopn-values { display: flex; align-items: center; gap: 12px; font-family: var(--font-display); font-weight: 400; font-size: 38px; color: #a9b0d8; }
 .shopn-values .next { color: #6ee7a0; }
 .shopn-values svg { color: #6b73a6; }
 .shopn-gain { min-width: 140px; font-size: 16px; font-weight: 900; color: var(--gold-1); }
@@ -9014,13 +9041,27 @@ button.prep-gun:hover { border-color: #3a4270; }
 .shopn-buy:disabled { filter: grayscale(0.8) brightness(0.6); cursor: default; }
 .shopn-buy.off { background: #262e59; box-shadow: none; color: #a9b0d8; font-weight: 900; font-size: 17px; cursor: default; }
 .shopn-buy.danger { background: #ff5a5a; box-shadow: 0 5px 0 #a02a2a; color: #fff; font-weight: 900; font-size: 18px; width: 200px; }
-.shopn-ghost { height: 60px; padding: 0 24px; border-radius: 16px; border: 1px solid #3a4270; background: transparent; color: #eef0ff; font: 900 16px/1 inherit; cursor: pointer; }
-.shopn-reset { align-self: flex-start; background: none; border: 0; padding: 0; height: 28px; color: #8a91c0; font: 800 14px/1 inherit; text-decoration: underline; cursor: pointer; }
-.shopn-reset:hover { color: #eef0ff; }
+.shopn-ghost { height: 60px; padding: 0 24px; border-radius: 16px; border: 1px solid #3a4270; background: transparent; color: #eef0ff; font: 900 16px/1 var(--font-ui); cursor: pointer; }
+.shopn-reset {
+  display: inline-flex; align-items: center; gap: 8px; height: 48px; padding: 0 18px; border-radius: 14px; cursor: pointer;
+  border: 1px solid rgba(255, 122, 122, 0.55); background: rgba(255, 90, 90, 0.1); color: #ff9a9a; font: 900 15px/1 var(--font-ui);
+}
+.shopn-reset:hover:not(:disabled) { background: rgba(255, 90, 90, 0.2); color: #fff; border-color: #ff7a7a; }
+.shopn-reset:disabled { opacity: 0.35; cursor: default; }
+
+/* The scrollbars: the PLAY button's gold (Erick, 05/12/2026) */
+::-webkit-scrollbar { width: 12px; height: 12px; }
+::-webkit-scrollbar-track { background: rgba(10, 13, 30, 0.55); border-radius: 8px; }
+::-webkit-scrollbar-thumb { border: 3px solid transparent; border-radius: 8px; background: linear-gradient(180deg, var(--gold-1), #ffb52e) padding-box; }
+::-webkit-scrollbar-thumb:hover { background: linear-gradient(180deg, #fff0a8, var(--gold-1)) padding-box; }
+::-webkit-scrollbar-corner { background: transparent; }
+@supports not selector(::-webkit-scrollbar) {
+  * { scrollbar-color: #ffc83d rgba(10, 13, 30, 0.55); }
+}
 
 /* The Collection's milestones */
 .orb-tabs { display: flex; gap: 6px; margin-left: 18px; }
-.orb-tabs button { height: 38px; padding: 0 18px; border-radius: 999px; border: 1px solid #3a4270; background: #1a2040; color: #eef0ff; font: 900 15px/1 inherit; cursor: pointer; }
+.orb-tabs button { height: 38px; padding: 0 18px; border-radius: 999px; border: 1px solid #3a4270; background: #1a2040; color: #eef0ff; font: 900 15px/1 var(--font-ui); cursor: pointer; }
 .orb-tabs button[aria-selected='true'] { background: var(--gold-1); border-color: var(--gold-1); color: #2a1a00; }
 .orb-marks { display: flex; flex-direction: column; gap: 18px; padding: 6px 2px 4px; }
 .orb-mark-head { display: flex; align-items: center; gap: 20px; padding: 18px 22px; border-radius: 20px; background: #1a2040; }

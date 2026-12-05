@@ -33,19 +33,22 @@ export class PrepareModal {
     private readonly settings: Settings,
     /** PLAY: the run from `startWave` (its weapon and the type already saved). */
     private readonly onPlay: (startWave: number) => void,
+    /** Customize the Orb (the Collection), then `back` to this screen as it was. */
+    private readonly onCustomize: (back: () => void) => void,
   ) {
     this.root.id = 'prepModal';
     this.root.className = 'modal prep';
     this.root.hidden = true;
     this.root.innerHTML =
       `<div class="prep-card" role="dialog" aria-modal="true" aria-labelledby="prepTitle">` +
-      `<header class="prep-head"><button type="button" class="prep-back" data-close>${icon('chevron_left', 18)}<span>${t('prep.back')}</span></button>` +
-      `<h2 id="prepTitle">${t('prep.title')}</h2><span class="prep-record"></span></header>` +
+      `<header class="prep-head"><h2 id="prepTitle">${t('prep.title')}</h2><span class="prep-record"></span>` +
+      `<button type="button" class="prep-x" data-close aria-label="${t('prep.back')}">${icon('x', 26)}</button></header>` +
       `<div class="prep-body">` +
       `<section class="prep-col"><h3>1 · ${t('prep.type')}</h3><div class="prep-types" role="radiogroup" aria-label="${t('prep.type')}"></div></section>` +
       `<section class="prep-stage"><div class="prep-power"><small>${t('workshop.power')}</small><b></b><span></span></div>` +
-      `<canvas width="460" height="460" aria-hidden="true"></canvas><span class="prep-pedestal" aria-hidden="true"></span>` +
-      `<h3 class="prep-name"></h3><p class="prep-bonus"></p><p class="prep-about"></p></section>` +
+      `<canvas width="560" height="560" aria-hidden="true"></canvas><span class="prep-pedestal" aria-hidden="true"></span>` +
+      `<h3 class="prep-name"></h3><p class="prep-bonus"></p><p class="prep-about"></p>` +
+      `<button type="button" class="prep-custom">${icon('palette', 18)}<span>${t('menu.customize')}</span></button></section>` +
       `<section class="prep-col right"><h3>2 · ${t('workshop.weapon')}</h3><div class="prep-weapons"></div>` +
       `<h3>3 · ${t('workshop.startWave')}</h3><div class="prep-wave"><button type="button" class="prep-arrow" data-step="-1" aria-label="${t('workshop.prevWave')}">${icon('chevron_left', 22)}</button>` +
       `<div><b></b><small></small></div><button type="button" class="prep-arrow" data-step="1" aria-label="${t('workshop.nextWave')}">${icon('chevron_right', 22)}</button></div>` +
@@ -58,13 +61,18 @@ export class PrepareModal {
     this.root.addEventListener('click', (e) => {
       const el = e.target as HTMLElement;
       if (el === this.root) return this.close();
-      const type = el.closest<HTMLElement>('[data-type]')?.dataset.type as OrbType | undefined;
+      // (buttons only: the stage carries a data-type too, for its glow)
+      const type = el.closest<HTMLElement>('button[data-type]')?.dataset.type as OrbType | undefined;
       if (type) return this.set({ type });
       const weapon = el.closest<HTMLElement>('[data-weapon]')?.dataset.weapon;
       if (weapon) return this.set({ weapon: Number(weapon) });
       const step = el.closest<HTMLElement>('[data-step]')?.dataset.step;
       if (step) return this.step(Number(step));
       if (el.closest('.prep-play')) this.play();
+      if (el.closest('.prep-custom')) {
+        this.close();
+        this.onCustomize(() => this.open(true));
+      }
     });
     window.addEventListener('keydown', (e) => {
       if (this.root.hidden || e.repeat) return;
@@ -82,13 +90,16 @@ export class PrepareModal {
     return !this.root.hidden;
   }
 
-  open(): void {
-    const choice = WavesModal.startChoice();
-    this.type = this.settings.orbType;
-    this.weapon = choice.startWeapon;
-    // (the highest checkpoint open, like the start screen)
-    const open = checkpoints(this.record());
-    this.wave = open.includes(choice.startWave) ? choice.startWave : open[open.length - 1];
+  /** `keep`: back from the Collection, with the choices made before it. */
+  open(keep = false): void {
+    if (!keep) {
+      const choice = WavesModal.startChoice();
+      this.type = this.settings.orbType;
+      this.weapon = choice.startWeapon;
+      // (the highest checkpoint open, like the start screen)
+      const open = checkpoints(this.record());
+      this.wave = open.includes(choice.startWave) ? choice.startWave : open[open.length - 1];
+    }
     this.root.hidden = false;
     this.render();
     void this.drawTypes();
@@ -145,7 +156,7 @@ export class PrepareModal {
       const ready = READY.includes(type);
       return (
         `<button type="button" role="radio" aria-checked="${on}" class="prep-type${on ? ' on' : ''}" data-type="${type}">` +
-        `<canvas width="112" height="112" data-pic="${type}" aria-hidden="true"></canvas>` +
+        `<canvas width="144" height="144" data-pic="${type}" aria-hidden="true"></canvas>` +
         `<span><b>${t(`orb.type.${type}`)}</b><small class="${ready && type !== 'default' ? 'good' : ''}">${t(ready ? (`orb.type.${type}.hint` as 'orb.type.soldier.hint') : 'orb.type.soon')}</small></span></button>`
       );
     }).join('');
@@ -202,6 +213,9 @@ export class PrepareModal {
   private async drawBig(): Promise<void> {
     const info = skinInfo(this.settings);
     const tex = await this.studio.texture(info, true);
+    // As many pixels as the screen shows (a scaled Windows desktop blurred and jagged a fixed canvas)
+    const px = Math.round(this.big.clientWidth * Math.min(2, window.devicePixelRatio || 1));
+    if (px > 0 && this.big.width !== px) this.big.width = this.big.height = px;
     this.studio.draw(this.big, tex, turning(info.skin, this.spin, 1.1), wornCrown(this.settings), crownSway(this.spin), this.type, this.weapon);
   }
 }

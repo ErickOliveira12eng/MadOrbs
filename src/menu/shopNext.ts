@@ -6,12 +6,20 @@ import { track } from '../client/analytics';
 import { achievePower } from '../client/achievements';
 import { DEMO } from '../client/demo';
 import { wavesPower } from '../client/wavesPower';
-import { WAVES_UPGRADES, balance, buy, demoLocked, loadProgress, nextCost, resetQuote, resetWorkshop, type UpgradeID } from '../client/wavesProgress';
+import { WAVES_UPGRADES, balance, buy, demoLocked, loadProgress, nextCost, resetQuote, resetWorkshop, type UpgradeGroup, type UpgradeID } from '../client/wavesProgress';
 import { bigNum, t, type Key } from '../i18n';
 import type { Account } from './account';
-import { icon } from './icons';
+import { icon, type IconName } from './icons';
 import { wornType, type Settings } from './settings';
 import { UPGRADE_ICON, WavesModal, coreIcon, upgradeValue } from './wavesModal';
+
+/** The Workshop's four kinds (Erick: Attack, Defence, Survival and Utility), each a row; Utility gathers the abilities, the cards and the limits. */
+const SHOP_GROUPS: { id: 'attack' | 'defense' | 'survival' | 'utility'; icon: IconName; has: UpgradeGroup[] }[] = [
+  { id: 'attack', icon: 'swords', has: ['attack'] },
+  { id: 'defense', icon: 'shield', has: ['defense'] },
+  { id: 'survival', icon: 'heartPulse', has: ['survival'] },
+  { id: 'utility', icon: 'wrench', has: ['abilities', 'cards', 'limits'] },
+];
 
 export class ShopNext {
   private readonly root = document.createElement('div');
@@ -29,10 +37,10 @@ export class ShopNext {
     this.root.hidden = true;
     this.root.innerHTML =
       `<div class="shopn-card" role="dialog" aria-modal="true" aria-labelledby="shopnTitle">` +
-      `<header class="prep-head"><button type="button" class="prep-back" data-close>${icon('chevron_left', 18)}<span>${t('prep.back')}</span></button>` +
-      `<h2 id="shopnTitle">${t('workshop.title')}</h2><span class="shopn-power"></span><span class="shopn-cores"></span></header>` +
-      `<div class="shopn-grid"></div><div class="shopn-panel" aria-live="polite"></div>` +
-      `<button type="button" class="shopn-reset">${t('workshop.reset')}</button></div>`;
+      `<header class="prep-head"><h2 id="shopnTitle">${t('workshop.title')}</h2><span class="shopn-power"></span><span class="shopn-cores"></span>` +
+      `<button type="button" class="shopn-reset">${icon('rotate', 16)}<span>${t('workshop.reset')}</span></button>` +
+      `<button type="button" class="prep-x" data-close aria-label="${t('prep.back')}">${icon('x', 26)}</button></header>` +
+      `<div class="shopn-grid"></div><div class="shopn-panel" aria-live="polite"></div></div>`;
     document.getElementById('orbModal')!.after(this.root);
     this.root.addEventListener('click', (e) => {
       const el = e.target as HTMLElement;
@@ -109,9 +117,10 @@ export class ShopNext {
     const lv = p.levels;
     const cash = balance(p);
     const q = <T extends HTMLElement>(s: string) => this.root.querySelector<T>(s)!;
-    q('.shopn-power').innerHTML = `${icon('zap', 22)}<small>${t('workshop.power')}</small><b>${bigNum(this.power())}</b>`;
-    q('.shopn-cores').innerHTML = `${coreIcon(22)}<b>${bigNum(cash)}</b>`;
-    q('.shopn-grid').innerHTML = WAVES_UPGRADES.map((u) => {
+    q('.shopn-power').innerHTML = `<i>${icon('zap', 22)}</i><span><small>${t('workshop.power')}</small><b>${bigNum(this.power())}</b></span>`;
+    q('.shopn-cores').innerHTML = `<i>${coreIcon(22)}</i><span><small>${t('workshop.cores')}</small><b>${bigNum(cash)}</b></span>`;
+    q<HTMLButtonElement>('.shopn-reset').disabled = !resetQuote();
+    const tile = (u: (typeof WAVES_UPGRADES)[number]): string => {
       const level = lv[u.id];
       const base = u.costs.length;
       const pips = Array.from({ length: base }, (_, i) => `<i class="${i < level ? 'on' : ''}"></i>`).join('');
@@ -119,10 +128,15 @@ export class ShopNext {
       const cost = nextCost(u, lv);
       const can = cost !== null && cost <= cash;
       return (
-        `<button type="button" class="shopn-tile ${u.group}${u.id === this.selected ? ' on' : ''}${can ? ' can' : ''}${cost === null ? ' max' : ''}" data-pick="${u.id}" aria-pressed="${u.id === this.selected}">` +
-        `<span class="shopn-ico">${icon(UPGRADE_ICON[u.id], 30)}</span><b>${t(`up.${u.id}` as Key)}</b><span class="shopn-pips">${pips}${extra}</span></button>`
+        `<button type="button" class="shopn-tile${u.id === this.selected ? ' on' : ''}${can ? ' can' : ''}${cost === null ? ' max' : ''}" data-pick="${u.id}" aria-pressed="${u.id === this.selected}">` +
+        `<span class="shopn-ico">${icon(UPGRADE_ICON[u.id], 28)}</span><span class="shopn-tx"><b>${t(`up.${u.id}` as Key)}</b><span class="shopn-pips">${pips}${extra}</span></span></button>`
       );
-    }).join('');
+    };
+    q('.shopn-grid').innerHTML = SHOP_GROUPS.map(
+      (g) =>
+        `<section class="shopn-group ${g.id}"><h3>${icon(g.icon, 18)}<span>${t(`workshop.group.${g.id}`)}</span></h3>` +
+        `<div class="shopn-tiles">${WAVES_UPGRADES.filter((u) => g.has.includes(u.group)).map(tile).join('')}</div></section>`,
+    ).join('');
     // The chosen one
     const u = WAVES_UPGRADES.find((x) => x.id === this.selected)!;
     const level = lv[u.id];
