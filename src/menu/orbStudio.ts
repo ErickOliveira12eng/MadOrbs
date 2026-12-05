@@ -45,6 +45,8 @@ export function turning(skin: string, t: number, speed: number): THREE.Quaternio
 const CROWN_FRONT = -Math.PI / 2;
 /** Where an Orb holding a weapon aims in the studio: to the viewer's right and a little towards them. */
 const WEAPON_AIM = -Math.PI * 0.38;
+/** How far the held weapon sits out of the Orb in the studio (the Orb's radius is 0.25). */
+const WEAPON_OUT = 0.09;
 
 /** A worn crown on a turning orb (the pedestal, the picker): it sways a little around the front, upright. */
 export const crownSway = (t: number): number => CROWN_FRONT + Math.sin(t * 0.7) * 0.45;
@@ -152,6 +154,9 @@ export class OrbStudio {
       if (g) {
         g.visible = true;
         g.rotation.z = aim;
+        // (pushed out along its barrel: seen from the front, a short weapon's body hid inside the Orb; the game sees it from above)
+        g.position.x = -Math.sin(aim) * WEAPON_OUT;
+        g.position.y = Math.cos(aim) * WEAPON_OUT;
       }
     }
     for (const [name, gear] of this.gears) if (gear) gear.group.visible = name === type;

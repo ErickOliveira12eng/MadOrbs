@@ -6,7 +6,7 @@ import { track } from '../client/analytics';
 import { achievePower } from '../client/achievements';
 import { DEMO } from '../client/demo';
 import { wavesPower } from '../client/wavesPower';
-import { WAVES_UPGRADES, balance, buy, demoLocked, loadProgress, nextCost, resetQuote, resetWorkshop, type UpgradeGroup, type UpgradeID } from '../client/wavesProgress';
+import { MASTERY, WAVES_UPGRADES, balance, buy, demoLocked, loadProgress, nextCost, resetQuote, resetWorkshop, type UpgradeGroup, type UpgradeID } from '../client/wavesProgress';
 import { bigNum, t, type Key } from '../i18n';
 import type { Account } from './account';
 import { icon, type IconName } from './icons';
@@ -124,12 +124,20 @@ export class ShopNext {
       const level = lv[u.id];
       const base = u.costs.length;
       const pips = Array.from({ length: base }, (_, i) => `<i class="${i < level ? 'on' : ''}"></i>`).join('');
-      const extra = level > base ? `<em>+${level - base}</em>` : '';
       const cost = nextCost(u, lv);
       const can = cost !== null && cost <= cash;
+      // Mastery (Erick: with the squares full, it has to show it goes on): a dim ∞ while the steps fill, then the Mastery
+      // level, lit; a true top says MAX
+      const mastery = !DEMO && !!MASTERY[u.id];
+      const extra = !mastery
+        ? ''
+        : level < base
+          ? `<em class="shopn-inf" title="${t('workshop.masteryHint')}">∞</em>`
+          : `<em class="shopn-mast">∞ ${level > base ? t('workshop.mastery', { n: level - base }) : t('workshop.mastery', { n: '' }).trim()}</em>`;
+      const chip = cost === null ? `<span class="shopn-chip">${t('waves.livesMax')}</span>` : '';
       return (
-        `<button type="button" class="shopn-tile${u.id === this.selected ? ' on' : ''}${can ? ' can' : ''}${cost === null ? ' max' : ''}" data-pick="${u.id}" aria-pressed="${u.id === this.selected}">` +
-        `<span class="shopn-ico">${icon(UPGRADE_ICON[u.id], 28)}</span><span class="shopn-tx"><b>${t(`up.${u.id}` as Key)}</b><span class="shopn-pips">${pips}${extra}</span></span></button>`
+        `<button type="button" class="shopn-tile${u.id === this.selected ? ' on' : ''}${can ? ' can' : ''}${cost === null ? ' max' : ''}${mastery && level >= base ? ' mastering' : ''}" data-pick="${u.id}" aria-pressed="${u.id === this.selected}">` +
+        `<span class="shopn-ico">${icon(UPGRADE_ICON[u.id], 28)}</span><span class="shopn-tx"><b>${t(`up.${u.id}` as Key)}</b><span class="shopn-pips">${pips}${extra}</span></span>${chip}</button>`
       );
     };
     q('.shopn-grid').innerHTML = SHOP_GROUPS.map(
@@ -158,11 +166,13 @@ export class ShopNext {
     const top = cost === null;
     const lockedFull = DEMO && demoLocked(u, lv);
     panel.innerHTML =
-      `<div class="shopn-what"><b>${t(`up.${u.id}` as Key)}</b><span>${t(`up.${u.id}.desc` as Key)}</span></div>` +
+      `<div class="shopn-what"><b>${t(`up.${u.id}` as Key)}</b><span>${t(`up.${u.id}.desc` as Key)}</span>` +
+      (!DEMO && MASTERY[u.id] ? `<small class="shopn-masthint">∞ ${t('workshop.masteryHint')}</small>` : '') +
+      `</div>` +
       `<div class="shopn-values"><span>${upgradeValue(u.id, level)}</span>${top ? '' : `${icon('chevron_right', 26)}<span class="next">${upgradeValue(u.id, level + 1)}</span>`}</div>` +
       (gain > 0 ? `<span class="shopn-gain">${t('workshop.powerGain', { n: bigNum(gain) })}</span>` : '<span class="shopn-gain"></span>') +
       (top
         ? `<span class="shopn-buy off">${lockedFull ? t('demo.fullGame') : t('workshop.maxed')}</span>`
-        : `<button type="button" class="shopn-buy" data-buy ${cost > balance(p) ? 'disabled' : ''}><span>${t('workshop.upgradeTo', { n: level + 1 })}</span><b>${coreIcon(18)}${bigNum(cost)}</b></button>`);
+        : `<button type="button" class="shopn-buy${level >= u.costs.length ? ' mast' : ''}" data-buy ${cost > balance(p) ? 'disabled' : ''}><span>${level >= u.costs.length ? t('workshop.masteryTo', { n: level - u.costs.length + 1 }) : t('workshop.upgradeTo', { n: level + 1 })}</span><b>${coreIcon(18)}${bigNum(cost)}</b></button>`);
   }
 }

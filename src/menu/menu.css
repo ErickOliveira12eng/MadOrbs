@@ -9042,6 +9042,22 @@ button.prep-gun:hover { border-color: #3a4270; }
 .shopn-buy.off { background: #262e59; box-shadow: none; color: #a9b0d8; font-weight: 900; font-size: 17px; cursor: default; }
 .shopn-buy.danger { background: #ff5a5a; box-shadow: 0 5px 0 #a02a2a; color: #fff; font-weight: 900; font-size: 18px; width: 200px; }
 .shopn-ghost { height: 60px; padding: 0 24px; border-radius: 16px; border: 1px solid #3a4270; background: transparent; color: #eef0ff; font: 900 16px/1 var(--font-ui); cursor: pointer; }
+/* MAX on a true top; Mastery in violet: a dim ∞ while the steps fill, then lit with its level */
+.shopn-chip {
+  position: absolute; top: 8px; right: 8px; padding: 3px 8px; border-radius: 999px; background: #6ee7a0; color: #0b2a18;
+  font: 900 11px/1 var(--font-ui); letter-spacing: 1px;
+}
+.shopn-tile.max { border-color: rgba(110, 231, 160, 0.45); }
+.shopn-tile.max.on { border-color: var(--gold-1); }
+.shopn-pips em.shopn-inf { margin-left: 4px; font: 900 15px/1 var(--font-ui); color: #6b73a6; }
+.shopn-pips em.shopn-mast {
+  margin-left: 6px; padding: 2px 7px; border-radius: 999px; background: rgba(184, 140, 255, 0.18); color: #c9a8ff;
+  box-shadow: inset 0 0 0 1px rgba(184, 140, 255, 0.5); font: 900 12px/1.2 var(--font-ui); white-space: nowrap;
+}
+.shopn-tile.mastering .shopn-pips i.on { background: #b88cff; }
+.shopn-tile.mastering { background: linear-gradient(135deg, #1e2548 60%, rgba(120, 80, 200, 0.28)); }
+.shopn-masthint { margin-top: 4px; font: 800 13px/1.3 var(--font-ui); color: #c9a8ff; }
+.shopn-buy.mast { background: linear-gradient(180deg, #d4b8ff, #a77bff); box-shadow: 0 5px 0 #6b45b8; color: #1e0d3d; }
 .shopn-reset {
   display: inline-flex; align-items: center; gap: 8px; height: 48px; padding: 0 18px; border-radius: 14px; cursor: pointer;
   border: 1px solid rgba(255, 122, 122, 0.55); background: rgba(255, 90, 90, 0.1); color: #ff9a9a; font: 900 15px/1 var(--font-ui);
