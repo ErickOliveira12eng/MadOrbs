@@ -575,11 +575,13 @@ export function affordable(p: WavesProgress): number {
  * The account's progress merged into this browser's: the most Cores ever earned, the highest level
  * of each upgrade. Saved here; returned to be sent to the account when it has more than it.
  */
-export function mergeProgress(remote: { earned: number; levels: Levels } | null): { merged: WavesProgress; upload: boolean } {
+export function mergeProgress(remote: { earned: number; levels: Levels; types?: unknown } | null): { merged: WavesProgress; upload: boolean } {
   const local = loadProgress();
-  if (!remote) return { merged: local, upload: local.earned > 0 || spent(local.levels) > 0 };
-  const merged: WavesProgress = { ...local, earned: Math.max(local.earned, remote.earned), levels: { ...local.levels } };
-  let upload = local.earned > remote.earned;
+  if (!remote) return { merged: local, upload: local.earned > 0 || spent(local.levels) > 0 || local.types.length > 0 };
+  // (the Orb types bought: both lists; 20261206120000_waves_orb_types.sql)
+  const theirs = Array.isArray(remote.types) ? remote.types.filter((x): x is OrbType => isOrbType(x) && x !== 'default') : [];
+  const merged: WavesProgress = { ...local, earned: Math.max(local.earned, remote.earned), levels: { ...local.levels }, types: [...new Set([...local.types, ...theirs])] };
+  let upload = local.earned > remote.earned || local.types.some((x) => !theirs.includes(x));
   for (const u of UPGRADES) {
     if (remote.levels[u.id] > merged.levels[u.id]) merged.levels[u.id] = remote.levels[u.id];
     else if (merged.levels[u.id] > remote.levels[u.id]) upload = true;

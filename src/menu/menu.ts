@@ -255,6 +255,8 @@ export class StartScreen {
       };
       // The next screens to try (?ui=next, the testers: src/menu/nextUi.ts): PLAY opens the prepare screen, the Workshop is the cleaner one
       const prepare = new PrepareModal(studio, settings, runWaves, (back) => this.picker.open(back));
+      // (a type bought goes to the account too: supabase/migrations/20261206120000_waves_orb_types.sql)
+      window.addEventListener('madorbs:typebought', () => void this.account.saveWavesProgress());
       const shop = new ShopNext(account, settings, () => this.renderProgress());
       this.steamMenu = new SteamMenu({
         play: (startWave) => (nextUi() ? prepare.open() : runWaves(startWave)),

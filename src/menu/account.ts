@@ -249,8 +249,8 @@ export class Account {
     // The waves' Cores and Workshop levels: the account's and this browser's, the most of each in both
     if (wavesProgress.error) console.warn('[account] cannot read the waves progress', wavesProgress.error.message);
     else {
-      const row = wavesProgress.data as { earned: number; levels: unknown; builds?: unknown } | null;
-      const { upload } = mergeWavesProgress(row ? { earned: row.earned, levels: cleanLevels(row.levels) } : null);
+      const row = wavesProgress.data as { earned: number; levels: unknown; builds?: unknown; types?: unknown } | null;
+      const { upload } = mergeWavesProgress(row ? { earned: row.earned, levels: cleanLevels(row.levels), types: row.types } : null);
       if (upload) void this.saveWavesProgress();
       // The checkpoints' builds: the newer of each, here and in the account
       const builds = mergeBuilds(cleanBuilds(row?.builds));
@@ -481,6 +481,11 @@ export class Account {
     const p = loadWavesProgress();
     const { error } = await this.client.rpc('record_waves_progress', { p_earned: p.earned, p_levels: p.levels });
     if (error) console.warn('[account] cannot save the waves progress', error.message);
+    // The Orb types bought (supabase/migrations/20261206120000_waves_orb_types.sql; until it runs, only a warning)
+    if (p.types.length) {
+      const { error: typesError } = await this.client.rpc('record_waves_types', { p_types: p.types });
+      if (typesError) console.warn('[account] cannot save the Orb types', typesError.message);
+    }
   }
 
   /** The Vesuvius's Obsidian, Forge, best time or wins changed: the account keeps the most of each (vesuvius_progress). */

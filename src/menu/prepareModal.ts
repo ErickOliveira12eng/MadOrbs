@@ -161,8 +161,9 @@ export class PrepareModal {
     if (!buyType(this.type)) return;
     this.remember();
     this.render();
-    // (the start screen's Cores follow)
+    // (the start screen's Cores follow, and the account keeps it)
     window.dispatchEvent(new Event('madorbs:runchoice'));
+    window.dispatchEvent(new Event('madorbs:typebought'));
   }
 
   private play(): void {
