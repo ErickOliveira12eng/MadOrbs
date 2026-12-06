@@ -1466,6 +1466,10 @@ select:focus-visible {
   height: 190px;
 }
 
+.orb-row .orb-stage canvas { pointer-events: none; }
+/* (the Orb wearing a type's gear: a wider view, GEAR_ROOM 1.5 in orbStudio.ts, in a canvas as much bigger around the same middle; `scale`, apart from the hover's and the float's transform) */
+.orb-row .orb-stage canvas.geared { scale: 1.5; }
+
 .orb-row .orb-stage:hover canvas {
   transform: translateY(-4px) scale(1.04);
 }

@@ -256,7 +256,7 @@ export function makeTurbines(): Gear {
   return k.done(animate);
 }
 
-/** The collector's: a red U magnet with silver poles on the back, leaning back so it reads from above. */
+/** The collector's: a red U magnet with silver poles standing on the back. */
 export function makeMagnet(): Gear {
   const k = kit();
   const red = k.lambert(0xd42a2a);
@@ -264,9 +264,10 @@ export function makeMagnet(): Gear {
   const silver = k.lambert(0xdfe4ea);
   const spark = k.glow(0x8ff0ff, 0.6) as THREE.MeshBasicMaterial;
   const U = new THREE.Group();
-  // (behind the Orb, its curve touching it, the poles up and leaning back)
-  U.position.set(0, -R * 1.0, 0.05);
-  U.rotation.x = -0.65;
+  // (behind the Orb, standing nearly straight, the poles up and a touch back, clear of the Orb; Erick, 06/12/2026: it leant
+  // forward into it)
+  U.position.set(0, -R - 0.045, -0.02);
+  U.rotation.x = 0.12;
   U.scale.setScalar(1.3);
   k.group.add(U);
   const bend = 0.07;

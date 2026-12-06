@@ -29,7 +29,7 @@ import { isOldGeneratedName, randomGuestName } from './guestNames';
 import { Embers } from './embers';
 import { icon, type IconName } from './icons';
 import { OrbPicker } from './orbPicker';
-import { crownSway, turning, type OrbStudio } from './orbStudio';
+import { GEAR_ROOM, crownSway, turning, type OrbStudio } from './orbStudio';
 import { FREE_SKINS, availableSkins, liveSkin, saveSettings, setTestUnlock, skinInfo, wornCrown, wornType, setTester, type Settings } from './settings';
 import { TrainingModal } from './training';
 import { TutorialModal, tutorialSeen, type TutorialAnswer } from './tutorialModal';
@@ -80,6 +80,8 @@ const AD_REFRESH_MS = 60_000;
 export class StartScreen {
   private readonly root = $('start');
   private readonly preview = $<HTMLCanvasElement>('orbPreview');
+  /** The Orb's canvas pixels for the screen's zoom (fit), GEAR_ROOM times more when it shows the gear's wider view. */
+  private previewPx = 360;
   private readonly nameInput = $<HTMLInputElement>('name');
   private readonly controls = $('controlsModal');
   private readonly picker: OrbPicker;
@@ -652,9 +654,15 @@ export class StartScreen {
     const k = narrow ? Math.max(0.5, Math.min(1, (w - 24) / 560)) : Math.max(0.55, Math.min(1.5, room / (this.root.classList.contains('steam') ? STEAM_LOBBY_H : LOBBY_H), (w - gutter - 32) / LOBBY_W));
     document.documentElement.style.setProperty('--menu-k', k.toFixed(3));
     // The orb's canvas as sharp as the screen shows it (zoomed, times the pixel ratio)
-    const px = Math.min(768, Math.max(190, Math.ceil(ORB_PX * k * (window.devicePixelRatio || 1))));
-    if (this.preview.width !== px) this.preview.width = this.preview.height = px;
+    this.previewPx = Math.min(768, Math.max(190, Math.ceil(ORB_PX * k * (window.devicePixelRatio || 1))));
+    this.sizePreview();
     this.placeAds(reloadAds);
+  }
+
+  /** The Orb's canvas as sharp as the screen shows it (bigger with the gear's wider view). */
+  private sizePreview(): void {
+    const px = Math.min(1152, Math.round(this.previewPx * (this.preview.classList.contains('geared') ? GEAR_ROOM : 1)));
+    if (this.preview.width !== px) this.preview.width = this.preview.height = px;
   }
 
   /** The banner in the left gutter (fit chose it): shown and loaded, the other one hidden. */
@@ -780,7 +788,14 @@ export class StartScreen {
     this.drawing = true;
     void this.studio
       .texture(skinInfo(this.settings), true)
-      .then((tex) => this.studio.draw(this.preview, tex, turning(this.settings.skin, this.spin, 1.1), wornCrown(this.settings), crownSway(this.spin), wornType(this.settings)))
+      .then((tex) => {
+        // (with a type's gear on, a wider view in a canvas shown bigger: the gear sticking out isn't cut, menu.css .geared)
+        const type = wornType(this.settings);
+        const room = !!type && type !== 'default';
+        this.preview.classList.toggle('geared', room);
+        this.sizePreview();
+        this.studio.draw(this.preview, tex, turning(this.settings.skin, this.spin, 1.1), wornCrown(this.settings), crownSway(this.spin), type, null, room);
+      })
       .finally(() => (this.drawing = false));
   }
 

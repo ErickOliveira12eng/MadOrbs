@@ -114,6 +114,13 @@ export function withoutStrap(geom: THREE.BufferGeometry, toModel: THREE.Matrix4)
 /** A worn crown on a turning orb (the pedestal, the picker): it sways a little around the front, upright. */
 export const crownSway = (t: number): number => CROWN_FRONT + Math.sin(t * 0.7) * 0.45;
 
+/** How much wider the start screen's view is around an Orb wearing gear (its canvas shown as much bigger: menu.css). */
+export const GEAR_ROOM = 1.5;
+/** The field of view `fov` (degrees) seen GEAR_ROOM times wider. */
+function wider(fov: number): number {
+  return (2 * Math.atan(GEAR_ROOM * Math.tan(((fov / 2) * Math.PI) / 180)) * 180) / Math.PI;
+}
+
 export class OrbStudio {
   private readonly renderer: THREE.WebGLRenderer;
   private readonly scene = new THREE.Scene();
@@ -122,6 +129,13 @@ export class OrbStudio {
   private readonly crownCamera = new THREE.PerspectiveCamera(21, 1, 0.1, 20);
   /** Holding a weapon (the prepare screen): wider still, the Orb smaller, so the weapon and the gear fit whole. */
   private readonly weaponCamera = new THREE.PerspectiveCamera(30, 1, 0.1, 20);
+  /**
+   * With `room` (the start screen's Orb wearing a type's gear): the same framing seen GEAR_ROOM times wider, so the gear
+   * sticking out of the Orb (the turbines, the belt, the magnet) fits; the page shows that canvas GEAR_ROOM times bigger,
+   * the Orb the same size. One without and one with the crown.
+   */
+  private readonly roomCamera = new THREE.PerspectiveCamera(wider(16), 1, 0.1, 20);
+  private readonly roomCrownCamera = new THREE.PerspectiveCamera(wider(21), 1, 0.1, 20);
   /** The crowns, made when first worn (src/client/render/crown.ts). */
   private readonly crowns = new Map<CrownTier, THREE.Group>();
   private readonly material = new THREE.MeshLambertMaterial({ color: 0xffffff });
@@ -143,6 +157,12 @@ export class OrbStudio {
     this.crownCamera.position.copy(this.camera.position);
     this.crownCamera.up.set(0, 0, 1);
     this.crownCamera.lookAt(0, 0, 0.1);
+    for (const [cam, from] of [[this.roomCamera, this.camera], [this.roomCrownCamera, this.crownCamera]] as const) {
+      cam.position.copy(from.position);
+      cam.up.set(0, 0, 1);
+    }
+    this.roomCamera.lookAt(0, 0, 0);
+    this.roomCrownCamera.lookAt(0, 0, 0.1);
     this.weaponCamera.position.copy(this.camera.position);
     this.weaponCamera.up.set(0, 0, 1);
     this.weaponCamera.lookAt(0.05, 0, 0.06);
@@ -213,7 +233,7 @@ export class OrbStudio {
    * Draws the orb, turned by `rotation`, over the whole canvas; with `crown`, wearing it upright (never rolling with
    * the orb), turned `crownTurn` radians.
    */
-  draw(canvas: HTMLCanvasElement, tex: THREE.Texture, rotation: THREE.Quaternion, crown: CrownTier | null = null, crownTurn = 0, type: OrbType | null = null, weapon: number | null = null): void {
+  draw(canvas: HTMLCanvasElement, tex: THREE.Texture, rotation: THREE.Quaternion, crown: CrownTier | null = null, crownTurn = 0, type: OrbType | null = null, weapon: number | null = null, room = false): void {
     // Holding a weapon (the prepare screen), the Orb aims to the viewer's right, so the weapon shows side on; else the
     // gear faces a little to the side, swaying with the crown (the knot and tails show behind)
     const aim = weapon !== null ? WEAPON_AIM + Math.sin(performance.now() / 1400) * 0.2 : Math.PI * 0.78 + (crownTurn - CROWN_FRONT);
@@ -264,7 +284,7 @@ export class OrbStudio {
     this.renderer.setScissorTest(true);
     this.renderer.setScissor(0, 0, n, n);
     this.renderer.setViewport(0, 0, n, n);
-    this.renderer.render(this.scene, weapon !== null ? this.weaponCamera : crown ? this.crownCamera : this.camera);
+    this.renderer.render(this.scene, weapon !== null ? this.weaponCamera : room ? (crown ? this.roomCrownCamera : this.roomCamera) : crown ? this.crownCamera : this.camera);
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
     ctx.imageSmoothingEnabled = true;
