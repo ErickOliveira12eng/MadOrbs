@@ -8922,6 +8922,16 @@ html.next-ui #start.steam .steam-menu {
 }
 html.next-ui #start.steam .lobby-side { display: flex; flex-direction: column; }
 html.next-ui #start.steam .lobby-side .ranking-card { flex: 1; }
+/* (the demo's wishlist card up beside the logo, Erick: the ranking as tall as the menu on the left) */
+html.next-ui #start.steam .lobby-side { position: relative; }
+html.next-ui #start.steam .lobby-side > .demo-card {
+  position: absolute; left: 0; right: 0; bottom: calc(100% + 10px); gap: 8px; padding: 12px 14px;
+}
+html.next-ui #start.steam .demo-card h2 { font-size: 20px; }
+html.next-ui #start.steam .demo-card .dm-carry { display: none; }
+html.next-ui #start.steam .demo-card .dm-wishbtn { min-height: 42px; }
+/* (room for the last row's border: the list clips what passes it, and your row's green edge lost its foot) */
+html.next-ui #start.steam .lr-list { padding: 1px 1px 3px; }
 html.next-ui #start.steam .steam-menu::before {
   content: attr(aria-label); grid-column: 1 / -1; padding: 0 0 2px 6px; color: #8a91c0;
   font: 900 12px/1 var(--font-ui); letter-spacing: 2px; text-transform: uppercase;
