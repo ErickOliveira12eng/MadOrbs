@@ -87,14 +87,14 @@ const mixCache = new Map<string, SkinMix>();
  * Player::updateSkin at `scale` times the 64x32 skin: drawn edges come out smooth and sharp,
  * gradients stay gradients (src/client/render/skinUpscale.ts). Not cached: the caller owns the texture.
  */
-export function recolorSkinHD(src: THREE.Texture, info: SkinInfo, scale: number, anisotropy = 4): THREE.DataTexture {
+export function recolorSkinHD(src: THREE.Texture, info: SkinInfo, scale: number, anisotropy = 4, smooth = false): THREE.DataTexture {
   // `scale` is for the original 64-wide skins: a bigger one (the 8 ball, 256 wide) is scaled less, to the same size
   const image = src.image as SkinPixels;
   const k = Math.max(1, Math.round((scale * 64) / image.width));
-  const key = `${info.skin}|${k}`;
+  const key = `${info.skin}|${k}|${smooth}`;
   let mix = mixCache.get(key);
   if (mix) mixCache.delete(key);
-  else mix = upscaleSkinMix(image, k);
+  else mix = upscaleSkinMix(image, k, smooth);
   mixCache.set(key, mix);
   // Least recently used out (a 4x skin is 128 KB, an 8x one 512 KB)
   for (const k of mixCache.keys()) {

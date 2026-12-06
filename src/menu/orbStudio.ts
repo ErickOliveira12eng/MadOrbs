@@ -178,7 +178,8 @@ export class OrbStudio {
    * The skin recoloured with its three decal colours (Player::updateSkin); `hd` for the big orbs
    * (the pedestal, the picker's preview): 8x bigger, with sharp edges (src/client/render/skinUpscale.ts).
    */
-  async texture(info: SkinInfo, hd = false): Promise<THREE.DataTexture> {
+  /** `hd`: the skin upscaled HD_SCALE times (a number: that many, with the edges rounded, for a big still picture). */
+  async texture(info: SkinInfo, hd: boolean | number = false): Promise<THREE.DataTexture> {
     const key = `${info.skin}|${info.redDecal}|${info.greenDecal}|${info.blueDecal}|${hd}`;
     const cached = this.textures.get(key);
     if (cached) {
@@ -187,7 +188,7 @@ export class OrbStudio {
       return cached;
     }
     const base = await loadSkinBase(info.skin);
-    const tex = hd ? recolorSkinHD(base, info, HD_SCALE, this.renderer.capabilities.getMaxAnisotropy()) : recolorSkin(base, info);
+    const tex = hd ? recolorSkinHD(base, info, hd === true ? HD_SCALE : hd, this.renderer.capabilities.getMaxAnisotropy(), hd !== true) : recolorSkin(base, info);
     this.textures.set(key, tex);
     for (const [k, t] of this.textures) {
       if (this.textures.size <= MAX_TEXTURES) break;
@@ -295,7 +296,7 @@ export class OrbStudio {
   }
 
   /** A still picture of the orb, as a data URL (for <img> elements). */
-  async picture(info: SkinInfo, size: number, rotation = frontFor(info.skin), hd = false, crown: CrownTier | null = null): Promise<string> {
+  async picture(info: SkinInfo, size: number, rotation = frontFor(info.skin), hd: boolean | number = false, crown: CrownTier | null = null): Promise<string> {
     const tex = await this.texture(info, hd);
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = size;

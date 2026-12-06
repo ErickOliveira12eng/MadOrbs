@@ -6,6 +6,7 @@ import { bestWavesPower } from '../client/wavesPower';
 import { CHECKPOINT, loadProgress } from '../client/wavesProgress';
 import { wavesKills } from '../client/achievements';
 import { track } from '../client/analytics';
+import { desktop } from '../client/desktop';
 import { bigNum, num, t, type Key } from '../i18n';
 import { ROOM_MODES, type RoomMode } from '../net/protocol';
 import { NO_STATS, type Account, type ModeStats } from './account';
@@ -152,9 +153,9 @@ export class StatsModal {
   }
 
   /** Your Orb as a picture, with the crown worn. */
-  private orbPicture(size: number): Promise<string> {
+  private orbPicture(size: number, hd: boolean | number = true): Promise<string> {
     const info = skinInfo(this.settings);
-    return this.studio.picture(info, size, frontFor(info.skin), true, wornCrown(this.settings));
+    return this.studio.picture(info, size, frontFor(info.skin), hd, wornCrown(this.settings));
   }
 
   /** The share box: the record's picture, and copy, save or (where the system has it) share it. */
@@ -217,7 +218,11 @@ export class StatsModal {
         img.onerror = no;
         img.src = src;
       });
-    const [orb, logo] = await Promise.all([this.orbPicture(440).then(load), load('/brand/logo-wide-hd.webp?v=1').catch(() => null)]);
+    // (the Orb drawn at twice its size and scaled down smoothly, and its skin upscaled twice as much as the menu's, Erick:
+    // its edge and its pattern came out jagged)
+    const [orb, logo] = await Promise.all([this.orbPicture(880, 16).then(load), load('/brand/logo-wide-hd.webp?v=1').catch(() => null)]);
+    g.imageSmoothingEnabled = true;
+    g.imageSmoothingQuality = 'high';
     g.drawImage(orb, 110, 140, 440, 440);
     if (logo) g.drawImage(logo, 640, 40, 480, (480 * logo.height) / logo.width);
     const display = getComputedStyle(document.documentElement).getPropertyValue('--font-display').trim() || 'sans-serif';
@@ -252,9 +257,12 @@ export class StatsModal {
       g.font = `400 34px ${display}`;
       g.fillText(this.settings.name, 330, 610);
     }
-    g.fillStyle = '#6b73a6';
-    g.font = `800 20px ${ui}`;
-    g.fillText('madorbs.com', 880, 590);
+    // (the site's address only on the site: never in the Steam program, Erick)
+    if (!desktop) {
+      g.fillStyle = '#6b73a6';
+      g.font = `800 20px ${ui}`;
+      g.fillText('madorbs.com', 880, 590);
+    }
     return new Promise((ok) => c.toBlob((b) => ok(b!), 'image/png'));
   }
 
