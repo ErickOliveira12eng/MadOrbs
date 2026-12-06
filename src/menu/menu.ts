@@ -33,6 +33,7 @@ import { GEAR_ROOM, crownSway, turning, type OrbStudio } from './orbStudio';
 import { FREE_SKINS, availableSkins, liveSkin, saveSettings, setTestUnlock, skinInfo, wornCrown, wornType, setTester, type Settings } from './settings';
 import { TrainingModal } from './training';
 import { TutorialModal, tutorialSeen, type TutorialAnswer } from './tutorialModal';
+import { showIntroOnce } from './introScreen';
 import type { TutorialKind } from '../client/tutorial';
 import { WavesModal, coreIcon } from './wavesModal';
 import { versioned } from '../sim/assetVersion';
@@ -267,6 +268,8 @@ export class StartScreen {
         tutorial: () => tutorial('waves'),
       });
       this.lobbyRanking.steam = true;
+      // The first time the game opens: the premise and, in the demo, the note (src/menu/introScreen.ts)
+      void showIntroOnce();
     } else {
       // (the page comes as the Waves' screen, index.html: ?ui=classic takes its pieces off)
       for (const id of ['steamMenu', 'smLogo', 'smRun']) $(id).hidden = true;
