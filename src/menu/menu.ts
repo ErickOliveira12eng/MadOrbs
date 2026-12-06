@@ -245,7 +245,9 @@ export class StartScreen {
       const runWaves = (startWave: number) => {
         const wp = loadWavesProgress();
         if (wp.startWave !== startWave) saveWavesProgress({ ...wp, startWave });
-        void this.firstTime('waves').then((a) => {
+        // (the first run: the premise and, in the demo, the note just before it starts, src/menu/introScreen.ts;
+        // Erick: when the match is about to begin, not on opening the game nor on the PLAY that opens the prepare screen)
+        void showIntroOnce().then(() => this.firstTime('waves')).then((a) => {
           if (a === 'tutorial') tutorial('waves');
           else if (a === 'play' || a === 'none') {
             this.play('offline', false);
@@ -261,7 +263,7 @@ export class StartScreen {
       const shop = new ShopNext(account, settings, () => this.renderProgress());
       this.steamMenu = new SteamMenu({
         // (the first PLAY: the premise and, in the demo, the note before it, src/menu/introScreen.ts; Erick: on play, not on opening)
-        play: (startWave) => void showIntroOnce().then(() => (nextUi() ? prepare.open() : runWaves(startWave))),
+        play: (startWave) => (nextUi() ? prepare.open() : runWaves(startWave)),
         workshop: () => (nextUi() ? shop.open() : this.waves.openSteam()),
         orbs: () => this.picker.open(),
         stats: () => $('btnStats').click(),
