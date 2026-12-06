@@ -1502,7 +1502,8 @@ export class WavesRun {
   /** The tutorial: wave `n` begins now (its banner and its siren), with `total` enemies to beat (the script brings them). */
   scriptWave(n: number, total: number): void {
     this.wave = n;
-    this.spec = waveSpec(n);
+    // (no crowd: the tutorial's Orbs are ordinary ones, and the Bomb counted in a crowd's smaller lives left them standing)
+    this.spec = { ...waveSpec(n), crowd: 1 };
     this.phase = 'fight';
     this.scriptTotal = total;
     this.ctx.onWave(this.spec);

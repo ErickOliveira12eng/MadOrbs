@@ -43,7 +43,15 @@ export function showNoteOnce(): Promise<void> {
   markSeen('note');
   const note = el('div', 'intro-note');
   note.append(el('h2', 'intro-hello', t('intro.hello')));
-  for (const k of ['intro.note1', 'intro.note2', 'intro.note3'] as const) note.append(el('p', 'intro-text', t(k)));
+  for (const k of ['intro.note1', 'intro.note2', 'intro.note3'] as const) {
+    // (the button's name, in its quotes, in bold: “O que está achando?”, «…», „…“, 「…」, "…")
+    const p = el('p', 'intro-text');
+    for (const part of t(k).split(/([“«„「"][^”»“」"]+[”»“」"])/)) {
+      if (!part) continue;
+      p.append(/^[“«„「"]/.test(part) ? el('b', 'intro-button', part) : document.createTextNode(part));
+    }
+    note.append(p);
+  }
   note.append(el('p', 'intro-text intro-fun', t('intro.fun')));
   const sign = el('div', 'intro-sign');
   const face = el('img', 'intro-face');
