@@ -112,9 +112,8 @@ export class StatsModal {
     const reached = Math.floor((w?.wave ?? 0) / CHECKPOINT) * CHECKPOINT;
     const marks: number[] = [];
     for (let n = CHECKPOINT; n <= reached + CHECKPOINT; n += CHECKPOINT) marks.push(n);
-    const shown = marks.slice(-7);
     const trail = w
-      ? `<div class="st-trail"><em>${t('stats.wavesSplits')}</em><ol>${shown
+      ? `<div class="st-trail"><em>${t('stats.wavesSplits')}</em><ol>${marks
           .map((n) => {
             const sec = splits.get(n);
             const done = n <= reached;
@@ -133,6 +132,20 @@ export class StatsModal {
       `${tile(icon('orbs', 20), `${availableSkins().length}/${SKIN_ORDER.length}`, t('steam.statsOrbs'))}</div>`;
     $('statsBody').innerHTML = hero + trail + tiles + `<div class="st-sharebox" hidden></div>`;
     if (!w) return;
+    // (every checkpoint, the trail scrolled to the latest: Erick asked how 200 waves would look)
+    const ol = $('statsBody').querySelector<HTMLElement>('.st-trail ol');
+    if (ol) {
+      requestAnimationFrame(() => (ol.scrollLeft = ol.scrollWidth));
+      // (the mouse wheel scrolls it sideways; the left edge fades while there's more that way)
+      const fade = () => ol.parentElement!.classList.toggle('more-left', ol.scrollLeft > 4);
+      ol.addEventListener('scroll', fade);
+      ol.addEventListener('wheel', (e) => {
+        if (ol.scrollWidth <= ol.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+        e.preventDefault();
+        ol.scrollLeft += e.deltaY;
+      }, { passive: false });
+      requestAnimationFrame(() => requestAnimationFrame(fade));
+    }
     const orb = $('statsBody').querySelector<HTMLImageElement>('.st-orb')!;
     void this.orbPicture(256).then((src) => (orb.src = src));
     $('statsBody').querySelector('.st-share')!.addEventListener('click', () => void this.openShare(w, power));

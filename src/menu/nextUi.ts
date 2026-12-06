@@ -1,10 +1,8 @@
-// The next start screen's pieces, to try (Erick, 05/12/2026: the Workshop and the Orb types' choice were confusing): PLAY
-// opens a prepare screen (the type, the weapon and the wave, the Orb holding the weapon, the Power: src/menu/prepareModal.ts),
-// a cleaner Workshop (src/menu/shopNext.ts) and the milestones in the Collection. Only on ?ui=next and only for the testers'
-// accounts (DEBUG_USER_IDS): everyone else, and the testers on the plain address, get today's screens.
-import { isTester } from './settings';
+// The start screen's newer pieces (Erick, 05/12/2026: the Workshop and the Orb types' choice were confusing): PLAY opens a
+// prepare screen (the weapon and the wave, the Orb holding the weapon, the Power: src/menu/prepareModal.ts), a cleaner
+// Workshop (src/menu/shopNext.ts), the milestones in the Collection and the symmetric start screen (board 4A). Tried on
+// ?ui=next by the testers, then everyone's the same day (Erick: "Aprovado"); ?ui=old still opens the screens before them,
+// to compare. The Orb types stay the testers' (src/menu/settings.ts isTester): the prepare screen shows them only there.
 
-export const nextUiAsked = (): boolean => new URLSearchParams(location.search).get('ui') === 'next';
-
-/** The next screens are on: ?ui=next and a tester's account (known a moment after signing in). */
-export const nextUi = (): boolean => nextUiAsked() && isTester();
+/** The newer screens are on: always, unless ?ui=old (index.html marks html.next-ui the same way before the page shows). */
+export const nextUi = (): boolean => new URLSearchParams(location.search).get('ui') !== 'old';

@@ -12,7 +12,7 @@ import { bigNum, num, t } from '../i18n';
 import { ORB_TYPES, type OrbType } from '../sim/orbTypes';
 import { icon } from './icons';
 import { crownSway, frontFor, turning, type OrbStudio } from './orbStudio';
-import { saveSettings, skinInfo, wornCrown, type Settings } from './settings';
+import { isTester, saveSettings, skinInfo, wornCrown, type Settings } from './settings';
 import { WavesModal } from './wavesModal';
 
 /** The types with an effect so far; the others say "coming soon". */
@@ -128,6 +128,7 @@ export class PrepareModal {
   private set(change: { type?: OrbType; weapon?: number }): void {
     if (change.type) this.type = change.type;
     if (change.weapon !== undefined) this.weapon = change.weapon;
+    this.remember();
     this.render();
   }
 
@@ -135,13 +136,28 @@ export class PrepareModal {
     const open = checkpoints(this.record());
     const to = open[Math.max(0, open.indexOf(this.wave)) + d];
     if (to !== undefined) this.wave = to;
+    this.remember();
     this.render();
   }
 
+  /**
+   * The choices kept as they're made (Erick: the screen has to remember the weapon and the type chosen, on the site and on
+   * Steam): until then only PLAY saved them, and closing the screen lost them. The settings and the Waves' progress are the
+   * browser's storage, mirrored to the desktop program's save file.
+   */
+  private remember(): void {
+    if (this.settings.orbType !== this.type) {
+      this.settings.orbType = this.type;
+      saveSettings(this.settings);
+    }
+    const p = loadProgress();
+    if (p.startWave !== this.wave || p.startWeapon !== this.weapon) saveProgress({ ...p, startWave: this.wave, startWeapon: this.weapon });
+    // (the start screen's Power and PLAY line follow: src/menu/steamMenu.ts)
+    window.dispatchEvent(new Event('madorbs:runchoice'));
+  }
+
   private play(): void {
-    this.settings.orbType = this.type;
-    saveSettings(this.settings);
-    saveProgress({ ...loadProgress(), startWave: this.wave, startWeapon: this.weapon });
+    this.remember();
     this.close();
     this.onPlay(this.wave);
   }
@@ -161,19 +177,22 @@ export class PrepareModal {
       );
     }).join('');
     void this.drawTypes();
-    // The stage
-    const ready = READY.includes(this.type);
-    q('.prep-name').textContent = t(`orb.type.${this.type}`);
+    // The stage (the types are the testers' still: everyone else sees their name under the Orb, and two columns)
+    const types = isTester();
+    this.root.classList.toggle('no-types', !types);
+    const type = this.shownType();
+    const ready = READY.includes(type);
+    q('.prep-name').textContent = types ? t(`orb.type.${type}`) : (document.getElementById('name') as HTMLInputElement | null)?.value || this.settings.name;
     const bonus = q('.prep-bonus');
-    bonus.textContent = t(ready ? (`orb.type.${this.type}.hint` as 'orb.type.soldier.hint') : 'orb.type.soon');
-    bonus.classList.toggle('good', ready && this.type !== 'default');
-    q('.prep-about').textContent = t(`orb.type.${this.type}.about` as 'orb.type.soldier.about');
-    q('.prep-stage').dataset.type = this.type;
+    bonus.textContent = types ? t(ready ? (`orb.type.${type}.hint` as 'orb.type.soldier.hint') : 'orb.type.soon') : '';
+    bonus.classList.toggle('good', ready && type !== 'default');
+    q('.prep-about').textContent = types ? t(`orb.type.${type}.about` as 'orb.type.soldier.about') : '';
+    q('.prep-stage').dataset.type = type;
     // The Power: what the Workshop gives, then the weapon's and the type's share
     const lv = loadProgress().levels;
     const base = wavesPower(lv, startWeapons(0)[0]).power;
     const withWeapon = wavesPower(lv, this.weapon).power;
-    const power = wavesPower(lv, this.weapon, this.type).power;
+    const power = wavesPower(lv, this.weapon, type).power;
     q('.prep-power b').textContent = bigNum(power);
     const parts = [withWeapon > base ? t('prep.fromWeapon', { n: bigNum(withWeapon - base) }) : '', power > withWeapon ? t('prep.fromType', { n: bigNum(power - withWeapon) }) : ''].filter(Boolean);
     q('.prep-power span').textContent = parts.join(' · ');
@@ -200,7 +219,12 @@ export class PrepareModal {
     q('.prep-wave b').textContent = `${t('workshop.waveLabel')} ${num(this.wave)}`;
     const bossWave = Math.max(WAVES.bossEvery, Math.ceil(this.wave / WAVES.bossEvery) * WAVES.bossEvery);
     q('.prep-wave small').textContent = t('lobby.nextBoss', { name: t(`boss.${bossKind(bossWave)}`), n: num(bossWave) });
-    q('.prep-play small').textContent = `${t('workshop.waveLabel')} ${num(this.wave)} · ${weaponLook(this.weapon).name} · ${t(`orb.type.${this.type}`)}`;
+    q('.prep-play small').textContent = [`${t('workshop.waveLabel')} ${num(this.wave)}`, weaponLook(this.weapon).name, ...(types ? [t(`orb.type.${type}`)] : [])].join(' · ');
+  }
+
+  /** The type worn on the stage and counted in the Power: the one chosen for the testers, none for everyone else. */
+  private shownType(): OrbType {
+    return isTester() ? this.type : 'default';
   }
 
   /** Each type's little Orb: the player's skin and colours wearing its gear. */
@@ -216,6 +240,6 @@ export class PrepareModal {
     // As many pixels as the screen shows (a scaled Windows desktop blurred and jagged a fixed canvas)
     const px = Math.round(this.big.clientWidth * Math.min(2, window.devicePixelRatio || 1));
     if (px > 0 && this.big.width !== px) this.big.width = this.big.height = px;
-    this.studio.draw(this.big, tex, turning(info.skin, this.spin, 1.1), wornCrown(this.settings), crownSway(this.spin), this.type, this.weapon);
+    this.studio.draw(this.big, tex, turning(info.skin, this.spin, 1.1), wornCrown(this.settings), crownSway(this.spin), this.shownType(), this.weapon);
   }
 }

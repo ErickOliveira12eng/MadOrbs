@@ -98,6 +98,8 @@
         // flashes the old lobby while the game's script loads; ?ui=classic is the old one (src/menu/steamMenu.ts)
         if (/[?&]ui=classic(&|$)/.test(location.search)) document.getElementById('start').classList.remove('steam');
         else document.documentElement.classList.add('steam-ui');
+        // (the newer screens, everyone's since 05/12/2026; ?ui=old the ones before: src/menu/nextUi.ts)
+        if (!/[?&]ui=old(&|$)/.test(location.search)) document.documentElement.classList.add('next-ui');
       </script>
       <div class="bg" aria-hidden="true">
         <div id="bgScene" class="bg-scene"></div>

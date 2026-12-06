@@ -96,6 +96,8 @@ export class SteamMenu {
     $('smCards').addEventListener('click', () => cards.open());
     $('smStats').addEventListener('click', () => actions.stats());
     $('smTutorial').addEventListener('click', () => actions.tutorial());
+    // The prepare screen's choices (the weapon, the type, the wave) as they're made
+    window.addEventListener('madorbs:runchoice', () => this.render());
     this.render();
     // (again with the fonts in: the weapons' names are measured)
     void document.fonts.ready.then(() => this.render());
