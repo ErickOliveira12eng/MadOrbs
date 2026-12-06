@@ -8893,13 +8893,15 @@ html.next-ui .top-chip.power b { color: var(--gold-1); }
 
 html.next-ui #start.steam .lobby-grid {
   grid-template-columns: 340px minmax(0, 1fr) 340px;
-  grid-template-rows: 150px minmax(0, 1fr);
+  grid-template-rows: 124px minmax(0, 1fr);
   grid-template-areas: 'logo hero logo2' 'menu hero side';
   gap: 0 26px;
 }
-html.next-ui #start.steam .steam-menu, html.next-ui #start.steam .lobby-side { align-self: stretch; margin-bottom: 96px; }
+/* (the two boxes down to PLAY's foot: room for more of the ranking, Erick) */
+html.next-ui #start.steam .steam-menu, html.next-ui #start.steam .lobby-side { align-self: stretch; margin-bottom: 34px; }
 html.next-ui #start.steam .hero { grid-row: 1 / 3; justify-content: flex-start; gap: 4px; }
-html.next-ui .sm-logo { width: 540px; max-width: none; margin: -22px -100px -10px; top: 0; }
+/* (15% smaller, Erick: 540 -> 460) */
+html.next-ui .sm-logo { width: 460px; max-width: none; margin: -20px -60px -8px; top: 0; }
 html.next-ui #start.steam .hero .orb-row .orb-stage { zoom: 0.96; }
 html.next-ui #start.steam .hero-id { margin-top: -6px; }
 html.next-ui #smRun { margin-top: auto; width: 100%; max-width: 560px; align-items: stretch; }
@@ -8908,8 +8910,9 @@ html.next-ui #smRun .sm-play-text b { font-size: 44px; }
 
 /* The menu: a label, the Workshop larger, the Collection and the Cards, then the Stats and the Tutorial side by side */
 html.next-ui #start.steam .steam-menu {
-  display: grid; grid-template-columns: 1fr 1fr; align-content: start; gap: 10px;
-  box-sizing: border-box; padding: 16px 14px; border-radius: 22px; background: rgba(21, 26, 54, 0.92); border: 1px solid #2c3463;
+  /* (the buttons grow to fill the box, as tall as the ranking's: the Workshop's row a little taller) */
+  display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto minmax(76px, 1.2fr); grid-auto-rows: minmax(64px, 1fr);
+  align-content: stretch; gap: 10px; box-sizing: border-box; padding: 16px 14px; border-radius: 22px; background: rgba(21, 26, 54, 0.92); border: 1px solid #2c3463;
 }
 html.next-ui #start.steam .lobby-side { display: flex; flex-direction: column; }
 html.next-ui #start.steam .lobby-side .ranking-card { flex: 1; }
@@ -8918,7 +8921,7 @@ html.next-ui #start.steam .steam-menu::before {
   font: 900 12px/1 var(--font-ui); letter-spacing: 2px; text-transform: uppercase;
 }
 html.next-ui .steam-menu .sm-item {
-  grid-column: 1 / -1; height: 76px; padding: 0 18px 0 12px; border-radius: 20px; border: 2px solid transparent;
+  grid-column: 1 / -1; height: auto; padding: 0 18px 0 12px; border-radius: 20px; border: 2px solid transparent;
   background: rgba(38, 46, 89, 0.5); display: grid; grid-template-columns: 48px minmax(0, 1fr); grid-template-rows: auto auto;
   column-gap: 14px; row-gap: 3px; align-content: center;
 }
@@ -8932,7 +8935,7 @@ html.next-ui .steam-menu .sm-item b { font-size: 24px; line-height: 1; align-sel
 html.next-ui .steam-menu .sm-item small { align-self: start; font-size: 13px; }
 html.next-ui .steam-menu .sm-item small:empty { display: none; }
 html.next-ui .steam-menu .sm-item:has(small:empty) b { grid-row: 1 / 3; align-self: center; }
-html.next-ui .steam-menu #smShop { height: 86px; border-color: rgba(255, 210, 63, 0.75); background: rgba(38, 46, 89, 0.92); }
+html.next-ui .steam-menu #smShop { border-color: rgba(255, 210, 63, 0.75); background: rgba(38, 46, 89, 0.92); }
 html.next-ui .steam-menu #smShop > span:first-child { background: rgba(255, 210, 63, 0.16); color: var(--gold-1); }
 html.next-ui .steam-menu #smShop b { font-size: 28px; }
 html.next-ui .steam-menu #smCards > span:first-child { background: rgba(75, 232, 216, 0.14); color: #4be8d8; }
@@ -8946,7 +8949,9 @@ html.next-ui .steam-menu #smStats small, html.next-ui .steam-menu #smTutorial sm
 html.next-ui .steam-menu #smStats > span:first-child { color: var(--gold-1); background: rgba(255, 210, 63, 0.12); }
 html.next-ui .steam-menu #smTutorial > span:first-child { color: #6ee7a0; background: rgba(110, 231, 160, 0.12); }
 
-.prep, .shopn { padding: 2vh 2vw; }
+/* (no blur behind them: with a backdrop-filter Chrome on Windows drops ClearType for the text inside and it reads foggy;
+   a darker veil instead) */
+.prep, .shopn { padding: 2vh 2vw; -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(4, 6, 18, 0.84); }
 .prep-card, .shopn-card {
   width: min(1560px, 100%);
   height: min(900px, 100%);
@@ -9094,14 +9099,16 @@ button.prep-gun:hover { border-color: #3a4270; }
 .shopn-ico svg { stroke-width: 2; shape-rendering: geometricPrecision; }
 .shopn-tx { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
 /* (Nunito 800 named outright, no inherited weight or shadow: at 900 the names looked heavy and smudged) */
-.shopn-tile b { font-family: var(--font-ui); font-size: 15px; font-weight: 800; line-height: 1.2; text-shadow: none; -webkit-font-smoothing: antialiased; }
+.shopn-tile b { font-family: var(--font-ui); font-size: 15.5px; font-weight: 750; line-height: 1.2; text-shadow: none; }
 .shopn-pips { display: flex; gap: 3px; align-items: center; flex-wrap: wrap; }
 .shopn-pips i { width: 10px; height: 10px; border-radius: 3px; background: #3a4270; }
 .shopn-pips i.on { background: var(--gold-1); }
 .shopn-pips em { font-style: normal; font-size: 12px; font-weight: 900; color: var(--gold-1); margin-left: 2px; }
 .shopn-tile.max .shopn-pips i.on { background: #6ee7a0; }
-.shopn-panel { border-radius: 22px; background: #1a2040; padding: 20px 28px; display: flex; align-items: center; gap: 32px; min-height: 92px; }
+/* (one height whatever the upgrade: a text of two lines grew it and the tiles moved, Erick) */
+.shopn-panel { flex: none; box-sizing: border-box; height: 156px; border-radius: 22px; background: #1a2040; padding: 18px 28px; display: flex; align-items: center; gap: 32px; overflow: hidden; }
 .shopn-what { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; }
+.shopn-what span, .shopn-what .shopn-masthint { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .shopn-what b { font-family: var(--font-display); font-weight: 400; font-size: 32px; }
 .shopn-what span { font-size: 16px; color: #a9b0d8; }
 .shopn-values { display: flex; align-items: center; gap: 12px; font-family: var(--font-display); font-weight: 400; font-size: 38px; color: #a9b0d8; }
@@ -9126,10 +9133,10 @@ button.prep-gun:hover { border-color: #3a4270; }
 }
 .shopn-tile.max { border-color: rgba(110, 231, 160, 0.45); }
 .shopn-tile.max.on { border-color: var(--gold-1); }
-.shopn-pips em.shopn-inf { margin-left: 4px; font: 900 15px/1 var(--font-ui); color: #6b73a6; }
+.shopn-pips em.shopn-inf { margin-left: 4px; font: 700 16px/1 var(--font-ui); color: #7a82b4; }
 .shopn-pips em.shopn-mast {
   margin-left: 6px; padding: 2px 7px; border-radius: 999px; background: rgba(255, 210, 63, 0.14); color: var(--gold-1);
-  box-shadow: inset 0 0 0 1px rgba(255, 210, 63, 0.5); font: 800 12px/1.2 var(--font-ui); white-space: nowrap;
+  box-shadow: inset 0 0 0 1px rgba(255, 210, 63, 0.5); font: 700 12.5px/1.25 var(--font-ui); white-space: nowrap;
 }
 .shopn-tile.mastering .shopn-pips i.on { box-shadow: 0 0 6px rgba(255, 210, 63, 0.55); }
 .shopn-masthint { margin-top: 4px; font: 700 13px/1.3 var(--font-ui); color: #e8c766; }

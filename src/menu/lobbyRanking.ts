@@ -95,6 +95,13 @@ export class LobbyRanking {
     $('lrSub').before(this.waveSelect);
     // The column's room changes with the window (one column or two): as many top rows as fit again
     window.addEventListener('resize', () => requestAnimationFrame(() => this.fit()));
+    // (and whenever the list's own box changes: a layout switched after the rows came, like the next screen's taller
+    // column, showed only 3 of them)
+    let lastH = 0;
+    new ResizeObserver(() => {
+      const h = $('lrList').clientHeight;
+      if (h !== lastH) (lastH = h), requestAnimationFrame(() => this.fit());
+    }).observe($('lrList'));
     $('lrPerf').addEventListener('click', (e) => {
       if ((e.target as HTMLElement).closest('[data-signin]')) onSignIn();
     });
