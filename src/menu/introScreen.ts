@@ -1,4 +1,4 @@
-// The first time the game opens (Erick, 06/12/2026, after the Guns 'n Goblins demo): a black screen with the game's
+// The first PLAY (Erick, 06/12/2026, after the Guns 'n Goblins demo; on play, not on opening the game): a black screen with the game's
 // premise, three short lines coming in one by one; in the demo, then a note from whoever makes it (what the demo has, the
 // feedback button, the progress that carries over), signed with his Orb. Once (madorbs.intro, mirrored to the desktop
 // program's save file like the rest), never under automation (navigator.webdriver: the test browsers would find it in

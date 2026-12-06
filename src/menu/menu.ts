@@ -260,7 +260,8 @@ export class StartScreen {
       window.addEventListener('madorbs:typebought', () => void this.account.saveWavesProgress());
       const shop = new ShopNext(account, settings, () => this.renderProgress());
       this.steamMenu = new SteamMenu({
-        play: (startWave) => (nextUi() ? prepare.open() : runWaves(startWave)),
+        // (the first PLAY: the premise and, in the demo, the note before it, src/menu/introScreen.ts; Erick: on play, not on opening)
+        play: (startWave) => void showIntroOnce().then(() => (nextUi() ? prepare.open() : runWaves(startWave))),
         workshop: () => (nextUi() ? shop.open() : this.waves.openSteam()),
         orbs: () => this.picker.open(),
         stats: () => $('btnStats').click(),
@@ -268,8 +269,6 @@ export class StartScreen {
         tutorial: () => tutorial('waves'),
       });
       this.lobbyRanking.steam = true;
-      // The first time the game opens: the premise and, in the demo, the note (src/menu/introScreen.ts)
-      void showIntroOnce();
     } else {
       // (the page comes as the Waves' screen, index.html: ?ui=classic takes its pieces off)
       for (const id of ['steamMenu', 'smLogo', 'smRun']) $(id).hidden = true;
