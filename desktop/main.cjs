@@ -191,6 +191,10 @@ function createWindow() {
     if (/^https?:/.test(url) || /^steam:\/\/store\/\d+$/.test(url)) void shell.openExternal(url);
     return { action: 'deny' };
   });
+  // A picture the page saves (the stats' Share): the save dialog opens in the Pictures folder
+  win.webContents.session.on('will-download', (_e, item) => {
+    item.setSaveDialogOptions({ defaultPath: path.join(app.getPath('pictures'), item.getFilename()) });
+  });
   win.webContents.on('will-navigate', (e, url) => {
     if (url.startsWith('app://')) return;
     e.preventDefault();

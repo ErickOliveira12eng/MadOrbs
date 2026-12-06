@@ -161,7 +161,7 @@ export class StartScreen {
     // Which windows of the start screen are opened (analytics)
     const opens: [string, string][] = [['btnAccount', 'account'], ['btnStats', 'stats'], ['lrFull', 'ranking'], ['training', 'training'], ['btnControls', 'controls'], ['orbButton', 'orb'], ['orbCustomize', 'orb'], ['btnPrivate', 'private']];
     for (const [id, name] of opens) $(id).addEventListener('click', () => track('menu_open', { window: name }));
-    this.statsModal = new StatsModal(account, () => this.accountModal.open());
+    this.statsModal = new StatsModal(account, () => this.accountModal.open(), studio, settings);
     $('btnStats').addEventListener('click', () => this.statsModal.open());
     this.ranking = new RankingModal(account, () => this.accountModal.open(), studio);
     this.lobbyRanking = new LobbyRanking(

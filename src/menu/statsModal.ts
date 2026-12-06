@@ -1,16 +1,22 @@
 // The stats window (the start screen's "Stats" button): the account's online stats per game mode
 // (win rate, K/D, kills per match, the record...), or, signed out, an invitation to sign in.
 import { modeShort } from '../client/modes';
-import { loadWavesRecord } from '../client/waves';
+import { loadWavesRecord, type WavesRecord } from '../client/waves';
 import { bestWavesPower } from '../client/wavesPower';
-import { loadProgress } from '../client/wavesProgress';
-import { bigNum, num, t } from '../i18n';
+import { CHECKPOINT, loadProgress } from '../client/wavesProgress';
+import { wavesKills } from '../client/achievements';
+import { track } from '../client/analytics';
+import { bigNum, num, t, type Key } from '../i18n';
 import { ROOM_MODES, type RoomMode } from '../net/protocol';
 import { NO_STATS, type Account, type ModeStats } from './account';
-import { SKIN_ORDER, availableSkins } from './settings';
+import { icon } from './icons';
+import { frontFor, type OrbStudio } from './orbStudio';
+import { SKIN_ORDER, availableCrowns, availableSkins, skinInfo, wornCrown, type Settings } from './settings';
 import { steamUi } from './steamMenu';
+import { coreIcon } from './wavesModal';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+const clock = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.floor(sec) % 60).padStart(2, '0')}`;
 
 export class StatsModal {
   private readonly root = $('statsModal');
@@ -21,6 +27,9 @@ export class StatsModal {
     private readonly account: Account,
     /** "Sign in": opens the account window. */
     private readonly onSignIn: () => void,
+    /** Your Orb's picture (the hero and the share card). */
+    private readonly studio: OrbStudio,
+    private readonly settings: Settings,
   ) {
     for (const el of this.root.querySelectorAll('[data-close]')) el.addEventListener('click', () => this.close());
     this.root.addEventListener('pointerdown', (e) => {
@@ -80,29 +89,160 @@ export class StatsModal {
     $('statsOut').hidden = true;
     $('statsIn').hidden = false;
     $('statsModes').hidden = true;
+    this.root.querySelector('.modal-card')!.classList.add('stats-steam');
     const note = this.root.querySelector<HTMLElement>('.account-note')!;
     note.removeAttribute('data-i18n');
     note.textContent = t('steam.statsLocal');
     note.hidden = this.account.signedIn;
     const w = this.account.waves ?? loadWavesRecord();
     const p = loadProgress();
-    const clock = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.floor(sec) % 60).padStart(2, '0')}`;
-    const splits = w ? Object.entries(w.splits).map(([n, sec]) => [Number(n), sec] as const).sort((a, b) => a[0] - b[0]) : [];
-    const best = w
-      ? `<div class="stats-waves"><div class="sw-top"><span>${t('menu.waves')}</span><b>${t('ranking.bestWave', { n: w.wave })}</b>` +
-        `<small>${w.time !== null ? t('stats.wavesReached', { n: w.wave, time: clock(w.time) }) : t('stats.wavesNoTime')}</small></div>` +
-        (splits.length
-          ? `<div class="sw-splits"><em>${t('stats.wavesSplits')}</em>${splits.map(([n, sec]) => `<i>${t('stats.wavesSplit', { n, time: clock(sec) })}</i>`).join('')}</div>`
-          : '') +
-        `</div>`
+    const power = bestWavesPower(p.levels, w?.wave ?? 0).power;
+    const crowns = availableCrowns();
+    // (Erick, 05/12/2026: "muito fraca"; a hero with your Orb and the best run, the checkpoints as a trail, larger tiles,
+    // and Share: a picture of the record to paste on Discord or save)
+    const hero = w
+      ? `<div class="st-hero"><img class="st-orb" alt="" /><div class="st-best"><span class="st-label">${t('stats.bestRun')}</span>` +
+        `<b class="st-wave">${t('ranking.bestWave', { n: num(w.wave) })}</b>` +
+        `<span class="st-sub">${w.time !== null ? t('stats.wavesReached', { n: num(w.wave), time: clock(w.time) }) : t('stats.wavesNoTime')}</span>` +
+        `<span class="st-chips"><i class="pow">${icon('zap', 16)}${bigNum(power)}</i>${crowns.map((c) => `<img src="/menu/crown-${c}.png" alt="" title="${t(`orb.crown${c[0].toUpperCase()}${c.slice(1)}` as Key)}" />`).join('')}</span></div>` +
+        `<button type="button" class="st-share">${icon('share', 18)}<span>${t('stats.share')}</span></button></div>`
       : `<p class="stats-empty">${t('steam.statsNone')}</p>`;
-    const tile = (value: string, key: Parameters<typeof t>[0], cls = '') => `<div${cls ? ` class="${cls}"` : ''}><b>${value}</b><span>${t(key)}</span></div>`;
+    // The checkpoints as a trail: the ones reached with their best time, the next one locked
+    const splits = new Map(Object.entries(w?.splits ?? {}).map(([n, sec]) => [Number(n), sec]));
+    const reached = Math.floor((w?.wave ?? 0) / CHECKPOINT) * CHECKPOINT;
+    const marks: number[] = [];
+    for (let n = CHECKPOINT; n <= reached + CHECKPOINT; n += CHECKPOINT) marks.push(n);
+    const shown = marks.slice(-7);
+    const trail = w
+      ? `<div class="st-trail"><em>${t('stats.wavesSplits')}</em><ol>${shown
+          .map((n) => {
+            const sec = splits.get(n);
+            const done = n <= reached;
+            return `<li class="${done ? 'done' : 'next'}"><i>${done ? icon('check', 14) : icon('lock', 13)}</i><b>${t('stats.nextAt', { n: num(n) })}</b><small>${done && sec !== undefined ? clock(sec) : done ? '—' : ''}</small></li>`;
+          })
+          .join('')}</ol></div>`
+      : '';
+    const tile = (ico: string, value: string, label: string, cls = '') => `<div class="st-tile ${cls}"><i>${ico}</i><b>${value}</b><span>${label}</span></div>`;
     const levels = Object.values(p.levels).reduce((a, b) => a + b, 0);
     const tiles =
-      `<div class="stats-tiles">${tile(bigNum(w?.kills ?? 0), 'steam.statsRunKills')}${tile(bigNum(p.earned), 'steam.statsCores')}` +
-      `${tile(bigNum(levels), 'steam.statsLevels')}${tile(bigNum(bestWavesPower(p.levels, w?.wave ?? 0).power), 'steam.statsPower', 'record')}` +
-      `${tile(`${availableSkins().length}/${SKIN_ORDER.length}`, 'steam.statsOrbs')}</div>`;
-    $('statsBody').innerHTML = best + tiles;
+      `<div class="st-tiles">${tile(icon('swords', 20), bigNum(w?.kills ?? 0), t('steam.statsRunKills'))}` +
+      `${tile(icon('skull', 20), bigNum(wavesKills()), t('stats.totalKills'))}` +
+      `${tile(coreIcon(20), bigNum(p.earned), t('steam.statsCores'), 'cores')}` +
+      `${tile(icon('wrench', 20), bigNum(levels), t('steam.statsLevels'))}` +
+      `${tile(icon('zap', 20), bigNum(power), t('steam.statsPower'), 'gold')}` +
+      `${tile(icon('orbs', 20), `${availableSkins().length}/${SKIN_ORDER.length}`, t('steam.statsOrbs'))}</div>`;
+    $('statsBody').innerHTML = hero + trail + tiles + `<div class="st-sharebox" hidden></div>`;
+    if (!w) return;
+    const orb = $('statsBody').querySelector<HTMLImageElement>('.st-orb')!;
+    void this.orbPicture(256).then((src) => (orb.src = src));
+    $('statsBody').querySelector('.st-share')!.addEventListener('click', () => void this.openShare(w, power));
+  }
+
+  /** Your Orb as a picture, with the crown worn. */
+  private orbPicture(size: number): Promise<string> {
+    const info = skinInfo(this.settings);
+    return this.studio.picture(info, size, frontFor(info.skin), true, wornCrown(this.settings));
+  }
+
+  /** The share box: the record's picture, and copy, save or (where the system has it) share it. */
+  private async openShare(w: WavesRecord, power: number): Promise<void> {
+    const box = $('statsBody').querySelector<HTMLElement>('.st-sharebox')!;
+    if (!box.hidden) {
+      box.hidden = true;
+      return;
+    }
+    box.hidden = false;
+    box.innerHTML = `<b class="st-sharetitle">${t('stats.shareTitle')}</b><div class="st-card"></div><div class="st-actions"></div><small class="st-done" hidden>${t('stats.copied')}</small>`;
+    const blob = await this.shareCard(w, power);
+    const url = URL.createObjectURL(blob);
+    box.querySelector('.st-card')!.innerHTML = `<img src="${url}" alt="" />`;
+    const file = new File([blob], `mad-orbs-wave-${w.wave}.png`, { type: 'image/png' });
+    const text = t('stats.shareText', { n: num(w.wave) });
+    const canShare = typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] });
+    const canCopy = typeof ClipboardItem !== 'undefined' && !!navigator.clipboard?.write;
+    const actions = box.querySelector<HTMLElement>('.st-actions')!;
+    actions.innerHTML =
+      (canCopy ? `<button type="button" data-act="copy">${icon('copy', 17)}<span>${t('stats.copyImage')}</span></button>` : '') +
+      `<button type="button" data-act="save">${icon('download', 17)}<span>${t('stats.saveImage')}</span></button>` +
+      (canShare ? `<button type="button" data-act="share">${icon('share', 17)}<span>${t('stats.shareMore')}</span></button>` : '');
+    actions.onclick = (e) => {
+      const act = (e.target as HTMLElement).closest<HTMLElement>('[data-act]')?.dataset.act;
+      track('stats_share', { action: act ?? '' });
+      if (act === 'copy')
+        void navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]).then(() => (box.querySelector<HTMLElement>('.st-done')!.hidden = false));
+      else if (act === 'save') {
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = file.name;
+        a.click();
+      } else if (act === 'share') void navigator.share({ files: [file], text }).catch(() => undefined);
+    };
+  }
+
+  /** The record as a 1200 x 630 picture (a link preview's size): the logo, your Orb, the wave, the time and the numbers. */
+  private async shareCard(w: WavesRecord, power: number): Promise<Blob> {
+    const W = 1200;
+    const H = 630;
+    const c = document.createElement('canvas');
+    c.width = W;
+    c.height = H;
+    const g = c.getContext('2d')!;
+    const sky = g.createLinearGradient(0, 0, W, H);
+    sky.addColorStop(0, '#1c1550');
+    sky.addColorStop(1, '#0b0e24');
+    g.fillStyle = sky;
+    g.fillRect(0, 0, W, H);
+    const glow = g.createRadialGradient(330, 360, 20, 330, 360, 320);
+    glow.addColorStop(0, 'rgba(62, 140, 255, 0.45)');
+    glow.addColorStop(1, 'rgba(62, 140, 255, 0)');
+    g.fillStyle = glow;
+    g.fillRect(0, 0, W, H);
+    const load = (src: string) =>
+      new Promise<HTMLImageElement>((ok, no) => {
+        const img = new Image();
+        img.onload = () => ok(img);
+        img.onerror = no;
+        img.src = src;
+      });
+    const [orb, logo] = await Promise.all([this.orbPicture(440).then(load), load('/brand/logo-wide-hd.webp?v=1').catch(() => null)]);
+    g.drawImage(orb, 110, 140, 440, 440);
+    if (logo) g.drawImage(logo, 640, 40, 480, (480 * logo.height) / logo.width);
+    const display = getComputedStyle(document.documentElement).getPropertyValue('--font-display').trim() || 'sans-serif';
+    const ui = getComputedStyle(document.documentElement).getPropertyValue('--font-ui').trim() || 'sans-serif';
+    g.textAlign = 'center';
+    g.fillStyle = '#a9b0d8';
+    g.font = `800 26px ${ui}`;
+    g.fillText(t('stats.bestRun').toUpperCase(), 880, 268);
+    g.fillStyle = '#ffd23f';
+    g.font = `400 96px ${display}`;
+    g.fillText(t('ranking.bestWave', { n: num(w.wave) }), 880, 360);
+    const facts: [string, string][] = [
+      [t('stats.cardTime'), w.time !== null ? clock(w.time) : '—'],
+      [t('stats.cardKills'), bigNum(w.kills)],
+      [t('workshop.power'), bigNum(power)],
+    ];
+    facts.forEach(([label, value], i) => {
+      const x = 700 + i * 180;
+      g.fillStyle = 'rgba(255, 255, 255, 0.07)';
+      g.beginPath();
+      g.roundRect(x - 80, 400, 160, 110, 18);
+      g.fill();
+      g.fillStyle = '#eef0ff';
+      g.font = `400 40px ${display}`;
+      g.fillText(value, x, 458);
+      g.fillStyle = '#8a91c0';
+      g.font = `800 18px ${ui}`;
+      g.fillText(label.toUpperCase(), x, 490);
+    });
+    if (this.settings.name) {
+      g.fillStyle = '#eef0ff';
+      g.font = `400 34px ${display}`;
+      g.fillText(this.settings.name, 330, 610);
+    }
+    g.fillStyle = '#6b73a6';
+    g.font = `800 20px ${ui}`;
+    g.fillText('madorbs.com', 880, 590);
+    return new Promise((ok) => c.toBlob((b) => ok(b!), 'image/png'));
   }
 
   /** "All" and one button per game mode above the stats. */
