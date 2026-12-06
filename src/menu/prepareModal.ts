@@ -47,7 +47,7 @@ export class PrepareModal {
       `<section class="prep-col"><h3>${t('prep.type')}</h3><div class="prep-types" role="radiogroup" aria-label="${t('prep.type')}"></div></section>` +
       `<section class="prep-stage"><div class="prep-power"><small>${t('workshop.power')}</small><b></b><span></span></div>` +
       `<canvas width="560" height="560" aria-hidden="true"></canvas><span class="prep-pedestal" aria-hidden="true"></span>` +
-      `<h3 class="prep-name"></h3><p class="prep-bonus"></p><p class="prep-about"></p>` +
+      `<h3 class="prep-name"></h3><p class="prep-bonus"></p>` +
       `<button type="button" class="prep-custom">${icon('palette', 18)}<span>${t('menu.customize')}</span></button></section>` +
       `<section class="prep-col right"><h3>${t('workshop.weapon')}</h3><div class="prep-weapons"></div>` +
       `<h3>${t('workshop.startWave')}</h3><div class="prep-wave"><button type="button" class="prep-arrow" data-step="-1" aria-label="${t('workshop.prevWave')}">${icon('chevron_left', 22)}</button>` +
@@ -186,7 +186,6 @@ export class PrepareModal {
     const bonus = q('.prep-bonus');
     bonus.textContent = types ? t(ready ? (`orb.type.${type}.hint` as 'orb.type.soldier.hint') : 'orb.type.soon') : '';
     bonus.classList.toggle('good', ready && type !== 'default');
-    q('.prep-about').textContent = types ? t(`orb.type.${type}.about` as 'orb.type.soldier.about') : '';
     q('.prep-stage').dataset.type = type;
     // The Power: what the Workshop gives, then the weapon's and the type's share
     const lv = loadProgress().levels;

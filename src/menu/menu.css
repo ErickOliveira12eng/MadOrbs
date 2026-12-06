@@ -8986,7 +8986,7 @@ html.next-ui .steam-menu #smTutorial > span:first-child { color: #6ee7a0; backgr
 /* (no types column for everyone but the testers: the stage and the choices) */
 .prep.no-types .prep-body { grid-template-columns: minmax(0, 1fr) 420px; }
 .prep.no-types .prep-body > .prep-col:not(.right) { display: none; }
-.prep.no-types .prep-name:empty, .prep.no-types .prep-bonus:empty, .prep.no-types .prep-about:empty { display: none; }
+.prep.no-types .prep-name:empty, .prep.no-types .prep-bonus:empty { display: none; }
 .prep-col { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
 .prep-col h3 { margin: 0; font-size: 13px; font-weight: 900; letter-spacing: 2px; text-transform: uppercase; color: var(--gold-1); }
 .prep-col.right h3:not(:first-child) { margin-top: 8px; }
@@ -9022,7 +9022,6 @@ html.next-ui .steam-menu #smTutorial > span:first-child { color: #6ee7a0; backgr
 }
 .prep-stage .prep-name { margin: 6px 0 0; text-transform: none; letter-spacing: 0; color: #eef0ff; font-family: var(--font-display); font-weight: 400; font-size: 50px; line-height: 1; }
 .prep-bonus { margin: 4px 0 0; font-size: 19px; font-weight: 900; color: #a9b0d8; }
-.prep-about { margin: 0; font-size: 15px; color: #a9b0d8; }
 .prep-custom {
   position: relative; z-index: 2; margin-top: 12px; display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 20px; border-radius: 999px;
   border: 1px solid #3a4270; background: rgba(16, 20, 43, 0.7); color: #eef0ff; font: 800 15px/1 var(--font-ui); cursor: pointer;
