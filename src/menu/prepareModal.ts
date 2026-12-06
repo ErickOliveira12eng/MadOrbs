@@ -44,13 +44,13 @@ export class PrepareModal {
       `<header class="prep-head"><h2 id="prepTitle">${t('prep.title')}</h2><span class="prep-record"></span>` +
       `<button type="button" class="prep-x" data-close aria-label="${t('prep.back')}">${icon('x', 26)}</button></header>` +
       `<div class="prep-body">` +
-      `<section class="prep-col"><h3>1 · ${t('prep.type')}</h3><div class="prep-types" role="radiogroup" aria-label="${t('prep.type')}"></div></section>` +
+      `<section class="prep-col"><h3>${t('prep.type')}</h3><div class="prep-types" role="radiogroup" aria-label="${t('prep.type')}"></div></section>` +
       `<section class="prep-stage"><div class="prep-power"><small>${t('workshop.power')}</small><b></b><span></span></div>` +
       `<canvas width="560" height="560" aria-hidden="true"></canvas><span class="prep-pedestal" aria-hidden="true"></span>` +
       `<h3 class="prep-name"></h3><p class="prep-bonus"></p><p class="prep-about"></p>` +
       `<button type="button" class="prep-custom">${icon('palette', 18)}<span>${t('menu.customize')}</span></button></section>` +
-      `<section class="prep-col right"><h3>2 · ${t('workshop.weapon')}</h3><div class="prep-weapons"></div>` +
-      `<h3>3 · ${t('workshop.startWave')}</h3><div class="prep-wave"><button type="button" class="prep-arrow" data-step="-1" aria-label="${t('workshop.prevWave')}">${icon('chevron_left', 22)}</button>` +
+      `<section class="prep-col right"><h3>${t('workshop.weapon')}</h3><div class="prep-weapons"></div>` +
+      `<h3>${t('workshop.startWave')}</h3><div class="prep-wave"><button type="button" class="prep-arrow" data-step="-1" aria-label="${t('workshop.prevWave')}">${icon('chevron_left', 22)}</button>` +
       `<div><b></b><small></small></div><button type="button" class="prep-arrow" data-step="1" aria-label="${t('workshop.nextWave')}">${icon('chevron_right', 22)}</button></div>` +
       `<button type="button" class="prep-play">${icon('play', 30)}<span><b>${t('steam.play')}</b><small></small></span></button>` +
       `<p class="prep-hint">${t('prep.enter')}</p></section>` +

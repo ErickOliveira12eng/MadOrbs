@@ -9,6 +9,8 @@ import '../client/engine/renderer'; // colour management off, like the game
 import { createGluSphere, loadSkinBase, recolorSkin, recolorSkinHD } from '../client/render/baboRenderer';
 import type { SkinInfo } from '../sim/player';
 import { weaponDefs } from '../sim/gameVar';
+import { WEAPON_SMG } from '../sim/constants';
+import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { createDkoObject3D, loadDko } from '../client/engine/dko';
 
 const SIZE = 1024;
@@ -45,8 +47,14 @@ export function turning(skin: string, t: number, speed: number): THREE.Quaternio
 const CROWN_FRONT = -Math.PI / 2;
 /** Where an Orb holding a weapon aims in the studio: to the viewer's right and a little towards them. */
 const WEAPON_AIM = -Math.PI * 0.38;
-/** How far the held weapon sits out of the Orb in the studio (the Orb's radius is 0.25). */
-const WEAPON_OUT = 0.09;
+/**
+ * How far a held weapon sits out of the Orb in the studio (the Orb's radius is 0.25): only the SMG, short, whose body hid
+ * inside the Orb seen from the front; the others where the game holds them (Erick: pushed out, the chain gun and the
+ * double machine gun came off the Orb and the bazooka sat too far forward).
+ */
+const WEAPON_OUT: Partial<Record<number, number>> = { [WEAPON_SMG]: 0.09 };
+/** The studio's weapons smooth over edges under this angle (the round barrels read as round, not as eight flat faces). */
+const WEAPON_CREASE = (52 * Math.PI) / 180;
 
 /** A worn crown on a turning orb (the pedestal, the picker): it sways a little around the front, upright. */
 export const crownSway = (t: number): number => CROWN_FRONT + Math.sin(t * 0.7) * 0.45;
@@ -126,7 +134,12 @@ export class OrbStudio {
       void loadDko(def.model)
         .then((model) => {
           const holder = new THREE.Group();
-          holder.add(createDkoObject3D(model, 0));
+          const obj = createDkoObject3D(model, 0);
+          // (seen this big, the models' flat faces showed: a smooth shading over the soft edges, the hard ones kept)
+          obj.traverse((o) => {
+            if (o instanceof THREE.Mesh) o.geometry = toCreasedNormals(o.geometry, WEAPON_CREASE);
+          });
+          holder.add(obj);
           holder.scale.setScalar(0.005);
           holder.position.z = -0.25;
           holder.visible = false;
@@ -155,8 +168,9 @@ export class OrbStudio {
         g.visible = true;
         g.rotation.z = aim;
         // (pushed out along its barrel: seen from the front, a short weapon's body hid inside the Orb; the game sees it from above)
-        g.position.x = -Math.sin(aim) * WEAPON_OUT;
-        g.position.y = Math.cos(aim) * WEAPON_OUT;
+        const out = WEAPON_OUT[weapon] ?? 0;
+        g.position.x = -Math.sin(aim) * out;
+        g.position.y = Math.cos(aim) * out;
       }
     }
     for (const [name, gear] of this.gears) if (gear) gear.group.visible = name === type;
