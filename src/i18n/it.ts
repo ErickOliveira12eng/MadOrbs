@@ -946,6 +946,7 @@ export const it: Partial<Record<Key, string>> = {
   'prep.type': "Tipo",
   'prep.record': "Record: ondata",
   'prep.enter': "Invio gioca con queste scelte",
+  'prep.typeLocked': 'Scegli un tipo che possiedi per giocare',
   'prep.fromWeapon': "Arma +{n}",
   'prep.fromType': "Tipo +{n}",
   'prep.unlock': "Sblocca",

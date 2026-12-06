@@ -590,10 +590,8 @@ export class WavesTutorial extends Tutorial {
           title: t('tut.w.end.title'),
           text: t('tut.w.end.text'),
           keys: [],
-          buttons: [
-            { action: 'play', label: t('tut.w.end.play') },
-            { action: 'menu', label: t('waves.menu') },
-          ],
+          // (back to the start screen only, Erick 06/12/2026: from there PLAY, the prepare screen and the run)
+          buttons: [{ action: 'menu', label: t('waves.menu') }],
         },
         goal: () => t('tut.done'),
         done: () => false,

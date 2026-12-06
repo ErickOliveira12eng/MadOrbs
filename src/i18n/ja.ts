@@ -946,6 +946,7 @@ export const ja: Partial<Record<Key, string>> = {
   'prep.type': "タイプ",
   'prep.record': "記録：ウェーブ",
   'prep.enter': "Enterでこの選択でプレイ",
+  'prep.typeLocked': 'プレイするには持っているタイプを選んでください',
   'prep.fromWeapon': "武器 +{n}",
   'prep.fromType': "タイプ +{n}",
   'prep.unlock': "解放",

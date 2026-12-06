@@ -946,6 +946,7 @@ export const ru: Partial<Record<Key, string>> = {
   'prep.type': "Тип",
   'prep.record': "Рекорд: волна",
   'prep.enter': "Enter — играть с этим выбором",
+  'prep.typeLocked': 'Выбери тип, который у тебя есть, чтобы играть',
   'prep.fromWeapon': "Оружие +{n}",
   'prep.fromType': "Тип +{n}",
   'prep.unlock': "Открыть",

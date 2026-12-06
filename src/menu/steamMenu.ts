@@ -123,8 +123,26 @@ export class SteamMenu {
     this.render();
   }
 
+  /**
+   * A menu label too long for its button gets a smaller font, a pixel at a time (Erick, 06/12/2026: the Spanish "¿Qué te
+   * está pareciendo?" was cut in every screen size; tools/debug/menufit.mjs checks the 16 languages). The lobby is zoomed
+   * as a whole, so the room each label has is the same on every screen.
+   */
+  private fitLabels(): void {
+    for (const b of document.querySelectorAll<HTMLElement>('#steamMenu .sm-item b')) {
+      b.style.fontSize = '';
+      if (!b.offsetParent) continue;
+      let size = parseFloat(getComputedStyle(b).fontSize);
+      while (b.scrollWidth > b.clientWidth + 1 && size > 12) {
+        size -= 1;
+        b.style.fontSize = `${size}px`;
+      }
+    }
+  }
+
   /** The run and the buttons' lines, from this browser's record and Workshop (again whenever the lobby's numbers change). */
   render(): void {
+    this.fitLabels();
     const record = this.record();
     const p = loadProgress();
     const { startWave, startWeapon } = WavesModal.startChoice();

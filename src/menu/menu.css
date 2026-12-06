@@ -9095,9 +9095,12 @@ button.prep-gun:hover { border-color: #3a4270; }
 .prep-play span { display: flex; flex-direction: column; align-items: flex-start; }
 .prep-play b { font-family: var(--font-display); font-weight: 400; font-size: 44px; line-height: 1; }
 .prep-play small { font-size: 14px; font-weight: 900; }
-.prep-play:hover { filter: brightness(1.05); }
-.prep-play:active { transform: translateY(3px); box-shadow: 0 3px 0 #b8860b; }
+.prep-play:not(:disabled):hover { filter: brightness(1.05); }
+.prep-play:not(:disabled):active { transform: translateY(3px); box-shadow: 0 3px 0 #b8860b; }
+/* (a type not the player's yet looked at: no PLAY, Erick, 06/12/2026) */
+.prep-play:disabled { cursor: not-allowed; color: #8a91c0; background: #2a3058; box-shadow: 0 6px 0 #1a1e3c; }
 .prep-hint { margin: 0; text-align: center; font-size: 12.5px; color: #8a91c0; }
+.prep-hint.warn { color: var(--gold-1); font-weight: 800; font-size: 14px; }
 
 /* The cleaner Workshop */
 /* (Lilita One has one weight: a bold asked of it is drawn fake and the letters run into each other) */

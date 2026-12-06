@@ -946,6 +946,7 @@ export const zhTw: Partial<Record<Key, string>> = {
   'prep.type': "類型",
   'prep.record': "最高波次",
   'prep.enter': "Enter 以這些選擇開始",
+  'prep.typeLocked': '請選擇你擁有的類型來開始遊戲',
   'prep.fromWeapon': "武器 +{n}",
   'prep.fromType': "類型 +{n}",
   'prep.unlock': "解鎖",

@@ -167,7 +167,8 @@ export class PrepareModal {
   }
 
   private play(): void {
-    this.type = this.worn();
+    // (a type not the player's yet: no run with it, nor with another one behind its back; Erick)
+    if (!typeOpen(this.type)) return;
     this.remember();
     this.close();
     this.onPlay(this.wave);
@@ -238,14 +239,13 @@ export class PrepareModal {
     q('.prep-wave b').textContent = `${t('workshop.waveLabel')} ${num(this.wave)}`;
     const bossWave = Math.max(WAVES.bossEvery, Math.ceil(this.wave / WAVES.bossEvery) * WAVES.bossEvery);
     q('.prep-wave small').textContent = t('lobby.nextBoss', { name: t(`boss.${bossKind(bossWave)}`), n: num(bossWave) });
-    q('.prep-play small').textContent = [`${t('workshop.waveLabel')} ${num(this.wave)}`, weaponLook(this.weapon).name, ...(this.worn() !== 'default' ? [t(`orb.type.${this.worn()}`)] : [])].join(' · ');
-  }
-
-
-  /** The type PLAY wears: the one looked at when it is the player's, else the one worn before. */
-  private worn(): OrbType {
-    if (typeOpen(this.type)) return this.type;
-    return typeOpen(this.settings.orbType) ? this.settings.orbType : 'default';
+    // PLAY only with a type the player has (Erick: a locked one looked at mustn't seem playable)
+    const mine = typeOpen(type);
+    q<HTMLButtonElement>('.prep-play').disabled = !mine;
+    q('.prep-play small').textContent = [`${t('workshop.waveLabel')} ${num(this.wave)}`, weaponLook(this.weapon).name, ...(type !== 'default' ? [t(`orb.type.${type}`)] : [])].join(' · ');
+    const hint = q('.prep-hint');
+    hint.textContent = mine ? t('prep.enter') : t('prep.typeLocked');
+    hint.classList.toggle('warn', !mine);
   }
 
   /** Each type's little Orb: the player's skin and colours wearing its gear. */

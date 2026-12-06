@@ -1368,6 +1368,7 @@ export const en = {
   'prep.type': "Type",
   'prep.record': "Record: wave",
   'prep.enter': "Enter plays with these choices",
+  'prep.typeLocked': 'Pick a type you own to play',
   'prep.fromWeapon': "Weapon +{n}",
   'prep.fromType': "Type +{n}",
   'prep.unlock': "Unlock",

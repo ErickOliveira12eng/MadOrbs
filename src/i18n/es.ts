@@ -1358,6 +1358,7 @@ export const es: Record<Key, string> = {
   'prep.type': "Tipo",
   'prep.record': "Récord: oleada",
   'prep.enter': "Enter juega con estas opciones",
+  'prep.typeLocked': 'Elige un tipo que tengas para jugar',
   'prep.fromWeapon': "Arma +{n}",
   'prep.fromType': "Tipo +{n}",
   'prep.unlock': "Desbloquear",

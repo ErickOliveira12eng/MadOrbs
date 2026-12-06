@@ -946,6 +946,7 @@ export const tr: Partial<Record<Key, string>> = {
   'prep.type': "Tür",
   'prep.record': "Rekor: dalga",
   'prep.enter': "Enter bu seçimlerle oynar",
+  'prep.typeLocked': 'Oynamak için sahip olduğun bir tür seç',
   'prep.fromWeapon': "Silah +{n}",
   'prep.fromType': "Tür +{n}",
   'prep.unlock': "Kilidi aç",

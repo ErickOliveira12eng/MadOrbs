@@ -946,6 +946,7 @@ export const ko: Partial<Record<Key, string>> = {
   'prep.type': "유형",
   'prep.record': "기록: 웨이브",
   'prep.enter': "Enter로 이 선택으로 플레이",
+  'prep.typeLocked': '플레이하려면 보유한 타입을 고르세요',
   'prep.fromWeapon': "무기 +{n}",
   'prep.fromType': "유형 +{n}",
   'prep.unlock': "잠금 해제",

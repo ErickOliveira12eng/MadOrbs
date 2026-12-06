@@ -946,6 +946,7 @@ export const zh: Partial<Record<Key, string>> = {
   'prep.type': "类型",
   'prep.record': "最高波次",
   'prep.enter': "回车以这些选择开始",
+  'prep.typeLocked': '请选择你拥有的类型来开始游戏',
   'prep.fromWeapon': "武器 +{n}",
   'prep.fromType': "类型 +{n}",
   'prep.unlock': "解锁",

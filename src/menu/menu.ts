@@ -101,6 +101,8 @@ export class StartScreen {
   private playedTab: 'online' | 'waves' | 'vesuvius' | null = null;
   /** The Steam start screen to try (?ui=steam, src/menu/steamMenu.ts); null on the official one. */
   private steamMenu: SteamMenu | null = null;
+  /** The new Workshop (src/menu/shopNext.ts), on the new screens */
+  private shopNext: ShopNext | null = null;
   private readonly room: RoomModal;
   /** The account whose Orb was already brought into this page's settings. */
   private orbSyncedFor = '';
@@ -247,13 +249,10 @@ export class StartScreen {
         if (wp.startWave !== startWave) saveWavesProgress({ ...wp, startWave });
         // (the first run: the premise just before it starts, src/menu/introScreen.ts; Erick: when the match is about to
         // begin, not on opening the game nor on the PLAY that opens the prepare screen)
-        void showPremiseOnce().then(() => this.firstTime('waves')).then((a) => {
-          if (a === 'tutorial') tutorial('waves');
-          else if (a === 'play' || a === 'none') {
-            this.play('offline', false);
-            this.playedTab = 'waves';
-            onWaves();
-          }
+        void showPremiseOnce().then(() => {
+          this.play('offline', false);
+          this.playedTab = 'waves';
+          onWaves();
         });
       };
       // The next screens to try (?ui=next, the testers: src/menu/nextUi.ts): PLAY opens the prepare screen, the Workshop is the cleaner one
@@ -261,9 +260,16 @@ export class StartScreen {
       // (a type bought goes to the account too: supabase/migrations/20261206120000_waves_orb_types.sql)
       window.addEventListener('madorbs:typebought', () => void this.account.saveWavesProgress());
       const shop = new ShopNext(account, settings, () => this.renderProgress());
+      this.shopNext = shop;
       this.steamMenu = new SteamMenu({
-        // (the first PLAY: the premise and, in the demo, the note before it, src/menu/introScreen.ts; Erick: on play, not on opening)
-        play: (startWave) => (nextUi() ? prepare.open() : runWaves(startWave)),
+        // The very first PLAY (Erick, 06/12/2026): the tutorial question; the tutorial ends back on the start screen,
+        // "play now" opens the prepare screen (whose PLAY shows the premise and starts the run)
+        play: (startWave) =>
+          void this.firstTime('waves').then((a) => {
+            if (a === 'tutorial') tutorial('waves');
+            else if ((a === 'play' || a === 'none') && nextUi()) prepare.open();
+            else if (a === 'play' || a === 'none') runWaves(startWave);
+          }),
         workshop: () => (nextUi() ? shop.open() : this.waves.openSteam()),
         orbs: () => this.picker.open(),
         stats: () => $('btnStats').click(),
@@ -559,7 +565,9 @@ export class StartScreen {
   openWaves(mode: 'waves' | 'vesuvius' | 'horde' = 'waves'): void {
     this.lobbyRanking.showTab(mode === 'horde' ? 'waves' : mode);
     // (the Steam screen to try: its Workshop, the shop half)
-    if (this.steamMenu && mode === 'waves') this.waves.openSteam();
+    // (the new Workshop when the new screens are on: the end of a run's Workshop button opened the old one, Erick 06/12/2026)
+    if (this.steamMenu && mode === 'waves' && nextUi() && this.shopNext) this.shopNext.open();
+    else if (this.steamMenu && mode === 'waves') this.waves.openSteam();
     else this.waves.open(mode);
   }
 
