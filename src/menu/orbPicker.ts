@@ -12,7 +12,7 @@ import { loadWavesRecord } from '../client/waves';
 import { prizeArt, prizeName } from '../client/wavesPrize';
 import { nextUi } from './nextUi';
 import { icon } from './icons';
-import { t } from '../i18n';
+import { t, type Key } from '../i18n';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -252,7 +252,7 @@ export class OrbPicker {
     for (const [skin, canvas] of this.thumbs) canvas.parentElement!.setAttribute('aria-selected', String(skin === this.settings.skin));
     for (const b of $('orbTypes').querySelectorAll<HTMLButtonElement>('[data-type]')) b.setAttribute('aria-checked', String(b.dataset.type === this.settings.orbType));
     const type = this.settings.orbType;
-    $('orbTypeHint').textContent = t(type === 'default' || type === 'soldier' ? `orb.type.${type}.hint` : 'orb.type.soon');
+    $('orbTypeHint').textContent = t(`orb.type.${type}.hint` as Key);
     const worn = wornCrown(this.settings);
     const open = availableCrowns();
     for (const b of $('orbCrowns').querySelectorAll<HTMLButtonElement>('[data-crown]')) {

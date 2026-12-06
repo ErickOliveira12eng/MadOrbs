@@ -13,7 +13,7 @@
 // anywhere (a ranking can recompute it from the levels the account keeps, waves_progress).
 import { WEAPON_BAZOOKA, WEAPON_CHAIN_GUN, WEAPON_DUAL_MACHINE_GUN, WEAPON_FLAME_THROWER, WEAPON_SMG } from '../sim/constants';
 import { WAVES } from './waves';
-import { SOLDIER_DAMAGE, type OrbType } from '../sim/orbTypes';
+import { BOMBER_DAMAGE, BOMBER_GRENADES, COLLECTOR_ENERGY, GLASS_CRIT, RUNNER_SPEED, SOLDIER_DAMAGE, TANK_ARMOR, type OrbType } from '../sim/orbTypes';
 import { BARRIER_SIZE, BREATHER, DASH_COOLDOWN, SECOND_WIND_LIFE, SHOCK, SHOCK_COOLDOWN, UPGRADE_STEP, startWeapons, type Levels, workshopFactor } from './wavesProgress';
 
 /**
@@ -45,23 +45,29 @@ export interface WavesPower {
   growth: number;
 }
 
-/** `type`: the Orb type worn (src/sim/orbTypes.ts): the Soldier's main weapon hits harder; the others change nothing yet. */
+/**
+ * `type`: the Orb type worn (src/sim/orbTypes.ts), each in its part: the Soldier's main weapon, the Glass's critical hits
+ * (double damage) and the Bomber's grenades in the attack (her two more grenades about one Workshop level: the bag and a
+ * spawn's, not every spawn's); the Tank's armour and the Runner's speed in the toughness; the Collector's energy in the
+ * growth (the cards come sooner; about a third of what it adds, like the luck).
+ */
 export function wavesPower(lv: Levels, weapon: number, type: OrbType | null = null): WavesPower {
   const hit = workshopFactor('damage', lv.damage);
   const shock = lv.shock ? (SHOCK_TARGETS * SHOCK.lives * SHOCK_USE) / SHOCK_COOLDOWN[lv.shock] : 0;
   // (the grenades get only part of the damage: WAVES.grenadeBonus)
-  const grenades = GRENADE_ATTACK * lv.grenades * (1 + (hit - 1) * WAVES.grenadeBonus);
-  const main = type === 'soldier' ? SOLDIER_DAMAGE : 1;
+  const bomber = type === 'bomber';
+  const grenades = GRENADE_ATTACK * (lv.grenades + (bomber ? BOMBER_GRENADES / 2 : 0)) * (1 + (hit - 1) * WAVES.grenadeBonus) * (bomber ? BOMBER_DAMAGE : 1);
+  const main = (type === 'soldier' ? SOLDIER_DAMAGE : 1) * (type === 'glass' ? 1 + GLASS_CRIT : 1);
   const attack = (WEAPON_POWER[weapon] ?? 1) * hit * main * workshopFactor('fire', lv.fire) + hit * shock + grenades;
 
   const lives = WAVES.lives + lv.lives;
   const toughness =
-    (workshopFactor('life', lv.life) / workshopFactor('armor', lv.armor)) *
+    (workshopFactor('life', lv.life) / workshopFactor('armor', lv.armor) / (type === 'tank' ? TANK_ARMOR : 1)) *
     // the shield takes its share of a life, again and again (it refills after a few seconds unhurt): worth about twice
     // its size (tools/waves-sim.ts, 23/10/2026: a level adds as much a Core as the life does)
     (1 + 2 * BARRIER_SIZE[lv.barrier]) *
     // faster, fewer blows land
-    Math.sqrt(1 + UPGRADE_STEP.speed * lv.speed) *
+    Math.sqrt((1 + UPGRADE_STEP.speed * lv.speed) * (type === 'runner' ? RUNNER_SPEED : 1)) *
     // (untouchable while it lasts since 23/10/2026)
     (lv.dash ? 1 + 0.6 / DASH_COOLDOWN[lv.dash] : 1) *
     (1 + 0.4 * BREATHER[lv.breather]) *
@@ -70,7 +76,8 @@ export function wavesPower(lv: Levels, weapon: number, type: OrbType | null = nu
     (1 + (SECOND_WIND_LIFE * lv.secondWind) / lives) *
     (lives / WAVES.lives);
 
-  const growth = (1 + 0.4 * UPGRADE_STEP.luck * lv.luck) * (1 + 0.02 * lv.cap) * (1 + 0.03 * lv.reroll);
+  const growth =
+    (1 + 0.4 * UPGRADE_STEP.luck * lv.luck) * (1 + 0.02 * lv.cap) * (1 + 0.03 * lv.reroll) * (type === 'collector' ? 1 + (COLLECTOR_ENERGY - 1) / 3 : 1);
   return { power: Math.round(100 * Math.sqrt(attack * toughness) * growth), attack, toughness, growth };
 }
 

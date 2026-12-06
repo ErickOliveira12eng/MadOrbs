@@ -249,7 +249,7 @@ export class VesuviusRun {
     me.ownColors = true;
     me.barrierMax = FORGE_BARRIER[levels.barrier];
     me.barrier = me.barrierMax;
-    me.maxGrenades = Math.max(me.maxGrenades, 2 + levels.grenades);
+    me.maxGrenades = Math.max(3, 2 + levels.grenades);
     me.lifePackChance = 0;
     me.grenadeDropChance = 0;
     // The volcano: huge, standing in the middle, a bar of many (its damage numbers in points), two phases to go before

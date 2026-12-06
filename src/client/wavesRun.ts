@@ -9,6 +9,7 @@ import { desktopApi } from './desktop';
 import * as THREE from 'three';
 import { BotController } from '../sim/bot';
 import { PLAYER_STATUS_DEAD, PLAYER_TEAM_BLUE, PLAYER_TEAM_RED, PROJECTILE_DROPED_WEAPON, PROJECTILE_ROCKET, TICK, WEAPON_BAZOOKA, WEAPON_COCKTAIL_MOLOTOV, WEAPON_GRENADE, WEAPON_KNIVES, WEAPON_NUCLEAR, WEAPON_PHOTON_RIFLE, WEAPON_SNIPER } from '../sim/constants';
+import { COLLECTOR_ENERGY } from '../sim/orbTypes';
 import type { Game } from '../sim/game';
 import { weaponDefs } from '../sim/gameVar';
 import type { Player, SkinInfo } from '../sim/player';
@@ -470,7 +471,7 @@ export class WavesRun {
     ctx.me.barrier = ctx.me.barrierMax;
     ctx.me.secondWind = ctx.levels.secondWind;
     // The Workshop's grenades make the bag bigger too: what lies on the floor fills it up to that
-    ctx.me.maxGrenades = Math.max(ctx.me.maxGrenades, 2 + ctx.levels.grenades);
+    ctx.me.maxGrenades = Math.max(3, 2 + ctx.levels.grenades);
     // and get only part of the damage bonuses
     ctx.me.grenadeBonus = WAVES.grenadeBonus;
     // A grenade or molotov stops his gun only while it is thrown (Erick, 01/11/2026)
@@ -1864,7 +1865,8 @@ export class WavesRun {
 
   /** Energy taken: the levels it fills, each one's cards after the one on screen. */
   private gainEnergy(n: number): void {
-    this.energy += n;
+    // (the Collector fills them faster: src/sim/orbTypes.ts)
+    this.energy += n * (this.ctx.me.orbType === 'collector' ? COLLECTOR_ENERGY : 1);
     while (this.energy >= this.need(this.level)) {
       this.energy -= this.need(this.level);
       this.level++;

@@ -1,6 +1,6 @@
 // Port of Player.cpp / PlayerUpdate.cpp (simulation side).
 import type { CrownTier } from './crowns';
-import { SOLDIER_DAMAGE, type OrbType } from './orbTypes';
+import { BOMBER_DAMAGE, BOMBER_GRENADES, GLASS_CRIT, RUNNER_SPEED, SOLDIER_DAMAGE, TANK_ARMOR, type OrbType } from './orbTypes';
 import { newFeats, onDeath, onKill } from './feats';
 import {
   GAME_TYPE_CTF,
@@ -187,7 +187,14 @@ export class Player {
   /** The chance this player drops its weapon when killed (always in the original; the waves' bots: the life pack's). */
   weaponDropChance = 1;
   /** Grenades this player can carry (the original's 3; the waves' Workshop makes the bag bigger). */
-  maxGrenades = 3;
+  /** The grenade bag (3 in the original; the Workshop's grenades make it bigger), the Bomber's two more on top. */
+  get maxGrenades(): number {
+    return this.grenadeBag + (this.orbType === 'bomber' ? BOMBER_GRENADES : 0);
+  }
+  set maxGrenades(n: number) {
+    this.grenadeBag = n;
+  }
+  private grenadeBag = 3;
   /** Spawns only at the spawn points near the map's edges, never the middle ones (the waves' bots). */
   edgeSpawn = false;
   /**
@@ -289,6 +296,23 @@ export class Player {
   /** The bonus of the main weapon's own hits: the shot cards' (weaponBoost) and the Soldier's. */
   get mainBoost(): number {
     return this.weaponBoost * (this.orbType === 'soldier' ? SOLDIER_DAMAGE : 1);
+  }
+  /** The bonus of its own blows with `weaponID`: the main weapon's (mainBoost), the Bomber's grenades and molotovs. */
+  boostFor(weaponID: number): number {
+    if (this.weapon && weaponID === this.weapon.weaponID) return this.mainBoost;
+    return this.orbType === 'bomber' && (weaponID === WEAPON_GRENADE || weaponID === WEAPON_COCKTAIL_MOLOTOV) ? BOMBER_DAMAGE : 1;
+  }
+  /** Its chance of a critical hit: the cards' and the Glass's. */
+  get critOdds(): number {
+    return this.critChance + (this.orbType === 'glass' ? GLASS_CRIT : 0);
+  }
+  /** The Runner's movement bonus (1 for the others). */
+  get typeSpeed(): number {
+    return this.orbType === 'runner' ? RUNNER_SPEED : 1;
+  }
+  /** What a blow takes from it: the waves' armour and the Tank's. */
+  get armor(): number {
+    return this.armorBoost * (this.orbType === 'tank' ? TANK_ARMOR : 1);
   }
   /** Seconds before the Double shot card's second volley (0: none waiting). */
   private extraShotIn = 0;
@@ -684,7 +708,7 @@ export class Player {
 
   /** The speed power-ups and the ice shots' chill (the waves): the acceleration, the top speed and (HANDLING.grip) the friction. */
   get pace(): number {
-    return this.game.pace * this.speedBoost * (1 - this.chill) * (this.dashLeft > 0 ? 1 : this.drag);
+    return this.game.pace * this.speedBoost * this.typeSpeed * (1 - this.chill) * (this.dashLeft > 0 ? 1 : this.drag);
   }
 
   /** The part of its weapon's original recoil each shot gives (HANDLING; the waves' rapid fire: less per shot, the same per second). */
@@ -1110,7 +1134,7 @@ export class Player {
     this.grenadeDelay = 0;
     this.gunWait = 0;
     this.meleeDelay = 0;
-    this.nbGrenadeLeft = 2;
+    this.nbGrenadeLeft = 2 + (this.orbType === 'bomber' ? BOMBER_GRENADES : 0);
     this.nbMolotovLeft = 1;
     this.screenHit = 0;
     this.rocketInAir = false;
@@ -1276,7 +1300,7 @@ export class Player {
           alive: this.status === PLAYER_STATUS_ALIVE,
           life: this.life,
           lifeMax: this.lifeMax,
-          toughness: this.damageScale * this.armorBoost,
+          toughness: this.damageScale * this.armor,
           dodge: this.dodgeChance,
           dashing: this.dashLeft > 0,
           reflect: this.reflectTime > 0 ? this.reflectBlock : 0,
@@ -1290,8 +1314,8 @@ export class Player {
           damage: cdamage,
           self: from === this,
           enemy: from.teamID !== this.teamID,
-          boost: (1 + (from.damageBoost - 1) * bonus) * from.shotScale * (from.weapon && fromWeaponID === from.weapon.weaponID ? from.mainBoost : 1) * this.slainBy(from),
-          crit: canCrit ? from.critChance : 0,
+          boost: (1 + (from.damageBoost - 1) * bonus) * from.shotScale * from.boostFor(fromWeaponID) * this.slainBy(from),
+          crit: canCrit ? from.critOdds : 0,
           reaper: from.reaper,
         },
         Math.random,
@@ -1309,11 +1333,11 @@ export class Player {
       crit = landed.crit;
     } else {
       // A tougher babo (the campaign's bosses); the waves' power-ups (fury on the shooter, shield here)
-      cdamage *= this.damageScale * this.armorBoost;
+      cdamage *= this.damageScale * this.armor;
       if (from !== this) cdamage *= (1 + (from.damageBoost - 1) * bonus) * from.shotScale * this.slainBy(from);
-      if (from !== this && from.weapon && fromWeaponID === from.weapon.weaponID) cdamage *= from.mainBoost;
+      if (from !== this) cdamage *= from.boostFor(fromWeaponID);
       // The waves' cards: a critical hit (double damage), a dodged one (both shown: the damage numbers)
-      crit = from !== this && canCrit && from.critChance > 0 && Math.random() < from.critChance;
+      crit = from !== this && canCrit && from.critOdds > 0 && Math.random() < from.critOdds;
       if (crit) cdamage *= 2;
       // The Reaper card on a boss below its share: more damage (the others fall: below)
       if (from !== this && from.reaper > 0 && !this.executable && this.life < from.reaper) cdamage *= REAPER_BOSS;
@@ -1441,7 +1465,7 @@ export class Player {
       if (this.poisonLeft <= 0) this.poisonDps = 0;
       return;
     }
-    this.applyDamage((this.poisonDps * delay * this.damageScale * this.armorBoost) / this.lifeMax, from, from.weapon?.weaponID ?? WEAPON_SMG, true);
+    this.applyDamage((this.poisonDps * delay * this.damageScale * this.armor) / this.lifeMax, from, from.weapon?.weaponID ?? WEAPON_SMG, true);
     if (this.life <= Number.EPSILON && !this.secondChance()) this.dieSV(from, from.weapon?.weaponID ?? WEAPON_SMG, false);
   }
 

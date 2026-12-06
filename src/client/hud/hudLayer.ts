@@ -1143,15 +1143,15 @@ export class HudLayer {
     const x = (v: number) => `×${num(Math.round(v * 100) / 100)}`;
     const pct = (v: number) => `${Math.round(v * 100)}%`;
     const stat = (label: string, value: string, on: boolean) => `<div class="h-wst${on ? ' on' : ''}"><span>${label}</span><b>${value}</b></div>`;
-    const defence = 1 - me.armorBoost;
+    const defence = 1 - me.armor;
     const stats =
       stat(t('up.life'), `${Math.round(Math.max(0, me.life) * me.lifeMax * 100)} / ${Math.round(me.lifeMax * 100)}`, me.lifeMax > 1) +
       stat(t('up.barrier'), me.barrierMax > 0 ? `${Math.round(me.barrier * 100)} / ${Math.round(me.barrierMax * 100)}` : '—', me.barrierMax > 0) +
       stat(t('up.damage'), x(me.damageBoost * me.mainBoost), me.damageBoost * me.mainBoost > 1) +
       stat(t('up.fire'), x(me.fireBoost), me.fireBoost > 1) +
-      stat(t('up.speed'), x(me.speedBoost), me.speedBoost > 1) +
+      stat(t('up.speed'), x(me.speedBoost * me.typeSpeed), me.speedBoost * me.typeSpeed > 1) +
       stat(t('up.armor'), defence > 0.005 ? `−${pct(defence)}` : '0%', defence > 0.005) +
-      stat(t('card.crit'), pct(me.critChance), me.critChance > 0) +
+      stat(t('card.crit'), pct(me.critOdds), me.critOdds > 0) +
       stat(t('card.dodge'), pct(me.dodgeChance), me.dodgeChance > 0);
     const perms = w.perms.length
       ? w.perms

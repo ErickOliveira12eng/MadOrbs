@@ -98,10 +98,12 @@ export class LobbyRanking {
     // (and whenever the list's own box changes: a layout switched after the rows came, like the next screen's taller
     // column, showed only 3 of them)
     let lastH = 0;
+    const list = $('lrList');
     new ResizeObserver(() => {
-      const h = $('lrList').clientHeight;
+      if (!list.isConnected) return;
+      const h = list.clientHeight;
       if (h !== lastH) (lastH = h), requestAnimationFrame(() => this.fit());
-    }).observe($('lrList'));
+    }).observe(list);
     $('lrPerf').addEventListener('click', (e) => {
       if ((e.target as HTMLElement).closest('[data-signin]')) onSignIn();
     });

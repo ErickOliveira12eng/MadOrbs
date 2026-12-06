@@ -16,7 +16,7 @@ import { isTester, saveSettings, skinInfo, wornCrown, type Settings } from './se
 import { WavesModal } from './wavesModal';
 
 /** The types with an effect so far; the others say "coming soon". */
-const READY: OrbType[] = ['default', 'soldier'];
+const READY: OrbType[] = ['default', 'soldier', 'bomber', 'tank', 'glass', 'runner', 'collector'];
 
 export class PrepareModal {
   private readonly root = document.createElement('div');
