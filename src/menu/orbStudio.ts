@@ -56,6 +56,61 @@ const WEAPON_OUT: Partial<Record<number, number>> = { [WEAPON_SMG]: 0.09 };
 /** The studio's weapons smooth over edges under this angle (the round barrels read as round, not as eight flat faces). */
 const WEAPON_CREASE = (52 * Math.PI) / 180;
 
+/**
+ * A weapon model without its strap (Erick: on the double machine gun a piece stuck out over the Orb): the straps are loose
+ * shells of the same mesh hugging the Orb (every point within STRAP_NEAR of its centre, model units: the Orb's radius is 50,
+ * its centre at z 50) and crossing it (STRAP_SPAN wide), on the double machine gun, the chain gun, the shotgun, the sniper
+ * and the photon rifle. The game draws them around a top-down Orb; in the studio's front view they float.
+ */
+const STRAP_NEAR = 66;
+const STRAP_SPAN = 60;
+export function withoutStrap(geom: THREE.BufferGeometry, toModel: THREE.Matrix4): THREE.BufferGeometry {
+  if (geom.index) return geom;
+  const pos = geom.getAttribute('position');
+  const n = pos.count;
+  // The loose shells: the triangles joined by shared corners
+  const parent = Array.from({ length: n }, (_, i) => i);
+  const find = (i: number): number => (parent[i] === i ? i : (parent[i] = find(parent[i])));
+  const join = (a: number, b: number) => (parent[find(a)] = find(b));
+  const at = new Map<string, number>();
+  for (let i = 0; i < n; i++) {
+    const k = `${pos.getX(i).toFixed(3)},${pos.getY(i).toFixed(3)},${pos.getZ(i).toFixed(3)}`;
+    const j = at.get(k);
+    if (j === undefined) at.set(k, i);
+    else join(i, j);
+  }
+  for (let t = 0; t + 2 < n; t += 3) join(t, t + 1), join(t, t + 2);
+  const centre = new THREE.Vector3(0, 0, 50);
+  const v = new THREE.Vector3();
+  const shells = new Map<number, { far: number; box: THREE.Box3 }>();
+  for (let i = 0; i < n; i++) {
+    const r = find(i);
+    let s = shells.get(r);
+    if (!s) shells.set(r, (s = { far: 0, box: new THREE.Box3() }));
+    v.fromBufferAttribute(pos, i).applyMatrix4(toModel);
+    s.far = Math.max(s.far, v.distanceTo(centre));
+    s.box.expandByPoint(v);
+  }
+  const strap = (r: number) => {
+    const s = shells.get(r)!;
+    const size = s.box.getSize(v);
+    return s.far <= STRAP_NEAR && Math.max(size.x, size.y) >= STRAP_SPAN;
+  };
+  if (![...shells.keys()].some(strap)) return geom;
+  const keep: number[] = [];
+  for (let t = 0; t + 2 < n; t += 3) if (!strap(find(t))) keep.push(t, t + 1, t + 2);
+  const out = new THREE.BufferGeometry();
+  for (const [name, attr] of Object.entries(geom.attributes)) {
+    const a = attr as THREE.BufferAttribute;
+    const data = new Float32Array(keep.length * a.itemSize);
+    keep.forEach((i, j) => {
+      for (let c = 0; c < a.itemSize; c++) data[j * a.itemSize + c] = a.array[i * a.itemSize + c];
+    });
+    out.setAttribute(name, new THREE.BufferAttribute(data, a.itemSize));
+  }
+  return out;
+}
+
 /** A worn crown on a turning orb (the pedestal, the picker): it sways a little around the front, upright. */
 export const crownSway = (t: number): number => CROWN_FRONT + Math.sin(t * 0.7) * 0.45;
 
@@ -135,9 +190,10 @@ export class OrbStudio {
         .then((model) => {
           const holder = new THREE.Group();
           const obj = createDkoObject3D(model, 0);
+          obj.updateMatrixWorld(true);
           // (seen this big, the models' flat faces showed: a smooth shading over the soft edges, the hard ones kept)
           obj.traverse((o) => {
-            if (o instanceof THREE.Mesh) o.geometry = toCreasedNormals(o.geometry, WEAPON_CREASE);
+            if (o instanceof THREE.Mesh) o.geometry = toCreasedNormals(withoutStrap(o.geometry, o.matrixWorld), WEAPON_CREASE);
           });
           holder.add(obj);
           holder.scale.setScalar(0.005);
