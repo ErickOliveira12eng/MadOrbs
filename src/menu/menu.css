@@ -9092,10 +9092,15 @@ button.prep-gun:hover { border-color: #3a4270; }
 .shopn-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .shopn-col h3 { margin: 0; padding: 0 2px 7px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-bottom: 3px solid var(--tone); color: var(--tone); font-family: var(--font-display); font-weight: 400; font-size: 19px; letter-spacing: 0.6px; text-transform: uppercase; }
 .shopn-tile {
-  display: flex; align-items: center; gap: 10px; width: 100%; box-sizing: border-box; padding: 10px; border-radius: 12px;
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: 'ico name name' 'ico pips side'; align-items: center;
+  column-gap: 10px; row-gap: 6px; width: 100%; box-sizing: border-box; padding: 10px; border-radius: 12px;
   border: 1.5px solid #2c3358; background: #1c2244; box-shadow: 0 4px 0 #0a0d1e; color: #eef0ff; font: inherit; text-align: left; cursor: pointer;
   transition: border-color 0.12s, background 0.12s;
 }
+.shopn-tile .shopn-ico { grid-area: ico; }
+.shopn-tile > b { grid-area: name; align-self: end; }
+.shopn-tile .shopn-pips { grid-area: pips; align-self: start; }
+.shopn-tile > .shopn-cost, .shopn-tile > .shopn-chip, .shopn-tile > .shopn-mast { grid-area: side; }
 .shopn-tile:hover { border-color: #46507f; }
 .shopn-tile.max { opacity: 0.72; }
 .shopn-tile.on { opacity: 1; border-color: var(--tone); background: color-mix(in srgb, var(--tone) 12%, #1c2244); box-shadow: 0 4px 0 color-mix(in srgb, var(--tone) 40%, #0a0d1e); }
@@ -9104,12 +9109,11 @@ button.prep-gun:hover { border-color: #3a4270; }
 .shopn-ico.big { width: 72px; height: 72px; border-radius: 14px; }
 /* (no filter on the icon: a drop-shadow makes Chrome draw it as a picture, jagged on screens scaled 125% or 150%) */
 .shopn-ico svg { stroke-width: 2.2; shape-rendering: geometricPrecision; }
-.shopn-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 /* (Nunito named outright, no inherited weight or shadow: at 900 the names looked heavy and smudged) */
 .shopn-tile b { font-family: var(--font-ui); font-size: 14.5px; font-weight: 800; line-height: 1.15; text-shadow: none; }
-.shopn-pips { display: flex; gap: 3px; }
-.shopn-pips i { width: 12px; height: 7px; border-radius: 2px; background: #363d66; }
-.shopn-pips.dense i { width: 7px; }
+.shopn-pips { display: flex; gap: 3px; min-width: 0; }
+/* (as wide as they can up to 12px: the Limit's eight shrink only when the row is short) */
+.shopn-pips i { flex: 0 1 12px; min-width: 3px; height: 7px; border-radius: 2px; background: #363d66; }
 .shopn-pips i.on { background: var(--tone); }
 .shopn-cost { flex: none; display: inline-flex; align-items: center; gap: 5px; font: 900 14px/1 var(--font-ui); color: #eef0ff; }
 .shopn-cost.short { color: #6b73a6; }
@@ -9163,6 +9167,40 @@ button.prep-gun:hover { border-color: #3a4270; }
 .shopn-ask h3 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 30px; text-transform: none; letter-spacing: 0.3px; color: #eef0ff; }
 .shopn-ask p { margin: 10px 0 22px; font: 700 15px/1.45 var(--font-ui); color: #b5bbdd; }
 .shopn-askrow { display: flex; gap: 12px; justify-content: center; }
+/* (the price, MAX or Mastery sit beside the levels, so the name has the whole row: Erick, 06/12/2026, MAX went over the
+   names and Magnetism over its price.) Smaller screens: smaller tags, icons and margins, a narrower panel */
+@media (max-width: 1700px), (max-height: 860px) {
+  .shopn { padding: 1.2vh 1.2vw; }
+  .shopn-card { padding: 16px 20px 18px; gap: 12px; border-radius: 20px; }
+  .shopn-card .prep-head { gap: 12px; }
+  .shopn-card .prep-head h2 { font-size: 32px; }
+  .shopn-tag { font-size: 13px; }
+  .shopn-power, .shopn-cores { padding: 4px 12px 4px 6px; }
+  .shopn-power b, .shopn-cores b { font-size: 23px; }
+  .shopn-power > i, .shopn-cores > i { width: 32px; height: 32px; }
+  .shopn-reset { height: 42px; padding: 0 14px; font-size: 14px; }
+  .shopn-body { gap: 16px; }
+  .shopn-grid { gap: 10px; }
+  .shopn-col { gap: 8px; }
+  .shopn-col h3 { font-size: 16px; padding-bottom: 5px; }
+  .shopn-tile { padding: 8px; column-gap: 8px; row-gap: 5px; }
+  .shopn-tile .shopn-ico { width: 34px; height: 34px; }
+  .shopn-tile b { font-size: 13.5px; }
+  .shopn-chip { padding: 2px 5px; font-size: 11px; letter-spacing: 0.5px; }
+  .shopn-mast { padding: 2px 5px; font-size: 11px; }
+  .shopn-cost { font-size: 13px; gap: 4px; }
+  .shopn-panel { width: 290px; padding: 16px; gap: 12px; }
+  .shopn-ico.big { width: 56px; height: 56px; }
+  .shopn-who { gap: 12px; }
+  .shopn-who h3 { font-size: 27px; }
+  .shopn-desc { font-size: 14px; }
+  .shopn-vals { padding: 10px 12px; }
+  .shopn-vals b { font-size: 25px; }
+  .shopn-masthint { padding: 9px 11px; font-size: 12px; }
+  .shopn-buy { height: 54px; }
+  .shopn-buy span { font-size: 20px; }
+  .shopn-buy b { font-size: 17px; }
+}
 .shopn-reset {
   display: inline-flex; align-items: center; gap: 8px; height: 48px; padding: 0 18px; border-radius: 14px; cursor: pointer;
   border: 1px solid rgba(255, 122, 122, 0.55); background: rgba(255, 90, 90, 0.1); color: #ff9a9a; font: 900 15px/1 var(--font-ui);

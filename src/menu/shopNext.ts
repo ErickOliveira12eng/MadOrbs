@@ -152,7 +152,7 @@ export class ShopNext {
             : `<span class="shopn-cost${can ? '' : ' short'}">${coreIcon(14)}${bigNum(cost)}</span>`;
       return (
         `<button type="button" class="shopn-tile${u.id === this.selected ? ' on' : ''}${cost === null ? ' max' : ''}" data-pick="${u.id}" aria-pressed="${u.id === this.selected}">` +
-        `<span class="shopn-ico">${icon(UPGRADE_ICON[u.id], 24)}</span><span class="shopn-tx"><b>${t(`up.${u.id}` as Key)}</b><span class="shopn-pips${base > 6 ? ' dense' : ''}">${pips}</span></span>${side}</button>`
+        `<span class="shopn-ico">${icon(UPGRADE_ICON[u.id], 24)}</span><b>${t(`up.${u.id}` as Key)}</b><span class="shopn-pips">${pips}</span>${side}</button>`
       );
     };
     q('.shopn-grid').innerHTML = SHOP_GROUPS.map(
