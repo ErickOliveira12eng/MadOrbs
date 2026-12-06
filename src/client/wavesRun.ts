@@ -699,7 +699,7 @@ export class WavesRun {
     if (me.kills > this.killsSeen) {
       if (this.counts) achieveKills(me.kills);
       // (points of life: a bigger bar fills less of it)
-      if (this.cards.vampire && me.isAlive) me.life = Math.min(1, me.life + (card('vampire') * (me.kills - this.killsSeen)) / me.lifeMax / (this.ctx.horde ? HORDE.swarm.count : 1));
+      if (this.cards.vampire && me.isAlive) me.life = Math.min(1, me.life + (card('vampire') * (me.kills - this.killsSeen)) / me.lifeMax / (this.ctx.horde ? HORDE.swarm.count : 1) / this.spec.crowd);
       this.killsSeen = me.kills;
     }
     // Grenadier: a grenade comes back by itself now and then
@@ -915,18 +915,20 @@ export class WavesRun {
     this.spawnWait -= TICK;
     const window = this.waveLeft - this.spec.seconds * (1 - WAVES.spawnWithin);
     const gap = Math.min(this.spec.spawnGap, Math.max(TICK / SPAWN_BURST, window / Math.max(1, this.pending)));
+    let full = false;
     for (let n = 0; this.spawnWait <= 0 && this.pending > 0 && n < SPAWN_BURST; n++) {
       this.spawnWait += gap;
       if (!this.spawnBot()) {
-        // (no player slot free: try again a moment later)
+        // (no player slot free: try again a moment later; the boss doesn't wait for them, below)
         this.spawnWait = Math.max(this.spawnWait, gap);
+        full = true;
         break;
       }
       this.pending--;
     }
     if (this.pending === 0) this.spawnWait = Math.max(this.spawnWait, 0);
     // The boss comes after the first bots
-    if (this.bossPending && this.wave > 0 && this.spec.total - this.pending >= Math.min(2, this.spec.total)) {
+    if (this.bossPending && this.wave > 0 && (full || this.spec.total - this.pending >= Math.min(2, this.spec.total))) {
       this.bossPending = false;
       this.spawnBoss();
     }
@@ -973,6 +975,8 @@ export class WavesRun {
     let i = bots.findIndex((b) => !this.isBoss(b.player) && !b.player.isAlive && b.player.lives <= 0 && !this.allies.includes(b.player) && !this.risen.some((r) => r.p === b.player));
     let p: Player | null = i >= 0 ? bots[i].player : null;
     if (!p) {
+      // (the last WAVES.bossRoom player slots kept for the bosses: with the crowd a late wave can fill all the others)
+      if (game.players.filter((x) => x).length >= game.players.length - WAVES.bossRoom) return null;
       p = game.addPlayer(this.ctx.names[bots.length % this.ctx.names.length], true);
       if (!p) return null;
       p.teamID = PLAYER_TEAM_RED;
@@ -1004,14 +1008,19 @@ export class WavesRun {
       p.damageScale /= HORDE.swarm.life;
       p.damageBoost *= HORDE.swarm.hit;
     }
+    // The crowd (waves.ts CROWD): crowd times as many, each with 1/crowd of the life and the damage, and of the chance to
+    // leave a life pack or its weapon (as many on the floor as before); never the mini-boss, the nuke bot nor the boss's escorts
+    const crowd = nuke || mini || escort ? 1 : this.spec.crowd;
+    p.damageScale *= crowd;
+    p.damageBoost /= crowd;
     p.speedBoost = WAVES.botSpeed;
     // What lies on the floor (life packs, grenades) is the player's; a fallen bot doesn't always leave one
     p.takesLifePacks = false;
-    p.lifePackChance = WAVES.lifePackChance;
+    p.lifePackChance = WAVES.lifePackChance / crowd;
     // Grenades: none (only the crates give them, since 19/10/2026; one at the life pack's chance before)
     p.grenadeDropChance = 0;
     // Its weapon: seldom (the life pack's chance)
-    p.weaponDropChance = WAVES.weaponDropChance;
+    p.weaponDropChance = WAVES.weaponDropChance / crowd;
     // They come in from the map's edges, never out of its middle
     p.edgeSpawn = true;
     // An elite, maybe (waves.ts): its traits on top of the wave's numbers (the nuke bot: none, its own mark)
@@ -1129,7 +1138,7 @@ export class WavesRun {
     }
     if (!escort && !at) this.waveSpawns++;
     game.requestSpawn(p);
-    if (!at) this.hordeSpawn(p);
+    if (!at) this.hordeSpawn(p, !!escort);
     if (at && p.isAlive) {
       p.currentCF.position.set(at.x, at.y, 0.25);
       p.lastCF.position.copy(p.currentCF.position);
@@ -1142,12 +1151,18 @@ export class WavesRun {
     return p;
   }
 
-  /** The Horde (HORDE.ring): an enemy just spawned comes in off the player's screen, around him (else where it spawned). */
-  private hordeSpawn(p: Player): void {
-    if (!this.ctx.horde || !p.isAlive) return;
+  /**
+   * The Horde (HORDE.ring), and the Waves since 06/12/2026 (WAVES.ring, Erick: no long walk from the map's far edge): an
+   * enemy just spawned comes in off the player's screen, around him (else where it spawned, at the edge). The boss's
+   * escorts stay by the boss; the tutorial's script places its own.
+   */
+  private hordeSpawn(p: Player, escort = false): void {
+    if (!p.isAlive || this.script) return;
+    if (!this.ctx.horde && escort) return;
     const { game, me } = this.ctx;
+    if (!me.isAlive) return;
     const c = me.currentCF.position;
-    const [near, far] = HORDE.ring;
+    const [near, far] = this.ctx.horde ? HORDE.ring : WAVES.ring;
     for (let k = 0; k < 40; k++) {
       const a = Math.random() * Math.PI * 2;
       const d = near + Math.random() * (far - near);
@@ -1157,6 +1172,8 @@ export class WavesRun {
       let roomy = true;
       for (let dx = -1; dx <= 1 && roomy; dx++) for (let dy = -1; dy <= 1 && roomy; dy++) roomy = !!game.map.cellAt(x + dx, y + dy)?.passable;
       if (!roomy) continue;
+      // (the Waves: off the screen for real, the map being smaller than the Horde's)
+      if (!this.ctx.horde && this.ctx.onScreen(new Vec3(x + 0.5, y + 0.5, 0.25))) continue;
       p.currentCF.position.set(x + 0.5, y + 0.5, 0.25);
       p.lastCF.position.copy(p.currentCF.position);
       p.currentCF.vel.set(0, 0, 0);
@@ -1386,13 +1403,14 @@ export class WavesRun {
    * kill as many of them as they kill of the waves' enemies.
    */
   private get lifeUnit(): number {
-    return this.spec.toughness / (this.ctx.horde ? HORDE.swarm.life : 1);
+    return (this.spec.toughness * this.spec.crowd) / (this.ctx.horde ? HORDE.swarm.life : 1);
   }
 
   /** Wave `n`'s numbers (waves.ts waveSpec); the Horde's: a swarm, HORDE.swarm.count times the enemies. */
   private specOf(n: number): WaveSpec {
     const spec = waveSpec(n);
-    if (this.ctx.horde) return { ...spec, total: Math.round(spec.total * HORDE.swarm.count) };
+    // (the Horde has its own swarm: the waves' crowd, CROWD, taken back out)
+    if (this.ctx.horde) return { ...spec, total: Math.round((spec.total / spec.crowd) * HORDE.swarm.count), crowd: 1 };
     // The waves' modifiers: the Elite one brings fewer (every one an elite), the Snipers' keep away with their rifles
     const mod = this.events?.mod;
     if (mod === 'elite') return { ...spec, total: Math.max(1, Math.ceil(spec.total * WAVE_MODS.elite.share)) };

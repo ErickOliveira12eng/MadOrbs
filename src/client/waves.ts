@@ -24,6 +24,13 @@ export const WAVES = {
    * needs it; tested by Erick up to 256, 12/10/2026). Online stays at 32 (MAX_PLAYER).
    */
   maxOrbs: 256,
+  /**
+   * Where a wave's enemies come in (Erick, 06/12/2026: the walk from the map's far edge left the start empty): this many
+   * cells around the player, off the screen (WavesRun.hordeSpawn; the Horde's own HORDE.ring); the boss at the edge still.
+   */
+  ring: [9, 13] as [number, number],
+  /** Player slots the ordinary bots leave free, for the bosses (WavesRun.spawnBot): a late crowd can fill the rest. */
+  bossRoom: 8,
   /** Lives: spawns at the start and after each death. */
   lives: 3,
   /**
@@ -78,8 +85,9 @@ export const WAVES = {
   primary: WEAPON_SMG,
   /** Seconds before the player is back after a death (by itself: no click needed). */
   respawnSeconds: 5,
-  /** Seconds before the first wave (the break after each one: the rhythm's, RHYTHM and breakAfter; it was 9 s). */
-  firstBreak: 5,
+  /** Seconds before the first wave (the break after each one: the rhythm's, RHYTHM and breakAfter; it was 9 s, then 5 until
+   *  06/12/2026, Erick: the start shouldn't wait). */
+  firstBreak: 2,
   /** Crates on the map: new ones at each break, one more now and then during a wave, at most so many. */
   // (`life`: a plain crate's, in weapon damage times the player's damage bonus; the sim's CRATE_LIFE 0.6, fixed, until
   // 20/11/2026, Erick: far too weak)
@@ -191,6 +199,8 @@ export interface WaveSpec {
   weapons: number[];
   /** The rhythm (RHYTHM): a peak wave, more enemies, a longer break after it. */
   peak: boolean;
+  /** The crowd (CROWD): this many times the enemies, each with 1/crowd of the life and the damage (1 without the rhythm). */
+  crowd: number;
 }
 
 /**
@@ -201,7 +211,19 @@ export interface WaveSpec {
  * break after a wave (it was 9 s). The server's check of a run follows
  * (src/server/wavesCheck.ts: waveSpec, breakAfter).
  */
-export const RHYTHM = { every: 3, light: 0.9, peak: 1.4, peakEarly: 1.15, early: 10, seconds: { base: 30, step: 0.8, max: 54 }, rest: { light: 7, peak: 12 } };
+// (the breaks 7 and 12 s until 06/12/2026, Erick: less waiting, the most of it early: `early` up to wave RHYTHM.early)
+export const RHYTHM = { every: 3, light: 0.9, peak: 1.4, peakEarly: 1.15, early: 10, seconds: { base: 30, step: 0.8, max: 54 }, rest: { light: 5, peak: 9, early: { light: 4, peak: 7 } } };
+
+/**
+ * The crowd (Erick, 06/12/2026, after reading on the genre: "the progression and the feeling of power have to come fast,
+ * the start can't be slow"): every wave brings crowdOf(n) times the curve's enemies, each with 1/crowdOf(n) of the life
+ * and of the damage (WavesRun.spawnBot), so as much to bring down and as much coming at the player, in more and weaker
+ * pieces: more kills, more energy, more levels. `late` times from far on, `early` more on wave 1 fading by `fade` waves
+ * (3 on wave 1, 2 on wave 10, 1.5 on 20, 1.3 on 40, 1.25 from about 60). The bosses, the mini-bosses, the nuke bots and the
+ * boss's escorts are as they were. The Vesuvius's reinforcements go without it (waveSpec(n, false)).
+ */
+export const CROWD = { late: 1.25, early: 1.75, fade: 10 };
+export const crowdOf = (n: number): number => CROWD.late + CROWD.early * Math.exp(-(n - 1) / CROWD.fade);
 
 /**
  * A few more enemies from wave 15 on (Erick, 29/11/2026: subtle): none more on wave `from`, growing to `more` of them by
@@ -212,7 +234,8 @@ const crowdMore = (n: number, rhythm: boolean): number => (rhythm ? 1 + CROWD_MO
 
 /** Seconds of the break after wave n (RHYTHM.rest; the first wave's own wait is WAVES.firstBreak). */
 export function breakAfter(n: number): number {
-  return waveSpec(n).peak ? RHYTHM.rest.peak : RHYTHM.rest.light;
+  const rest = n < RHYTHM.early ? RHYTHM.rest.early : RHYTHM.rest;
+  return waveSpec(n).peak ? rest.peak : rest.light;
 }
 
 /**
@@ -240,7 +263,8 @@ export function waveSpec(n: number, rhythm = true): WaveSpec {
   // The rhythm (RHYTHM; the Vesuvius's reinforcements go without it)
   const peak = rhythm && !boss && n % RHYTHM.every === 0;
   const curve = 2 + 0.9 * n + (n * n) / 80;
-  const total = Math.round(curve * crowdMore(n, rhythm) * (!rhythm || boss ? 1 : peak ? (n < RHYTHM.early ? RHYTHM.peakEarly : RHYTHM.peak) : RHYTHM.light));
+  const crowd = rhythm ? crowdOf(n) : 1;
+  const total = Math.round(curve * crowd * crowdMore(n, rhythm) * (!rhythm || boss ? 1 : peak ? (n < RHYTHM.early ? RHYTHM.peakEarly : RHYTHM.peak) : RHYTHM.light));
   const S = RHYTHM.seconds;
   return {
     n,
@@ -248,7 +272,9 @@ export function waveSpec(n: number, rhythm = true): WaveSpec {
     peak,
     // A boss wave: fewer bots around the boss, until it's late enough (WAVES.bossWave)
     total: boss && n < WAVES.bossWave.fullFrom ? Math.ceil(total * WAVES.bossWave.share) : total,
-    spawnGap: Math.max(0.25, 0.9 - n * 0.02),
+    // (the crowd comes in as quickly: the gap shorter by its square root)
+    spawnGap: Math.max(0.25, (0.9 - n * 0.02) / Math.sqrt(crowd)),
+    crowd,
     seconds: rhythm ? Math.min(S.max, Math.round(S.base + S.step * n)) : Math.min(60, 30 + n),
     skill: 0.92 - 0.77 * Math.exp(-(n - 1) / 18),
     toughness: ((1 / (1 + 0.07 * (n - 1))) * (1 + (EASE.take - 1) * ease)) / (EASIER * earlyScale(n)),
@@ -839,8 +865,13 @@ export function saveWavesRun(wave: number, kills: number, time: number | null, s
  */
 export const LEVELS = {
   energy: { plain: 1, elite: 3, mini: 8, boss: 20 },
-  /** The energy from level L to the next: wave 1's for the first, then `add` × k + `cube` × k³ more (k = L − 1). */
-  need: { add: 6, cube: 0.5 },
+  /**
+   * The energy from level L to the next: `first`, then `add` × k + `square` × k² + `cube` × k³ more (k = L − 1). Since
+   * 06/12/2026 (Erick: the power has to come fast; with the crowd, CROWD), the second level after three kills and about a
+   * level a wave at the start: taking all the energy, level 6 on wave 5, 8 on 10, 12 on 20, 21 on 50, 32 on 100, 52 on 200
+   * (it was wave 1's energy, then 6 k + 0.5 k³: 3 on wave 5, 5 on 10, 8 on 20, 14 on 50, 21 on 100, 33 on 200).
+   */
+  need: { first: 3, add: 2, square: 0.5, cube: 0.1 },
   /**
    * The rare and epic crates' chances here (the Horde's HORDE.crates: 18% and 6%; their life and rewards the same): each
    * gives up to a level and a half of energy, and at the Horde's chances a full Workshop's pilot (tools/waves-sim.ts) was
@@ -859,7 +890,8 @@ export const LEVELS = {
 /** The energy from level `level` to the next, in the Waves (LEVELS.need). */
 export function wavesEnergyToNext(level: number): number {
   const k = level - 1;
-  return Math.round(waveSpec(1).total * LEVELS.energy.plain + LEVELS.need.add * k + LEVELS.need.cube * k ** 3);
+  const N = LEVELS.need;
+  return Math.round(N.first + N.add * k + N.square * k * k + N.cube * k ** 3);
 }
 
 /**

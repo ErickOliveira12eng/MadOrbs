@@ -480,5 +480,16 @@ export function offerCards(n: number, owned: CardLevels, commonOnly: boolean, le
     if (!id) break;
     offer.push({ id, up: 1 });
   }
+  // The first choices bring a card that shows (Erick, 06/12/2026: the power felt at once, not a +%): until one of them is
+  // taken, one of the three is a new one of these, in a stat card's or a new common card's place
+  if (!horde && !VISIBLE_CARDS.some((id) => level(id) > 0) && !offer.some((o) => VISIBLE_CARDS.includes(o.id))) {
+    const pool = VISIBLE_CARDS.filter((id) => open(cardDef(id)));
+    let at = offer.findIndex((o, i) => i !== slot && cardDef(o.id).stat);
+    if (at < 0) at = placeFor(slot);
+    if (pool.length && at >= 0) offer[at] = { id: pool[Math.floor(Math.random() * pool.length)], up: 1 };
+  }
   return offer;
 }
+
+/** The cards that show on the screen at once (more shots, rings of bullets): the first choices bring one (offerCards). */
+export const VISIBLE_CARDS: CardID[] = ['double', 'parallel', 'fan', 'ricochet', 'nova'];

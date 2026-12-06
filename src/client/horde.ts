@@ -63,7 +63,7 @@ export const HORDE = {
 } as const;
 
 /** The energy the first wave's enemies leave: the first level up comes with the first wave cleared (Erick). */
-const FIRST = Math.round(waveSpec(1).total * HORDE.swarm.count) * HORDE.energy.plain;
+const FIRST = Math.round((waveSpec(1).total / waveSpec(1).crowd) * HORDE.swarm.count) * HORDE.energy.plain;
 
 /**
  * The energy from level `level` to the next: the first wave's for the first, then more and more (Erick, 16/11/2026:
