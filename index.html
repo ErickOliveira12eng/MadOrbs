@@ -100,6 +100,19 @@
         else document.documentElement.classList.add('steam-ui');
         // (the newer screens, everyone's since 05/12/2026; ?ui=old the ones before: src/menu/nextUi.ts)
         if (!/[?&]ui=old(&|$)/.test(location.search)) document.documentElement.classList.add('next-ui');
+        // The demo's note from Erick comes like an intro (06/12/2026, Erick): the start screen stays hidden from the first
+        // paint until it is closed (src/menu/introScreen.ts takes the class off). %VITE_DEMO% is filled in by Vite.
+        try {
+          var noteTest = localStorage.getItem('madorbs.introTest');
+          if ('%VITE_DEMO%' === '1' && !/[?&]ui=classic(&|$)/.test(location.search) && !localStorage.getItem('madorbs.introNote') && (!navigator.webdriver || noteTest))
+          {
+            document.documentElement.classList.add('intro-pending');
+            // (here, not in menu.css: that comes with the game's script, after the first frames)
+            var hold = document.createElement('style');
+            hold.textContent = 'html.intro-pending body{background:#04050b}html.intro-pending #start,html.intro-pending #game{visibility:hidden}';
+            document.head.appendChild(hold);
+          }
+        } catch (e) {}
       </script>
       <div class="bg" aria-hidden="true">
         <div id="bgScene" class="bg-scene"></div>

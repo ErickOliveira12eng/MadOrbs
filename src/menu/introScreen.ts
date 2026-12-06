@@ -39,7 +39,12 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, text?: s
 
 /** The demo's note, when the game opens (once); resolves once it is closed (at once when there is none). */
 export function showNoteOnce(): Promise<void> {
-  if (!DEMO || seen('note')) return Promise.resolve();
+  // (index.html hid the start screen from the first paint when the note was coming: shown again as it closes)
+  const reveal = () => document.documentElement.classList.remove('intro-pending');
+  if (!DEMO || seen('note')) {
+    reveal();
+    return Promise.resolve();
+  }
   markSeen('note');
   const note = el('div', 'intro-note');
   note.append(el('h2', 'intro-hello', t('intro.hello')));
@@ -65,7 +70,7 @@ export function showNoteOnce(): Promise<void> {
   go.type = 'button';
   note.append(go);
   // (only Continue, Enter, Space or Esc: a note to read, not skipped by a stray click)
-  return screen(note, go, 'noting', false);
+  return screen(note, go, 'noting', false, undefined, reveal);
 }
 
 /**
@@ -92,7 +97,14 @@ export function showPremiseOnce(): Promise<void> {
  * One black screen with `content`; any key or click closes it (not in its first half second: a key still held).
  * `until`: it resolves at the close but stays black until that is true (at most 3 s), then fades.
  */
-function screen(content: HTMLElement, focus: HTMLButtonElement, cls?: string, anyKey = true, until?: () => boolean): Promise<void> {
+function screen(
+  content: HTMLElement,
+  focus: HTMLButtonElement,
+  cls?: string,
+  anyKey = true,
+  until?: () => boolean,
+  onClose?: () => void,
+): Promise<void> {
   return new Promise((done) => {
     // (a .modal: the start screen's keyboard and controller navigation, src/menu/padNav.ts, stays inside it)
     const root = el('div', 'modal intro-screen');
@@ -121,11 +133,13 @@ function screen(content: HTMLElement, focus: HTMLButtonElement, cls?: string, an
         requestAnimationFrame(wait);
         return;
       }
+      // (the start screen comes up under the fading black)
+      onClose?.();
       root.classList.add('out');
       setTimeout(() => {
         root.remove();
         done();
-      }, 450);
+      }, 650);
     };
     const shownAt = performance.now();
     const onKey = (e: KeyboardEvent) => {

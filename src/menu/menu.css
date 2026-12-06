@@ -9351,6 +9351,10 @@ button.prep-gun:hover { border-color: #3a4270; }
   cursor: pointer;
 }
 .modal.intro-screen.in { opacity: 1; }
+/* The demo's note as an intro: the page opens black with it, the start screen only after Continue (the hiding rule is
+   in index.html, there from the first paint) */
+html.intro-pending .modal.intro-screen.noting { opacity: 1; transition: none; }
+.modal.intro-screen.noting.out { transition-duration: 0.6s; }
 .modal.intro-screen.out { opacity: 0; transition-duration: 0.25s; }
 .modal.intro-screen.holding.out { transition-duration: 0.2s; }
 .intro-premise,
