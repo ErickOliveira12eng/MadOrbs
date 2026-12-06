@@ -8917,7 +8917,7 @@ html.next-ui #smRun .sm-play-text b { font-size: 44px; }
 /* The menu: a label, the Workshop larger, the Collection and the Cards, then the Stats and the Tutorial side by side */
 html.next-ui #start.steam .steam-menu {
   /* (the buttons grow to fill the box, as tall as the ranking's: the Workshop's row a little taller) */
-  display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto minmax(76px, 1.2fr); grid-auto-rows: minmax(64px, 1fr);
+  display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto minmax(64px, 1.2fr); grid-auto-rows: minmax(52px, 1fr);
   align-content: stretch; gap: 10px; box-sizing: border-box; padding: 16px 14px; border-radius: 22px; background: rgba(21, 26, 54, 0.92); border: 1px solid #2c3463;
 }
 html.next-ui #start.steam .lobby-side { display: flex; flex-direction: column; }
@@ -8944,14 +8944,17 @@ html.next-ui .steam-menu .sm-item:has(small:empty) b { grid-row: 1 / 3; align-se
 html.next-ui .steam-menu #smShop { border-color: rgba(255, 210, 63, 0.75); background: rgba(38, 46, 89, 0.92); }
 html.next-ui .steam-menu #smShop > span:first-child { background: rgba(255, 210, 63, 0.16); color: var(--gold-1); }
 html.next-ui .steam-menu #smShop b { font-size: 28px; }
+/* (the demo's "What do you think?" on one line, Erick: it broke in two) */
+html.next-ui .steam-menu #smFeedback b { font-size: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 html.next-ui .steam-menu #smCards > span:first-child { background: rgba(75, 232, 216, 0.14); color: #4be8d8; }
-html.next-ui .steam-menu #smStats, html.next-ui .steam-menu #smTutorial { grid-column: auto; }
-/* (the two small ones: the icon over the name, so "Estatísticas" fits whole) */
-html.next-ui .steam-menu #smStats, html.next-ui .steam-menu #smTutorial { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 5px; padding: 0 6px; }
-html.next-ui .steam-menu #smStats > span:first-child, html.next-ui .steam-menu #smTutorial > span:first-child { width: 34px; height: 34px; border-radius: 10px; }
-html.next-ui .steam-menu #smStats .icon, html.next-ui .steam-menu #smTutorial .icon { width: 19px; height: 19px; }
-html.next-ui .steam-menu #smStats b, html.next-ui .steam-menu #smTutorial b { flex: none; font-size: 18px; align-self: center; }
-html.next-ui .steam-menu #smStats small, html.next-ui .steam-menu #smTutorial small { display: none; }
+html.next-ui .steam-menu :is(#smStats, #smTutorial, #smSettings, #smQuit) { grid-column: auto; }
+/* (the small ones: the icon over the name, so "Estatísticas" fits whole; the program's Settings and Quit side by side too,
+   Erick: with the demo's feedback they ran out of the box) */
+html.next-ui .steam-menu :is(#smStats, #smTutorial, #smSettings, #smQuit) { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 5px; padding: 6px; }
+html.next-ui .steam-menu :is(#smStats, #smTutorial, #smSettings, #smQuit) > span:first-child { width: 34px; height: 34px; border-radius: 10px; }
+html.next-ui .steam-menu :is(#smStats, #smTutorial, #smSettings, #smQuit) .icon { width: 19px; height: 19px; }
+html.next-ui .steam-menu :is(#smStats, #smTutorial, #smSettings, #smQuit) b { flex: none; font-size: 18px; align-self: center; }
+html.next-ui .steam-menu :is(#smStats, #smTutorial, #smSettings, #smQuit) small { display: none; }
 html.next-ui .steam-menu #smStats > span:first-child { color: var(--gold-1); background: rgba(255, 210, 63, 0.12); }
 html.next-ui .steam-menu #smTutorial > span:first-child { color: #6ee7a0; background: rgba(110, 231, 160, 0.12); }
 
