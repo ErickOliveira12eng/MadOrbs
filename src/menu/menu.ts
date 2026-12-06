@@ -33,7 +33,7 @@ import { GEAR_ROOM, crownSway, turning, type OrbStudio } from './orbStudio';
 import { FREE_SKINS, availableSkins, liveSkin, saveSettings, setTestUnlock, skinInfo, wornCrown, wornType, setTester, type Settings } from './settings';
 import { TrainingModal } from './training';
 import { TutorialModal, tutorialSeen, type TutorialAnswer } from './tutorialModal';
-import { showIntroOnce } from './introScreen';
+import { showNoteOnce, showPremiseOnce } from './introScreen';
 import type { TutorialKind } from '../client/tutorial';
 import { WavesModal, coreIcon } from './wavesModal';
 import { versioned } from '../sim/assetVersion';
@@ -245,9 +245,9 @@ export class StartScreen {
       const runWaves = (startWave: number) => {
         const wp = loadWavesProgress();
         if (wp.startWave !== startWave) saveWavesProgress({ ...wp, startWave });
-        // (the first run: the premise and, in the demo, the note just before it starts, src/menu/introScreen.ts;
-        // Erick: when the match is about to begin, not on opening the game nor on the PLAY that opens the prepare screen)
-        void showIntroOnce().then(() => this.firstTime('waves')).then((a) => {
+        // (the first run: the premise just before it starts, src/menu/introScreen.ts; Erick: when the match is about to
+        // begin, not on opening the game nor on the PLAY that opens the prepare screen)
+        void showPremiseOnce().then(() => this.firstTime('waves')).then((a) => {
           if (a === 'tutorial') tutorial('waves');
           else if (a === 'play' || a === 'none') {
             this.play('offline', false);
@@ -271,6 +271,8 @@ export class StartScreen {
         tutorial: () => tutorial('waves'),
       });
       this.lobbyRanking.steam = true;
+      // The demo's note from Erick, once, when the game opens (src/menu/introScreen.ts)
+      void showNoteOnce();
     } else {
       // (the page comes as the Waves' screen, index.html: ?ui=classic takes its pieces off)
       for (const id of ['steamMenu', 'smLogo', 'smRun']) $(id).hidden = true;
