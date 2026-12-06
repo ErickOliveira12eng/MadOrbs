@@ -6,6 +6,7 @@
 // Once each (madorbs.introNote, madorbs.introPremise: mirrored to the desktop program's save file like the rest), never
 // under automation (navigator.webdriver: the test browsers would find them in the way; madorbs.introTest shows them to
 // tools/debug/introshots.mjs).
+import { audio } from '../client/audio/audio';
 import { DEMO } from '../client/demo';
 import { t } from '../i18n';
 
@@ -59,20 +60,28 @@ export function showNoteOnce(): Promise<void> {
   return screen(note, go, 'noting', false);
 }
 
-/** The premise, when the first run is about to begin (once). */
+/**
+ * The premise, when the first run is about to begin (once). The menu's music stops as it comes (Erick: the game's sound,
+ * its music and the "Start", begin with the run), and once closed the black stays until the loading screen is up (else the
+ * start screen showed for a moment between the two).
+ */
 export function showPremiseOnce(): Promise<void> {
   if (seen('premise')) return Promise.resolve();
   markSeen('premise');
+  audio.stopMusic();
   const premise = el('div', 'intro-premise');
   for (const k of ['intro.line1', 'intro.line2', 'intro.line3'] as const) premise.append(el('p', 'intro-line', t(k)));
   const hint = el('button', 'intro-hint', t('intro.hint'));
   hint.type = 'button';
   premise.append(hint);
-  return screen(premise, hint);
+  return screen(premise, hint, 'holding', true, () => !document.getElementById('loading')?.hidden);
 }
 
-/** One black screen with `content`; any key or click closes it (not in its first half second: a key still held). */
-function screen(content: HTMLElement, focus: HTMLButtonElement, cls?: string, anyKey = true): Promise<void> {
+/**
+ * One black screen with `content`; any key or click closes it (not in its first half second: a key still held).
+ * `until`: it resolves at the close but stays black until that is true (at most 8 s), then fades.
+ */
+function screen(content: HTMLElement, focus: HTMLButtonElement, cls?: string, anyKey = true, until?: () => boolean): Promise<void> {
   return new Promise((done) => {
     // (a .modal: the start screen's keyboard and controller navigation, src/menu/padNav.ts, stays inside it)
     const root = el('div', 'modal intro-screen');
@@ -84,8 +93,24 @@ function screen(content: HTMLElement, focus: HTMLButtonElement, cls?: string, an
     const close = () => {
       if (closing) return;
       closing = true;
-      root.classList.add('out');
       window.removeEventListener('keydown', onKey, true);
+      if (until) {
+        // The words go, the black stays over what comes next until it is ready
+        content.style.transition = 'opacity 0.3s';
+        content.style.opacity = '0';
+        root.style.pointerEvents = 'none';
+        done();
+        const since = performance.now();
+        const wait = () => {
+          if (until() || performance.now() - since > 8000) {
+            root.classList.add('out');
+            setTimeout(() => root.remove(), 450);
+          } else setTimeout(wait, 50);
+        };
+        setTimeout(wait, 50);
+        return;
+      }
+      root.classList.add('out');
       setTimeout(() => {
         root.remove();
         done();
