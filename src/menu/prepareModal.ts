@@ -7,16 +7,14 @@ import { DEMO, DEMO_LAST_WAVE } from '../client/demo';
 import { bossKind, loadWavesRecord, WAVES } from '../client/waves';
 import { wavesPower } from '../client/wavesPower';
 import { weaponLook } from '../client/wavesPrize';
-import { CHECKPOINT, MILESTONES, checkpoints, loadProgress, saveProgress, startWeapons } from '../client/wavesProgress';
+import { CHECKPOINT, MILESTONES, balance, buyType, checkpoints, loadProgress, saveProgress, startWeapons, typeFullOnly } from '../client/wavesProgress';
 import { bigNum, num, t } from '../i18n';
-import { ORB_TYPES, type OrbType } from '../sim/orbTypes';
+import { ORB_TYPES, ORB_TYPE_PRICE, type OrbType } from '../sim/orbTypes';
 import { icon } from './icons';
 import { crownSway, frontFor, turning, type OrbStudio } from './orbStudio';
-import { isTester, saveSettings, skinInfo, wornCrown, type Settings } from './settings';
-import { WavesModal } from './wavesModal';
+import { saveSettings, skinInfo, typeOpen, wornCrown, type Settings } from './settings';
+import { WavesModal, coreIcon } from './wavesModal';
 
-/** The types with an effect so far; the others say "coming soon". */
-const READY: OrbType[] = ['default', 'soldier', 'bomber', 'tank', 'glass', 'runner', 'collector'];
 
 export class PrepareModal {
   private readonly root = document.createElement('div');
@@ -47,7 +45,7 @@ export class PrepareModal {
       `<section class="prep-col"><h3>${t('prep.type')}</h3><div class="prep-types" role="radiogroup" aria-label="${t('prep.type')}"></div></section>` +
       `<section class="prep-stage"><div class="prep-power"><small>${t('workshop.power')}</small><b></b><span></span></div>` +
       `<canvas width="560" height="560" aria-hidden="true"></canvas><span class="prep-pedestal" aria-hidden="true"></span>` +
-      `<h3 class="prep-name"></h3><p class="prep-bonus"></p>` +
+      `<h3 class="prep-name"></h3><p class="prep-bonus"></p><button type="button" class="prep-buy"></button>` +
       `<button type="button" class="prep-custom">${icon('palette', 18)}<span>${t('menu.customize')}</span></button></section>` +
       `<section class="prep-col right"><h3>${t('workshop.weapon')}</h3><div class="prep-weapons"></div>` +
       `<h3>${t('workshop.startWave')}</h3><div class="prep-wave"><button type="button" class="prep-arrow" data-step="-1" aria-label="${t('workshop.prevWave')}">${icon('chevron_left', 22)}</button>` +
@@ -68,6 +66,7 @@ export class PrepareModal {
       if (weapon) return this.set({ weapon: Number(weapon) });
       const step = el.closest<HTMLElement>('[data-step]')?.dataset.step;
       if (step) return this.step(Number(step));
+      if (el.closest('.prep-buy')) return this.buy();
       if (el.closest('.prep-play')) this.play();
       if (el.closest('.prep-custom')) {
         this.close();
@@ -94,7 +93,7 @@ export class PrepareModal {
   open(keep = false): void {
     if (!keep) {
       const choice = WavesModal.startChoice();
-      this.type = this.settings.orbType;
+      this.type = typeOpen(this.settings.orbType) ? this.settings.orbType : 'default';
       this.weapon = choice.startWeapon;
       // (the highest checkpoint open, like the start screen)
       const open = checkpoints(this.record());
@@ -146,7 +145,8 @@ export class PrepareModal {
    * browser's storage, mirrored to the desktop program's save file.
    */
   private remember(): void {
-    if (this.settings.orbType !== this.type) {
+    // (a type not bought yet is only looked at: the one worn stays)
+    if (this.settings.orbType !== this.type && typeOpen(this.type)) {
       this.settings.orbType = this.type;
       saveSettings(this.settings);
     }
@@ -156,7 +156,17 @@ export class PrepareModal {
     window.dispatchEvent(new Event('madorbs:runchoice'));
   }
 
+  /** Buys the type looked at (06/12/2026: the types are bought with Cores) and wears it. */
+  private buy(): void {
+    if (!buyType(this.type)) return;
+    this.remember();
+    this.render();
+    // (the start screen's Cores follow)
+    window.dispatchEvent(new Event('madorbs:runchoice'));
+  }
+
   private play(): void {
+    this.type = this.worn();
     this.remember();
     this.close();
     this.onPlay(this.wave);
@@ -167,26 +177,35 @@ export class PrepareModal {
     const record = this.record();
     q('.prep-record').innerHTML = record ? `${t('prep.record')} <b>${num(record)}</b>` : '';
     // The types
+    // (each with its bonus; one not bought yet with its price, or "Full game" in the demo)
     q('.prep-types').innerHTML = ORB_TYPES.map((type) => {
       const on = type === this.type;
-      const ready = READY.includes(type);
+      const open = typeOpen(type);
+      const tag = open ? '' : typeFullOnly(type) ? `<em class="prep-tag full">${icon('lock', 12)}${t('demo.fullGame')}</em>` : `<em class="prep-tag">${coreIcon(14)}${bigNum(ORB_TYPE_PRICE[type])}</em>`;
       return (
-        `<button type="button" role="radio" aria-checked="${on}" class="prep-type${on ? ' on' : ''}" data-type="${type}">` +
+        `<button type="button" role="radio" aria-checked="${on}" class="prep-type${on ? ' on' : ''}${open ? '' : ' locked'}" data-type="${type}">` +
         `<canvas width="144" height="144" data-pic="${type}" aria-hidden="true"></canvas>` +
-        `<span><b>${t(`orb.type.${type}`)}</b><small class="${ready && type !== 'default' ? 'good' : ''}">${t(ready ? (`orb.type.${type}.hint` as 'orb.type.soldier.hint') : 'orb.type.soon')}</small></span></button>`
+        `<span><b>${t(`orb.type.${type}`)}</b><small class="${type !== 'default' ? 'good' : ''}">${t(`orb.type.${type}.hint` as 'orb.type.soldier.hint')}</small>${tag}</span></button>`
       );
     }).join('');
     void this.drawTypes();
-    // The stage (the types are the testers' still: everyone else sees their name under the Orb, and two columns)
-    const types = isTester();
-    this.root.classList.toggle('no-types', !types);
-    const type = this.shownType();
-    const ready = READY.includes(type);
-    q('.prep-name').textContent = types ? t(`orb.type.${type}`) : (document.getElementById('name') as HTMLInputElement | null)?.value || this.settings.name;
+    // The stage: the type looked at, its bonus, and to buy it when it isn't the player's yet
+    const type = this.type;
+    q('.prep-name').textContent = t(`orb.type.${type}`);
     const bonus = q('.prep-bonus');
-    bonus.textContent = types ? t(ready ? (`orb.type.${type}.hint` as 'orb.type.soldier.hint') : 'orb.type.soon') : '';
-    bonus.classList.toggle('good', ready && type !== 'default');
+    bonus.textContent = t(`orb.type.${type}.hint` as 'orb.type.soldier.hint');
+    bonus.classList.toggle('good', type !== 'default');
     q('.prep-stage').dataset.type = type;
+    const buy = q<HTMLButtonElement>('.prep-buy');
+    const cores = balance(loadProgress());
+    const price = ORB_TYPE_PRICE[type];
+    buy.hidden = typeOpen(type);
+    buy.disabled = typeFullOnly(type) || cores < price;
+    buy.classList.toggle('full', typeFullOnly(type));
+    buy.innerHTML = typeFullOnly(type)
+      ? `${icon('lock', 18)}<span>${t('demo.fullGame')}</span>`
+      : `${icon('lockOpen', 18)}<span>${t('prep.unlock')}</span>${coreIcon(18)}<b>${bigNum(price)}</b>` +
+        (cores < price ? `<small>${t('prep.need', { n: bigNum(price - cores) })}</small>` : '');
     // The Power: what the Workshop gives, then the weapon's and the type's share
     const lv = loadProgress().levels;
     const base = wavesPower(lv, startWeapons(0)[0]).power;
@@ -218,12 +237,14 @@ export class PrepareModal {
     q('.prep-wave b').textContent = `${t('workshop.waveLabel')} ${num(this.wave)}`;
     const bossWave = Math.max(WAVES.bossEvery, Math.ceil(this.wave / WAVES.bossEvery) * WAVES.bossEvery);
     q('.prep-wave small').textContent = t('lobby.nextBoss', { name: t(`boss.${bossKind(bossWave)}`), n: num(bossWave) });
-    q('.prep-play small').textContent = [`${t('workshop.waveLabel')} ${num(this.wave)}`, weaponLook(this.weapon).name, ...(types ? [t(`orb.type.${type}`)] : [])].join(' · ');
+    q('.prep-play small').textContent = [`${t('workshop.waveLabel')} ${num(this.wave)}`, weaponLook(this.weapon).name, ...(this.worn() !== 'default' ? [t(`orb.type.${this.worn()}`)] : [])].join(' · ');
   }
 
-  /** The type worn on the stage and counted in the Power: the one chosen for the testers, none for everyone else. */
-  private shownType(): OrbType {
-    return isTester() ? this.type : 'default';
+
+  /** The type PLAY wears: the one looked at when it is the player's, else the one worn before. */
+  private worn(): OrbType {
+    if (typeOpen(this.type)) return this.type;
+    return typeOpen(this.settings.orbType) ? this.settings.orbType : 'default';
   }
 
   /** Each type's little Orb: the player's skin and colours wearing its gear. */
@@ -239,6 +260,6 @@ export class PrepareModal {
     // As many pixels as the screen shows (a scaled Windows desktop blurred and jagged a fixed canvas)
     const px = Math.round(this.big.clientWidth * Math.min(2, window.devicePixelRatio || 1));
     if (px > 0 && this.big.width !== px) this.big.width = this.big.height = px;
-    this.studio.draw(this.big, tex, turning(info.skin, this.spin, 1.1), wornCrown(this.settings), crownSway(this.spin), this.shownType(), this.weapon);
+    this.studio.draw(this.big, tex, turning(info.skin, this.spin, 1.1), wornCrown(this.settings), crownSway(this.spin), this.type, this.weapon);
   }
 }

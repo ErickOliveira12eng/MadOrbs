@@ -4,6 +4,7 @@
 // Kept in this browser (madorbs.wavesProgress) and, signed in, in the account (waves_progress).
 import { DEMO, DEMO_ABILITY_LEVELS, DEMO_LAST_WAVE } from './demo';
 import type { CrownTier } from '../sim/crowns';
+import { DEMO_TYPES, ORB_TYPE_PRICE, isOrbType, type OrbType } from '../sim/orbTypes';
 import { WEAPON_BAZOOKA, WEAPON_CHAIN_GUN, WEAPON_DUAL_MACHINE_GUN, WEAPON_FLAME_THROWER, WEAPON_SMG } from '../sim/constants';
 import { PERM_KINDS, expectedLevel, waveSpec, type PermKind } from './waves';
 import { CARDS, type CardID, type CardLevels } from './wavesCards';
@@ -290,6 +291,8 @@ export interface WavesProgress {
   daily: { last: string; streak: number };
   /** What a run had as it beat each checkpoint wave (the last one that did): a run begun there starts with it. */
   builds: Record<number, CheckpointBuild>;
+  /** The Orb types bought (src/sim/orbTypes.ts, 06/12/2026): paid out of the Cores, never given back by the reset. */
+  types: OrbType[];
 }
 
 /**
@@ -394,7 +397,22 @@ export function spent(levels: Levels): number {
 
 /** Cores to spend (never below zero: two devices may have spent the same ones before syncing). */
 export function balance(p: WavesProgress): number {
-  return Math.max(0, p.earned - spent(p.levels));
+  return Math.max(0, p.earned - spent(p.levels) - p.types.reduce((a, t) => a + ORB_TYPE_PRICE[t], 0));
+}
+
+/** The type is this player's to wear: the default, or bought. */
+export const ownsType = (p: WavesProgress, type: OrbType): boolean => type === 'default' || p.types.includes(type);
+
+/** The demo doesn't sell this type (the full game's). */
+export const typeFullOnly = (type: OrbType): boolean => DEMO && !DEMO_TYPES.includes(type);
+
+/** Buys a type when the Cores reach (and the demo sells it); the new progress, or null. */
+export function buyType(type: OrbType): WavesProgress | null {
+  const p = loadProgress();
+  if (ownsType(p, type) || typeFullOnly(type) || balance(p) < ORB_TYPE_PRICE[type]) return null;
+  p.types.push(type);
+  saveProgress(p);
+  return p;
 }
 
 /** Levels from anything (storage, the account): known upgrades, whole numbers within their range. */
@@ -410,7 +428,7 @@ export function cleanLevels(raw: unknown): Levels {
 }
 
 export function loadProgress(): WavesProgress {
-  const p: WavesProgress = { earned: 0, levels: { ...NO_LEVELS }, startWave: 1, startWeapon: WEAPON_SMG, daily: { last: '', streak: 0 }, builds: {} };
+  const p: WavesProgress = { earned: 0, levels: { ...NO_LEVELS }, startWave: 1, startWeapon: WEAPON_SMG, daily: { last: '', streak: 0 }, builds: {}, types: [] };
   try {
     const raw = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Record<string, unknown> | null;
     if (!raw) return p;
@@ -422,6 +440,7 @@ export function loadProgress(): WavesProgress {
     if (d && typeof d.last === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d.last) && typeof d.streak === 'number' && Number.isInteger(d.streak))
       p.daily = { last: d.last, streak: Math.max(0, Math.min(10000, d.streak)) };
     p.builds = cleanBuilds(raw.builds);
+    if (Array.isArray(raw.types)) p.types = [...new Set(raw.types.filter((x): x is OrbType => isOrbType(x) && x !== 'default'))];
   } catch {
     /* storage unavailable or corrupt: a fresh start */
   }

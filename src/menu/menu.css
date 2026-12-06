@@ -9007,6 +9007,24 @@ html.next-ui .steam-menu #smTutorial > span:first-child { color: #6ee7a0; backgr
 .prep-type b { font-size: 18px; font-weight: 900; }
 .prep-type small { font-size: 12.5px; font-weight: 800; color: #8a91c0; }
 .prep-type small.good, .prep-bonus.good { color: #6ee7a0; }
+/* (a type not bought yet: its price, or "Full game" in the demo; 06/12/2026) */
+.prep-type.locked canvas { opacity: 0.55; filter: saturate(0.5); }
+.prep-type.locked small.good { color: #8a91c0; }
+.prep-tag { display: inline-flex; align-items: center; gap: 4px; margin-top: 2px; font: 900 13px/1 var(--font-ui); font-style: normal; color: #4be8d8; }
+.prep-tag .core-ico { display: inline-flex; }
+.prep-tag.full { color: #a9b0d8; }
+.prep-tag.full svg { color: var(--gold-1); }
+.prep-buy {
+  position: relative; z-index: 2; margin-top: 12px; display: inline-flex; align-items: center; gap: 8px; height: 50px; padding: 0 24px; border-radius: 999px;
+  border: 0; background: linear-gradient(180deg, #ffd23f, #f5a524); color: #2a1a00; font: 900 18px/1 var(--font-ui); cursor: pointer;
+  box-shadow: 0 4px 0 #b86f0e;
+}
+.prep-buy b { font-size: 19px; }
+.prep-buy small { margin-left: 6px; font-size: 13px; font-weight: 800; opacity: 0.8; }
+.prep-buy:hover:not(:disabled) { filter: brightness(1.08); }
+.prep-buy:disabled { cursor: default; background: #2a3160; color: #c3cbe6; box-shadow: none; }
+.prep-buy:disabled .core-ico { opacity: 0.9; }
+.prep-buy.full svg { color: var(--gold-1); }
 
 .prep-stage {
   --glow: #2c3a72;

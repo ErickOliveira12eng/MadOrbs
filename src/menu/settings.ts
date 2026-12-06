@@ -3,7 +3,7 @@ import { audio } from '../client/audio/audio';
 import { ROOM_MODES, cleanName, isReservedName, type RoomMode } from '../net/protocol';
 import type { SkinInfo } from '../sim/player';
 import { loadWavesRecord } from '../client/waves';
-import { WAVES_SKINS, skinUnlocked, skinWave } from '../client/wavesProgress';
+import { WAVES_SKINS, loadProgress, ownsType, skinUnlocked, skinWave, typeFullOnly } from '../client/wavesProgress';
 import { SKIN_COUNT } from '../net/protocol';
 import { CROWN_TIERS, CROWN_WAVES, isCrownTier, type CrownTier } from '../sim/crowns';
 import { isOrbType, type OrbType } from '../sim/orbTypes';
@@ -36,8 +36,11 @@ export function setTester(on: boolean): void {
 }
 export const isTester = (): boolean => tester;
 
-/** The Orb type worn: the one chosen, only on a testers' account. */
-export const wornType = (s: Settings): OrbType | null => (tester ? s.orbType : null);
+/** The player may wear this type: bought (the testers' switch opens them all), and sold here (the demo, two). */
+export const typeOpen = (type: OrbType): boolean => !typeFullOnly(type) && (testUnlock || ownsType(loadProgress(), type));
+
+/** The Orb type worn: the one chosen when it is open, else none. */
+export const wornType = (s: Settings): OrbType | null => (s.orbType !== 'default' && typeOpen(s.orbType) ? s.orbType : null);
 
 /** The styles this player can pick: the free ones and the ones won in the waves. */
 export function availableSkins(): string[] {
