@@ -9351,7 +9351,8 @@ button.prep-gun:hover { border-color: #3a4270; }
   cursor: pointer;
 }
 .modal.intro-screen.in { opacity: 1; }
-.modal.intro-screen.out { opacity: 0; transition-duration: 0.45s; }
+.modal.intro-screen.out { opacity: 0; transition-duration: 0.25s; }
+.modal.intro-screen.holding.out { transition-duration: 0.2s; }
 .intro-premise,
 .intro-note {
   position: absolute;

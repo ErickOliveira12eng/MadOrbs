@@ -71,7 +71,7 @@ export function showNoteOnce(): Promise<void> {
 /**
  * The premise, when the first run is about to begin (once). The menu's music stops as it comes (Erick: the game's sound,
  * its music and the "Start", begin with the run), and once closed the black stays until the loading screen is up (else the
- * start screen showed for a moment between the two).
+ * start screen showed for a moment between the two), never longer: it goes as the start screen is hidden.
  */
 export function showPremiseOnce(): Promise<void> {
   if (seen('premise')) return Promise.resolve();
@@ -82,12 +82,15 @@ export function showPremiseOnce(): Promise<void> {
   const hint = el('button', 'intro-hint', t('intro.hint'));
   hint.type = 'button';
   premise.append(hint);
-  return screen(premise, hint, 'holding', true, () => !document.getElementById('loading')?.hidden);
+  // (the black goes as soon as the start screen is gone: the loading screen or the run is under it. Until then it
+  // waited for the loading screen, which on the desktop program can come and go between two looks: 5 s of black over a
+  // run already playing, Erick)
+  return screen(premise, hint, 'holding', true, () => !!document.getElementById('start')?.hidden);
 }
 
 /**
  * One black screen with `content`; any key or click closes it (not in its first half second: a key still held).
- * `until`: it resolves at the close but stays black until that is true (at most 8 s), then fades.
+ * `until`: it resolves at the close but stays black until that is true (at most 3 s), then fades.
  */
 function screen(content: HTMLElement, focus: HTMLButtonElement, cls?: string, anyKey = true, until?: () => boolean): Promise<void> {
   return new Promise((done) => {
@@ -110,12 +113,12 @@ function screen(content: HTMLElement, focus: HTMLButtonElement, cls?: string, an
         done();
         const since = performance.now();
         const wait = () => {
-          if (until() || performance.now() - since > 8000) {
+          if (until() || performance.now() - since > 3000) {
             root.classList.add('out');
-            setTimeout(() => root.remove(), 450);
-          } else setTimeout(wait, 50);
+            setTimeout(() => root.remove(), 250);
+          } else requestAnimationFrame(wait);
         };
-        setTimeout(wait, 50);
+        requestAnimationFrame(wait);
         return;
       }
       root.classList.add('out');
