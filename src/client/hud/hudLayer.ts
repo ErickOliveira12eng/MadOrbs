@@ -1311,10 +1311,12 @@ export class HudLayer {
     this.deadScreen = deadScreen;
 
     const r = this.r;
-    show(r.feed, !menu && !table);
+    // (not in the Waves: the names of the Orbs brought down said nothing there, Erick 06/12/2026)
+    show(r.feed, !menu && !table && !f.waves);
     show(r.match, !menu && !table);
     // (the shooting range has no scores to show: its objective instead)
     show(r.board, !menu && !table && !(f.tutorial && !f.waves));
+    r.board.classList.toggle('waves', !!f.waves);
     show(r.chat, !menu && !table);
     show(r.minimap, !menu && !table && !deadScreen);
     show(r.health, liveHud);
@@ -1873,9 +1875,9 @@ export class HudLayer {
       if (f.vesuvius && p.pointScale > 1) continue;
       const pt = f.project(p);
       if (!pt) continue;
-      // The Horde's swarm (Erick, 16/11/2026): no names over the crowd, only an elite's mark, the nuke's fuse and the
-      // bar of one hurt (the bosses keep theirs)
-      const swarm = !!f.waves?.swarm && p.teamID === PLAYER_TEAM_RED && p.radius <= 0.3;
+      // The Waves and the Horde: no names over the Orbs (Erick, 06/12/2026; the Horde's swarm since 16/11), only the mark
+      // of an elite, a mini-boss or a boss, the nuke's fuse and the bar of one hurt
+      const swarm = !!f.waves;
       if (light) {
         const [sx, sy] = this.toStage(pt.x, pt.y);
         if (Math.hypot(sx - light[0], sy - light[1]) > WAVE_MODS.dark.dark) continue;
@@ -1899,7 +1901,9 @@ export class HudLayer {
       if (now > trail.holdUntil) trail.life = Math.max(life, trail.life - dt * 1.2);
       const hurt = life < 0.995 || trail.life > life + 0.005;
       const big = p.radius > 0.3;
-      const cls = `h-tag ${teamClass(f.game, p.teamID)}${hurt ? ' hurt' : ''}${big ? ' big' : ''}`.replace(/\s+/g, ' ').trim();
+      // (nothing over it but the bar: no pill around an empty name)
+      const bare = swarm && !p.badges.length && p.countdown <= 0;
+      const cls = `h-tag ${teamClass(f.game, p.teamID)}${hurt ? ' hurt' : ''}${big ? ' big' : ''}${bare ? ' bare' : ''}`.replace(/\s+/g, ' ').trim();
       if (el.className !== cls) el.className = cls;
       // ping > 12 network frames: the original's *LAGGER* tag; online, the bots filling the room say so
       const mark = f.online && p.isBot ? `<span class="bot">${t('table.bot')}</span>` : p.pingFrames > 12 ? '<span class="lag">LAG</span>' : '';
@@ -2457,6 +2461,7 @@ const ABILITY_ICON = {
 
 /** The waves' elites' traits before their name (waves.ts): fast, brute, sharpshooter, tank; the nuke bot's bomb; a mini-boss's skull, a kamikaze's flame. */
 const BADGE_ICON: Record<string, string> = {
+  boss: '<svg class="h-trait boss" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M2.5 7.5a1 1 0 0 1 1.6-.8l3.9 3 3.1-5.2a1 1 0 0 1 1.8 0l3.1 5.2 3.9-3a1 1 0 0 1 1.6.9l-1.6 9.6a1 1 0 0 1-1 .8H5.1a1 1 0 0 1-1-.8zM5 20h14a1 1 0 0 1 0 2H5a1 1 0 0 1 0-2"/></svg>',
   mini: '<svg class="h-trait mini" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2C7 2 3.5 5.6 3.5 10.2c0 2.6 1.1 4.6 3 5.9V19a1 1 0 0 0 1 1h1.5v-2h2v2h2v-2h2v2H16.5a1 1 0 0 0 1-1v-2.9c1.9-1.3 3-3.3 3-5.9C20.5 5.6 17 2 12 2m-3.5 7.5a2 2 0 1 1 0 4 2 2 0 0 1 0-4m7 0a2 2 0 1 1 0 4 2 2 0 0 1 0-4"/></svg>',
   kami: '<svg class="h-trait kami" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2s5.5 4.6 5.5 10.2A5.6 5.6 0 0 1 12 18a5.6 5.6 0 0 1-5.5-5.8c0-2.4 1.2-4.4 2.3-5.6.2 1.7 1 3 2.2 3.4C11 7.6 12 2 12 2m0 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4"/></svg>',
   nuke: '<svg class="h-trait nuke" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="13" r="8" fill="currentColor"/><path d="M15.5 6.5 18 4M20 2l-1 1M21 5h-1M19 7l1 1"/></svg>',

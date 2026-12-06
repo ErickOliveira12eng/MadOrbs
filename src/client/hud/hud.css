@@ -712,6 +712,17 @@
   box-sizing: border-box;
 }
 
+/* The Waves' panel (the enemies left, the upgrades, the cards): see-through, the fight shows behind it (Erick,
+   06/12/2026: it was in the way) */
+.h-board.waves {
+  background: rgba(8, 10, 24, 0.28);
+  border-color: rgba(255, 255, 255, 0.07);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+}
+
 .h-bhead {
   display: flex;
   align-items: center;
@@ -4943,6 +4954,31 @@
 
 .h-trait.kami {
   color: #ff8a1c;
+}
+
+/* The Waves' bosses: a crown over them, no name (Erick, 06/12/2026) */
+.h-trait.boss {
+  color: #ffd23f;
+  width: 19px;
+  height: 19px;
+  vertical-align: -4px;
+}
+
+/* The Waves: an Orb with no mark shows only its bar (no pill around an empty name) */
+.h-tag.bare {
+  padding: 0;
+  border: 0;
+  background: none;
+  min-height: 0;
+  height: 0;
+}
+
+.h-tag.bare .h-tbar {
+  top: 0;
+}
+
+.h-tag.bare.hurt {
+  margin-top: -6px;
 }
 
 /* The mouse's sensitivity under the crosshair's choices (WeaponPicker.renderCrosshair, 26/11/2026) */

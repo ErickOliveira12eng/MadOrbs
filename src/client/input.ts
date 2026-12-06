@@ -129,6 +129,10 @@ export class Input {
   mouseY = 0;
   wheel = 0;
   locked = false;
+  /** The recent size of a mouse move with the pointer locked (an average), when it was, and the false jumps dropped. */
+  private pace = 0;
+  private paceAt = 0;
+  dropped = 0;
   /** When true, game keys are ignored (chat box focused, menus...). */
   enabled = true;
   private el: HTMLElement;
@@ -175,6 +179,17 @@ export class Input {
         // Chrome on Windows now and then reports a huge false move with the pointer locked, and the cursor jumped to the
         // edge of the screen (Erick, 26/10/2026): a move past half the screen in one event is dropped
         if (Math.abs(e.movementX) > rect.width / 2 || Math.abs(e.movementY) > rect.height / 2) return;
+        // And the smaller false ones (Erick, 06/12/2026: moving slowly up, the cursor leapt to a corner): a move many times
+        // the recent pace, out of a slow hand, is dropped. A real flick builds up over a few events and the pace follows it.
+        const step = Math.hypot(e.movementX, e.movementY);
+        const now = e.timeStamp;
+        if (now - this.paceAt > 120) this.pace = 0;
+        this.paceAt = now;
+        if (step > Math.max(90, rect.width * 0.08) && step > 7 * Math.max(6, this.pace)) {
+          this.dropped++;
+          return;
+        }
+        this.pace += (step - this.pace) * 0.35;
         // (the sensitivity chosen in the desktop program's Settings, 1 elsewhere unless chosen there: src/client/mouse.ts)
         const k = mouseSensitivity();
         this.mouseX = Math.max(0, Math.min(rect.width - 1, this.mouseX + e.movementX * k));

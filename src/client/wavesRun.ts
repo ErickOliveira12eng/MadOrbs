@@ -1307,6 +1307,8 @@ export class WavesRun {
     p.name = this.ctx.bossName(kind);
     p.skin = { ...this.ctx.randomSkin(), skin: def.skin };
     p.teamTint = def.tint;
+    // (its mark over it: the crown, no name, Erick 06/12/2026)
+    p.badges = ['boss'];
     p.lives = 1;
     p.spawnRequested = false;
     p.timeToSpawn = 0;

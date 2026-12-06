@@ -478,7 +478,11 @@ export class BaboVisual {
     const alive = player.isAlive;
     const pos = player.currentCF.position;
     this.prevRoll.copy(this.roll);
-    if (alive && !this.wasAlive) {
+    // (a jump no Orb can make in one tick, the fastest dash is ~0.4 of a cell, is a new place, not a move: the Waves reuse
+    // a fallen bot and it can die and be born somewhere else between two ticks of this visual, and it slid across the map
+    // like a huge dash, Erick 06/12/2026)
+    const jumped = Math.hypot(pos.x - this.curPos.x, pos.y - this.curPos.y) > 1.5;
+    if (alive && (!this.wasAlive || jumped)) {
       this.prevPos.copy(pos);
       this.curPos.copy(pos);
       this.roll.identity(); // matrix.LoadIdentity() on spawn
