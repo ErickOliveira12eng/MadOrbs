@@ -8890,6 +8890,8 @@ html.next-ui #start.steam .top-chip {
 html.next-ui .top-chip i { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; }
 html.next-ui .top-chip.power i { background: rgba(255, 210, 63, 0.15); color: var(--gold-1); }
 html.next-ui .top-chip.cores i { background: rgba(75, 232, 216, 0.14); }
+html.next-ui .top-chip.wave i { background: rgba(255, 138, 92, 0.15); color: #ff9a6a; }
+html.next-ui #start.steam .top-chip[hidden] { display: none; }
 html.next-ui .top-chip span { display: flex; flex-direction: column; line-height: 1; gap: 2px; }
 html.next-ui .top-chip small { font: 800 10.5px/1 var(--font-ui); letter-spacing: 1.5px; text-transform: uppercase; color: #8a91c0; }
 html.next-ui .top-chip b { font: 400 22px/1 var(--font-display); color: #eef0ff; }
@@ -9069,7 +9071,6 @@ button.prep-gun:hover { border-color: #3a4270; }
 /* The cleaner Workshop */
 /* (Lilita One has one weight: a bold asked of it is drawn fake and the letters run into each other) */
 .shopn-power, .shopn-cores { display: inline-flex; align-items: center; gap: 10px; padding: 6px 16px 6px 8px; border-radius: 14px; background: #1a2040; }
-.shopn-power { margin-left: auto; }
 .shopn-power > i, .shopn-cores > i { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; background: rgba(255, 224, 102, 0.14); color: var(--gold-1); }
 .shopn-cores > i { background: rgba(75, 232, 216, 0.14); color: #4be8d8; }
 .shopn-power > span, .shopn-cores > span { display: flex; flex-direction: column; line-height: 1; gap: 3px; }
@@ -9078,75 +9079,90 @@ button.prep-gun:hover { border-color: #3a4270; }
 .shopn-power b { color: var(--gold-1); }
 .shopn-power.bought { animation: shopn-pop 0.5s ease-out; }
 @keyframes shopn-pop { 30% { transform: scale(1.12); } }
-.shopn-grid { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; padding-right: 4px; }
-.shopn-group {
-  --tone: var(--gold-1);
-  flex: 1; min-height: 96px; display: grid; grid-template-columns: 200px minmax(0, 1fr); align-items: stretch; gap: 14px;
-  padding: 10px 12px 10px 0; border-radius: 20px; background: #151a36; border-left: 4px solid var(--tone);
-}
-.shopn-group.defense { --tone: #ff7a7a; }
-.shopn-group.survival { --tone: #6ee7a0; }
-.shopn-group.utility { --tone: #a9b4ff; }
-.shopn-group h3 { margin: 0; padding-left: 18px; display: flex; align-items: center; gap: 10px; color: var(--tone); font: 900 14px/1.1 var(--font-ui); letter-spacing: 1px; text-transform: uppercase; min-width: 0; }
-.shopn-tiles { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+.shopn-tag { margin: 6px 0 0; font: 700 15px/1.2 var(--font-ui); color: #8a91c0; }
+.shopn-power { margin-left: auto; }
+/* (the canvas "Mad Orbs - Oficina (redesign)", Erick 06/12/2026: five columns of rows, the chosen one's panel beside them) */
+.shopn-body { flex: 1; min-height: 0; display: flex; gap: 26px; }
+.shopn-grid { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; align-content: start; overflow-y: auto; padding-right: 4px; }
+.shopn-col, .shopn-panel { --tone: #ffc93a; --ink: #1a1306; }
+.shopn-col.defense, .shopn-panel.defense { --tone: #ff7a6e; --ink: #1f0b09; }
+.shopn-col.survival, .shopn-panel.survival { --tone: #4fd18b; --ink: #082015; }
+.shopn-col.abilities, .shopn-panel.abilities { --tone: #c39bff; --ink: #170a28; }
+.shopn-col.utility, .shopn-panel.utility { --tone: #7fb2ff; --ink: #081628; }
+.shopn-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.shopn-col h3 { margin: 0; padding: 0 2px 7px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-bottom: 3px solid var(--tone); color: var(--tone); font-family: var(--font-display); font-weight: 400; font-size: 19px; letter-spacing: 0.6px; text-transform: uppercase; }
 .shopn-tile {
-  border-radius: 16px; border: 2px solid transparent; background: #1e2548; color: #eef0ff; cursor: pointer; font: inherit; text-align: left;
-  display: flex; align-items: center; gap: 12px; padding: 8px 12px 8px 10px; position: relative; min-width: 0;
+  display: flex; align-items: center; gap: 10px; width: 100%; box-sizing: border-box; padding: 10px; border-radius: 12px;
+  border: 1.5px solid #2c3358; background: #1c2244; box-shadow: 0 4px 0 #0a0d1e; color: #eef0ff; font: inherit; text-align: left; cursor: pointer;
   transition: border-color 0.12s, background 0.12s;
 }
-.shopn-tile:hover { border-color: #3a4270; }
-.shopn-tile.on { border-color: var(--gold-1); background: #2a3260; }
-.shopn-tile.can::after { content: ''; position: absolute; top: 8px; right: 8px; width: 9px; height: 9px; border-radius: 50%; background: #4be8d8; box-shadow: 0 0 8px #4be8d8; }
-.shopn-ico {
-  width: 52px; height: 52px; flex: none; border-radius: 14px; display: grid; place-items: center; color: var(--tone);
-  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--tone) 30%, transparent), color-mix(in srgb, var(--tone) 10%, transparent));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 35%, transparent), 0 0 14px color-mix(in srgb, var(--tone) 18%, transparent);
-}
+.shopn-tile:hover { border-color: #46507f; }
+.shopn-tile.max { opacity: 0.72; }
+.shopn-tile.on { opacity: 1; border-color: var(--tone); background: color-mix(in srgb, var(--tone) 12%, #1c2244); box-shadow: 0 4px 0 color-mix(in srgb, var(--tone) 40%, #0a0d1e); }
+.shopn-ico { width: 40px; height: 40px; flex: none; border-radius: 9px; display: grid; place-items: center; color: var(--tone); background: color-mix(in srgb, var(--tone) 17%, #161b38); }
+.shopn-tile.on .shopn-ico, .shopn-ico.big { background: var(--tone); color: var(--ink); }
+.shopn-ico.big { width: 72px; height: 72px; border-radius: 14px; }
 /* (no filter on the icon: a drop-shadow makes Chrome draw it as a picture, jagged on screens scaled 125% or 150%) */
-.shopn-ico svg { stroke-width: 2; shape-rendering: geometricPrecision; }
-.shopn-tx { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
-/* (Nunito 800 named outright, no inherited weight or shadow: at 900 the names looked heavy and smudged) */
-.shopn-tile b { font-family: var(--font-ui); font-size: 15.5px; font-weight: 750; line-height: 1.2; text-shadow: none; }
-.shopn-pips { display: flex; gap: 3px; align-items: center; flex-wrap: wrap; }
-.shopn-pips i { width: 10px; height: 10px; border-radius: 3px; background: #3a4270; }
-.shopn-pips i.on { background: var(--gold-1); }
-.shopn-pips em { font-style: normal; font-size: 12px; font-weight: 900; color: var(--gold-1); margin-left: 2px; }
-.shopn-tile.max .shopn-pips i.on { background: #6ee7a0; }
-/* (one height whatever the upgrade: a text of two lines grew it and the tiles moved, Erick) */
-.shopn-panel { flex: none; box-sizing: border-box; height: 156px; border-radius: 22px; background: #1a2040; padding: 18px 28px; display: flex; align-items: center; gap: 32px; overflow: hidden; }
-.shopn-what { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; }
-.shopn-what span, .shopn-what .shopn-masthint { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-.shopn-what b { font-family: var(--font-display); font-weight: 400; font-size: 32px; }
-.shopn-what span { font-size: 16px; color: #a9b0d8; }
-.shopn-values { display: flex; align-items: center; gap: 12px; font-family: var(--font-display); font-weight: 400; font-size: 38px; color: #a9b0d8; }
-.shopn-values .next { color: #6ee7a0; }
-.shopn-values svg { color: #6b73a6; }
-.shopn-gain { min-width: 140px; font-size: 16px; font-weight: 900; color: var(--gold-1); }
+.shopn-ico svg { stroke-width: 2.2; shape-rendering: geometricPrecision; }
+.shopn-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+/* (Nunito named outright, no inherited weight or shadow: at 900 the names looked heavy and smudged) */
+.shopn-tile b { font-family: var(--font-ui); font-size: 14.5px; font-weight: 800; line-height: 1.15; text-shadow: none; }
+.shopn-pips { display: flex; gap: 3px; }
+.shopn-pips i { width: 12px; height: 7px; border-radius: 2px; background: #363d66; }
+.shopn-pips.dense i { width: 7px; }
+.shopn-pips i.on { background: var(--tone); }
+.shopn-cost { flex: none; display: inline-flex; align-items: center; gap: 5px; font: 900 14px/1 var(--font-ui); color: #eef0ff; }
+.shopn-cost.short { color: #6b73a6; }
+.shopn-chip, .shopn-mast { flex: none; padding: 3px 7px; border-radius: 5px; background: var(--tone); color: var(--ink); font-family: var(--font-display); font-weight: 400; font-size: 13px; letter-spacing: 0.8px; }
+.shopn-chip { transform: rotate(-4deg); }
+.shopn-mast { font: 900 12px/1.2 var(--font-ui); letter-spacing: 0; }
+/* The chosen one (one height whatever the upgrade: the panel is its own column, Erick: the tiles moved) */
+.shopn-panel {
+  width: 340px; flex: none; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px; padding: 24px; overflow: hidden;
+  border-radius: 14px; background: #181d3a; border: 1.5px solid var(--tone); box-shadow: 0 6px 0 color-mix(in srgb, var(--tone) 40%, #0a0d1e);
+}
+.shopn-who { display: flex; align-items: center; gap: 16px; }
+.shopn-who small { font: 900 12px/1 var(--font-ui); letter-spacing: 1.5px; text-transform: uppercase; color: var(--tone); }
+.shopn-who > div { min-width: 0; }
+.shopn-who h3 { margin: 4px 0 0; font-family: var(--font-display); font-weight: 400; font-size: 34px; line-height: 1; letter-spacing: 0.3px; text-transform: none; overflow-wrap: anywhere; color: #eef0ff; }
+.shopn-desc { margin: 0; font: 700 16px/1.35 var(--font-ui); color: #c4c9e6; }
+.shopn-vals { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 14px 16px; border-radius: 10px; background: #10142c; }
+.shopn-vals.one { justify-content: flex-start; }
+.shopn-vals small { display: block; font: 900 11px/1 var(--font-ui); letter-spacing: 1.5px; text-transform: uppercase; color: #8a91c0; }
+.shopn-vals b { display: block; margin-top: 4px; font-family: var(--font-display); font-weight: 400; font-size: 32px; line-height: 1.1; color: #eef0ff; white-space: nowrap; }
+.shopn-vals .next { text-align: right; }
+.shopn-vals .next b { color: #4fd18b; }
+.shopn-vals > svg { flex: none; color: var(--tone); }
+.shopn-rows { margin: 0; display: flex; flex-direction: column; gap: 9px; font: 800 14px/1 var(--font-ui); }
+.shopn-rows div { display: flex; justify-content: space-between; }
+.shopn-rows dt { color: #8a91c0; }
+.shopn-rows dd { margin: 0; color: #eef0ff; }
+.shopn-rows dd.gold { color: var(--gold-1); }
+.shopn-masthint { margin: 0; padding: 11px 13px; border: 1.5px dashed #3a4270; border-radius: 10px; font: 700 13px/1.45 var(--font-ui); color: #8a91c0; }
+.shopn-masthint b { color: var(--gold-1); font-weight: 900; }
+.shopn-fill { flex: 1; }
 .shopn-buy {
-  width: 320px; height: 76px; border: 0; border-radius: 18px; cursor: pointer; color: #2a1a00; font: inherit;
-  background: linear-gradient(180deg, var(--gold-1), #ffb52e); box-shadow: 0 5px 0 #b8860b;
-  display: flex; align-items: center; justify-content: center; gap: 14px;
+  flex: none; height: 64px; border: 0; border-radius: 12px; cursor: pointer; color: #2a1a00; font: inherit;
+  background: linear-gradient(180deg, var(--gold-1), #ffb52e); box-shadow: 0 6px 0 #a8670a;
+  display: flex; align-items: center; justify-content: center; gap: 12px;
 }
-.shopn-buy span { font-family: var(--font-ui); font-size: 17px; font-weight: 800; }
-.shopn-buy b { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-display); font-weight: 400; font-size: 26px; }
+.shopn-buy span { font-family: var(--font-display); font-weight: 400; font-size: 24px; letter-spacing: 0.6px; text-transform: uppercase; }
+.shopn-buy b { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 8px; background: #1a1306; color: #5ee8d6; font-family: var(--font-display); font-weight: 400; font-size: 20px; }
 .shopn-buy:disabled { filter: grayscale(0.8) brightness(0.6); cursor: default; }
-.shopn-buy.off { background: #262e59; box-shadow: none; color: #a9b0d8; font-weight: 900; font-size: 17px; cursor: default; }
-.shopn-buy.danger { background: #ff5a5a; box-shadow: 0 5px 0 #a02a2a; color: #fff; font-weight: 900; font-size: 18px; width: 200px; }
-.shopn-ghost { height: 60px; padding: 0 24px; border-radius: 16px; border: 1px solid #3a4270; background: transparent; color: #eef0ff; font: 900 16px/1 var(--font-ui); cursor: pointer; }
-/* MAX on a true top; Mastery in the Workshop's gold (Erick: no violet): a dim ∞ while the steps fill, then lit with its level */
-.shopn-chip {
-  position: absolute; top: 8px; right: 8px; padding: 3px 8px; border-radius: 999px; background: #6ee7a0; color: #0b2a18;
-  font: 900 11px/1 var(--font-ui); letter-spacing: 1px;
+.shopn-buy.off { background: #262e59; box-shadow: none; color: #a9b0d8; font: 900 17px/1 var(--font-ui); cursor: default; }
+.shopn-buy.danger { background: #ff5a5a; box-shadow: 0 5px 0 #a02a2a; color: #fff; font: 900 17px/1 var(--font-ui); padding: 0 28px; height: 56px; }
+.shopn-ghost { height: 56px; padding: 0 24px; border-radius: 12px; border: 1px solid #3a4270; background: transparent; color: #eef0ff; font: 900 16px/1 var(--font-ui); cursor: pointer; }
+/* The reset's question: a popup over the Workshop (Erick, 06/12/2026) */
+.shopn-card { position: relative; }
+.shopn-confirm { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; border-radius: inherit; background: rgba(4, 6, 18, 0.72); }
+.shopn-ask {
+  width: min(460px, 90%); box-sizing: border-box; padding: 28px 30px 26px; border-radius: 18px; text-align: center;
+  background: #181d3a; border: 1.5px solid #ff7a7a; box-shadow: 0 6px 0 #5a2228, 0 24px 60px rgba(0, 0, 0, 0.55);
 }
-.shopn-tile.max { border-color: rgba(110, 231, 160, 0.45); }
-.shopn-tile.max.on { border-color: var(--gold-1); }
-.shopn-pips em.shopn-inf { margin-left: 4px; font: 700 16px/1 var(--font-ui); color: #7a82b4; }
-.shopn-pips em.shopn-mast {
-  margin-left: 6px; padding: 2px 7px; border-radius: 999px; background: rgba(255, 210, 63, 0.14); color: var(--gold-1);
-  box-shadow: inset 0 0 0 1px rgba(255, 210, 63, 0.5); font: 700 12.5px/1.25 var(--font-ui); white-space: nowrap;
-}
-.shopn-tile.mastering .shopn-pips i.on { box-shadow: 0 0 6px rgba(255, 210, 63, 0.55); }
-.shopn-masthint { margin-top: 4px; font: 700 13px/1.3 var(--font-ui); color: #e8c766; }
+.shopn-askico { width: 60px; height: 60px; margin: 0 auto 12px; border-radius: 50%; display: grid; place-items: center; color: #ff8a8a; background: rgba(255, 90, 90, 0.14); }
+.shopn-ask h3 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 30px; text-transform: none; letter-spacing: 0.3px; color: #eef0ff; }
+.shopn-ask p { margin: 10px 0 22px; font: 700 15px/1.45 var(--font-ui); color: #b5bbdd; }
+.shopn-askrow { display: flex; gap: 12px; justify-content: center; }
 .shopn-reset {
   display: inline-flex; align-items: center; gap: 8px; height: 48px; padding: 0 18px; border-radius: 14px; cursor: pointer;
   border: 1px solid rgba(255, 122, 122, 0.55); background: rgba(255, 90, 90, 0.1); color: #ff9a9a; font: 900 15px/1 var(--font-ui);

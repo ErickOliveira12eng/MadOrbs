@@ -463,11 +463,11 @@
   top: 0;
   width: 74px;
   height: 9px;
-  padding: 2px;
+  /* (a thin dark frame: 2px and a black ring read too heavy, Erick 06/12/2026) */
+  padding: 1px;
   box-sizing: content-box;
-  border-radius: 6px;
-  background: rgba(8, 10, 24, 0.82);
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6);
+  border-radius: 5px;
+  background: rgba(8, 10, 24, 0.6);
   opacity: 0;
   transition: opacity 0.35s;
   pointer-events: none;

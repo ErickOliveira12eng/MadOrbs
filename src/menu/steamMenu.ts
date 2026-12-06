@@ -143,6 +143,9 @@ export class SteamMenu {
     // (written always, shown only there: html.next-ui)
     const power = wavesPower(p.levels, startWeapon, wornType(loadSettings())).power;
     const chip = (ico: string, label: string, n: number) => `<i>${ico}</i><span><small>${label}</small><b>${bigNum(n)}</b></span>`;
+    // (and the best wave reached, Erick 06/12/2026)
+    $('smWaveChip').innerHTML = chip(icon('trophy', 20), t('account.record'), record);
+    $('smWaveChip').hidden = record <= 0;
     $('smPowerChip').innerHTML = chip(icon('zap', 20), t('workshop.power'), power);
     $('smCoresChip').innerHTML = chip(coreIcon(20), t('workshop.cores'), cash);
     // Nothing bought yet and the Cores pay for some (Erick, 25/11/2026: five runs on Power 100, the Workshop never
