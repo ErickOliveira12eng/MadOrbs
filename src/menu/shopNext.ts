@@ -5,6 +5,7 @@
 import { track } from '../client/analytics';
 import { achievePower } from '../client/achievements';
 import { DEMO } from '../client/demo';
+import { FULL_UPGRADES, isFullUpgrade, type FullUpgrade, type FullUpgradeID } from '../client/fullUpgrades';
 import { wavesPower } from '../client/wavesPower';
 import { MASTERY, WAVES_UPGRADES, balance, buy, demoLocked, loadProgress, nextCost, resetQuote, resetWorkshop, type UpgradeGroup, type UpgradeID } from '../client/wavesProgress';
 import { bigNum, t, type Key } from '../i18n';
@@ -28,7 +29,7 @@ const groupOf = (g: UpgradeGroup) => SHOP_GROUPS.find((x) => x.has.includes(g))!
 
 export class ShopNext {
   private readonly root = document.createElement('div');
-  private selected: UpgradeID = 'damage';
+  private selected: UpgradeID | FullUpgradeID = 'damage';
   private confirming = false;
 
   constructor(
@@ -53,7 +54,7 @@ export class ShopNext {
       const el = e.target as HTMLElement;
       if (this.confirming && (el.classList.contains('shopn-confirm') || el.closest('[data-no]'))) return this.ask(false);
       if (el === this.root || el.closest('[data-close]')) return this.close();
-      const pick = el.closest<HTMLElement>('[data-pick]')?.dataset.pick as UpgradeID | undefined;
+      const pick = el.closest<HTMLElement>('[data-pick]')?.dataset.pick as UpgradeID | FullUpgradeID | undefined;
       if (pick) {
         this.selected = pick;
         return this.render();
@@ -111,6 +112,7 @@ export class ShopNext {
   }
 
   private buy(): void {
+    if (isFullUpgrade(this.selected)) return;
     const before = this.power();
     const p = buy(this.selected);
     if (!p) return;
@@ -155,14 +157,22 @@ export class ShopNext {
         `<span class="shopn-ico">${icon(UPGRADE_ICON[u.id], 24)}</span><b>${t(`up.${u.id}` as Key)}</b><span class="shopn-pips">${pips}</span>${side}</button>`
       );
     };
+    // The full game's (src/client/fullUpgrades.ts): at the end of their column, locked, nothing to buy yet
+    const lockedTile = (u: FullUpgrade): string =>
+      `<button type="button" class="shopn-tile locked${u.id === this.selected ? ' on' : ''}" data-pick="${u.id}" aria-pressed="${u.id === this.selected}">` +
+      `<span class="shopn-ico">${icon(u.icon, 24)}</span><b>${t(`up.${u.id}` as Key)}</b>` +
+      `<span class="shopn-pips">${u.costs.map(() => '<i></i>').join('')}</span><span class="shopn-lock">${icon('lock', 14)}</span></button>`;
     q('.shopn-grid').innerHTML = SHOP_GROUPS.map(
       (g) =>
         `<section class="shopn-col ${g.id}"><h3>${t(`workshop.group.${g.id}`)}</h3>` +
         WAVES_UPGRADES.filter((u) => g.has.includes(u.group)).map(tile).join('') +
+        FULL_UPGRADES.filter((u) => g.has.includes(u.group)).map(lockedTile).join('') +
         `</section>`,
     ).join('');
+    const sel = this.selected;
+    if (isFullUpgrade(sel)) return this.renderLocked(FULL_UPGRADES.find((x) => x.id === sel)!);
     // The chosen one
-    const u = WAVES_UPGRADES.find((x) => x.id === this.selected)!;
+    const u = WAVES_UPGRADES.find((x) => x.id === sel)!;
     const level = lv[u.id];
     const base = u.costs.length;
     const cost = nextCost(u, lv);
@@ -195,5 +205,22 @@ export class ShopNext {
       (top
         ? `<span class="shopn-buy off">${lockedFull ? t('demo.fullGame') : t('workshop.maxed')}</span>`
         : `<button type="button" class="shopn-buy" data-buy ${cost > cash ? 'disabled' : ''}><span>${t('workshop.upgrade')}</span><b>${coreIcon(18)}${bigNum(cost)}</b></button>`);
+  }
+
+  /** A full game's upgrade chosen: what it will do, each level's value and price, and the lock. */
+  private renderLocked(u: FullUpgrade): void {
+    const panel = this.root.querySelector<HTMLElement>('.shopn-panel')!;
+    const group = groupOf(u.group);
+    panel.className = `shopn-panel ${group} locked`;
+    const levels = u.costs
+      .map((c, i) => `<div><dt>${t('workshop.levelN', { n: i + 1 })}</dt><dd><b>${u.value(i + 1)}</b><span>${coreIcon(13)}${bigNum(c)}</span></dd></div>`)
+      .join('');
+    panel.innerHTML =
+      `<div class="shopn-who"><span class="shopn-ico big">${icon(u.icon, 40)}</span><div><small>${t(`workshop.group.${group}`)}</small><h3>${t(`up.${u.id}` as Key)}</h3></div></div>` +
+      `<p class="shopn-desc">${t(`up.${u.id}.desc` as Key)}</p>` +
+      `<dl class="shopn-rows shopn-levels">${levels}</dl>` +
+      `<p class="shopn-masthint">${icon('lock', 14)} ${t('workshop.fullOnly')}</p>` +
+      `<span class="shopn-fill"></span>` +
+      `<span class="shopn-buy off">${icon('lock', 18)}<span>${DEMO ? t('demo.fullGame') : t('workshop.soon')}</span></span>`;
   }
 }

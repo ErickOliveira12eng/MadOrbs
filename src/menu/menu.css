@@ -9154,6 +9154,16 @@ button.prep-gun:hover { border-color: #3a4270; }
 .shopn-chip, .shopn-mast { flex: none; padding: 3px 7px; border-radius: 5px; background: var(--tone); color: var(--ink); font-family: var(--font-display); font-weight: 400; font-size: 13px; letter-spacing: 0.8px; }
 .shopn-chip { transform: rotate(-4deg); }
 .shopn-mast { font: 900 12px/1.2 var(--font-ui); letter-spacing: 0; }
+/* The full game's upgrades (src/client/fullUpgrades.ts): locked, dimmer, a padlock where the price goes */
+.shopn-tile.locked { border-style: dashed; background: #161b36; box-shadow: 0 4px 0 #090c1a; }
+.shopn-tile.locked:not(.on) .shopn-ico, .shopn-tile.locked:not(.on) > b { opacity: 0.55; }
+.shopn-tile.locked .shopn-pips i { background: #2a3052; }
+.shopn-lock { grid-area: side; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 6px; background: #2a3058; color: #9aa2d6; }
+.shopn-tile.locked.on .shopn-lock { background: var(--tone); color: var(--ink); }
+.shopn-levels { gap: 7px; }
+.shopn-levels dd { display: inline-flex; align-items: center; gap: 12px; }
+.shopn-levels dd span { display: inline-flex; align-items: center; gap: 4px; min-width: 58px; justify-content: flex-end; color: #8a91c0; }
+.shopn-panel.locked .shopn-masthint { display: flex; align-items: center; gap: 7px; color: #c4c9e6; }
 /* The chosen one (one height whatever the upgrade: the panel is its own column, Erick: the tiles moved) */
 .shopn-panel {
   width: 340px; flex: none; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px; padding: 24px; overflow: hidden;
