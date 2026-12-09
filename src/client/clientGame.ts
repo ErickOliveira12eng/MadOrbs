@@ -86,7 +86,7 @@ import { GameCamera, LENS_HEIGHT } from './camera';
 import { createDkoObject3D } from './engine/dko';
 import { addGameLights, createRenderer } from './engine/renderer';
 import { Effects, type BrassEjection, type ShotRole } from './fx/effects';
-import { bindings, Input } from './input';
+import { bindings, Input, isTyping } from './input';
 import { Connection, defaultServerUrl, privateRoomUrl, type WelcomeMessage } from './net/connection';
 import { MapRenderer } from './render/mapRender';
 import { BaboVisual } from './render/baboRenderer';
@@ -1328,7 +1328,7 @@ export class ClientGame {
   private onChatKey = (e: KeyboardEvent): void => {
     if (!this.running) return;
     if (!this.chat.active) {
-      if (e.code === 'KeyM' && !e.repeat) {
+      if (e.code === 'KeyM' && !e.repeat && !isTyping(e.target)) {
         this.opts.onToggleMusic?.();
         return;
       }

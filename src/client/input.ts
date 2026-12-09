@@ -117,7 +117,7 @@ export function keyLabel(code: string): string {
 }
 
 /** The keys go to a text box (the chat), not to the game. */
-const isTyping = (t: EventTarget | null): boolean =>
+export const isTyping = (t: EventTarget | null): boolean =>
   t instanceof HTMLElement && (t.isContentEditable || t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT');
 
 export class Input {
@@ -144,12 +144,12 @@ export class Input {
     this.mouseY = el.clientHeight / 2;
 
     window.addEventListener('keydown', (e) => {
-      if (this.isGameKey(e.code)) e.preventDefault();
+      if (this.isGameKey(e.code) && !isTyping(e.target)) e.preventDefault();
       // Ctrl (or Cmd) with a letter or a digit while playing: not the browser's shortcut (Erick, 26/10/2026: Ctrl
       // pressed by mistake and S to move opened "Save page"). Not while typing (the chat's copy and paste), and not
       // Ctrl+Shift (the developer tools). Ctrl+W, T and N the browser keeps for itself.
       if ((e.ctrlKey || e.metaKey) && !e.shiftKey && /^(Key[A-Z]|Digit\d)$/.test(e.code) && this.el.isConnected && !isTyping(e.target)) e.preventDefault();
-      if (!e.repeat) this.press(e.code);
+      if (!e.repeat && !isTyping(e.target)) this.press(e.code);
     });
     window.addEventListener('keyup', (e) => this.release(e.code));
     window.addEventListener('blur', () => {

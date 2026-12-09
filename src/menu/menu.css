@@ -7905,10 +7905,16 @@ button.sm-gun:hover {
 
 /* Keyboard and controller (src/menu/padNav.ts, Erick, 22/11/2026): the focus always visible on the Steam screen and its
    windows; moving with the arrows or a controller shows it even where a click left it */
-html.steam-ui :is(button, a, input, select, textarea, [tabindex]):focus-visible,
+html.steam-ui :is(input, select, textarea):focus-visible,
 html.steam-ui.pad-nav :is(button, a, input, select, textarea, [tabindex]):focus {
   outline: 3px solid #ffd34d;
   outline-offset: 3px;
+}
+/* Without the keyboard or controller navigation, no ring on buttons and links (a friend of Erick's, 09/12/2026: a window
+   closed with Esc gave the focus back to the menu's button, and Chrome showed it as focus-visible, gold, as if selected);
+   Tab and the arrows turn html.pad-nav on, so a keyboard player still sees it */
+html.steam-ui:not(.pad-nav) :is(button, a, [tabindex]):focus-visible {
+  outline: none;
 }
 
 /* (before the game's script moves "Your performance" into the ranking's card, src/menu/steamMenu.ts: no empty card) */
