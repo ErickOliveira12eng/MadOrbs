@@ -81,7 +81,8 @@
   top: calc(100% + 8px);
   z-index: 20;
   display: grid;
-  grid-template-columns: repeat(2, minmax(150px, 1fr));
+  grid-template-columns: repeat(2, max-content);
+  width: max-content;
   gap: 2px;
   padding: 8px;
   border-radius: 14px;
@@ -102,6 +103,16 @@
 }
 .langpick .menu a[aria-current] {
   color: var(--accent);
+}
+
+/* The landing's hero sits higher: the logo near the top of the screen */
+.landing .hero {
+  min-height: 0;
+  align-items: flex-start;
+  padding: 92px 20px 60px;
+}
+.landing .hero h1 img {
+  width: min(560px, 88%);
 }
 
 .hero .note {
