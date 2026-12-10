@@ -1,0 +1,528 @@
+/* The press kit (/press, /pt/imprensa, /es/prensa; tools/make-pages.ts pressPage): its own look, from the key art.
+   Fonts: Lilita One and Rubik (SIL Open Font License), in ./fonts. */
+@font-face {
+  font-family: 'Lilita One';
+  src: url('fonts/lilita-one-latin-400-normal.woff2') format('woff2');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Lilita One';
+  src: url('fonts/lilita-one-latin-ext-400-normal.woff2') format('woff2');
+  unicode-range: U+0100-024F, U+1E00-1EFF;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Rubik';
+  src: url('fonts/rubik-latin-400-normal.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Rubik';
+  src: url('fonts/rubik-latin-600-normal.woff2') format('woff2');
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Rubik';
+  src: url('fonts/rubik-latin-800-normal.woff2') format('woff2');
+  font-weight: 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Rubik';
+  src: url('fonts/rubik-latin-ext-400-normal.woff2') format('woff2');
+  font-weight: 400;
+  unicode-range: U+0100-024F, U+1E00-1EFF;
+  font-display: swap;
+}
+
+/* Look A: night and fire (the key art's dark, its orange and red) */
+:root {
+  color-scheme: dark;
+  --bg: #0f0b0c;
+  --bg2: #17110f;
+  --card: #1e1614;
+  --line: rgba(255, 190, 120, 0.14);
+  --text: #f6ede4;
+  --muted: #b9a89a;
+  --accent: #ffb52e;
+  --accent-ink: #2a1205;
+  --red: #e8402f;
+  --link: #ffc65c;
+  --hero-fade: #0f0b0c;
+  --shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+}
+/* Look B: the poster (warm paper, black type, the same orange and red) */
+.look-b {
+  color-scheme: light;
+  --bg: #f5ede1;
+  --bg2: #efe4d4;
+  --card: #fffaf3;
+  --line: rgba(60, 30, 10, 0.14);
+  --text: #1d1410;
+  --muted: #6d5c50;
+  --accent: #ff9f1a;
+  --accent-ink: #1d1410;
+  --red: #d8301f;
+  --link: #c0391f;
+  --hero-fade: #f5ede1;
+  --shadow: 0 14px 30px rgba(60, 30, 10, 0.16);
+}
+
+* {
+  box-sizing: border-box;
+}
+html {
+  scroll-behavior: smooth;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 17px/1.65 Rubik, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+a {
+  color: var(--link);
+}
+img {
+  max-width: 100%;
+}
+
+/* The top bar */
+.bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 16px max(20px, env(safe-area-inset-right, 0px)) 0 max(20px, env(safe-area-inset-left, 0px));
+}
+.bar .home img {
+  display: block;
+  width: 120px;
+  height: auto;
+}
+.bar .langs {
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
+  font: 700 13px Rubik, sans-serif;
+}
+.bar .langs a,
+.bar .langs span {
+  padding: 5px 9px;
+  border-radius: 999px;
+  color: #fff;
+  text-decoration: none;
+  background: rgba(0, 0, 0, 0.35);
+}
+.bar .langs span {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+/* Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 13px 22px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #ffc64a, var(--accent));
+  color: var(--accent-ink);
+  font: 800 16px Rubik, sans-serif;
+  text-decoration: none;
+  box-shadow: 0 6px 0 #b8640f, 0 12px 24px rgba(0, 0, 0, 0.3);
+  transition: transform 0.12s, box-shadow 0.12s;
+}
+.btn:hover {
+  transform: translateY(-2px);
+}
+.btn.ghost {
+  background: rgba(0, 0, 0, 0.38);
+  color: #fff;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.55);
+}
+.btn.small {
+  padding: 8px 14px;
+  font-size: 14px;
+  box-shadow: 0 4px 0 #b8640f;
+}
+
+/* The hero: the key art behind the logo */
+.hero {
+  position: relative;
+  min-height: 680px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 120px 20px 56px;
+  background: url('key-art.jpg') center 30% / cover no-repeat;
+  text-align: center;
+}
+.hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.55) 0%, rgba(0, 0, 0, 0.1) 30%, rgba(0, 0, 0, 0.35) 65%, var(--hero-fade) 100%);
+}
+.hero-in {
+  position: relative;
+  max-width: 860px;
+}
+.hero h1 {
+  margin: 0;
+}
+.hero h1 img {
+  display: block;
+  width: min(620px, 92%);
+  height: auto;
+  margin: 0 auto;
+  filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.6));
+}
+.kicker {
+  display: inline-block;
+  margin: 0 0 6px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--red);
+  color: #fff;
+  font: 800 13px Rubik, sans-serif;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.tagline {
+  margin: 6px 0 4px;
+  color: #fff;
+  font: 400 clamp(22px, 3.2vw, 32px) / 1.2 'Lilita One', Rubik, sans-serif;
+  text-shadow: 0 3px 12px rgba(0, 0, 0, 0.8);
+  text-wrap: balance;
+}
+.badge {
+  margin: 0 0 22px;
+  color: var(--accent);
+  font-weight: 800;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9);
+}
+.look-b .badge {
+  color: #ffc64a;
+}
+.cta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px 14px;
+  margin: 0;
+}
+
+/* The page's column */
+main > section:not(.hero),
+.stats {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 0 max(20px, env(safe-area-inset-right, 0px)) 0 max(20px, env(safe-area-inset-left, 0px));
+}
+main > section:not(.hero) {
+  margin-top: 64px;
+}
+h2,
+h3 {
+  font-family: 'Lilita One', Rubik, sans-serif;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+h2 {
+  margin: 0 0 16px;
+  font-size: clamp(28px, 3.4vw, 40px);
+}
+h2::after {
+  content: '';
+  display: block;
+  width: 56px;
+  height: 5px;
+  margin-top: 10px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--accent), var(--red));
+}
+h3 {
+  margin: 28px 0 10px;
+  font-size: 24px;
+}
+p {
+  margin: 0 0 14px;
+}
+.note {
+  color: var(--muted);
+  font-size: 15px;
+}
+
+/* The numbers under the hero */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: -18px;
+  position: relative;
+}
+.stat {
+  padding: 18px 18px 16px;
+  border-radius: 16px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+}
+.stat b {
+  display: block;
+  color: var(--accent);
+  font: 400 40px/1 'Lilita One', Rubik, sans-serif;
+}
+.look-b .stat b {
+  color: var(--red);
+}
+.stat span {
+  color: var(--muted);
+  font-size: 15px;
+}
+
+/* The game and the fact sheet side by side */
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  gap: 40px;
+  align-items: start;
+}
+.card {
+  padding: 26px 26px 18px;
+  border-radius: 20px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+}
+.facts h2 {
+  font-size: 28px;
+}
+.facts dl {
+  margin: 0;
+}
+.facts dt {
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.facts dt:first-child {
+  margin-top: 0;
+}
+.facts dd {
+  margin: 2px 0 0;
+  font-weight: 600;
+  font-size: 16px;
+}
+ul.ticks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+ul.ticks li {
+  position: relative;
+  margin: 0 0 10px;
+  padding-left: 30px;
+}
+ul.ticks li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.35em;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #ffd78a, var(--accent) 55%, var(--red));
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+/* The galleries */
+.grid {
+  display: grid;
+  gap: 18px;
+}
+.grid figure {
+  margin: 0;
+  min-width: 0;
+}
+.grid img,
+.grid video {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: #000;
+  box-shadow: var(--shadow);
+}
+.grid video {
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+.grid figcaption {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.grid figcaption small {
+  opacity: 0.7;
+}
+.clips {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.clips figure:first-child {
+  grid-column: 1 / -1;
+}
+.shots {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.shots figure > a {
+  display: block;
+  transition: transform 0.15s;
+}
+.shots figure > a:hover {
+  transform: scale(1.02);
+}
+.art {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.art a.clear {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 16 / 9;
+  padding: 16px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: repeating-conic-gradient(rgba(128, 128, 128, 0.16) 0 25%, transparent 0 50%) 0 0 / 22px 22px;
+}
+.art a.clear img {
+  width: auto;
+  height: 100%;
+  max-height: 100%;
+  aspect-ratio: auto;
+  object-fit: contain;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.art img {
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+  background: var(--bg2);
+}
+
+/* The creators' box */
+.creators {
+  max-width: 1180px;
+  background:
+    linear-gradient(135deg, rgba(255, 181, 46, 0.16), rgba(232, 64, 47, 0.12)),
+    var(--card);
+  border: 2px solid rgba(255, 181, 46, 0.45);
+}
+main > section.creators {
+  margin-left: max(20px, calc((100% - 1140px) / 2));
+  margin-right: max(20px, calc((100% - 1140px) / 2));
+  padding: 30px 32px 20px;
+}
+.creators ul.ticks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 32px;
+  margin-bottom: 16px;
+}
+
+/* The developer and the contact */
+.dev {
+  align-items: center;
+}
+.contact {
+  text-align: center;
+}
+.contact img {
+  display: block;
+  width: 96px;
+  height: 96px;
+  margin: 0 auto 8px;
+}
+.contact h2::after {
+  margin-left: auto;
+  margin-right: auto;
+}
+.contact p a {
+  font-weight: 800;
+}
+.social {
+  font-size: 15px;
+}
+
+.foot {
+  max-width: 1180px;
+  margin: 72px auto 0;
+  padding: 24px max(20px, env(safe-area-inset-right, 0px)) 40px max(20px, env(safe-area-inset-left, 0px));
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 14px;
+}
+.foot a {
+  color: var(--muted);
+}
+
+@media (max-width: 900px) {
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .split {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+  .shots,
+  .art {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .creators ul.ticks {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 560px) {
+  body {
+    font-size: 16px;
+  }
+  .hero {
+    min-height: 560px;
+    padding-bottom: 40px;
+  }
+  .bar .home img {
+    width: 92px;
+  }
+  .clips,
+  .shots,
+  .art {
+    grid-template-columns: 1fr;
+  }
+  .btn {
+    width: 100%;
+    justify-content: center;
+  }
+  .bar .btn {
+    width: auto;
+  }
+  main > section.creators {
+    padding: 24px 20px 14px;
+  }
+}

@@ -1,11 +1,11 @@
 <!doctype html>
-<!-- Written by tools/make-pages.ts from content/pages/pt.ts: edit those, not this file -->
-<html lang="pt-BR">
+<!-- Written by tools/make-pages.ts from content/pages/pt.ts (its press texts: tools/press-content.py): edit those, not this file -->
+<html lang="pt-BR" class="look-a">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <!-- Cookie banner (public/consent.js): outside Europe statistics and ads run until refused; in Europe only after the visitor agrees -->
     <script src="/consent.js?v=11" defer></script>
+    <script>if (/[?&]look=b/.test(location.search)) document.documentElement.className = 'look-b';</script>
     <title>Press kit do Mad Orbs: dados, capturas, vídeos e logos</title>
     <meta name="description" content="Tudo sobre o Mad Orbs para imprensa e criadores de conteúdo: os dados, a descrição, capturas, clipes de gameplay, logos e o contato." />
     <link rel="canonical" href="https://madorbs.com/pt/imprensa" />
@@ -13,86 +13,64 @@
     <link rel="alternate" hreflang="pt" href="https://madorbs.com/pt/imprensa" />
     <link rel="alternate" hreflang="es" href="https://madorbs.com/es/prensa" />
     <link rel="alternate" hreflang="x-default" href="https://madorbs.com/press" />
-    <meta property="og:type" content="article" />
+    <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Mad Orbs" />
     <meta property="og:locale" content="pt_BR" />
     <meta property="og:url" content="https://madorbs.com/pt/imprensa" />
-    <meta property="og:title" content="Press kit" />
+    <meta property="og:title" content="Press kit do Mad Orbs: dados, capturas, vídeos e logos" />
     <meta property="og:description" content="Tudo sobre o Mad Orbs para imprensa e criadores de conteúdo: os dados, a descrição, capturas, clipes de gameplay, logos e o contato." />
     <meta property="og:image" content="https://madorbs.com/press/capsule-main.jpg" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=3" />
-    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png?v=3" />
-    <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png?v=3" />
     <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=3" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3" />
-    <link rel="stylesheet" href="/legal.css?v=8" />
+    <link rel="preload" href="/press/fonts/lilita-one-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/press/press.css?v=1" />
   </head>
   <body>
-    <header>
+    <header class="bar">
       <a class="home" href="/pt/"><img src="/brand/logo-wide.webp?v=1" alt="Mad Orbs" width="469" height="180" /></a>
-      <nav class="langs" aria-label="Idiomas"><a href="/press" hreflang="en" lang="en" onclick="try{localStorage.setItem('madorbs.lang','en')}catch(e){}">English</a> <span aria-current="true">Português (Brasil)</span> <a href="/es/prensa" hreflang="es" lang="es" onclick="try{localStorage.setItem('madorbs.lang','es')}catch(e){}">Español (Latinoamérica)</a></nav>
+      <nav class="langs" aria-label="Idiomas"><a href="/press" hreflang="en" lang="en" title="English" onclick="try{localStorage.setItem('madorbs.lang','en')}catch(e){}">EN</a><span aria-current="true">PT</span><a href="/es/prensa" hreflang="es" lang="es" title="Español (Latinoamérica)" onclick="try{localStorage.setItem('madorbs.lang','es')}catch(e){}">ES</a></nav>
+      <a class="btn small" href="https://store.steampowered.com/app/5641570/Mad_Orbs/" target="_blank" rel="noopener">Steam</a>
     </header>
     <main>
-      <h1>Press kit</h1>
-      <p class="updated">Para imprensa e criadores de conteúdo: livre para usar nos seus vídeos, lives e matérias</p>
-      <p class="press-lead">
-        <strong>Mad Orbs</strong> é um shooter de arena roguelite em que você é uma bolinha armada contra hordas infinitas
-        de Orbs enlouquecidas. Você mira com o mouse, escolhe 1 de 3 cartas a cada nível, enfrenta um chefão diferente a
-        cada 10 ondas e transforma cada partida em melhorias permanentes. <strong>A demo já está disponível, grátis na Steam.</strong>
-      </p>
-      <p class="press-buttons">
-        <a class="btn" href="https://store.steampowered.com/app/5641570/Mad_Orbs/" target="_blank" rel="noopener">Demo grátis e lista de desejos na Steam</a>
-        <a class="btn ghost" href="/press/mad-orbs-press-kit.zip" download>Baixar todas as imagens (.zip, 4,5 MB)</a>
-      </p>
-
-      <h2>Ficha técnica</h2>
-      <dl class="facts">
-        <dt>Desenvolvedor</dt><dd>Érick Oliveira, desenvolvedor solo do Brasil</dd>
-        <dt>Lançamento</dt><dd>Demo: já disponível, grátis na Steam · Jogo completo: em breve</dd>
-        <dt>Plataforma</dt><dd>PC Windows (Steam); também dá para jogar grátis no navegador em <a href="https://madorbs.com">madorbs.com</a></dd>
-        <dt>Gênero</dt><dd>Ação roguelite, shooter de arena com visão de cima, para um jogador</dd>
-        <dt>Preço</dt><dd>A definir</dd>
-        <dt>Idiomas</dt><dd>16 (português, inglês, espanhol, francês, alemão, italiano, polonês, turco, russo, ucraniano, japonês, coreano, chinês e mais)</dd>
-        <dt>Controles</dt><dd>Teclado e mouse</dd>
-        <dt>Steam</dt><dd><a href="https://store.steampowered.com/app/5641570/Mad_Orbs/" target="_blank" rel="noopener">store.steampowered.com/app/5641570</a></dd>
-        <dt>Contato</dt><dd><a href="mailto:contatomadorbs@gmail.com">contatomadorbs@gmail.com</a></dd>
-        <dt>Redes</dt><dd><a href="https://www.youtube.com/@playmadorbs" target="_blank" rel="noopener me">YouTube</a>, <a href="https://www.tiktok.com/@playmadorbs" target="_blank" rel="noopener me">TikTok</a>, <a href="https://www.instagram.com/playmadorbs" target="_blank" rel="noopener me">Instagram</a>, <a href="https://x.com/PlayMadOrbs" target="_blank" rel="noopener me">X</a></dd>
-      </dl>
-
-      <h2>Descrição</h2>
-      <p>
-        Mire, atire e não pare! Em Mad Orbs, você é uma bolinha armada até os dentes encarando hordas infinitas de Orbs
-        enlouquecidas. Cada onda chega com mais inimigos, mais fortes e mais bem armados, e aqui ninguém atira por você:
-        você mira, desvia e decide para onde correr. Só existe uma regra: seja a última Orb de pé.
-      </p>
-      <p>
-        Todo inimigo que cai deixa energia, e cada nível traz a escolha de 3 cartas: tiro duplo, balas que ricocheteiam,
-        explosões ao matar, uma Sombra que luta ao seu lado, mísseis que caem do céu. A cada 10 ondas chega um chefão
-        diferente (o Olho Gigante, o Artilheiro, o Piromante, o Touro, o Invocador), com cada ataque sempre marcado no chão
-        antes de acertar. E morrer também é progresso: cada partida rende Núcleos para as melhorias permanentes da Oficina.
-      </p>
-
-      <h2>Principais características</h2>
-      <ul>
-        <li><strong>Mira manual</strong>: nada de tiro automático, você mira com o mouse</li>
-        <li><strong>8 armas</strong>, da submetralhadora à bazuca e ao lança-chamas, mais granadas e molotovs</li>
-        <li><strong>Mais de 20 cartas</strong> que se combinam em builds absurdas</li>
-        <li><strong>5 chefões</strong> que voltam cada vez mais fortes, com minichefes e ondas especiais entre eles</li>
-        <li><strong>Ondas infinitas</strong> com checkpoints a cada 10</li>
-        <li><strong>Melhorias permanentes</strong> na Oficina, tipos de Orb, 27 Orbs e coroas</li>
-        <li><strong>Sem anúncios e sem microtransações</strong></li>
-      </ul>
-
-      <h2>Vídeos</h2>
-      <p>Trechos curtos de gameplay em loop, sem texto nem som. O trailer está na <a href="https://store.steampowered.com/app/5641570/Mad_Orbs/" target="_blank" rel="noopener">página da Steam</a>.</p>
-      <div class="press-grid">
+      <section class="hero">
+        <div class="hero-in">
+          <p class="kicker">Press kit</p>
+          <h1><img src="/press/logo.png" width="1280" height="491" alt="Mad Orbs" /></h1>
+          <p class="tagline">Um shooter de arena roguelite em que você mira cada tiro.</p>
+          <p class="badge">Demo grátis já disponível na Steam</p>
+          <p class="cta">
+            <a class="btn" href="https://store.steampowered.com/app/5641570/Mad_Orbs/" target="_blank" rel="noopener">Baixar a demo grátis</a>
+            <a class="btn ghost" href="https://store.steampowered.com/app/5641570/Mad_Orbs/" target="_blank" rel="noopener">Lista de desejos na Steam</a>
+            <a class="btn ghost" href="/press/mad-orbs-press-kit.zip" download>Todas as imagens (.zip, 4,5 MB)</a>
+          </p>
+        </div>
+      </section>
+      <div class="stats"><div class="stat"><b>Grátis</b><span>demo na Steam</span></div><div class="stat"><b>16</b><span>idiomas</span></div><div class="stat"><b>5</b><span>chefões, ondas sem fim</span></div><div class="stat"><b>1</b><span>dev solo do Brasil</span></div></div>
+      <section class="split">
+        <div class="col">
+          <h2>O jogo</h2>
+          <p><strong>Mire, atire e não pare!</strong> Em Mad Orbs, você é uma bolinha armada até os dentes encarando hordas infinitas de Orbs enlouquecidas. Cada onda chega com mais inimigos, mais fortes e mais bem armados, e aqui ninguém atira por você: você mira, desvia e decide para onde correr. Só existe uma regra: seja a última Orb de pé.</p><p>Todo inimigo que cai deixa energia, e cada nível traz a escolha de 3 cartas: tiro duplo, balas que ricocheteiam, explosões ao matar, uma Sombra que luta ao seu lado, mísseis que caem do céu. A cada 10 ondas chega um chefão diferente, com cada ataque sempre marcado no chão antes de acertar. E morrer também é progresso: cada partida rende Núcleos para as melhorias permanentes da Oficina.</p>
+          <h3>Principais características</h3>
+          <ul class="ticks"><li><b>Mira manual</b>: nada de tiro automático, você mira com o mouse</li><li><b>8 armas</b>, mais granadas e molotovs</li><li><b>Mais de 20 cartas</b> que se combinam em builds absurdas</li><li><b>5 chefões</b> que voltam cada vez mais fortes</li><li><b>Ondas infinitas</b> com checkpoints a cada 10</li><li><b>Melhorias permanentes</b>, tipos de Orb, 27 Orbs e coroas</li><li><b>Sem anúncios e sem microtransações</b></li></ul>
+        </div>
+        <aside class="card facts">
+          <h2>Ficha técnica</h2>
+          <dl><dt>Desenvolvedor</dt><dd>Érick Oliveira (solo, Brasil)</dd><dt>Lançamento</dt><dd>Demo: já disponível, grátis<br>Jogo completo: em breve</dd><dt>Plataforma</dt><dd>PC Windows (Steam)<br>Também grátis no navegador: <a href="https://madorbs.com/pt/">madorbs.com</a></dd><dt>Gênero</dt><dd>Ação roguelite, shooter de arena visto de cima</dd><dt>Jogadores</dt><dd>Um jogador</dd><dt>Preço</dt><dd>A definir</dd><dt>Idiomas</dt><dd>16, entre eles português, inglês, espanhol, francês, alemão, japonês, coreano e chinês</dd><dt>Controles</dt><dd>Teclado e mouse</dd></dl>
+        </aside>
+      </section>
+      <section>
+        <h2>Clipes de gameplay</h2>
+        <p class="note">Trechos curtos em loop, sem texto nem som. O trailer está na <a href="https://store.steampowered.com/app/5641570/Mad_Orbs/" target="_blank" rel="noopener">página da Steam</a>.</p>
+        <div class="grid clips">
       <figure><video src="/press/clip-chaos.mp4" poster="/press/clip-chaos.jpg" autoplay muted loop playsinline preload="metadata"></video><figcaption>A multidão e os tiros dourados das cartas · <a href="/press/clip-chaos.mp4" download>Baixar</a> <small>MP4</small></figcaption></figure>
       <figure><video src="/press/clip-boss.mp4" poster="/press/clip-boss.jpg" autoplay muted loop playsinline preload="metadata"></video><figcaption>O Touro investe pela linha vermelha · <a href="/press/clip-boss.mp4" download>Baixar</a> <small>MP4</small></figcaption></figure>
       <figure><video src="/press/clip-nuke.mp4" poster="/press/clip-nuke.jpg" autoplay muted loop playsinline preload="metadata"></video><figcaption>Um bot da nuke armado: corra · <a href="/press/clip-nuke.mp4" download>Baixar</a> <small>MP4</small></figcaption></figure>
       </div>
-
-      <h2>Capturas de tela</h2>
-      <div class="press-grid">
+      </section>
+      <section>
+        <h2>Capturas de tela</h2>
+        <div class="grid shots">
       <figure><a href="/press/shot-1-fight.jpg"><img src="/press/shot-1-fight-small.jpg" width="800" height="450" loading="lazy" alt="Ondas de Orbs" /></a><figcaption>Ondas de Orbs · <a href="/press/shot-1-fight.jpg" download>Baixar</a> <small>1920×1080</small></figcaption></figure>
       <figure><a href="/press/shot-2-boss.jpg"><img src="/press/shot-2-boss-small.jpg" width="800" height="450" loading="lazy" alt="Um chefão a cada 10 ondas" /></a><figcaption>Um chefão a cada 10 ondas · <a href="/press/shot-2-boss.jpg" download>Baixar</a> <small>1920×1080</small></figcaption></figure>
       <figure><a href="/press/shot-3-cards.jpg"><img src="/press/shot-3-cards-small.jpg" width="800" height="450" loading="lazy" alt="Escolha 1 de 3 cartas" /></a><figcaption>Escolha 1 de 3 cartas · <a href="/press/shot-3-cards.jpg" download>Baixar</a> <small>1920×1080</small></figcaption></figure>
@@ -101,9 +79,15 @@
       <figure><a href="/press/shot-6-workshop.jpg"><img src="/press/shot-6-workshop-small.jpg" width="800" height="450" loading="lazy" alt="A Oficina" /></a><figcaption>A Oficina · <a href="/press/shot-6-workshop.jpg" download>Baixar</a> <small>1920×1080</small></figcaption></figure>
       <figure><a href="/press/shot-9-types.jpg"><img src="/press/shot-9-types-small.jpg" width="800" height="450" loading="lazy" alt="Tipos de Orb" /></a><figcaption>Tipos de Orb · <a href="/press/shot-9-types.jpg" download>Baixar</a> <small>1920×1080</small></figcaption></figure>
       </div>
-
-      <h2>Logos e artes</h2>
-      <div class="press-grid">
+      </section>
+      <section class="card creators">
+        <h2>Para criadores de conteúdo</h2>
+        <ul class="ticks"><li>Você pode fazer lives do Mad Orbs e <b>monetizar seus vídeos</b>. Não precisa pedir.</li><li>A demo é grátis na Steam. <b>Chaves do jogo completo</b> sob pedido: escreva com o seu canal.</li><li>A música é Creative Commons (os créditos estão no jogo). Nada é registrado no Content ID.</li><li>Fez um vídeo? Mande o link: vou adorar assistir e compartilhar.</li></ul>
+        <p><a class="btn" href="mailto:contatomadorbs@gmail.com">contatomadorbs@gmail.com</a></p>
+      </section>
+      <section>
+        <h2>Logos e artes</h2>
+        <div class="grid art">
       <figure><a href="/press/logo.png" class="clear"><img src="/press/logo.png" loading="lazy" alt="Logo (fundo transparente)" /></a><figcaption>Logo (fundo transparente) · <a href="/press/logo.png" download>Baixar</a> <small>1280×491</small></figcaption></figure>
       <figure><a href="/press/icon.png" class="clear"><img src="/press/icon.png" loading="lazy" alt="Ícone" /></a><figcaption>Ícone · <a href="/press/icon.png" download>Baixar</a> <small>PNG</small></figcaption></figure>
       <figure><a href="/press/key-art.jpg"><img src="/press/key-art.jpg" loading="lazy" alt="Arte principal" /></a><figcaption>Arte principal · <a href="/press/key-art.jpg" download>Baixar</a> <small>2560×826</small></figcaption></figure>
@@ -111,26 +95,21 @@
       <figure><a href="/press/capsule-header.jpg"><img src="/press/capsule-header.jpg" loading="lazy" alt="Cápsula do cabeçalho" /></a><figcaption>Cápsula do cabeçalho · <a href="/press/capsule-header.jpg" download>Baixar</a> <small>920×430</small></figcaption></figure>
       <figure><a href="/press/capsule-vertical.jpg"><img src="/press/capsule-vertical.jpg" loading="lazy" alt="Cápsula vertical" /></a><figcaption>Cápsula vertical · <a href="/press/capsule-vertical.jpg" download>Baixar</a> <small>748×896</small></figcaption></figure>
       </div>
-
-      <h2>Para criadores de conteúdo</h2>
-      <ul>
-        <li>Você pode fazer lives do Mad Orbs e <strong>monetizar seus vídeos</strong>, sem precisar pedir. Um link para a página da Steam na descrição ajuda muito.</li>
-        <li>A demo é grátis: é só baixar na Steam. Para o jogo completo, dá para pedir uma chave: escreva para <a href="mailto:contatomadorbs@gmail.com">contatomadorbs@gmail.com</a> com o seu canal.</li>
-        <li>A música é Creative Commons (os créditos estão no jogo), e o Mad Orbs não registra nada no Content ID.</li>
-        <li>Fez um vídeo? Me mande o link: vou adorar assistir e compartilhar.</li>
-      </ul>
-
-      <h2>Sobre o desenvolvedor</h2>
-      <p>
-        O Mad Orbs é feito por Érick Oliveira, desenvolvedor independente no Brasil. Começou como um remake do Babo Violent 2,
-        um indie cult de 2006 cujo código e arquivos foram abertos, e virou um roguelite próprio, com ondas, cartas, chefões
-        e uma Oficina. O código do Mad Orbs também é aberto (GPL v3): <a href="https://github.com/ErickOliveira12eng/MadOrbs" target="_blank" rel="noopener">github.com/ErickOliveira12eng/MadOrbs</a>.
-      </p>
-
-      <h2>Contato</h2>
-      <p>Imprensa, criadores e todo o resto: <a href="mailto:contatomadorbs@gmail.com">contatomadorbs@gmail.com</a>. Leio todas as mensagens.</p>
-      <p><a href="/pt/">Jogar agora</a></p>
+      </section>
+      <section class="split dev">
+        <div class="col">
+          <h2>Sobre o desenvolvedor</h2>
+          <p>O Mad Orbs é feito por Érick Oliveira, desenvolvedor independente no Brasil. Começou como um remake do Babo Violent 2, um indie cult de 2006 cujo código e arquivos foram abertos, e virou um roguelite próprio, com ondas, cartas, chefões e uma Oficina. O código do Mad Orbs também é aberto (GPL v3). <a href="https://github.com/ErickOliveira12eng/MadOrbs" target="_blank" rel="noopener">github.com/ErickOliveira12eng/MadOrbs</a></p>
+        </div>
+        <aside class="card contact">
+          <img src="/press/icon.png" width="96" height="96" alt="" />
+          <h2>Contato</h2>
+          <p><a href="mailto:contatomadorbs@gmail.com">contatomadorbs@gmail.com</a></p>
+          <p class="note">Imprensa, criadores e todo o resto. Leio todas as mensagens.</p>
+          <p class="social">Siga: <a href="https://www.youtube.com/@playmadorbs" target="_blank" rel="noopener me">YouTube</a> <a href="https://www.tiktok.com/@playmadorbs" target="_blank" rel="noopener me">TikTok</a> <a href="https://www.instagram.com/playmadorbs" target="_blank" rel="noopener me">Instagram</a> <a href="https://x.com/PlayMadOrbs" target="_blank" rel="noopener me">X</a></p>
+        </aside>
+      </section>
     </main>
-    <footer><a href="/pt/como-jogar">Como jogar</a> · <a href="/pt/armas">Armas</a> · <a href="/pt/modos">Modos de jogo</a> · <a href="/pt/ondas">Ondas</a> · <a href="/pt/estrategia">Estratégia</a> · <a href="/pt/mapas">Mapas</a> · <a href="/pt/sobre">Sobre o projeto</a> · <a href="/pt/privacidade">Privacidade</a> · <a href="/pt/termos">Termos de uso</a> · <a href="#" data-cookie-settings>Cookies</a> · <a href="/pt/">Voltar ao jogo</a><p class="social"><a href="https://www.tiktok.com/@playmadorbs" target="_blank" rel="noopener me"><svg class="icon" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z" fill="currentColor" stroke="none" /></svg><span>TikTok @playmadorbs</span></a><a href="https://www.youtube.com/@playmadorbs" target="_blank" rel="noopener me"><svg class="icon" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z" fill="currentColor" stroke="none" /></svg><span>YouTube @playmadorbs</span></a><a href="https://www.instagram.com/playmadorbs" target="_blank" rel="noopener me"><svg class="icon" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077" fill="currentColor" stroke="none" /></svg><span>Instagram @playmadorbs</span></a><a href="https://x.com/PlayMadOrbs" target="_blank" rel="noopener me"><svg class="icon" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z" fill="currentColor" stroke="none" /></svg><span>X @PlayMadOrbs</span></a></p></footer>
+    <footer class="foot"><a href="/pt/como-jogar">Como jogar</a> · <a href="/pt/armas">Armas</a> · <a href="/pt/modos">Modos de jogo</a> · <a href="/pt/ondas">Ondas</a> · <a href="/pt/estrategia">Estratégia</a> · <a href="/pt/mapas">Mapas</a> · <a href="/pt/sobre">Sobre o projeto</a> · <a href="/pt/privacidade">Privacidade</a> · <a href="/pt/termos">Termos de uso</a> · <a href="#" data-cookie-settings>Cookies</a></footer>
   </body>
 </html>
