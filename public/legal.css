@@ -1,12 +1,57 @@
-/* Plain pages served next to the game (privacidade.html, termos.html): no build step, no fonts to load. */
+/* The guide pages (tools/make-pages.ts: how to play, weapons, modes, waves, strategy, maps, about, privacy, terms): no build
+   step. Since 10/12/2026 the start screen's look, as the press kit (public/press/press.css; Erick: it matches the game's
+   start screen): deep indigo with the faint hexagon grid, navy glass cards, the gold of the PLAY button and a cold blue
+   glow, Lilita One and Rubik (OFL, public/fonts). */
+@font-face {
+  font-family: 'Lilita One';
+  src: url('/fonts/lilita-one-latin-400-normal.woff2') format('woff2');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Lilita One';
+  src: url('/fonts/lilita-one-latin-ext-400-normal.woff2') format('woff2');
+  unicode-range: U+0100-024F, U+1E00-1EFF;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Rubik';
+  src: url('/fonts/rubik-latin-400-normal.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Rubik';
+  src: url('/fonts/rubik-latin-600-normal.woff2') format('woff2');
+  font-weight: 600 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Rubik';
+  src: url('/fonts/rubik-latin-800-normal.woff2') format('woff2');
+  font-weight: 800 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Rubik';
+  src: url('/fonts/rubik-latin-ext-400-normal.woff2') format('woff2');
+  font-weight: 400;
+  unicode-range: U+0100-024F, U+1E00-1EFF;
+  font-display: swap;
+}
+
 :root {
   color-scheme: dark;
-  --bg: #120d31;
-  --panel: rgba(36, 28, 92, 0.55);
-  --line: rgba(150, 140, 255, 0.18);
-  --text: #e6e4fb;
-  --muted: #a7a3d6;
-  --accent: #ffb52e;
+  --bg: #0c0a24;
+  --panel: rgba(16, 20, 42, 0.78);
+  --inset: rgba(8, 10, 28, 0.55);
+  --line: rgba(255, 255, 255, 0.09);
+  --line-blue: rgba(140, 160, 255, 0.22);
+  --text: #eef2ff;
+  --muted: #98a3c7;
+  --accent: #ffc23a;
+  --blue: #7aa2ff;
+  --link: #ffd25a;
+  --shadow: 0 18px 40px rgba(4, 3, 18, 0.55);
 }
 
 * {
@@ -15,196 +60,255 @@
 
 body {
   margin: 0;
-  background: radial-gradient(120% 70% at 50% 0%, #2a1f6e 0%, var(--bg) 60%) fixed, var(--bg);
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='97' viewBox='0 0 56 97'%3E%3Cpath d='M28 0l28 16.2v32.4L28 64.8 0 48.6V16.2zM28 64.8v32.4' fill='none' stroke='%23ffffff' stroke-opacity='.04' stroke-width='1.2'/%3E%3C/svg%3E") 0 0 / 56px 97px,
+    radial-gradient(1200px 600px at 50% 320px, rgba(42, 31, 122, 0.5) 0%, transparent 60%),
+    linear-gradient(180deg, #151040, #0b0a22 70%) fixed;
+  background-color: var(--bg);
   color: var(--text);
-  font: 16px/1.65 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font: 17px/1.7 Rubik, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
 
-header {
+a {
+  color: var(--link);
+}
+
+/* The top bar: the logo, the languages, Play */
+.topbar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 2;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 10px 16px;
-  max-width: 760px;
+  gap: 14px;
+  max-width: 1180px;
   margin: 0 auto;
-  padding: 22px 16px 0;
+  padding: 16px max(20px, env(safe-area-inset-right, 0px)) 0 max(20px, env(safe-area-inset-left, 0px));
 }
-
-/* The page in the other languages */
+.home img {
+  display: block;
+  width: 120px;
+  height: auto;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.5));
+}
 .langs {
   display: flex;
   gap: 4px;
-  font-size: 14px;
-  font-weight: 700;
+  margin-left: auto;
+  font: 700 13px Rubik, sans-serif;
 }
-
 .langs a,
 .langs span {
-  padding: 4px 10px;
+  padding: 5px 9px;
   border-radius: 999px;
-  border: 1px solid var(--line);
-  color: var(--muted);
+  color: #fff;
   text-decoration: none;
+  background: rgba(16, 20, 42, 0.6);
 }
-
 .langs a:hover,
 .langs a:focus-visible {
-  color: var(--text);
-  border-color: rgba(150, 140, 255, 0.45);
+  background: rgba(122, 162, 255, 0.3);
 }
-
 .langs span {
-  color: var(--text);
-  background: rgba(122, 162, 255, 0.16);
+  background: var(--accent);
+  color: #1a1238;
 }
 
-.home {
-  color: var(--accent);
-  font-weight: 900;
-  font-size: 20px;
-  letter-spacing: 0.04em;
+/* Buttons: the gold of the PLAY button */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 13px 24px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #ffe066, #ff9f1c);
+  color: #1a1238;
+  font: 800 16px Rubik, sans-serif;
   text-decoration: none;
+  box-shadow: 0 6px 0 #c46a0b, 0 12px 28px rgba(255, 159, 28, 0.25);
+  transition: transform 0.12s;
+}
+.btn:hover {
+  transform: translateY(-2px);
+}
+.btn.small {
+  padding: 8px 14px;
+  font-size: 14px;
+  box-shadow: 0 4px 0 #c46a0b;
 }
 
-/* The logo picture (public/brand/logo-wide.webp) */
-.home img {
-  display: block;
-  width: auto;
-  height: 46px;
-  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.5));
+/* The title over the start screen's fight (public/menu-bg.webp), darkened */
+.hero {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  min-height: 330px;
+  padding: 110px 20px 34px;
+  text-align: center;
+  background: url('/menu-bg.webp') center 55% / cover no-repeat;
+}
+.hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(70% 70% at 50% 70%, rgba(8, 6, 26, 0.55), rgba(8, 6, 26, 0) 100%),
+    linear-gradient(180deg, rgba(12, 9, 36, 0.78) 0%, rgba(21, 16, 64, 0.55) 40%, rgba(14, 11, 44, 0.8) 75%, var(--bg) 100%);
+}
+.hero > * {
+  position: relative;
+}
+h1 {
+  margin: 0;
+  max-width: 900px;
+  font: 400 clamp(34px, 5vw, 56px) / 1.08 'Lilita One', Rubik, sans-serif;
+  text-shadow: 0 4px 18px rgba(0, 0, 0, 0.7);
+  text-wrap: balance;
+}
+.updated {
+  margin: 10px 0 0;
+  color: #cfd6f5;
+  font-size: 16px;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
 }
 
+/* The text, on a navy glass card */
 main {
-  max-width: 760px;
-  margin: 18px auto 48px;
-  padding: 28px 28px 20px;
+  max-width: 860px;
+  margin: 8px auto 56px;
+  padding: 34px 40px 26px;
   background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: 20px;
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(8px);
 }
-
-h1 {
-  margin: 0 0 4px;
-  font-size: 30px;
-  line-height: 1.2;
+main > :first-child {
+  margin-top: 0;
 }
-
-.updated {
-  margin: 0 0 22px;
-  color: var(--muted);
-  font-size: 14px;
+h2,
+h3 {
+  font-family: 'Lilita One', Rubik, sans-serif;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  line-height: 1.15;
+  text-wrap: balance;
 }
-
 h2 {
-  margin: 30px 0 8px;
-  font-size: 19px;
-  color: var(--accent);
+  margin: 38px 0 14px;
+  font-size: 30px;
 }
-
+h2::after {
+  content: '';
+  display: block;
+  width: 48px;
+  height: 4px;
+  margin-top: 9px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--accent), var(--blue));
+}
+h3 {
+  font-size: 22px;
+}
 p,
 li {
   overflow-wrap: anywhere;
 }
-
 ul {
   padding-left: 22px;
 }
-
 li + li {
   margin-top: 6px;
 }
-
-a {
-  color: #9fc4ff;
+li::marker {
+  color: var(--accent);
+}
+strong,
+b {
+  color: #fff;
+}
+.play {
+  margin: 34px 0 6px;
+  text-align: center;
 }
 
 kbd {
   display: inline-block;
   min-width: 1.6em;
   padding: 1px 6px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--line-blue);
   border-bottom-width: 3px;
   border-radius: 6px;
-  background: rgba(10, 8, 30, 0.6);
-  font: 700 13px/1.5 system-ui, sans-serif;
+  background: var(--inset);
+  font: 700 13px/1.5 Rubik, system-ui, sans-serif;
   text-align: center;
 }
 
-/* Guide pages: weapon cards (armas.html) and match pictures (modos.html) */
+/* Guide pages: weapon cards (the weapons page) and the maps page's cards */
 .weapon {
   display: flex;
   gap: 20px;
   align-items: flex-start;
   margin: 14px 0;
-  padding: 16px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: rgba(10, 8, 30, 0.35);
+  padding: 18px;
+  border: 1px solid var(--line-blue);
+  border-radius: 16px;
+  background: var(--inset);
 }
-
 .weapon-pic {
   flex: 0 0 170px;
   display: grid;
   place-items: center;
   min-height: 96px;
-  border-radius: 10px;
-  background: radial-gradient(closest-side, rgba(120, 110, 255, 0.22), transparent);
+  border-radius: 12px;
+  background: radial-gradient(closest-side, rgba(122, 162, 255, 0.22), transparent);
 }
-
 .weapon-pic img {
   max-width: 100%;
   max-height: 110px;
   width: auto;
   height: auto;
 }
-
 .weapon-body {
   flex: 1;
   min-width: 0;
 }
-
 .weapon h3 {
   margin: 0 0 8px;
-  font-size: 19px;
 }
-
 .weapon h3 small {
   margin-left: 6px;
   color: var(--muted);
-  font-size: 13px;
-  font-weight: 600;
+  font: 600 13px Rubik, sans-serif;
 }
-
 .weapon p {
   margin: 8px 0 0;
 }
-
 .stats {
   display: grid;
   gap: 4px;
   margin: 0 0 6px;
   max-width: 380px;
 }
-
 .stats div {
   display: grid;
   grid-template-columns: 80px 1fr;
   align-items: center;
 }
-
 .stats dt {
   color: var(--muted);
   font-size: 13px;
 }
-
 .stats dd {
   display: flex;
   align-items: center;
   gap: 10px;
   margin: 0;
 }
-
 .bar {
   flex: 1;
   height: 6px;
@@ -212,100 +316,49 @@ kbd {
   background: rgba(255, 255, 255, 0.1);
   overflow: hidden;
 }
-
 .bar i {
   display: block;
   height: 100%;
   border-radius: 3px;
-  background: linear-gradient(90deg, #8f84ff, #b9b2ff);
+  background: linear-gradient(90deg, #ff9f1c, #ffe066);
 }
-
 .stats b {
   min-width: 60px;
   font-size: 14px;
   text-align: right;
 }
-
 .tip {
   color: var(--muted);
-  font-size: 14px;
+  font-size: 15px;
 }
 
 figure {
-  margin: 14px 0 6px;
+  margin: 16px 0 8px;
 }
-
 figure img {
   display: block;
   width: 100%;
   height: auto;
-  border-radius: 12px;
-  border: 1px solid var(--line);
+  border-radius: 14px;
+  border: 1px solid var(--line-blue);
+  box-shadow: var(--shadow);
 }
-
 figcaption {
-  margin-top: 6px;
+  margin-top: 8px;
   color: var(--muted);
   font-size: 14px;
-}
-
-footer {
-  max-width: 760px;
-  margin: 0 auto;
-  padding: 0 16px 32px;
-  color: var(--muted);
-  font-size: 14px;
-}
-
-/* The profiles (tools/make-pages.ts, src/menu/social.ts) */
-footer .social {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 18px;
-  margin: 14px 0 0;
-}
-
-footer .social a {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  color: var(--muted);
-  text-decoration: none;
-  font-weight: 700;
-}
-
-footer .social a:hover {
-  color: #fff;
 }
 
 /* The maps page: the top view, crisp, beside the text */
 .map .weapon-pic {
   flex-basis: 190px;
   padding: 8px;
-  background: rgba(10, 8, 30, 0.5);
+  background: rgba(8, 10, 28, 0.7);
 }
-
 .map .weapon-pic img {
   max-height: 190px;
   image-rendering: pixelated;
   border-radius: 6px;
-}
-
-@media (max-width: 640px) {
-  .weapon {
-    flex-direction: column;
-  }
-  .weapon-pic {
-    flex-basis: auto;
-    width: 100%;
-  }
-  main {
-    margin: 14px 16px 36px;
-    padding: 20px 18px 10px;
-  }
-  h1 {
-    font-size: 25px;
-  }
 }
 
 /* The What's new page (tools/make-pages.ts newsBody): one card a news item, newest first */
@@ -317,24 +370,21 @@ ul.news {
   flex-direction: column;
   gap: 10px;
 }
-
 ul.news li {
   margin: 0;
   padding: 12px 16px;
   display: flex;
   flex-direction: column;
   gap: 2px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--line-blue);
   border-radius: 12px;
-  background: var(--panel);
+  background: var(--inset);
 }
-
 ul.news time {
   color: var(--muted);
   font-size: 13px;
   font-weight: 700;
 }
-
 ul.news b {
   color: var(--accent);
   font-size: 17px;
@@ -343,11 +393,67 @@ ul.news b {
 
 /* The note on top of the pages about the online modes, paused since 22/11/2026 (tools/make-pages.ts ONLINE_PAGES) */
 p.paused {
-  margin: 0 0 18px;
-  padding: 12px 16px;
-  border: 1px solid rgba(255, 181, 46, 0.45);
-  border-radius: 12px;
-  background: rgba(255, 181, 46, 0.1);
+  margin: 0 0 22px;
+  padding: 14px 18px;
+  border: 1px solid rgba(255, 194, 58, 0.55);
+  border-radius: 14px;
+  background: rgba(255, 194, 58, 0.1);
   font-weight: 700;
 }
 
+footer {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 24px max(20px, env(safe-area-inset-right, 0px)) 40px max(20px, env(safe-area-inset-left, 0px));
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 14px;
+}
+footer a {
+  color: var(--muted);
+}
+footer a:hover {
+  color: #fff;
+}
+/* The profiles (tools/make-pages.ts, src/menu/social.ts) */
+footer .social {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin: 14px 0 0;
+}
+footer .social a {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  text-decoration: none;
+  font-weight: 700;
+}
+
+@media (max-width: 640px) {
+  body {
+    font-size: 16px;
+  }
+  .home img {
+    width: 92px;
+  }
+  .hero {
+    min-height: 280px;
+    padding-top: 96px;
+  }
+  main {
+    margin: 4px 12px 40px;
+    padding: 24px 18px 16px;
+    border-radius: 16px;
+  }
+  h2 {
+    font-size: 26px;
+  }
+  .weapon {
+    flex-direction: column;
+  }
+  .weapon-pic {
+    flex-basis: auto;
+    width: 100%;
+  }
+}
