@@ -359,7 +359,7 @@ export class StartScreen {
       const l = a.dataset.lang as Lang;
       if (l === lang()) a.setAttribute('aria-current', 'true');
       // The address's query goes along (the Steam screen, ?ui=steam: Erick, 20/11/2026, the language dropped it)
-      if (location.search) a.href = homePath(l) + location.search;
+      a.href = homePath(l) + location.search;
       a.addEventListener('click', () => {
         if (l !== lang()) track('language_change', { from: lang(), to: l });
         try {

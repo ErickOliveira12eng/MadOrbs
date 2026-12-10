@@ -1,11 +1,11 @@
-// After `vite build`: writes the start page in each language from dist/index.html (the English one,
+// After `vite build`: writes the game's page in each language (served at /play, /pt/jogar...) from dist/index.html (the English one,
 // with Vite's bundle tags): dist/index.html (English, "/"), dist/pt/index.html and dist/es/index.html.
 // Each gets its texts (data-i18n / data-i18n-attr, see src/i18n), <html lang>, canonical address,
 // Open Graph locale and structured data, so crawlers read every language without running the game.
 // Usage: npx tsx tools/build-langs.ts [dist]
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { LANGS, hasKey, setLang, t, type Lang } from '../src/i18n';
+import { LANGS, hasKey, playPath, setLang, t, type Lang } from '../src/i18n';
 import { SOCIAL } from '../src/menu/social';
 
 const dist = process.argv[2] ?? 'dist';
@@ -77,6 +77,9 @@ function page(l: Lang): string {
   html = html.replace(/(<script type="application\/ld\+json" id="ld-json">)[\s\S]*?(<\/script>)/, `$1\n${structuredData(l)}\n    $2`);
   html = html.replace(/(<span id="langCode"[^>]*>)[^<]*(<\/span>)/, `$1${l.toUpperCase()}$2`);
   html = html.replace(new RegExp(`(<a [^>]*data-lang="${l}")`), '$1 aria-current="true"');
+  // The game's own address (/play, /pt/jogar...: the language's front page is the marketing page since 10/12/2026)
+  const own = `https://madorbs.com${playPath(l)}`;
+  html = html.replace(/(<link rel="canonical" href=")[^"]*/, `$1${own}`).replace(/(<meta property="og:url" content=")[^"]*/, `$1${own}`);
   return html;
 }
 

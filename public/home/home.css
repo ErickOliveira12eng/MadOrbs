@@ -1,0 +1,262 @@
+/* The front page (/, /pt/, /es/... in the 16 languages; tools/make-pages.ts landingPage): the press kit's look
+   (../press/press.css, linked before this file) and what only this page has. */
+@font-face {
+  font-family: 'Rubik';
+  src: url('/fonts/rubik-cyrillic-400-normal.woff2') format('woff2');
+  font-weight: 400;
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Rubik';
+  src: url('/fonts/rubik-cyrillic-600-normal.woff2') format('woff2');
+  font-weight: 600;
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Rubik';
+  src: url('/fonts/rubik-cyrillic-800-normal.woff2') format('woff2');
+  font-weight: 800;
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+  font-display: swap;
+}
+
+/* Cyrillic, Japanese, Korean and Chinese: the titles in Rubik 800 or a bold system face (Lilita One is Latin only) */
+:lang(ru) h2,
+:lang(uk) h2,
+:lang(ru) .tagline,
+:lang(uk) .tagline,
+:lang(ru) .final h2,
+:lang(uk) .final h2 {
+  font-family: Rubik, sans-serif;
+  font-weight: 800;
+}
+:lang(ja) h2,
+:lang(ko) h2,
+:lang(zh-CN) h2,
+:lang(zh-TW) h2,
+:lang(ja) .tagline,
+:lang(ko) .tagline,
+:lang(zh-CN) .tagline,
+:lang(zh-TW) .tagline {
+  font-family: 'Yu Gothic', 'Hiragino Sans', 'Malgun Gothic', 'Apple SD Gothic Neo', 'Microsoft YaHei', 'PingFang SC',
+    'Microsoft JhengHei', 'PingFang TC', 'Noto Sans CJK JP', sans-serif;
+  font-weight: 800;
+  letter-spacing: 0;
+}
+
+/* The language menu in the top bar */
+.langpick {
+  position: relative;
+  margin-left: auto;
+}
+.langpick summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(16, 20, 42, 0.6);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+  color: #fff;
+  font: 600 14px Rubik, sans-serif;
+  backdrop-filter: blur(6px);
+}
+.langpick summary::-webkit-details-marker {
+  display: none;
+}
+.langpick summary svg {
+  width: 16px;
+  height: 16px;
+}
+.langpick[open] summary {
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+.langpick .menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  z-index: 20;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(150px, 1fr));
+  gap: 2px;
+  padding: 8px;
+  border-radius: 14px;
+  background: #121032;
+  box-shadow: 0 18px 40px rgba(4, 3, 18, 0.7), inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+}
+.langpick .menu a {
+  padding: 8px 10px;
+  border-radius: 8px;
+  color: var(--text);
+  text-decoration: none;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.langpick .menu a:hover,
+.langpick .menu a[aria-current] {
+  background: rgba(122, 162, 255, 0.16);
+}
+.langpick .menu a[aria-current] {
+  color: var(--accent);
+}
+
+.hero .note {
+  margin: 14px 0 0;
+  color: #cfd6f2;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9);
+}
+
+/* The opening paragraph beside the gameplay loop */
+.intro {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 36px;
+  align-items: center;
+}
+.intro p {
+  font-size: 19px;
+  line-height: 1.6;
+}
+.intro video {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 16px;
+  border: 1px solid rgba(140, 160, 255, 0.22);
+  box-shadow: var(--shadow);
+  background: #000;
+}
+
+/* The store's four sections, each with a screenshot in the page's language */
+.feature {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: 36px;
+  align-items: center;
+}
+.feature.flip > figure {
+  order: 2;
+}
+.feature figure {
+  margin: 0;
+}
+.feature img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 14px;
+  border: 1px solid rgba(140, 160, 255, 0.22);
+  box-shadow: var(--shadow);
+}
+.feature p {
+  font-size: 17px;
+  line-height: 1.65;
+}
+
+/* The features, and the demo beside the full game */
+.lists {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+.lists .card {
+  padding: 26px 28px 20px;
+}
+.lists h3 {
+  margin-top: 4px;
+}
+.compare .full {
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+.compare .carry {
+  margin: 14px 0 0;
+  color: var(--muted);
+  font-size: 15px;
+}
+.tag {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  vertical-align: 3px;
+  background: rgba(122, 162, 255, 0.2);
+  color: #cfdcff;
+  font: 800 12px Rubik, sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.full .tag {
+  background: rgba(255, 194, 58, 0.2);
+  color: #ffe27a;
+}
+
+/* The last call */
+main > section.final {
+  max-width: 980px;
+  margin-top: 72px;
+  margin-bottom: 8px;
+  padding: 40px 28px;
+  text-align: center;
+  background:
+    radial-gradient(600px 260px at 50% 0%, rgba(255, 194, 58, 0.16), transparent 70%),
+    linear-gradient(135deg, rgba(42, 31, 122, 0.6), rgba(16, 20, 42, 0.88));
+  border: 2px solid rgba(255, 194, 58, 0.7);
+  border-radius: 22px;
+}
+.final h2 {
+  font-size: clamp(30px, 4.4vw, 46px);
+}
+.final h2::after {
+  margin-left: auto;
+  margin-right: auto;
+}
+.final p {
+  margin: 0 auto 22px;
+  max-width: 600px;
+}
+.final img {
+  display: block;
+  width: 96px;
+  height: 96px;
+  margin: 0 auto 8px;
+}
+
+.foot .social {
+  display: block;
+  margin-top: 10px;
+}
+
+@media (max-width: 900px) {
+  .intro,
+  .feature,
+  .lists {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+  .feature.flip > figure {
+    order: 0;
+  }
+  .intro p {
+    font-size: 17px;
+  }
+}
+@media (max-width: 560px) {
+  .langpick .menu {
+    grid-template-columns: minmax(0, 1fr);
+    max-height: 70vh;
+    overflow: auto;
+  }
+  .langpick summary {
+    padding: 7px 10px;
+  }
+  .langpick summary span {
+    display: none;
+  }
+}

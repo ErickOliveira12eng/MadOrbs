@@ -8,12 +8,12 @@
     <!-- Cookie banner (public/consent.js): outside Europe statistics and ads run until refused; in Europe only after the visitor agrees -->
     <script src="/consent.js?v=11" defer></script>
     <script>
-      // At "/" (and at a private room's invitation, "/r/<code>"), visitors who picked another language
+      // At the game's English page (/play on the site, / in development and in the desktop program; and at a private room's invitation, "/r/<code>"), visitors who picked another language
       // before (the language button), or whose browser asks for one first, go to that version before
       // anything shows (src/i18n LANGS: the same list)
       (function () {
         var invite = /^\/r\/[A-Za-z0-9]+\/?$/.test(location.pathname);
-        if (location.pathname !== '/' && !invite) return;
+        if (location.pathname !== '/' && location.pathname !== '/play' && !invite) return;
         var LANGS = ['en', 'pt', 'pt-pt', 'es', 'es-es', 'fr', 'de', 'it', 'pl', 'tr', 'ru', 'uk', 'ja', 'ko', 'zh', 'zh-tw'];
         var l = null;
         try {
@@ -31,34 +31,38 @@
             if (l) break;
           }
         }
-        if (l && l !== 'en' && LANGS.indexOf(l) >= 0) location.replace('/' + l + (invite ? location.pathname : '/') + location.search + location.hash);
+        if (!l || l === 'en' || LANGS.indexOf(l) < 0) return;
+        // (the site: the game's page of that language, /pt/jogar; the desktop program: the build's folder, /pt/)
+        var SLUG = { pt: 'jogar', 'pt-pt': 'jogar', es: 'jugar', 'es-es': 'jugar', fr: 'jouer', de: 'spielen', it: 'gioca', pl: 'graj', tr: 'oyna' };
+        var to = location.protocol === 'app:' || invite ? '/' + l + (invite ? location.pathname : '/') : '/' + l + '/' + (SLUG[l] || 'play');
+        location.replace(to + location.search + location.hash);
       })();
     </script>
     <title data-i18n="meta.title">Mad Orbs: free online shooter in your browser</title>
     <meta name="description" data-i18n-attr="content=meta.description" content="Free online shooting game in your browser: Deathmatch, Team Deathmatch and Capture the Flag with Orbs. Nothing to install, no sign-up: call your friends and play." />
-    <link rel="canonical" data-i18n-attr="href=meta.url" href="https://madorbs.com/" />
-    <link rel="alternate" hreflang="en" href="https://madorbs.com/" />
-    <link rel="alternate" hreflang="pt" href="https://madorbs.com/pt/" />
-    <link rel="alternate" hreflang="es" href="https://madorbs.com/es/" />
-    <link rel="alternate" hreflang="fr" href="https://madorbs.com/fr/" />
-    <link rel="alternate" hreflang="de" href="https://madorbs.com/de/" />
-    <link rel="alternate" hreflang="it" href="https://madorbs.com/it/" />
-    <link rel="alternate" hreflang="pt-PT" href="https://madorbs.com/pt-pt/" />
-    <link rel="alternate" hreflang="es-ES" href="https://madorbs.com/es-es/" />
-    <link rel="alternate" hreflang="pl" href="https://madorbs.com/pl/" />
-    <link rel="alternate" hreflang="tr" href="https://madorbs.com/tr/" />
-    <link rel="alternate" hreflang="ru" href="https://madorbs.com/ru/" />
-    <link rel="alternate" hreflang="uk" href="https://madorbs.com/uk/" />
-    <link rel="alternate" hreflang="ja" href="https://madorbs.com/ja/" />
-    <link rel="alternate" hreflang="ko" href="https://madorbs.com/ko/" />
-    <link rel="alternate" hreflang="zh-Hans" href="https://madorbs.com/zh/" />
-    <link rel="alternate" hreflang="zh-Hant" href="https://madorbs.com/zh-tw/" />
-    <link rel="alternate" hreflang="x-default" href="https://madorbs.com/" />
+    <link rel="canonical" href="https://madorbs.com/play" />
+    <link rel="alternate" hreflang="en" href="https://madorbs.com/play" />
+    <link rel="alternate" hreflang="pt" href="https://madorbs.com/pt/jogar" />
+    <link rel="alternate" hreflang="es" href="https://madorbs.com/es/jugar" />
+    <link rel="alternate" hreflang="fr" href="https://madorbs.com/fr/jouer" />
+    <link rel="alternate" hreflang="de" href="https://madorbs.com/de/spielen" />
+    <link rel="alternate" hreflang="it" href="https://madorbs.com/it/gioca" />
+    <link rel="alternate" hreflang="pt-PT" href="https://madorbs.com/pt-pt/jogar" />
+    <link rel="alternate" hreflang="es-ES" href="https://madorbs.com/es-es/jugar" />
+    <link rel="alternate" hreflang="pl" href="https://madorbs.com/pl/graj" />
+    <link rel="alternate" hreflang="tr" href="https://madorbs.com/tr/oyna" />
+    <link rel="alternate" hreflang="ru" href="https://madorbs.com/ru/play" />
+    <link rel="alternate" hreflang="uk" href="https://madorbs.com/uk/play" />
+    <link rel="alternate" hreflang="ja" href="https://madorbs.com/ja/play" />
+    <link rel="alternate" hreflang="ko" href="https://madorbs.com/ko/play" />
+    <link rel="alternate" hreflang="zh-Hans" href="https://madorbs.com/zh/play" />
+    <link rel="alternate" hreflang="zh-Hant" href="https://madorbs.com/zh-tw/play" />
+    <link rel="alternate" hreflang="x-default" href="https://madorbs.com/play" />
     <meta name="theme-color" content="#0b1020" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Mad Orbs" />
     <meta property="og:locale" data-i18n-attr="content=meta.locale" content="en_US" />
-    <meta property="og:url" data-i18n-attr="content=meta.url" content="https://madorbs.com/" />
+    <meta property="og:url" content="https://madorbs.com/play" />
     <meta property="og:title" data-i18n-attr="content=meta.ogTitle" content="Mad Orbs: online shooter in your browser" />
     <meta property="og:description" data-i18n-attr="content=meta.ogDescription" content="Orb deathmatch in your browser. Call your friends and play right away, nothing to install." />
     <meta property="og:image" data-i18n-attr="content=meta.ogImage" content="__ORIGIN__/og-image.jpg?v=2" />
@@ -139,22 +143,22 @@
         </div>
       </header>
       <nav id="langMenu" class="popover lang-menu" hidden data-i18n-attr="aria-label=menu.language" aria-label="Language">
-        <a href="/" hreflang="en" lang="en" data-lang="en">English</a>
-        <a href="/pt/" hreflang="pt" lang="pt-BR" data-lang="pt">Português (Brasil)</a>
-        <a href="/pt-pt/" hreflang="pt-PT" lang="pt-PT" data-lang="pt-pt">Português (Portugal)</a>
-        <a href="/es/" hreflang="es" lang="es" data-lang="es">Español (Latinoamérica)</a>
-        <a href="/es-es/" hreflang="es-ES" lang="es-ES" data-lang="es-es">Español (España)</a>
-        <a href="/fr/" hreflang="fr" lang="fr" data-lang="fr">Français</a>
-        <a href="/de/" hreflang="de" lang="de" data-lang="de">Deutsch</a>
-        <a href="/it/" hreflang="it" lang="it" data-lang="it">Italiano</a>
-        <a href="/pl/" hreflang="pl" lang="pl" data-lang="pl">Polski</a>
-        <a href="/tr/" hreflang="tr" lang="tr" data-lang="tr">Türkçe</a>
-        <a href="/ru/" hreflang="ru" lang="ru" data-lang="ru">Русский</a>
-        <a href="/uk/" hreflang="uk" lang="uk" data-lang="uk">Українська</a>
-        <a href="/ja/" hreflang="ja" lang="ja" data-lang="ja">日本語</a>
-        <a href="/ko/" hreflang="ko" lang="ko" data-lang="ko">한국어</a>
-        <a href="/zh/" hreflang="zh-Hans" lang="zh-CN" data-lang="zh">简体中文</a>
-        <a href="/zh-tw/" hreflang="zh-Hant" lang="zh-TW" data-lang="zh-tw">繁體中文</a>
+        <a href="/play" hreflang="en" lang="en" data-lang="en">English</a>
+        <a href="/pt/jogar" hreflang="pt" lang="pt-BR" data-lang="pt">Português (Brasil)</a>
+        <a href="/pt-pt/jogar" hreflang="pt-PT" lang="pt-PT" data-lang="pt-pt">Português (Portugal)</a>
+        <a href="/es/jugar" hreflang="es" lang="es" data-lang="es">Español (Latinoamérica)</a>
+        <a href="/es-es/jugar" hreflang="es-ES" lang="es-ES" data-lang="es-es">Español (España)</a>
+        <a href="/fr/jouer" hreflang="fr" lang="fr" data-lang="fr">Français</a>
+        <a href="/de/spielen" hreflang="de" lang="de" data-lang="de">Deutsch</a>
+        <a href="/it/gioca" hreflang="it" lang="it" data-lang="it">Italiano</a>
+        <a href="/pl/graj" hreflang="pl" lang="pl" data-lang="pl">Polski</a>
+        <a href="/tr/oyna" hreflang="tr" lang="tr" data-lang="tr">Türkçe</a>
+        <a href="/ru/play" hreflang="ru" lang="ru" data-lang="ru">Русский</a>
+        <a href="/uk/play" hreflang="uk" lang="uk" data-lang="uk">Українська</a>
+        <a href="/ja/play" hreflang="ja" lang="ja" data-lang="ja">日本語</a>
+        <a href="/ko/play" hreflang="ko" lang="ko" data-lang="ko">한국어</a>
+        <a href="/zh/play" hreflang="zh-Hans" lang="zh-CN" data-lang="zh">简体中文</a>
+        <a href="/zh-tw/play" hreflang="zh-Hant" lang="zh-TW" data-lang="zh-tw">繁體中文</a>
       </nav>
 
       <main class="lobby">

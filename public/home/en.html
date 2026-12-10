@@ -1,0 +1,144 @@
+<!doctype html>
+<!-- Written by tools/make-pages.ts from content/landing.json (tools/landing-content.py): edit those, not this file -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script>
+      (function () {
+        if (location.pathname !== '/') return;
+        var LANGS = ["en","pt","pt-pt","es","es-es","fr","de","it","pl","tr","ru","uk","ja","ko","zh","zh-tw"];
+        var l = null;
+        try { l = localStorage.getItem('madorbs.lang'); } catch (e) {}
+        if (!l) {
+          var asked = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ''];
+          for (var i = 0; i < asked.length && !l; i++) {
+            var tag = String(asked[i]).toLowerCase(), base = tag.slice(0, 2);
+            if (base === 'zh') l = /^zh-(tw|hk|mo|hant)/.test(tag) ? 'zh-tw' : 'zh';
+            else if (tag === 'pt-pt' || tag === 'es-es') l = tag;
+            else if (LANGS.indexOf(base) >= 0) l = base;
+          }
+        }
+        if (l && l !== 'en' && LANGS.indexOf(l) >= 0) location.replace('/' + l + '/' + location.search + location.hash);
+      })();
+    </script>
+    <script src="/consent.js?v=11" defer></script>
+    <title>Mad Orbs: arena roguelite shooter, free demo on Steam</title>
+    <meta name="description" content="Aim every shot against endless hordes of crazed Orbs: cards that stack into absurd builds, a new boss every 10 waves, permanent upgrades. Free demo on Steam, or play it in your browser." />
+    <link rel="canonical" href="https://madorbs.com/" />
+    <link rel="alternate" hreflang="en" href="https://madorbs.com/" />
+    <link rel="alternate" hreflang="pt" href="https://madorbs.com/pt/" />
+    <link rel="alternate" hreflang="pt-PT" href="https://madorbs.com/pt-pt/" />
+    <link rel="alternate" hreflang="es" href="https://madorbs.com/es/" />
+    <link rel="alternate" hreflang="es-ES" href="https://madorbs.com/es-es/" />
+    <link rel="alternate" hreflang="fr" href="https://madorbs.com/fr/" />
+    <link rel="alternate" hreflang="de" href="https://madorbs.com/de/" />
+    <link rel="alternate" hreflang="it" href="https://madorbs.com/it/" />
+    <link rel="alternate" hreflang="pl" href="https://madorbs.com/pl/" />
+    <link rel="alternate" hreflang="tr" href="https://madorbs.com/tr/" />
+    <link rel="alternate" hreflang="ru" href="https://madorbs.com/ru/" />
+    <link rel="alternate" hreflang="uk" href="https://madorbs.com/uk/" />
+    <link rel="alternate" hreflang="ja" href="https://madorbs.com/ja/" />
+    <link rel="alternate" hreflang="ko" href="https://madorbs.com/ko/" />
+    <link rel="alternate" hreflang="zh-Hans" href="https://madorbs.com/zh/" />
+    <link rel="alternate" hreflang="zh-Hant" href="https://madorbs.com/zh-tw/" />
+    <link rel="alternate" hreflang="x-default" href="https://madorbs.com/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Mad Orbs" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:url" content="https://madorbs.com/" />
+    <meta property="og:title" content="Mad Orbs: arena roguelite shooter, free demo on Steam" />
+    <meta property="og:description" content="Aim every shot against endless hordes of crazed Orbs: cards that stack into absurd builds, a new boss every 10 waves, permanent upgrades. Free demo on Steam, or play it in your browser." />
+    <meta property="og:image" content="https://madorbs.com/press/capsule-main.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:site" content="@PlayMadOrbs" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=3" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=3" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3" />
+    <link rel="preload" href="/fonts/lilita-one-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/press/press.css?v=4" />
+    <link rel="stylesheet" href="/home/home.css?v=1" />
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Mad Orbs","url":"https://madorbs.com/","inLanguage":"en","description":"Aim every shot against endless hordes of crazed Orbs: cards that stack into absurd builds, a new boss every 10 waves, permanent upgrades. Free demo on Steam, or play it in your browser.","image":"https://madorbs.com/press/capsule-main.jpg","genre":["Action","Roguelite","Shooter"],"gamePlatform":["PC","Web browser"],"operatingSystem":"Windows","applicationCategory":"Game","author":{"@type":"Person","name":"Érick Oliveira"},"sameAs":["https://store.steampowered.com/app/5641570/Mad_Orbs/","https://www.tiktok.com/@playmadorbs","https://www.youtube.com/@playmadorbs","https://www.instagram.com/playmadorbs","https://x.com/PlayMadOrbs"]}</script>
+  </head>
+  <body class="landing">
+    <header class="bar">
+      <a class="home" href="/"><img src="/brand/logo-wide.webp?v=1" alt="Mad Orbs" width="469" height="180" /></a>
+      <details class="langpick">
+        <summary aria-label="Language"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg><span>English</span></summary>
+        <nav class="menu" aria-label="Language"><a href="/" hreflang="en" lang="en" aria-current="true" onclick="try{localStorage.setItem('madorbs.lang','en')}catch(e){}">English</a><a href="/pt/" hreflang="pt" lang="pt-BR" onclick="try{localStorage.setItem('madorbs.lang','pt')}catch(e){}">Português (Brasil)</a><a href="/pt-pt/" hreflang="pt-PT" lang="pt-PT" onclick="try{localStorage.setItem('madorbs.lang','pt-pt')}catch(e){}">Português (Portugal)</a><a href="/es/" hreflang="es" lang="es" onclick="try{localStorage.setItem('madorbs.lang','es')}catch(e){}">Español (Latinoamérica)</a><a href="/es-es/" hreflang="es-ES" lang="es-ES" onclick="try{localStorage.setItem('madorbs.lang','es-es')}catch(e){}">Español (España)</a><a href="/fr/" hreflang="fr" lang="fr" onclick="try{localStorage.setItem('madorbs.lang','fr')}catch(e){}">Français</a><a href="/de/" hreflang="de" lang="de" onclick="try{localStorage.setItem('madorbs.lang','de')}catch(e){}">Deutsch</a><a href="/it/" hreflang="it" lang="it" onclick="try{localStorage.setItem('madorbs.lang','it')}catch(e){}">Italiano</a><a href="/pl/" hreflang="pl" lang="pl" onclick="try{localStorage.setItem('madorbs.lang','pl')}catch(e){}">Polski</a><a href="/tr/" hreflang="tr" lang="tr" onclick="try{localStorage.setItem('madorbs.lang','tr')}catch(e){}">Türkçe</a><a href="/ru/" hreflang="ru" lang="ru" onclick="try{localStorage.setItem('madorbs.lang','ru')}catch(e){}">Русский</a><a href="/uk/" hreflang="uk" lang="uk" onclick="try{localStorage.setItem('madorbs.lang','uk')}catch(e){}">Українська</a><a href="/ja/" hreflang="ja" lang="ja" onclick="try{localStorage.setItem('madorbs.lang','ja')}catch(e){}">日本語</a><a href="/ko/" hreflang="ko" lang="ko" onclick="try{localStorage.setItem('madorbs.lang','ko')}catch(e){}">한국어</a><a href="/zh/" hreflang="zh-Hans" lang="zh-CN" onclick="try{localStorage.setItem('madorbs.lang','zh')}catch(e){}">简体中文</a><a href="/zh-tw/" hreflang="zh-Hant" lang="zh-TW" onclick="try{localStorage.setItem('madorbs.lang','zh-tw')}catch(e){}">繁體中文</a></nav>
+      </details>
+      <a class="btn small" href="https://store.steampowered.com/app/5641570/Mad_Orbs/?l=english&amp;utm_source=madorbs.com&amp;utm_medium=site&amp;utm_campaign=bar" target="_blank" rel="noopener">Steam</a>
+    </header>
+    <main>
+      <section class="hero">
+        <div class="hero-in">
+          <h1><img src="/press/logo.png" width="1280" height="491" alt="Mad Orbs" /></h1>
+          <p class="tagline">An arena roguelite shooter where you aim every shot.</p>
+          <p class="badge">Free demo out now on Steam</p>
+          <p class="cta">
+            <a class="btn" href="https://store.steampowered.com/app/5641570/Mad_Orbs/?l=english&amp;utm_source=madorbs.com&amp;utm_medium=site&amp;utm_campaign=hero" target="_blank" rel="noopener">Get the free demo on Steam</a>
+            <a class="btn ghost" href="/play">Play in your browser</a>
+          </p>
+          <p class="note">The same demo, right here: nothing to install.</p>
+        </div>
+      </section>
+      <section class="intro">
+        <p><b>Aim, fire, never stop!</b> In Mad Orbs, you're a little ball armed to the teeth, facing endless hordes of crazed Orbs. Every wave brings more enemies, stronger and better armed, and nobody shoots for you here: <b>you aim, dodge and decide where to run</b>. There's only one rule: be the last Orb standing.</p>
+        <video src="/press/clip-chaos.mp4" poster="/press/clip-chaos.jpg" autoplay muted loop playsinline preload="metadata" width="1170" height="658"></video>
+      </section>
+      <section class="feature">
+        <figure><img src="/home/shots/1-fight-en.webp" width="1280" height="720" alt="EXPLOSIVE ARSENAL" loading="lazy" decoding="async" /></figure>
+        <div>
+          <h2>EXPLOSIVE ARSENAL</h2>
+          <p>Bazookas that clear the screen, machine guns that never stop spitting bullets, flamethrowers, plus grenades and molotovs that land exactly where you aim. Unlock new starting weapons as you get further, and grab more from crates scattered across the arena.</p>
+        </div>
+      </section>
+      <section class="feature flip">
+        <figure><img src="/home/shots/3-cards-en.webp" width="1280" height="720" alt="EVERY RUN IS DIFFERENT" loading="lazy" decoding="async" /></figure>
+        <div>
+          <h2>EVERY RUN IS DIFFERENT</h2>
+          <p>Every enemy that falls leaves energy behind. Each time you level up, pick <b>1 of 3 cards</b>, and the bosses bring the rarest ones: double shot, ricocheting bullets, explosions on kill, a Shadow that fights by your side, missiles raining from the sky. There are over 20, and they stack: build absurd combos and break the balance in your favor.</p>
+        </div>
+      </section>
+      <section class="feature">
+        <figure><img src="/home/shots/2-boss-en.webp" width="1280" height="720" alt="A NEW BOSS EVERY 10 WAVES" loading="lazy" decoding="async" /></figure>
+        <div>
+          <h2>A NEW BOSS EVERY 10 WAVES</h2>
+          <p>Made it this far? Great. Now face the Big Eye, the Gunner, the Pyromancer, the Bull and the Summoner, each with its own weapon and attack, <b>always marked on the ground before it hits</b>. And they come back, stronger and with each other's attacks. In between: mini-bosses, special waves (Fast, Elite, Kamikazes, Bombardment, Darkness...) and challenges with rewards.</p>
+        </div>
+      </section>
+      <section class="feature flip">
+        <figure><img src="/home/shots/6-workshop-en.webp" width="1280" height="720" alt="DYING IS PROGRESS TOO" loading="lazy" decoding="async" /></figure>
+        <div>
+          <h2>DYING IS PROGRESS TOO</h2>
+          <p>Every run earns you Cores, the Workshop currency, where they become <b>permanent upgrades</b>: health, damage, attack speed, dash, energy shield, shockwave. Died on wave 39? Upgrade, come back from the checkpoint and beat wave 40.</p>
+        </div>
+      </section>
+      <section class="lists">
+        <div class="card">
+          <h2>KEY FEATURES</h2>
+          <ul class="ticks"><li><b>Manual aiming</b>: no auto-fire, you aim with the mouse</li><li><b>8 weapons</b>, from SMG to bazooka and flamethrower, plus grenades and molotovs</li><li><b>Over 20 cards</b>, including 3 mythic ones that only appear after wave 100</li><li><b>Energy and levels</b>: every enemy leaves energy, and every level brings 3 cards to choose from</li><li><b>5 bosses</b> that keep coming back stronger, with mini-bosses in between</li><li><b>Endless waves</b> with checkpoints every 10: how far can you go?</li><li><b>17 permanent upgrades</b> and uncapped Mastery levels</li><li><b>27 Orbs</b> to choose from, plus bronze, silver, gold and platinum crowns</li><li><b>Single-player</b>, offline, keyboard and mouse</li><li><b>No ads and no microtransactions</b></li></ul>
+        </div>
+        <div class="card compare">
+          <h3>In the free demo<span class="tag">Demo</span></h3>
+          <ul class="ticks"><li>Waves 1 to 20, with a checkpoint at wave 10</li><li>The first two bosses, mini-bosses and special waves</li><li>Common and epic cards</li><li>The Workshop and its permanent upgrades</li></ul>
+          <div class="full">
+            <h3>In the full game<span class="tag">Steam</span></h3>
+            <ul class="ticks"><li>Endless waves, with a checkpoint every 10</li><li>All 5 bosses, coming back stronger and stronger</li><li>Legendary and mythic cards, and Orb types</li><li>Every starting weapon, the crowns and uncapped Mastery</li></ul>
+          </div>
+          <p class="carry">On Steam, your demo progress carries over to the full game.</p>
+        </div>
+      </section>
+      <section class="final">
+        <img src="/brand/icon.png" width="96" height="96" alt="" />
+        <h2>Be the last Orb standing</h2>
+        <p><b>Add Mad Orbs to your wishlist</b> and follow its development!</p>
+        <p class="cta">
+          <a class="btn" href="https://store.steampowered.com/app/5641570/Mad_Orbs/?l=english&amp;utm_source=madorbs.com&amp;utm_medium=site&amp;utm_campaign=final" target="_blank" rel="noopener">Add to your wishlist</a>
+          <a class="btn ghost" href="/play">Play in your browser</a>
+        </p>
+      </section>
+    </main>
+    <footer class="foot"><a href="/how-to-play">How to play</a> · <a href="/press">Press kit</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms of use</a> · <a href="#" data-cookie-settings>Cookies</a><span class="social">Follow Mad Orbs: <a href="https://www.tiktok.com/@playmadorbs" target="_blank" rel="noopener me">TikTok</a> · <a href="https://www.youtube.com/@playmadorbs" target="_blank" rel="noopener me">YouTube</a> · <a href="https://www.instagram.com/playmadorbs" target="_blank" rel="noopener me">Instagram</a> · <a href="https://x.com/PlayMadOrbs" target="_blank" rel="noopener me">X</a></span></footer>
+  </body>
+</html>

@@ -10,6 +10,7 @@
 // dictionaries are written by tools/i18n-lang.ts (export / import / translate); adding one: see that file's head. Static HTML marks its texts with data-i18n="key" (the element's text) and
 // data-i18n-attr="attr=key;attr=key"; translateDom() fills them in the browser and
 // tools/build-langs.ts writes them into each language's index.html at build time.
+import { PLAY_SLUG as SLUGS } from './paths';
 import { en, type Key } from './en';
 import { es } from './es';
 import { de } from './de';
@@ -63,9 +64,26 @@ export function langOfPath(path: string): Lang {
   return m && (LANGS as readonly string[]).includes(m[1]) ? (m[1] as Lang) : 'en';
 }
 
-/** The start page of a language. */
-export function homePath(l: Lang): string {
+/** The last part of the game's address in each language: /play, /pt/jogar... (./paths, which the server reads too). */
+export const PLAY_SLUG: Record<Lang, string> = SLUGS;
+
+/** The game's page of a language on the site: /play, /pt/jogar... */
+export function playPath(l: Lang): string {
+  return (l === 'en' ? '' : `/${l}`) + `/${PLAY_SLUG[l]}`;
+}
+
+/** The site's front page (the marketing page) of a language: /, /pt/... */
+export function sitePath(l: Lang): string {
   return l === 'en' ? '/' : `/${l}/`;
+}
+
+/**
+ * The game's page of a language: its address on the site, and in the desktop program (app://) the folder of the
+ * build, /pt/ (its pages are the build's files).
+ */
+export function homePath(l: Lang): string {
+  if (typeof location !== 'undefined' && location.protocol === 'app:') return sitePath(l);
+  return playPath(l);
 }
 
 let current: Lang = typeof location === 'undefined' ? 'en' : langOfPath(location.pathname);
