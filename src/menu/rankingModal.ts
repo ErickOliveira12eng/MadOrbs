@@ -125,14 +125,21 @@ export function rankWaves(): number[] {
   if (DEMO) return Array.from({ length: DEMO_LAST_WAVE / 10 }, (_, i) => (i + 1) * 10);
   return [10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 150, 200];
 }
+/**
+ * The site's demo has no overall list (Erick, 10/12/2026: up to wave 20 only): the account's record there holds the full
+ * game's runs too, waves 100 and 200. Its lists are the time to waves 10 and 20, the 20 first. (The desktop demo keeps it:
+ * its Steam leaderboards hold the demo's runs only.)
+ */
+const NO_OVERALL = DEMO && !desktop;
 const RANK_WAVE_KEY = 'madorbs.rankWave';
 /** The wave chosen last (0: overall), kept in the browser. */
 export function savedRankWave(): number {
+  const first = NO_OVERALL ? DEMO_LAST_WAVE : 0;
   try {
     const n = Number(localStorage.getItem(RANK_WAVE_KEY));
-    return rankWaves().includes(n) ? n : 0;
+    return rankWaves().includes(n) ? n : first;
   } catch {
-    return 0;
+    return first;
   }
 }
 export function saveRankWave(n: number): void {
@@ -144,7 +151,7 @@ export function saveRankWave(n: number): void {
 }
 /** The dropdown's options: overall, then each wave. */
 export function rankWaveOptions(chosen: number): string {
-  return [0, ...rankWaves()].map((n) => `<option value="${n}"${n === chosen ? ' selected' : ''}>${n ? t('ranking.atWave', { n }) : t('ranking.overall')}</option>`).join('');
+  return [...(NO_OVERALL ? [] : [0]), ...rankWaves()].map((n) => `<option value="${n}"${n === chosen ? ' selected' : ''}>${n ? t('ranking.atWave', { n }) : t('ranking.overall')}</option>`).join('');
 }
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s) % 60).padStart(2, '0')}`;
 /** A wave's list: the time to reach it, the one column. */
