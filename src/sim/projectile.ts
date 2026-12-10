@@ -340,7 +340,7 @@ export class Projectile {
       } else if (a.do === 'sound') game.events.push({ type: 'sound', soundID: SOUND_MOLOTOV, position: new Vec3(a.x, a.y, a.z), volume: 250, range: 5 });
       else if (a.do === 'flame') game.spawnProjectile(new Vec3(a.x, a.y, a.z), new Vec3(a.vx, a.vy, a.vz), this.fromID, PROJECTILE_FLAME, 0);
       else if (a.do === 'stick') game.events.push({ type: 'flameStick', uniqueID: this.uniqueID, playerID: a.id });
-      else if (a.do === 'burn') game.radiusHit(new Vec3(a.x, a.y, a.z), sim.FLIGHT.burnRadius, this.fromID, WEAPON_COCKTAIL_MOLOTOV, false, -1, this.share);
+      else if (a.do === 'burn') game.radiusHit(new Vec3(a.x, a.y, a.z), sim.FLIGHT.burnRadius, this.fromID, WEAPON_COCKTAIL_MOLOTOV, false, this.fireSpares(game), this.share);
       else if (a.do === 'rebound') game.events.push({ type: 'grenadeRebound', position: new Vec3(a.x, a.y, a.z) });
     }
   }
@@ -398,7 +398,9 @@ export class Projectile {
         game.nextBlast(scale === 1 ? sim.GRENADE.blast : { ...sim.GRENADE.blast, radius: sim.GRENADE.blast.radius * scale }, at, this.fromID, WEAPON_GRENADE);
       } else {
         game.events.push({ type: 'sound', soundID: SOUND_MOLOTOV, position: at.clone(), volume: 250, range: 5 });
-        game.nextFire(at, this.fromID, scale === 1 ? {} : { radius: sim.MOLOTOV.fire.radius * scale });
+        // (the waves: the player's own fire spares the player, Player.ownFireSafe)
+        const spare = owner?.ownFireSafe ? { spare: true } : {};
+        game.nextFire(at, this.fromID, scale === 1 ? spare : { ...spare, radius: sim.MOLOTOV.fire.radius * scale });
       }
       return;
     }
@@ -419,6 +421,12 @@ export class Projectile {
   }
 
   /** Projectile::update (server logic). */
+  /** Who this one's fire leaves alone: its thrower's own, in the waves (Player.ownFireSafe), or no one (-1). */
+  private fireSpares(game: Game): number {
+    const owner = game.players[this.fromID];
+    return owner?.ownFireSafe && owner.isAlive ? this.fromID : -1;
+  }
+
   update(delay: number, game: Game): void {
     const map = game.map;
     this.rotation += delay * this.rotateVel;
@@ -507,7 +515,7 @@ export class Projectile {
       if (this.damageTime >= 20) {
         this.damageTime = 0;
         // (`share`: the Vesuvius's lava bombs burn less than a molotov)
-        game.radiusHit(cf.position, 0.5, this.fromID, WEAPON_COCKTAIL_MOLOTOV, false, -1, this.share);
+        game.radiusHit(cf.position, 0.5, this.fromID, WEAPON_COCKTAIL_MOLOTOV, false, this.fireSpares(game), this.share);
       }
     }
 

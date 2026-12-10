@@ -56,7 +56,8 @@ import { Player } from './player';
 import { MIN_THROW, Projectile } from './projectile';
 /** The waves' Ricochet card (src/client/wavesCards.ts keeps the same numbers for its text). */
 const RICOCHET_RANGE = 5;
-const RICOCHET_KEEP = 0.7;
+// (0.7 until 10/12/2026: with the crowd's lighter enemies it carried a build alone, a player's feedback, Erick)
+const RICOCHET_KEEP = 0.55;
 /** The waves' Bouncing Bullets card: how far off the wall a bullet goes on (NEW_CARDS.bounce; its damage: Player.bounceKeep). */
 const BOUNCE_NUDGE = 0.02;
 import { Vec3, distance, distanceSquared, randRange, rotateAboutAxis } from './vec';

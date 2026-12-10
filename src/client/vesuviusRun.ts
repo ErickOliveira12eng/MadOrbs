@@ -247,6 +247,8 @@ export class VesuviusRun {
     game.lifePackHeal = VES.lifePackHeal;
     // The player: his own colours, the Forge's shield, bag of grenades; his death leaves nothing
     me.ownColors = true;
+    // (the player's own molotov fire leaves them alone, as in the waves: Erick, 10/12/2026)
+    me.ownFireSafe = true;
     me.barrierMax = FORGE_BARRIER[levels.barrier];
     me.barrier = me.barrierMax;
     me.maxGrenades = Math.max(3, 2 + levels.grenades);

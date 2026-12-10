@@ -181,6 +181,15 @@ export const EARLY = { full: 10, until: 20, scale: 0.92 };
 const earlyScale = (n: number): number =>
   1 - (1 - EARLY.scale) * Math.max(0, Math.min(1, (EARLY.until - n) / (EARLY.until - EARLY.full)));
 
+/**
+ * From wave 12 the enemies a little stronger (a player's feedback, Erick, 10/12/2026: "from wave 12 on I'd make it a
+ * bit harder"): up to `scale` times the life and the damage by wave `full`, from 1 on wave `from`, held after.
+ */
+export const LATER = { from: 12, full: 20, scale: 1.08 };
+
+/** LATER's factor on wave n. */
+const laterScale = (n: number): number => 1 + (LATER.scale - 1) * Math.max(0, Math.min(1, (n - LATER.from) / (LATER.full - LATER.from)));
+
 export interface WaveSpec {
   n: number;
   /** A boss wave (every WAVES.bossEvery). */
@@ -277,8 +286,8 @@ export function waveSpec(n: number, rhythm = true): WaveSpec {
     crowd,
     seconds: rhythm ? Math.min(S.max, Math.round(S.base + S.step * n)) : Math.min(60, 30 + n),
     skill: 0.92 - 0.77 * Math.exp(-(n - 1) / 18),
-    toughness: ((1 / (1 + 0.07 * (n - 1))) * (1 + (EASE.take - 1) * ease)) / (EASIER * earlyScale(n)),
-    hitBoost: (1 + 0.04 * (n - 1)) * (1 - (1 - EASE.hit) * ease) * EASIER * earlyScale(n),
+    toughness: ((1 / (1 + 0.07 * (n - 1))) * (1 + (EASE.take - 1) * ease)) / (EASIER * earlyScale(n) * laterScale(n)),
+    hitBoost: (1 + 0.04 * (n - 1)) * (1 - (1 - EASE.hit) * ease) * EASIER * earlyScale(n) * laterScale(n),
     weapons,
   };
 }
@@ -705,8 +714,9 @@ export const PERM_SPEED_STEP = 0.042;
  * since 19/10/2026 (Erick; 0.08, 0.15 and 0.6).
  */
 export const POISON_DPS = 0.04;
-export const ICE_SLOW = 0.075;
-export const ICE_MAX = 0.3;
+// (0.075 a level and at most 0.3 until 10/12/2026: a player's feedback, Erick, more impact)
+export const ICE_SLOW = 0.1;
+export const ICE_MAX = 0.5;
 
 /** Weapons a "new weapon" power-up can give (better than the SMG). */
 export const POWER_WEAPONS = [WEAPON_DUAL_MACHINE_GUN, WEAPON_CHAIN_GUN, WEAPON_SHOTGUN, WEAPON_BAZOOKA, WEAPON_PHOTON_RIFLE, WEAPON_FLAME_THROWER, WEAPON_SNIPER];

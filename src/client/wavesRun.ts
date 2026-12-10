@@ -310,6 +310,11 @@ export class WavesRun {
   /** The build as the current checkpoint wave began (saveCheckpoint keeps that one when the wave is beaten). */
   private waveBuild: { wave: number; build: CheckpointBuild } | null = null;
   private killsSeen = 0;
+  /**
+   * The Vampire's kills still to heal, each by its enemy's life (the Swarm's and the smallest pieces of the Giants half
+   * of one: a player's feedback, Erick, 10/12/2026: the big fragile armies healed too much). Counted in onEnemyDown.
+   */
+  private vampireDue = 0;
   private grenadeClock = 0;
   /** The Blast card: enemies a blast killed (their own death makes no blast: no chain); the Missiles card's clock. */
   private readonly blastKills = new Set<number>();
@@ -702,9 +707,12 @@ export class WavesRun {
     // Vampire: life back for each kill
     if (me.kills > this.killsSeen) {
       if (this.counts) achieveKills(me.kills);
-      // (points of life: a bigger bar fills less of it)
-      if (this.cards.vampire && me.isAlive) me.life = Math.min(1, me.life + (card('vampire') * (me.kills - this.killsSeen)) / me.lifeMax / (this.ctx.horde ? HORDE.swarm.count : 1) / this.spec.crowd);
       this.killsSeen = me.kills;
+    }
+    // (points of life: a bigger bar fills less of it)
+    if (this.vampireDue > 0) {
+      if (this.cards.vampire && me.isAlive) me.life = Math.min(1, me.life + (card('vampire') * this.vampireDue) / me.lifeMax / (this.ctx.horde ? HORDE.swarm.count : 1) / this.spec.crowd);
+      this.vampireDue = 0;
     }
     // Grenadier: a grenade comes back by itself now and then
     if (this.cards.grenadier && me.isAlive) {
@@ -1685,6 +1693,8 @@ export class WavesRun {
     me.burnShare = NEW_CARDS.burn.share;
     me.slayer = card('slayer');
     me.throwScale = 1 + card('fuse');
+    // (the player's own molotov fire leaves them alone, the grenade as it was: a player's feedback, Erick, 10/12/2026)
+    me.ownFireSafe = true;
     // (one bounce only, its damage by the level: Erick, 29/11/2026)
     me.bounces = this.cards.bounce ? 1 : 0;
     me.bounceKeep = card('bounce');
@@ -1810,6 +1820,8 @@ export class WavesRun {
     const light = form === 0 && Math.random() >= WAVE_MODS.swarm.energy;
     if (this.leveling && !this.over && fallen?.teamID === PLAYER_TEAM_RED && !this.summoned.has(victimID) && !light) this.dropEnergy(fallen, position);
     // A giant or a medium one breaks into the smaller form (the next tick: its Orb may come back as one of them)
+    // The Vampire: a kill of the player's heals by the enemy's life (the Swarm's and the smallest pieces half)
+    if (fromID === me.playerID && fallen?.teamID === PLAYER_TEAM_RED) this.vampireDue += form === undefined ? 1 : Math.min(1, WAVE_MODS.giant.forms[form].life);
     if (form !== undefined) {
       this.forms.delete(victimID);
       if (form > 0 && !this.over) for (let k = 0; k < WAVE_MODS.giant.split; k++) this.pieces.push({ at: position.clone(), form: form - 1 });

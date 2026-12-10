@@ -198,7 +198,7 @@ export const BERSERK_BELOW = 0.5;
 export const BLAST_RADIUS = [0, 1.5, 2, 2.5];
 /** Ricochet: how far a hit jumps (cells) and the share of the damage it keeps at each jump. */
 export const RICOCHET_RANGE = 5;
-export const RICOCHET_KEEP = 0.7;
+export const RICOCHET_KEEP = 0.55;
 /** Missiles: seconds between two volleys, how far from the player they look for targets. */
 export const MISSILE_EVERY = 15;
 export const MISSILE_RANGE = 14;
@@ -298,7 +298,8 @@ export const HORDE_ARMS = {
   // (29/11/2026, Erick: in the Horde a player could stand still and they killed everything; with them in the Waves too,
   // much less often: a drone every 0.7 s and three rockets of 40% every 2.2 s until then)
   drone: { damage: 0.12, gap: 1.6, range: 7, orbit: 0.9 },
-  homing: { every: 6, range: 9, share: 0.2, steer: 0.18 },
+  // (a little stronger on 10/12/2026, Erick, from a player's feedback: every 6 s at 20% since 29/11 was too far down)
+  homing: { every: 5, range: 9, share: 0.25, steer: 0.18 },
 };
 
 /** The shot cards: more bullets, through and from one enemy to the next (CARD_GAP counts their levels). */

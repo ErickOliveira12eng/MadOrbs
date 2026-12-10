@@ -372,6 +372,8 @@ export class Player {
   slayer = 0;
   /** The waves' Short Fuse card: this player's grenades' and molotovs' reach times this. */
   throwScale = 1;
+  /** The waves: the fire of this one's own molotovs leaves them (and their side) alone (a player's feedback, Erick, 10/12/2026). */
+  ownFireSafe = false;
   /** The waves' Bouncing Bullets card: bounces off the walls a bullet makes, and those left this second (the PC's limit). */
   bounces = 0;
   bounceBudget = 0;

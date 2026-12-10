@@ -4,6 +4,7 @@
 // damage is a weapon's, with all of the player's damage bonuses and no critical hit (HORDE_ARMS): it grows with his
 // build, not with the wave. Drawn by src/client/render/hordeArmsRenderer.ts.
 import { PROJECTILE_ROCKET, TICK, WEAPON_BAZOOKA, WEAPON_KNIVES, WEAPON_PHOTON_RIFLE, WEAPON_SMG } from '../sim/constants';
+import type { Crate } from '../sim/crate';
 import type { Game } from '../sim/game';
 import type { Player } from '../sim/player';
 import type { Projectile } from '../sim/projectile';
@@ -120,7 +121,16 @@ export class HordeArms {
       if (!fighting) continue;
       this.droneClocks[k] += TICK;
       if (this.droneClocks[k] < D.gap) continue;
-      const target = this.nearest(new Vec3(pos.x, pos.y, 0.25), enemies, D.range, 1)[0];
+      const from = new Vec3(pos.x, pos.y, 0.25);
+      const target = this.nearest(from, enemies, D.range, 1)[0];
+      // (the crates too, the nearest in sight when no enemy is nearer: a player's idea, Erick, 10/12/2026)
+      const crate = this.nearestCrate(from, target ? this.dist(target, from) : D.range);
+      if (crate) {
+        this.droneClocks[k] = 0;
+        this.host.game.hitCrate(crate, D.damage * me.damageBoost, me);
+        this.host.onShot(pos, crate.position.clone());
+        continue;
+      }
       if (!target) continue;
       this.droneClocks[k] = 0;
       this.hurt(target, D.damage, WEAPON_SMG);
@@ -213,6 +223,20 @@ export class HordeArms {
       .sort((a, b) => a.d - b.d)
       .slice(0, n)
       .map(({ p }) => p);
+  }
+
+  /** The nearest crate in sight from `from`, nearer than `range`. */
+  private nearestCrate(from: Vec3, range: number): Crate | null {
+    const map = this.host.game.map;
+    let best: Crate | null = null;
+    let bestD = range;
+    for (const c of this.host.game.crates) {
+      const d = Math.hypot(c.position.x - from.x, c.position.y - from.y);
+      if (d >= bestD || map.rayTest(from.clone(), new Vec3(c.position.x, c.position.y, 0.25), new Vec3())) continue;
+      best = c;
+      bestD = d;
+    }
+    return best;
   }
 
   private dist(p: Player, at: Vec3): number {
