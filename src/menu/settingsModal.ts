@@ -57,6 +57,10 @@ export class SettingsModal {
       e.preventDefault();
       this.show('credits');
     });
+    // (and the privacy policy in the player's language, 10/12/2026: what the program and the demo send to the server)
+    const privacy = `https://madorbs.com${t('link.privacy')}`;
+    $('setPrivacy').setAttribute('href', privacy);
+    $('setPrivacy').textContent = privacy.slice(8);
     this.setupScreen();
     this.setupGraphics();
     this.setupControls();

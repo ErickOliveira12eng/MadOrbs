@@ -891,6 +891,7 @@ export const ja: Partial<Record<Key, string>> = {
   'credits.license': 'GNU 一般公衆利用許諾書 バージョン3 のもとで配布されるフリーソフトウェアで、いかなる保証もありません。このバージョンのソースコード:',
   'credits.assets': '音楽:GTDStudio(Palrom)、CC BY 3.0 および OGA-BY 3.0。アナウンサー:VoiceBosch、CC BY-SA 4.0。',
   'credits.text': 'ライセンスの全文はゲームフォルダの LICENSE ファイルと、こちらにあります:',
+  'credits.privacy': 'ゲームがサーバーに送る内容とその理由：',
   'settings.controls': "操作",
   'settings.sensitivity': "マウス感度",
   'settings.sensHint': "ゲーム中、マウスを動かしたときに照準がどれだけ動くか。",

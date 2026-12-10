@@ -891,6 +891,7 @@ export const pl: Partial<Record<Key, string>> = {
   'credits.license': 'To wolne oprogramowanie na licencji GNU General Public License, wersja 3, bez żadnej gwarancji. Kod źródłowy tej wersji:',
   'credits.assets': 'Muzyka: GTDStudio (Palrom), CC BY 3.0 i OGA-BY 3.0. Lektor: VoiceBosch, CC BY-SA 4.0.',
   'credits.text': 'Pełny tekst licencji jest w pliku LICENSE w folderze gry oraz tutaj:',
+  'credits.privacy': 'Co gra wysyła na swój serwer i dlaczego:',
   'settings.controls': "Sterowanie",
   'settings.sensitivity': "Czułość myszy",
   'settings.sensHint': "Jak daleko celownik przesuwa się przy każdym ruchu myszy w grze.",

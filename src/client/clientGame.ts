@@ -5,7 +5,7 @@
 //  - offline: the whole simulation runs here, against bots;
 //  - online:  the simulation runs in 'client' mode: our babo is driven here and sent to the server
 //             every 2 frames, the server's snapshots and events drive everything else.
-import { demoEvent } from './demoEvents';
+import { demoEvent, demoTutorial } from './demoEvents';
 import { QUALITY_SCALE, graphics, graphicsVersion } from './graphics';
 import type { CrownTier } from '../sim/crowns';
 import type { OrbType } from '../sim/orbTypes';
@@ -798,7 +798,8 @@ export class ClientGame {
       cores: end?.cores.total ?? 0,
       bosses: end?.cores.bosses ?? 0,
       cards: end?.cards ?? run.cardLevels().filter((c) => c.level > 0).map((c) => ({ id: c.id, level: c.level })),
-      result,
+      result: end?.demo ? 'finished' : result,
+      deaths: run.deathWaves.slice(),
       best: end?.isBest ?? false,
       test: end?.test ?? run.tested,
       fps: this.fps(),
@@ -1417,14 +1418,25 @@ export class ClientGame {
     this.peopleKills = 0;
     this.matchBots = this.online && this.game.players.some((p) => p?.isBot);
     if (this.camp) track('campaign_level_start', this.levelInfo());
-    else if (this.opts.tutorial) track('tutorial_start', { kind: this.opts.tutorial });
+    else if (this.opts.tutorial) {
+      track('tutorial_start', { kind: this.opts.tutorial });
+      if (this.opts.tutorial === 'waves') demoTutorial('start');
+    }
     else if (this.waves && this.opts.waves?.horde) track('horde_start', { map: this.game.map.name });
     else if (this.waves && this.opts.waves) {
       const w = this.opts.waves;
       track('waves_start', { map: this.game.map.name, start_wave: w.startWave, weapon: w.startWeapon });
       this.wavesRunId = newRunId();
       reportWavesRun(
-        { phase: 'start', id: this.wavesRunId, startWave: w.startWave, weapon: w.startWeapon, power: wavesPower(w.levels, w.startWeapon).power, levels: { ...w.levels } },
+        {
+          phase: 'start',
+          id: this.wavesRunId,
+          startWave: w.startWave,
+          weapon: w.startWeapon,
+          power: wavesPower(w.levels, w.startWeapon).power,
+          levels: { ...w.levels },
+          type: this.opts.orbType ?? 'default',
+        },
         this.opts.authToken,
       );
       window.addEventListener('pagehide', this.onPageHide);

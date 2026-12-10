@@ -891,6 +891,7 @@ export const fr: Partial<Record<Key, string>> = {
   'credits.license': "C'est un logiciel libre sous la Licence publique générale GNU, version 3, fourni sans aucune garantie. Le code source de cette version :",
   'credits.assets': 'Musique : GTDStudio (Palrom), CC BY 3.0 et OGA-BY 3.0. Annonceur : VoiceBosch, CC BY-SA 4.0.',
   'credits.text': 'Le texte complet de la licence se trouve dans le fichier LICENSE, dans le dossier du jeu, et ici :',
+  'credits.privacy': 'Ce que le jeu envoie à son serveur, et pourquoi :',
   'settings.controls': "Commandes",
   'settings.sensitivity': "Sensibilité de la souris",
   'settings.sensHint': "De combien le viseur se déplace à chaque mouvement de la souris, en jeu.",

@@ -891,6 +891,7 @@ export const ko: Partial<Record<Key, string>> = {
   'credits.license': 'GNU 일반 공중 사용 허가서 버전 3에 따른 자유 소프트웨어이며, 어떠한 보증도 없습니다. 이 버전의 소스 코드:',
   'credits.assets': '음악: GTDStudio(Palrom), CC BY 3.0 및 OGA-BY 3.0. 아나운서: VoiceBosch, CC BY-SA 4.0.',
   'credits.text': '라이선스 전문은 게임 폴더의 LICENSE 파일과 다음에서 볼 수 있습니다:',
+  'credits.privacy': '게임이 서버로 보내는 정보와 그 이유:',
   'settings.controls': "조작",
   'settings.sensitivity': "마우스 감도",
   'settings.sensHint': "게임에서 마우스를 움직일 때마다 조준선이 얼마나 움직이는지예요.",

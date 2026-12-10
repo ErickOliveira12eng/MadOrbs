@@ -891,6 +891,7 @@ export const zh: Partial<Record<Key, string>> = {
   'credits.license': '本游戏是依据 GNU 通用公共许可证第 3 版发布的自由软件,不提供任何担保。此版本的源代码:',
   'credits.assets': '音乐:GTDStudio(Palrom),CC BY 3.0 与 OGA-BY 3.0。播报员:VoiceBosch,CC BY-SA 4.0。',
   'credits.text': '许可证全文位于游戏文件夹中的 LICENSE 文件,以及:',
+  'credits.privacy': '游戏向其服务器发送的内容及原因：',
   'settings.controls': "操作",
   'settings.sensitivity': "鼠标灵敏度",
   'settings.sensHint': "游戏中每次移动鼠标时准星移动的距离。",

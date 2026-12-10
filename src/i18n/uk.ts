@@ -891,6 +891,7 @@ export const uk: Partial<Record<Key, string>> = {
   'credits.license': 'Це вільна програма за ліцензією GNU General Public License, версія 3, без жодних гарантій. Вихідний код цієї версії:',
   'credits.assets': 'Музика: GTDStudio (Palrom), CC BY 3.0 та OGA-BY 3.0. Диктор: VoiceBosch, CC BY-SA 4.0.',
   'credits.text': 'Повний текст ліцензії — у файлі LICENSE у теці гри та тут:',
+  'credits.privacy': 'Що гра надсилає на свій сервер і навіщо:',
   'settings.controls': "Керування",
   'settings.sensitivity': "Чутливість миші",
   'settings.sensHint': "Наскільки приціл зсувається з кожним рухом миші в грі.",

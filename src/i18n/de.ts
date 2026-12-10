@@ -891,6 +891,7 @@ export const de: Partial<Record<Key, string>> = {
   'credits.license': 'Es ist freie Software unter der GNU General Public License, Version 3, und kommt ohne jede Garantie. Der Quellcode dieser Version:',
   'credits.assets': 'Musik: GTDStudio (Palrom), CC BY 3.0 und OGA-BY 3.0. Sprecher: VoiceBosch, CC BY-SA 4.0.',
   'credits.text': 'Der vollständige Lizenztext steht in der Datei LICENSE im Ordner des Spiels und hier:',
+  'credits.privacy': 'Was das Spiel an seinen Server sendet, und warum:',
   'settings.controls': "Steuerung",
   'settings.sensitivity': "Mausempfindlichkeit",
   'settings.sensHint': "Wie weit sich das Fadenkreuz im Spiel bei jeder Mausbewegung bewegt.",

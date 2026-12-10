@@ -6,10 +6,20 @@
 // and it alone writes the account's record.
 import { lang } from '../i18n';
 import { DEMO } from './demo';
+import { desktop } from './desktop';
 import { steamToken } from './steam';
 
 export type WavesRunReport =
-  | { phase: 'start'; id: string; startWave: number; weapon: number; power: number; levels: Record<string, number> }
+  | {
+      phase: 'start';
+      id: string;
+      startWave: number;
+      weapon: number;
+      power: number;
+      levels: Record<string, number>;
+      /** The Orb type worn (src/sim/orbTypes.ts; 'default' with none) */
+      type?: string;
+    }
   | { phase: 'wave'; id: string; wave: number }
   /** A card taken (the admin page's card table): WavesRun's CardPick. */
   | { phase: 'card'; id: string; wave: number; kind: string; offered: string[]; picked: string; level: number; up: number }
@@ -22,7 +32,10 @@ export type WavesRunReport =
       cores: number;
       bosses: number;
       cards: { id: string; level: number }[];
-      result: 'died' | 'quit' | 'closed';
+      /** 'finished': the demo's last boss down (the admin page's Demo screen, 10/12/2026) */
+      result: 'died' | 'quit' | 'closed' | 'finished';
+      /** The wave of each of the player's deaths, in order (the Demo screen's difficulty curve) */
+      deaths?: number[];
       best: boolean;
       test: boolean;
       fps: number;
@@ -64,7 +77,7 @@ export function reportWavesRun(report: WavesRunReport, token?: string): void {
       keepalive: true,
       // (the desktop program's player, by Steam: src/client/steam.ts)
       headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(steamToken() ? { 'x-steam': steamToken()! } : {}) },
-      body: JSON.stringify({ ...report, visitor: visitor(), lang: lang(), ...(DEMO ? { demo: true } : {}) }),
+      body: JSON.stringify({ ...report, visitor: visitor(), lang: lang(), source: desktop ? 'desktop' : 'site', ...(DEMO ? { demo: true } : {}) }),
     }).catch(() => {});
   } catch {
     // No fetch: nothing to tell

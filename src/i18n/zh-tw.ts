@@ -891,6 +891,7 @@ export const zhTw: Partial<Record<Key, string>> = {
   'credits.license': '本遊戲是依據 GNU 通用公眾授權條款第 3 版發布的自由軟體,不提供任何擔保。此版本的原始碼:',
   'credits.assets': '音樂:GTDStudio(Palrom),CC BY 3.0 與 OGA-BY 3.0。播報員:VoiceBosch,CC BY-SA 4.0。',
   'credits.text': '授權條款全文位於遊戲資料夾中的 LICENSE 檔案,以及:',
+  'credits.privacy': '遊戲向其伺服器傳送的內容及原因：',
   'settings.controls': "操作",
   'settings.sensitivity': "滑鼠靈敏度",
   'settings.sensHint': "遊戲中每次移動滑鼠時準星移動的距離。",

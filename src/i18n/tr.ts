@@ -891,6 +891,7 @@ export const tr: Partial<Record<Key, string>> = {
   'credits.license': 'GNU Genel Kamu Lisansı, sürüm 3 altında özgür bir yazılımdır ve hiçbir garanti içermez. Bu sürümün kaynak kodu:',
   'credits.assets': 'Müzik: GTDStudio (Palrom), CC BY 3.0 ve OGA-BY 3.0. Spiker: VoiceBosch, CC BY-SA 4.0.',
   'credits.text': 'Lisansın tam metni oyun klasöründeki LICENSE dosyasında ve şurada:',
+  'credits.privacy': 'Oyunun sunucusuna ne gönderdiği ve neden:',
   'settings.controls': "Kontroller",
   'settings.sensitivity': "Fare hassasiyeti",
   'settings.sensHint': "Oyunda farenin her hareketinde nişangâhın ne kadar ilerlediği.",

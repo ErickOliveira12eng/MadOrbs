@@ -17,7 +17,7 @@ import { SettingsModal } from './menu/settingsModal';
 import { desktop, desktopApi } from './client/desktop';
 import { steamPresence, steamSession, steamStatus } from './client/steam';
 import { DEMO } from './client/demo';
-import { wishlistClick } from './client/demoEvents';
+import { wishlistClick, demoOpened } from './client/demoEvents';
 import { openFeedback } from './client/feedback';
 import { setUserProperty, track } from './client/analytics';
 import { WAVES_MAP } from './client/waves';
@@ -88,6 +88,8 @@ if (DEMO) {
   $('smFeedback').addEventListener('click', () => openFeedback('menu'));
   $('demoFeedback').addEventListener('click', () => openFeedback('menu'));
   $('demoWish').addEventListener('click', () => wishlistClick('menu'));
+  // (the admin page's Demo screen: who opened it, also who never played)
+  demoOpened();
 }
 // The window left (Erick, 28/11/2026: minimized, Alt+Tab; on the site, another tab): every sound fades out, the music
 // of the menu too, and comes back with the window (a run also pauses: ClientGame.onAway)

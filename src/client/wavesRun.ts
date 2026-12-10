@@ -289,6 +289,8 @@ export class WavesRun {
   private bosses = 0;
   /** Whether the player was alive last tick (a spawn: the Workshop's grenades), the second winds left. */
   private wasAlive = false;
+  /** The wave of each of the player's deaths, in order (told with the run's end: the admin page's Demo screen). */
+  readonly deathWaves: number[] = [];
   /** The player has spawned once (the Horde's start in the middle). */
   private started = false;
   private windLeft: number;
@@ -525,6 +527,8 @@ export class WavesRun {
       }
     }
     if (me.isAlive) this.started = true;
+    // (the admin page's Demo screen: where the player dies)
+    if (!me.isAlive && this.wasAlive && this.deathWaves.length < 100) this.deathWaves.push(this.waveNumber);
     this.wasAlive = me.isAlive;
     // Hurt, the fallen drop life more often (WAVES.lowLife.drops)
     {

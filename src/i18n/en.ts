@@ -1313,6 +1313,7 @@ export const en = {
   'credits.license': 'It is free software under the GNU General Public License, version 3, and comes with no warranty. The source code of this version:',
   'credits.assets': 'Music: GTDStudio (Palrom), CC BY 3.0 and OGA-BY 3.0. Announcer: VoiceBosch, CC BY-SA 4.0.',
   'credits.text': "The license's full text is in the LICENSE file in the game's folder, and at:",
+  'credits.privacy': 'What the game sends to its server, and why:',
   'settings.controls': "Controls",
   'settings.sensitivity': "Mouse sensitivity",
   'settings.sensHint': "How far the crosshair goes for each move of the mouse, in the game.",

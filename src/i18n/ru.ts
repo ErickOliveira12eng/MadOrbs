@@ -891,6 +891,7 @@ export const ru: Partial<Record<Key, string>> = {
   'credits.license': 'Это свободная программа под лицензией GNU General Public License, версия 3, без каких-либо гарантий. Исходный код этой версии:',
   'credits.assets': 'Музыка: GTDStudio (Palrom), CC BY 3.0 и OGA-BY 3.0. Диктор: VoiceBosch, CC BY-SA 4.0.',
   'credits.text': 'Полный текст лицензии — в файле LICENSE в папке игры и здесь:',
+  'credits.privacy': 'Что игра отправляет на свой сервер и зачем:',
   'settings.controls': "Управление",
   'settings.sensitivity': "Чувствительность мыши",
   'settings.sensHint': "Насколько прицел сдвигается при каждом движении мыши в игре.",

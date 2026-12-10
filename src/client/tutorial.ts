@@ -23,6 +23,7 @@ import type { Player, SkinInfo } from '../sim/player';
 import { Vec3 } from '../sim/vec';
 import { bigNum, t } from '../i18n';
 import { track } from './analytics';
+import { demoTutorial } from './demoEvents';
 import { mouseIcon } from './hud/icons';
 import type { PowerKind } from './waves';
 import type { WavesRun } from './wavesRun';
@@ -258,6 +259,7 @@ export abstract class Tutorial {
     if (s.end) {
       this.ended = true;
       track('tutorial_end', { kind: this.kind, done: true, seconds: this.seconds });
+      if (this.kind === 'waves') demoTutorial('done');
       this.host.onDone();
     } else track('tutorial_step', { kind: this.kind, step: s.id, n: this.index + 1 });
     s.begin?.();
@@ -276,6 +278,7 @@ export abstract class Tutorial {
     if (this.ended) return;
     this.ended = true;
     track('tutorial_end', { kind: this.kind, done: false, step: this.steps[this.index]?.id ?? '', seconds: this.seconds });
+    if (this.kind === 'waves') demoTutorial('quit');
   }
 
   private get seconds(): number {

@@ -1303,6 +1303,7 @@ export const pt: Record<Key, string> = {
   'credits.license': 'É software livre sob a Licença Pública Geral GNU, versão 3, e vem sem garantia nenhuma. O código-fonte desta versão:',
   'credits.assets': 'Música: GTDStudio (Palrom), CC BY 3.0 e OGA-BY 3.0. Narrador: VoiceBosch, CC BY-SA 4.0.',
   'credits.text': 'O texto completo da licença está no arquivo LICENSE, na pasta do jogo, e em:',
+  'credits.privacy': 'O que o jogo envia ao servidor dele, e por quê:',
   'settings.controls': "Controles",
   'settings.sensitivity': "Sensibilidade do mouse",
   'settings.sensHint': "Quanto a mira anda a cada movimento do mouse, no jogo.",
