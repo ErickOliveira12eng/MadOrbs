@@ -193,6 +193,30 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://madorbs.com/about" />
   </url>
   <url>
+    <loc>https://madorbs.com/press</loc>
+    <lastmod>2026-12-10</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://madorbs.com/press" />
+    <xhtml:link rel="alternate" hreflang="pt" href="https://madorbs.com/pt/imprensa" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://madorbs.com/es/prensa" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://madorbs.com/press" />
+  </url>
+  <url>
+    <loc>https://madorbs.com/pt/imprensa</loc>
+    <lastmod>2026-12-10</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://madorbs.com/press" />
+    <xhtml:link rel="alternate" hreflang="pt" href="https://madorbs.com/pt/imprensa" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://madorbs.com/es/prensa" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://madorbs.com/press" />
+  </url>
+  <url>
+    <loc>https://madorbs.com/es/prensa</loc>
+    <lastmod>2026-12-10</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://madorbs.com/press" />
+    <xhtml:link rel="alternate" hreflang="pt" href="https://madorbs.com/pt/imprensa" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://madorbs.com/es/prensa" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://madorbs.com/press" />
+  </url>
+  <url>
     <loc>https://madorbs.com/privacy</loc>
     <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="en" href="https://madorbs.com/privacy" />
