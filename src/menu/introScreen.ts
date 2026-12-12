@@ -7,6 +7,7 @@
 // under automation (navigator.webdriver: the test browsers would find them in the way; madorbs.introTest shows them to
 // tools/debug/introshots.mjs).
 import { audio } from '../client/audio/audio';
+import { ITCH } from '../client/itch';
 import { DEMO } from '../client/demo';
 import { t } from '../i18n';
 
@@ -48,7 +49,8 @@ export function showNoteOnce(): Promise<void> {
   markSeen('note');
   const note = el('div', 'intro-note');
   note.append(el('h2', 'intro-hello', t('intro.hello')));
-  for (const k of ['intro.note1', 'intro.note2', 'intro.note3'] as const) {
+  // (itch.io's build keeps nothing: its second line without "your progress carries over")
+  for (const k of ['intro.note1', ITCH ? 'intro.note2Itch' : 'intro.note2', 'intro.note3'] as const) {
     // (the button's name, in its quotes, in bold: “O que está achando?”, «…», „…“, 「…」, "…")
     const p = el('p', 'intro-text');
     for (const part of t(k).split(/([“«„「"][^”»“」"]+[”»“」"])/)) {

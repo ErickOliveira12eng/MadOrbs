@@ -110,6 +110,7 @@ export const de: Partial<Record<Key, string>> = {
   'intro.hello': 'Hallo!',
   'intro.note1': 'Mad Orbs hat als Spiel für Freunde angefangen und ist immer weiter gewachsen.',
   'intro.note2': 'Diese Demo hat die ersten 20 Wellen, zwei Bosse und viele Karten. Dein Fortschritt geht ins Vollspiel mit.',
+  'intro.note2Itch': 'Diese Demo hat die ersten 20 Wellen, zwei Bosse und viele Karten.',
   'intro.note3': 'Ich würde gern wissen, wie du es findest: Der Knopf „Wie findest du es?“ ist im Menü und in der Pause.',
   'intro.fun': 'Viel Spaß!',
   'intro.role': 'Macher von Mad Orbs',

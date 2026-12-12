@@ -7,6 +7,7 @@ import { track } from './analytics';
 import { lang } from '../i18n';
 import { DEMO, openWishlist } from './demo';
 import { desktop, desktopApi } from './desktop';
+import { API, SOURCE } from './itch';
 import { steamStatus } from './steam';
 import { visitor } from './wavesReport';
 
@@ -17,7 +18,7 @@ export function demoEvent(kind: 'finish' | 'wishlist' | 'open' | 'tutorial', pla
   if (kind === 'finish' || kind === 'wishlist') track(kind === 'wishlist' ? 'wishlist_click' : 'demo_finish', { ...(place ? { from: place } : {}), ...(wave ? { wave } : {}) });
   void (async () => {
     const steam = await steamStatus().catch(() => null);
-    await fetch('/api/demo/event', {
+    await fetch(`${API}/api/demo/event`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       keepalive: true,
@@ -28,10 +29,10 @@ export function demoEvent(kind: 'finish' | 'wishlist' | 'open' | 'tutorial', pla
         steamId: steam?.ready ? steam.steamId : undefined,
         visitor: desktop ? undefined : visitor(),
         demo: DEMO,
-        source: desktop ? 'desktop' : 'site',
+        source: SOURCE,
         deck: steam?.ready ? !!steam.deck : undefined,
         lang: lang(),
-        version: desktopApi?.version ?? 'site',
+        version: desktopApi?.version ?? SOURCE,
       }),
     });
   })().catch(() => {});

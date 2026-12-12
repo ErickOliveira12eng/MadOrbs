@@ -17,6 +17,7 @@ import { SettingsModal } from './menu/settingsModal';
 import { desktop, desktopApi } from './client/desktop';
 import { steamPresence, steamSession, steamStatus } from './client/steam';
 import { DEMO } from './client/demo';
+import { ITCH } from './client/itch';
 import { wishlistClick, demoOpened } from './client/demoEvents';
 import { openFeedback } from './client/feedback';
 import { setUserProperty, track } from './client/analytics';
@@ -53,6 +54,8 @@ translateDom();
 const settings = loadSettings();
 applyAudioSettings(settings);
 const audioPanel = new AudioPanel(settings, () => saveSettings(settings));
+// itch.io's build (src/client/itch.ts): its page marked (no sign-in, ranking, footer: menu.css)
+if (ITCH) document.documentElement.classList.add('itch');
 // The desktop program (Steam): its page marked, its Settings and Quit in the menu (src/client/desktop.ts)
 if (desktop) {
   document.documentElement.classList.add('desktop');

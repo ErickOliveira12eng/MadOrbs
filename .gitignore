@@ -9,3 +9,5 @@ steam-build/
 /shots/
 .env
 .env.local
+dist-itch/
+release-itch/

@@ -6,12 +6,13 @@
 // the stats, a room with friends and the tutorial below; a banner in a gutter on the left. The background is a
 // picture of a fight rendered by the game itself (tools/make-menu-bg.mjs), with drifting orbs and sparks on top.
 import { desktop } from '../client/desktop';
+import { ITCH } from '../client/itch';
 import * as THREE from 'three';
 import { modeName, modeShort, modeTagline } from '../client/modes';
 import { bestKills } from '../client/records';
 import { WAVES, bossKind, loadWavesRecord } from '../client/waves';
 import { affordable, balance, dailyState, loadProgress as loadWavesProgress, saveProgress as saveWavesProgress } from '../client/wavesProgress';
-import { LANG_KEY, bigNum, homePath, lang, num, t, type Lang } from '../i18n';
+import { LANG_KEY, bigNum, langHref, lang, num, t, type Lang } from '../i18n';
 import { MAX_NAME_LENGTH, ROOM_MODES, cleanName, isReservedName, limitNameInput, type RoomMode, type RoomStatus } from '../net/protocol';
 import type { Account } from './account';
 import { AccountModal, debugUnlockOn } from './accountModal';
@@ -359,7 +360,7 @@ export class StartScreen {
       const l = a.dataset.lang as Lang;
       if (l === lang()) a.setAttribute('aria-current', 'true');
       // The address's query goes along (the Steam screen, ?ui=steam: Erick, 20/11/2026, the language dropped it)
-      a.href = homePath(l) + location.search;
+      a.href = langHref(l);
       a.addEventListener('click', () => {
         if (l !== lang()) track('language_change', { from: lang(), to: l });
         try {
@@ -740,8 +741,8 @@ export class StartScreen {
   /** The game server of this page: is it up, and who plays in each mode. */
   private async refreshStatus(): Promise<void> {
     clearTimeout(this.statusTimer);
-    // (the desktop program has no game server to ask: the Waves are played in it)
-    if (this.root.hidden || desktop) return;
+    // (the desktop program and itch.io's build have no game server to ask: the Waves are played in them)
+    if (this.root.hidden || desktop || ITCH) return;
     try {
       const res = await fetch('/health', { cache: 'no-store', signal: AbortSignal.timeout(4000) });
       if (!res.ok) throw new Error(String(res.status));

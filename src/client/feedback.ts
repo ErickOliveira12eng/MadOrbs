@@ -6,6 +6,7 @@
 import { lang, t } from '../i18n';
 import { DEMO } from './demo';
 import { desktop, desktopApi } from './desktop';
+import { API, SOURCE } from './itch';
 import { steamStatus } from './steam';
 import { visitor } from './wavesReport';
 
@@ -16,7 +17,7 @@ const MAX = 1000;
 async function send(text: string, rating: number, place: FeedbackPlace, wave: number): Promise<'ok' | 'short' | 'busy' | 'error'> {
   const steam = await steamStatus().catch(() => null);
   try {
-    const r = await fetch('/api/feedback', {
+    const r = await fetch(`${API}/api/feedback`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -24,12 +25,12 @@ async function send(text: string, rating: number, place: FeedbackPlace, wave: nu
         rating,
         place,
         wave,
-        version: desktopApi?.version ?? 'site',
+        version: desktopApi?.version ?? SOURCE,
         lang: lang(),
         steamId: steam?.ready ? steam.steamId : undefined,
         visitor: desktop ? undefined : visitor(),
         demo: DEMO,
-        source: desktop ? 'desktop' : 'site',
+        source: SOURCE,
       }),
     });
     if (r.ok) return 'ok';

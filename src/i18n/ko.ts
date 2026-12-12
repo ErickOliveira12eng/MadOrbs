@@ -110,6 +110,7 @@ export const ko: Partial<Record<Key, string>> = {
   'intro.hello': '안녕하세요!',
   'intro.note1': 'Mad Orbs는 친구들과 함께 하려고 만든 게임으로 시작해서 계속 커졌어요.',
   'intro.note2': '이 데모에는 처음 20개의 웨이브, 보스 둘, 그리고 많은 카드가 있어요. 진행 상황은 정식 버전으로 이어져요.',
+  'intro.note2Itch': '이 데모에는 처음 20개의 웨이브, 보스 둘, 그리고 많은 카드가 있어요.',
   'intro.note3': '어떻게 느끼는지 꼭 듣고 싶어요. "어떻게 느끼고 있어요?" 버튼은 메뉴와 일시정지 화면에 있어요.',
   'intro.fun': '즐겁게 플레이하세요!',
   'intro.role': 'Mad Orbs 제작자',

@@ -110,6 +110,7 @@ export const tr: Partial<Record<Key, string>> = {
   'intro.hello': 'Merhaba!',
   'intro.note1': 'Mad Orbs arkadaşlarla oynamak için bir oyun olarak başladı ve büyümeye devam etti.',
   'intro.note2': 'Bu demoda ilk 20 dalga, iki boss ve bir sürü kart var. İlerlemen tam oyuna aktarılır.',
+  'intro.note2Itch': 'Bu demoda ilk 20 dalga, iki boss ve bir sürü kart var.',
   'intro.note3': 'Ne düşündüğünü çok merak ediyorum: “Nasıl buldun?” düğmesi menüde ve duraklatmada.',
   'intro.fun': 'İyi eğlenceler!',
   'intro.role': 'Mad Orbs\'un yapımcısı',

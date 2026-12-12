@@ -6,6 +6,7 @@
 // locked: the cards' collection, the Orb's window). Bringing down wave 20's boss ends it: the finale, then a summary, the
 // feedback box and the wishlist button (HudLayer.showDemoEnd).
 import { desktop } from './desktop';
+import { ITCH } from './itch';
 
 /** This build is the demo. */
 export const DEMO = (import.meta as { env?: Record<string, string | undefined> }).env?.VITE_DEMO === '1';
@@ -20,7 +21,9 @@ export const DEMO_ABILITY_LEVELS = 2;
 export const FULL_GAME_APP = 5641570;
 
 /** The full game's page: in the Steam client from the desktop program, in the browser from the site. */
-export const wishlistUrl = (): string => (desktop ? `steam://store/${FULL_GAME_APP}` : `https://store.steampowered.com/app/${FULL_GAME_APP}/`);
+// (itch.io's build with the Steam UTM report's source, src/client/itch.ts)
+export const wishlistUrl = (): string =>
+  desktop ? `steam://store/${FULL_GAME_APP}` : `https://store.steampowered.com/app/${FULL_GAME_APP}/${ITCH ? '?utm_source=itch.io' : ''}`;
 
 /** Opens the full game's page to add it to the wishlist. */
 export function openWishlist(): void {

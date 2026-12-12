@@ -110,6 +110,7 @@ export const zhTw: Partial<Record<Key, string>> = {
   'intro.hello': '你好！',
   'intro.note1': 'Mad Orbs 一開始只是和朋友一起玩的遊戲，後來越做越大。',
   'intro.note2': '這個試玩版包含前 20 波、兩個頭目和許多卡牌。你的進度會延續到完整版。',
+  'intro.note2Itch': '這個試玩版包含前 20 波、兩個頭目和許多卡牌。',
   'intro.note3': '很想聽聽你的想法：「你覺得怎麼樣?」按鈕在選單和暫停畫面裡。',
   'intro.fun': '玩得開心！',
   'intro.role': 'Mad Orbs 的作者',

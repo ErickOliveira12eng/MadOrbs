@@ -7,6 +7,7 @@
 import { lang } from '../i18n';
 import { DEMO } from './demo';
 import { desktop } from './desktop';
+import { API, ITCH, SOURCE } from './itch';
 import { steamToken } from './steam';
 
 export type WavesRunReport =
@@ -49,7 +50,8 @@ const VISITOR_KEY = 'madorbs.visitor';
 /** This browser's random identifier, made the first time (null when the statistics are refused) */
 export function visitor(): string | null {
   const consent = (window as unknown as { madorbsConsent?: { allows: (k: string) => boolean } }).madorbsConsent;
-  if (!consent?.allows('analytics')) return null;
+  // (itch.io's build: an id for this visit only, its storage being a memory one)
+  if (!ITCH && !consent?.allows('analytics')) return null;
   try {
     let v = localStorage.getItem(VISITOR_KEY);
     if (!v || !/^[a-z0-9]{8,32}$/.test(v)) {
@@ -72,12 +74,12 @@ export function newRunId(): string {
 /** Sends a report; `token`: the session (the start of a run signed in). keepalive: it still goes as the tab closes. */
 export function reportWavesRun(report: WavesRunReport, token?: string): void {
   try {
-    void fetch('/api/waves/run', {
+    void fetch(`${API}/api/waves/run`, {
       method: 'POST',
       keepalive: true,
       // (the desktop program's player, by Steam: src/client/steam.ts)
       headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(steamToken() ? { 'x-steam': steamToken()! } : {}) },
-      body: JSON.stringify({ ...report, visitor: visitor(), lang: lang(), source: desktop ? 'desktop' : 'site', ...(DEMO ? { demo: true } : {}) }),
+      body: JSON.stringify({ ...report, visitor: visitor(), lang: lang(), source: SOURCE, ...(DEMO ? { demo: true } : {}) }),
     }).catch(() => {});
   } catch {
     // No fetch: nothing to tell

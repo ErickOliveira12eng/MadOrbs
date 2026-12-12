@@ -86,7 +86,27 @@ export function homePath(l: Lang): string {
   return playPath(l);
 }
 
-let current: Lang = typeof location === 'undefined' ? 'en' : langOfPath(location.pathname);
+/** itch.io's build (src/client/itch.ts; not imported here: the server reads this module too). */
+const ITCH_BUILD = (import.meta as { env?: Record<string, string | undefined> }).env?.VITE_ITCH === '1';
+
+/**
+ * itch.io's build: the language in the address (?lang=pt, the language menu's links), else the browser's first one we
+ * speak (the same reading as the script at the top of index.html), else English.
+ */
+function itchLang(): Lang {
+  const asked = new URLSearchParams(location.search).get('lang');
+  if (asked && (LANGS as readonly string[]).includes(asked)) return asked as Lang;
+  for (const raw of navigator.languages?.length ? navigator.languages : [navigator.language || '']) {
+    const tag = String(raw).toLowerCase();
+    const base = tag.slice(0, 2);
+    if (base === 'zh') return /^zh-(tw|hk|mo|hant)/.test(tag) ? 'zh-tw' : 'zh';
+    if (tag === 'pt-pt' || tag === 'es-es') return tag as Lang;
+    if ((LANGS as readonly string[]).includes(base)) return base as Lang;
+  }
+  return 'en';
+}
+
+let current: Lang = typeof location === 'undefined' ? 'en' : ITCH_BUILD ? itchLang() : langOfPath(location.pathname);
 
 export function lang(): Lang {
   return current;
@@ -139,6 +159,11 @@ export function translateDom(root: ParentNode = document): void {
   }
 }
 
+/** The address of the game's page in language `l`, keeping the address's query (?ui=...); in itch.io's build, ?lang=. */
+export function langHref(l: Lang): string {
+  return ITCH_BUILD ? `?lang=${l}` : homePath(l) + location.search;
+}
+
 /** The language button: remember the choice and open that language's page. */
 export function switchLang(l: Lang): void {
   try {
@@ -146,5 +171,5 @@ export function switchLang(l: Lang): void {
   } catch {
     /* storage unavailable: the address alone keeps the language */
   }
-  location.href = homePath(l) + location.search;
+  location.href = langHref(l);
 }

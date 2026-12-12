@@ -506,6 +506,7 @@ export const pt: Record<Key, string> = {
   'intro.hello': 'Olá!',
   'intro.note1': 'O Mad Orbs começou como um jogo para jogar com os amigos, e foi crescendo.',
   'intro.note2': 'Esta demo tem as 20 primeiras ondas, dois chefões e muitas cartas. Seu progresso vai junto para o jogo completo.',
+  'intro.note2Itch': 'Esta demo tem as 20 primeiras ondas, dois chefões e muitas cartas.',
   'intro.note3': 'Quero muito saber o que você está achando: o botão “O que está achando?” fica no menu e na pausa.',
   'intro.fun': 'Divirta-se!',
   'intro.role': 'Criador do Mad Orbs',

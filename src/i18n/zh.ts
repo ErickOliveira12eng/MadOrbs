@@ -110,6 +110,7 @@ export const zh: Partial<Record<Key, string>> = {
   'intro.hello': '你好！',
   'intro.note1': 'Mad Orbs 一开始只是和朋友一起玩的游戏，后来越做越大。',
   'intro.note2': '这个试玩版包含前 20 波、两个首领和许多卡牌。你的进度会继承到完整版。',
+  'intro.note2Itch': '这个试玩版包含前 20 波、两个首领和许多卡牌。',
   'intro.note3': '很想听听你的想法：“你觉得怎么样?”按钮在菜单和暂停界面里。',
   'intro.fun': '玩得开心！',
   'intro.role': 'Mad Orbs 的作者',

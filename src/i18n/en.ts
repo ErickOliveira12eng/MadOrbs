@@ -509,6 +509,7 @@ export const en = {
   'intro.hello': 'Hello!',
   'intro.note1': 'Mad Orbs started as a game to play with friends, and it kept growing.',
   'intro.note2': 'This demo has the first 20 waves, two bosses and plenty of cards. Your progress carries over to the full game.',
+  'intro.note2Itch': 'This demo has the first 20 waves, two bosses and plenty of cards.',
   'intro.note3': 'I\'d love to hear what you think: the “What do you think?” button is on the menu and in the pause.',
   'intro.fun': 'Have fun!',
   'intro.role': 'Maker of Mad Orbs',

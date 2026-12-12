@@ -7950,6 +7950,28 @@ html.desktop .save.signin {
   display: none !important;
 }
 
+/* itch.io's build (src/client/itch.ts, tools/itch-build.mjs; 12/12/2026, Erick): no sign-in, no server status, no
+   footer nor text under the lobby, no ranking (nobody signs in there): the demo's card in its place, with its text and
+   the feedback; and nothing says the progress carries over (nothing is kept there) */
+html.itch #btnAccount,
+html.itch #serverStatus,
+html.itch #start > .footer,
+html.itch #about,
+html.itch .perf-signin,
+html.itch .save.signin,
+html.itch .ranking-card,
+html.itch .dm-carry {
+  display: none !important;
+}
+
+html.itch.demo .demo-card p {
+  display: block;
+}
+
+html.itch.demo .demo-card .dm-fbbtn {
+  display: flex;
+}
+
 /* Settings (src/menu/settingsModal.ts; 26/11/2026, Erick: a game's options menu): the tabs on the left, the tab's
    options on the right, a fixed height so moving between tabs never jumps */
 .settings-modal {
