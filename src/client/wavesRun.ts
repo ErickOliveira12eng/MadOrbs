@@ -1126,7 +1126,7 @@ export class WavesRun {
       this.miniSlot = -1;
       p.lifeMax = MINI.life;
       p.pointScale = p.lifeMax;
-      p.damageBoost *= MINI.hit;
+      p.damageBoost *= MINI.hit * (this.wave === MINI.at ? MINI.firstHit : 1);
       p.radius = MINI.radius * this.size;
       p.wallRadius = 0.3 * this.size;
       p.executable = false;

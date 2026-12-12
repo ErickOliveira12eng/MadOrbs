@@ -187,6 +187,16 @@ const earlyScale = (n: number): number =>
  */
 export const LATER = { from: 12, full: 20, scale: 1.08 };
 
+/**
+ * The first waves a little easier again (Erick, 12/12/2026, from the Steam demo's first players: the first death came on
+ * waves 4 to 6, and a third of them quit there after about 2 minutes): up to wave `full` the enemies hit `scale` as hard
+ * and take 1/scale of the damage, back to the curve step by step by wave `until`. The wave 10 boss stays as it was.
+ */
+export const START = { full: 6, until: 9, scale: 0.9 };
+
+/** START's factor on wave n. */
+const startScale = (n: number): number => 1 - (1 - START.scale) * Math.max(0, Math.min(1, (START.until - n) / (START.until - START.full)));
+
 /** LATER's factor on wave n. */
 const laterScale = (n: number): number => 1 + (LATER.scale - 1) * Math.max(0, Math.min(1, (n - LATER.from) / (LATER.full - LATER.from)));
 
@@ -286,8 +296,8 @@ export function waveSpec(n: number, rhythm = true): WaveSpec {
     crowd,
     seconds: rhythm ? Math.min(S.max, Math.round(S.base + S.step * n)) : Math.min(60, 30 + n),
     skill: 0.92 - 0.77 * Math.exp(-(n - 1) / 18),
-    toughness: ((1 / (1 + 0.07 * (n - 1))) * (1 + (EASE.take - 1) * ease)) / (EASIER * earlyScale(n) * laterScale(n)),
-    hitBoost: (1 + 0.04 * (n - 1)) * (1 - (1 - EASE.hit) * ease) * EASIER * earlyScale(n) * laterScale(n),
+    toughness: ((1 / (1 + 0.07 * (n - 1))) * (1 + (EASE.take - 1) * ease)) / (EASIER * earlyScale(n) * laterScale(n) * startScale(n)),
+    hitBoost: (1 + 0.04 * (n - 1)) * (1 - (1 - EASE.hit) * ease) * EASIER * earlyScale(n) * laterScale(n) * startScale(n),
     weapons,
   };
 }
@@ -386,7 +396,9 @@ export function leastTotal(n: number): number {
  * 5, the Gunner's missiles on 15...). Brought down: the wave's common cards
  * at once (they came at its end before), a life pack and a permanent power-up.
  */
-export const MINI = { every: 10, at: 5, life: 8, hit: 1.2, radius: 0.42, slot: 0.35 };
+// (`firstHit`: the first one, wave 5, hits that much as hard on top of `hit`; Erick, 12/12/2026: the Steam demo's first
+// players and the pilot died on it first, its charge)
+export const MINI = { every: 10, at: 5, life: 8, hit: 1.2, firstHit: 0.3, radius: 0.42, slot: 0.35 };
 export const MINI_MOVES: readonly BossMove[] = ['charge', 'missiles', 'fire', 'summon', 'beam'];
 
 export function isMiniWave(n: number): boolean {
