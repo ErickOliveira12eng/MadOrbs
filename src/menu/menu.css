@@ -7972,6 +7972,14 @@ html.itch.demo .demo-card .dm-fbbtn {
   display: flex;
 }
 
+/* (with its text and the feedback the card is taller than beside the logo allows, and its top went off the screen in
+   itch's fullscreen, Erick: there it takes the ranking's place instead, level with the menu on the left) */
+html.itch.next-ui #start.steam .lobby-side > .demo-card {
+  position: static;
+  gap: 12px;
+  padding: 18px 18px;
+}
+
 /* Settings (src/menu/settingsModal.ts; 26/11/2026, Erick: a game's options menu): the tabs on the left, the tab's
    options on the right, a fixed height so moving between tabs never jumps */
 .settings-modal {
