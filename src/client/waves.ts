@@ -230,8 +230,9 @@ export interface WaveSpec {
  * break after a wave (it was 9 s). The server's check of a run follows
  * (src/server/wavesCheck.ts: waveSpec, breakAfter).
  */
-// (the breaks 7 and 12 s until 06/12/2026, Erick: less waiting, the most of it early: `early` up to wave RHYTHM.early)
-export const RHYTHM = { every: 3, light: 0.9, peak: 1.4, peakEarly: 1.15, early: 10, seconds: { base: 30, step: 0.8, max: 54 }, rest: { light: 5, peak: 9, early: { light: 4, peak: 7 } } };
+// (the breaks 7 and 12 s until 06/12/2026, Erick: less waiting, the most of it early: `early` up to wave RHYTHM.early; 5 and
+// 9, 4 and 7 early, until 12/12/2026, Erick: still too much breathing between waves)
+export const RHYTHM = { every: 3, light: 0.9, peak: 1.4, peakEarly: 1.15, early: 10, seconds: { base: 30, step: 0.8, max: 54 }, rest: { light: 3, peak: 5, early: { light: 2, peak: 4 } } };
 
 /**
  * The crowd (Erick, 06/12/2026, after reading on the genre: "the progression and the feeling of power have to come fast,
@@ -895,6 +896,12 @@ export const LEVELS = {
    */
   need: { first: 3, add: 2, square: 0.5, cube: 0.1 },
   /**
+   * Past level `from` (about wave 20, the demo's end) each level asks `step` more of the curve per level above it (Erick,
+   * 12/12/2026: with the cards of 06/12 the full game got too easy after wave 20; a friend reached wave 49 on his third run
+   * with little Workshop). The demo, waves 1-20, is as it was.
+   */
+  late: { from: 12, step: 0.4 },
+  /**
    * The rare and epic crates' chances here (the Horde's HORDE.crates: 18% and 6%; their life and rewards the same): each
    * gives up to a level and a half of energy, and at the Horde's chances a full Workshop's pilot (tools/waves-sim.ts) was
    * on level 16 by wave 50 with the first curve, not 11.
@@ -913,7 +920,8 @@ export const LEVELS = {
 export function wavesEnergyToNext(level: number): number {
   const k = level - 1;
   const N = LEVELS.need;
-  return Math.round(N.first + N.add * k + N.square * k * k + N.cube * k ** 3);
+  const late = 1 + LEVELS.late.step * Math.max(0, level - LEVELS.late.from);
+  return Math.round((N.first + N.add * k + N.square * k * k + N.cube * k ** 3) * late);
 }
 
 /**
