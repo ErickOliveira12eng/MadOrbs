@@ -573,6 +573,7 @@ export class ClientGame {
         if (this.wavesRunId) reportWavesRun({ phase: 'card', id: this.wavesRunId, ...pick });
       },
       onBlackHole: (position) => audio.play3D(this.sounds.weapon[WEAPON_SHIELD], 8, position, 255),
+      onFrostNova: (position) => audio.play3D(this.sounds.weapon[WEAPON_SHIELD], 8, position, 230),
       // The Horde's own cards (src/client/hordeArms.ts): their shots in the cards' gold, a quiet sound at most a few a second
       onArmsShot: (p1, p2) => {
         const dir = p2.sub(p1);

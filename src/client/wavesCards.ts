@@ -13,7 +13,7 @@ export type CardID = 'double' | 'parallel' | 'fan' | 'pierce' | 'crit' | 'vampir
  * The cards of 29/11/2026 (Erick: many choices in the demo, to play it again): Burning, On the Move, Stand and Deliver,
  * Boss Slayer, Short Fuse (commons), Bouncing Bullets, Fire Trail and Black Hole (epics).
  */
-export type NewCardID = 'burn' | 'moving' | 'still' | 'slayer' | 'fuse' | 'bounce' | 'trail' | 'hole';
+export type NewCardID = 'burn' | 'moving' | 'still' | 'slayer' | 'fuse' | 'bounce' | 'trail' | 'hole' | 'frost' | 'cluster' | 'boom';
 /** The Horde's own cards (src/client/hordeArms.ts): things that fire by themselves, turn around the player, burn around him. */
 export type HordeCardID = 'drone' | 'blades' | 'nova' | 'homing' | 'aura';
 /** The stat cards (STAT_CARDS): damage, attack speed, defence, with no top level. */
@@ -64,6 +64,10 @@ export const CARDS: CardDef[] = [
   { id: 'bounce', rarity: 'epic', max: 3 },
   { id: 'trail', rarity: 'epic', max: 3, needs: 'dash' },
   { id: 'hole', rarity: 'epic', max: 3 },
+  // (13/12/2026, Erick: more epics, the prize of wave 50's Core among them)
+  { id: 'frost', rarity: 'epic', max: 3 },
+  { id: 'cluster', rarity: 'epic', max: 3 },
+  { id: 'boom', rarity: 'epic', max: 3 },
   { id: 'shadow', rarity: 'epic', max: 3 },
   { id: 'reflect', rarity: 'epic', max: 3 },
   { id: 'missiles', rarity: 'legendary', max: 3, from: 40 },
@@ -187,6 +191,11 @@ export const CARD_LEVELS: Record<CardID, number[]> = {
   bounce: [0, 0.5, 0.75, 1],
   trail: [0, 2, 3, 4],
   hole: [0, 3, 4, 5],
+  // The epics of 13/12/2026 (NEW_CARDS): Frost Nova, the seconds the enemies stay frozen; Grenade Cluster, the small
+  // grenades each of his throws out; Explosive Shot, the seconds before his next hit blows up again
+  frost: [0, 1.5, 2, 2.5],
+  cluster: [0, 3, 4, 5],
+  boom: [0, 3, 2.5, 2],
   // (the stat cards have no top level: statFactor)
   xdamage: [],
   xfire: [],
@@ -276,6 +285,13 @@ export const NEW_CARDS = {
   bounce: { keep: 0.8, budget: 40, nudge: 0.02 },
   trail: { gap: 0.35, radius: 0.45, damage: 0.12, every: 0.4, slide: 0.3 },
   hole: { every: 18, time: 3, pull: 16, range: 9, boss: 0.3 },
+  /**
+   * The epics of 13/12/2026 (Erick): Frost Nova, every `every` s of fighting the enemies within `radius` (in sight) frozen
+   * for the card's seconds, no moving nor shooting (the bosses only slowed by `boss`, the ice-immune none); Explosive Shot,
+   * the gun's next hit blows up there (a smaller Blast: `power` of a bot's life at its middle, `radius` cells).
+   */
+  frost: { every: 15, radius: 4.5, boss: 0.5 },
+  boom: { power: 0.3, radius: 1.3 },
 };
 
 /**
@@ -335,7 +351,12 @@ export function cardValue(id: CardID, level: number): string {
     case 'homing':
       return String(v);
     case 'trail':
+    case 'boom':
       return `${v} s`;
+    case 'frost':
+      return `${v.toLocaleString(typeof document !== 'undefined' ? document.documentElement.lang || 'en' : 'en', { maximumFractionDigits: 1 })} s`;
+    case 'cluster':
+      return String(v);
     case 'hole':
       return String(v);
     case 'aura':

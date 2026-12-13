@@ -374,6 +374,17 @@ export class Player {
   throwScale = 1;
   /** The waves: the fire of this one's own molotovs leaves them (and their side) alone (a player's feedback, Erick, 10/12/2026). */
   ownFireSafe = false;
+  /**
+   * The waves' Frost Nova card: seconds this enemy stays frozen (no moving, no shooting; Player.chill 1 alongside).
+   */
+  frozenLeft = 0;
+  /**
+   * The waves' Explosive Shot card: the next hit of this player's gun blows up where it lands (WavesRun reads `boomAt`
+   * and makes the blast); Grenade Cluster: small grenades each of his grenades throws out when it blows up.
+   */
+  boomReady = false;
+  boomAt: Vec3 | null = null;
+  clusterCount = 0;
   /** The waves' Bouncing Bullets card: bounces off the walls a bullet makes, and those left this second (the PC's limit). */
   bounces = 0;
   bounceBudget = 0;
@@ -859,9 +870,9 @@ export class Player {
     const holdingOverRocket = this.weapon?.weaponID === WEAPON_BAZOOKA && this.rocketInAir && !input.shootPressed;
     // The installed simulation's guns (the bullet ones), stepped every tick; the others go on below
     const held = input.shoot && this.initedMouseClic && !holdingOverRocket && this.gunWait === 0 && this.meleeDelay === 0;
-    if (next && this.nextTrigger(delay, held)) {
+    if (next && this.nextTrigger(delay, held && this.frozenLeft <= 0)) {
       /* fired, or not, by its gun */
-    } else if (input.shoot && this.initedMouseClic && !holdingOverRocket) {
+    } else if (input.shoot && this.initedMouseClic && !holdingOverRocket && this.frozenLeft <= 0) {
       if (this.weapon && this.gunWait === 0 && this.meleeDelay === 0) {
         this.firedShowDelay = 2;
         this.weapon.shoot(this);
@@ -1121,6 +1132,7 @@ export class Player {
     this.burnDps = 0;
     this.chillLeft = 0;
     this.chill = 0;
+    this.frozenLeft = 0;
     this.currentCF.position.copy(spawnPoint);
     this.currentCF.vel.set(0, 0, 0);
     this.currentCF.angle = 0;
@@ -1384,6 +1396,11 @@ export class Player {
       }
     } else {
       this.applyDamage(cdamage, from, fromWeaponID, false, crit);
+      // (the Explosive Shot card: the shooter's gun loaded, this hit is the one that blows up)
+      if (cdamage > 0 && from !== this && from.boomReady && from.weapon && fromWeaponID === from.weapon.weaponID && !from.cardShot) {
+        from.boomReady = false;
+        from.boomAt = this.currentCF.position.clone();
+      }
       // The Reaper card: below its share of the life, the hit takes the rest
       if (cdamage > 0 && from !== this && from.reaper > 0 && this.executable && this.life > Number.EPSILON && this.life < from.reaper) this.applyDamage(this.life, from, fromWeaponID, false, crit);
       if (this.life <= Number.EPSILON && !this.secondChance()) {
@@ -1460,6 +1477,7 @@ export class Player {
       this.chillLeft -= delay;
       if (this.chillLeft <= 0) this.chill = 0;
     }
+    if (this.frozenLeft > 0) this.frozenLeft -= delay;
     if (this.burnLeft > 0) {
       this.burnLeft -= delay;
       const by = this.burnFrom;

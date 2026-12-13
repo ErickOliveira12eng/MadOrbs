@@ -339,7 +339,7 @@ export class WavesRenderer {
   }
 
   /** The Blast card: a kill blew up there, this far. */
-  blastRing(x: number, y: number, radius: number): void {
+  blastRing(x: number, y: number, radius: number, look: 'fire' | 'ice' = 'fire'): void {
     if (this.blasts.length >= MAX_BLASTS) return;
     let b = this.spareBlasts.pop();
     if (!b) {
@@ -353,6 +353,9 @@ export class WavesRenderer {
     }
     b.radius = radius;
     b.age = 0;
+    // (the Frost Nova card's: an icy blue one)
+    b.ringMaterial.color.setHex(look === 'ice' ? 0x9be8ff : 0xffb040);
+    b.discMaterial.color.setHex(look === 'ice' ? 0x2f8cff : 0xff5a14);
     b.ring.position.set(x, y, 0.045);
     b.disc.position.set(x, y, 0.04);
     b.ring.visible = b.disc.visible = true;

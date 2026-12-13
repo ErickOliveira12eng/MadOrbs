@@ -2466,6 +2466,10 @@ const CARD_PATHS: Record<CardID, string> = {
   bounce: '<path d="M20 3v18"/><path d="M3 5l14 7-14 7"/><circle cx="3" cy="19" r="1.5" fill="currentColor"/>',
   trail: '<path d="M2 19h7M4 15h5M6 11h3"/><path d="M16 21c-2.5 0-4-1.6-4-3.6 0-1.9 1.4-2.9 2.3-4.6.6 1.7 1.8 2.4 2.7 3.5.9 1 1.3 1.9 1.3 2.8 0 1.1-1 1.9-2.3 1.9z"/>',
   hole: '<circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M21 12a9 9 0 0 0-9-9"/><path d="M3 12a9 9 0 0 0 9 9"/><path d="M17 12a5 5 0 0 0-5-5"/><path d="M7 12a5 5 0 0 0 5 5"/>',
+  // (snowflake; three grenades; a bullet bursting)
+  frost: '<path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7"/><path d="m9 4 3 2 3-2M9 20l3-2 3 2"/>',
+  cluster: '<circle cx="12" cy="8" r="4"/><circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="M12 4V2"/>',
+  boom: '<path d="M4 20 11 13"/><path d="m14 4 1.5 4 4-1.5-2 3.8 3.5 2-4 .8.5 4-3-2.6-3 2.6.5-4-4-.8 3.5-2-2-3.8 4 1.5z"/>',
   xdamage: '<path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="M13 19l6-6"/><path d="M16 16l4 4"/><path d="M19 21l2-2"/>',
   xfire: '<path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/>',
   xarmor: '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="M12 9v6M9 12h6"/>',

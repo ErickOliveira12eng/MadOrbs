@@ -214,6 +214,8 @@ export interface WavesContext {
   onOrbital?: (position: Vec3) => void;
   /** The Black Hole card opens there. */
   onBlackHole?: (position: Vec3) => void;
+  /** The Frost Nova card went off there. */
+  onFrostNova?: (position: Vec3, radius: number) => void;
   /**
    * A card taken (the admin page's card table, src/server/wavesRuns.ts; Erick, 29/11/2026: to balance them): the offer's
    * kind, its cards, the one taken, its level after it and the levels it climbed. Never a tester's run.
@@ -347,6 +349,11 @@ export class WavesRun {
    * left (Fire Trail; null: not dashing), the Black Hole's clock and the one pulling now.
    */
   private stillFor = 0;
+  /** The Frost Nova's and the Explosive Shot's clocks (NEW_CARDS). */
+  private frostClock = 0;
+  /** The Frost Nova's frozen ones and where they stand (kept there: pushes and pulls don't move a block of ice). */
+  private readonly frozen = new Map<Player, { x: number; y: number }>();
+  private boomClock = 0;
   private trailAt: { x: number; y: number } | null = null;
   /** The Fire Trail's seconds left: the dash's burst and its slide after (NEW_CARDS.trail.slide). */
   private trailLeft = 0;
@@ -784,6 +791,67 @@ export class WavesRun {
       }
     } else this.trailAt = null;
     this.updateHole(card('hole'));
+    this.updateFrost(card('frost'));
+    // Grenade Cluster: the small grenades his own throw out (Game.spawnCluster)
+    me.clusterCount = card('cluster');
+    // Explosive Shot: every so many seconds his gun's next hit blows up there (Player.boomReady / boomAt)
+    const at = me.boomAt;
+    if (at) {
+      me.boomAt = null;
+      this.boomClock = 0;
+      const B = NEW_CARDS.boom;
+      for (const p of this.reds()) {
+        if (!p.isAlive) continue;
+        const d = Math.hypot(p.currentCF.position.x - at.x, p.currentCF.position.y - at.y);
+        if (d >= B.radius + p.radius || game.map.rayTest(at.clone(), p.currentCF.position.clone(), new Vec3())) continue;
+        p.hitSV(WEAPON_GRENADE, me, B.power * Math.max(0.3, 1 - d / (B.radius * 1.5)));
+      }
+      this.renderer.blastRing(at.x, at.y, B.radius);
+      this.ctx.onKillBlast(at, B.radius);
+    }
+    if (this.cards.boom) {
+      this.boomClock += TICK;
+      if (!me.boomReady && this.boomClock >= card('boom')) me.boomReady = true;
+    } else me.boomReady = false;
+  }
+
+  /**
+   * The Frost Nova card (13/12/2026, Erick): every NEW_CARDS.frost.every seconds of fighting, the enemies in sight within
+   * its reach freeze for the card's seconds (no moving, no shooting: Player.frozenLeft); the bosses only slowed. Its clock
+   * waits for an enemy in reach.
+   */
+  private updateFrost(seconds: number): void {
+    const { game, me } = this.ctx;
+    const F = NEW_CARDS.frost;
+    for (const [p, at] of this.frozen) {
+      if (!p.isAlive || p.frozenLeft <= 0) {
+        this.frozen.delete(p);
+        continue;
+      }
+      p.currentCF.position.x = at.x;
+      p.currentCF.position.y = at.y;
+      p.currentCF.vel.set(0, 0, 0);
+    }
+    if (!seconds || !me.isAlive) return;
+    if (this.phase === 'fight') this.frostClock = Math.min(F.every, this.frostClock + TICK);
+    if (this.frostClock < F.every) return;
+    const at = me.currentCF.position;
+    const hit = this.reds().filter((p) => p.isAlive && !p.iceImmune && Math.hypot(p.currentCF.position.x - at.x, p.currentCF.position.y - at.y) < F.radius + p.radius && !game.map.rayTest(at.clone(), p.currentCF.position.clone(), new Vec3()));
+    if (!hit.length) return;
+    this.frostClock = 0;
+    for (const p of hit) {
+      p.chillLeft = Math.max(p.chillLeft, seconds);
+      if (this.isBoss(p)) {
+        p.chill = Math.max(p.chill, F.boss);
+        continue;
+      }
+      p.chill = 1;
+      p.frozenLeft = seconds;
+      p.currentCF.vel.set(0, 0, 0);
+      this.frozen.set(p, { x: p.currentCF.position.x, y: p.currentCF.position.y });
+    }
+    this.renderer.blastRing(at.x, at.y, F.radius, 'ice');
+    this.ctx.onFrostNova?.(at.clone(), F.radius);
   }
 
   /**

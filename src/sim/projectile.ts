@@ -103,6 +103,8 @@ export class Projectile {
   /** The bazooka's extra rockets (the waves' cards): their size, blast included, and their share of the damage. */
   size = 1;
   share = 1;
+  /** A small grenade of the waves' Grenade Cluster card: flown by this game's own flight, never throws its own. */
+  cluster = false;
   /**
    * A rocket's top speed and how fast it gets there (the original's 10 and ×3 a second): the Vesuvius's rockets are
    * slower, to be dodged (src/client/vesuviusRun.ts).
@@ -346,7 +348,7 @@ export class Projectile {
   }
 
   private flownByNext(game: Game): boolean {
-    if (!game.usesNext || this.predicted || this.rain || this.speedCap !== 10 || this.needToBeDeleted) return false;
+    if (!game.usesNext || this.predicted || this.rain || this.cluster || this.speedCap !== 10 || this.needToBeDeleted) return false;
     const t = this.projectileType;
     return t === PROJECTILE_ROCKET || t === PROJECTILE_GRENADE || t === PROJECTILE_COCKTAIL_MOLOTOV;
   }
@@ -396,6 +398,7 @@ export class Projectile {
       if (th.kind === 'grenade') {
         game.explosion(at, new Vec3(0, 0, 1), 1.5 * scale, -1);
         game.nextBlast(scale === 1 ? sim.GRENADE.blast : { ...sim.GRENADE.blast, radius: sim.GRENADE.blast.radius * scale }, at, this.fromID, WEAPON_GRENADE);
+        if (owner?.clusterCount) game.spawnCluster(at, this.fromID, owner.clusterCount);
       } else {
         game.events.push({ type: 'sound', soundID: SOUND_MOLOTOV, position: at.clone(), volume: 250, range: 5 });
         // (the waves: the player's own fire spares the player, Player.ownFireSafe)
@@ -554,6 +557,8 @@ export class Projectile {
         if (this.needToBeDeleted) return;
         this.needToBeDeleted = true;
         this.blast(game, cf.position.clone(), new Vec3(0, 0, 1), 1.5, -1, 3, WEAPON_GRENADE);
+        const owner = game.players[this.fromID];
+        if (!this.cluster && !this.predicted && owner?.clusterCount) game.spawnCluster(cf.position.clone(), this.fromID, owner.clusterCount);
         return;
       }
       if (type === PROJECTILE_ROCKET) {

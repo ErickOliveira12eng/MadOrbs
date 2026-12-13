@@ -133,6 +133,9 @@ const FLAG_POD_REACH = 0.25;
  */
 const FLAG_DROPPED_REACH = 0.5;
 
+/** The waves' Grenade Cluster card's small grenades: their hop, fuse, size (blast included) and share of a grenade's damage. */
+export const CLUSTER = { speed: 2.6, up: 2.2, fuse: 0.5, stagger: 0.07, size: 0.55, share: 0.3 };
+
 export class Game {
   map: GameMap;
   players: (Player | null)[] = new Array(MAX_PLAYER).fill(null);
@@ -1701,6 +1704,26 @@ export class Game {
   }
 
   /** Game::spawnProjectile (server). `nuzzleID` is only used by the remote clients' fire effects. */
+  /**
+   * The waves' Grenade Cluster card: a grenade of his blew up there, `n` small ones hop out around it and blow up a
+   * moment later each (CLUSTER: their size and share of a grenade's damage), never throwing their own.
+   */
+  spawnCluster(at: Vec3, fromID: number, n: number): void {
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + Math.random() * 0.8;
+      const speed = CLUSTER.speed * (0.8 + Math.random() * 0.4);
+      const p = new Projectile(new Vec3(at.x, at.y, 0.3), new Vec3(), fromID, PROJECTILE_GRENADE, ++this.uniqueProjectileID, WEAPON_GRENADE);
+      p.currentCF.vel.set(Math.cos(a) * speed, Math.sin(a) * speed, CLUSTER.up);
+      p.lastCF.copyFrom(p.currentCF);
+      p.cluster = true;
+      p.size = CLUSTER.size;
+      p.share = CLUSTER.share;
+      p.duration = CLUSTER.fuse + i * CLUSTER.stagger;
+      this.projectiles.push(p);
+      this.events.push({ type: 'projectileSpawn', uniqueID: p.uniqueID, nuzzleID: 0, launchPosition: p.currentCF.position.clone(), launchVel: p.currentCF.vel.clone() });
+    }
+  }
+
   spawnProjectile(position: Vec3, vel: Vec3, fromID: number, projectileType: number, weaponID: number, nuzzleID = 0): boolean {
     const from = this.players[fromID];
     if (projectileType === PROJECTILE_GRENADE) {
