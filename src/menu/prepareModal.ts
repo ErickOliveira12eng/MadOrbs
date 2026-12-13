@@ -39,7 +39,7 @@ export class PrepareModal {
     this.root.hidden = true;
     this.root.innerHTML =
       `<div class="prep-card" role="dialog" aria-modal="true" aria-labelledby="prepTitle">` +
-      `<header class="prep-head"><h2 id="prepTitle">${t('prep.title')}</h2><span class="prep-record"></span>` +
+      `<header class="prep-head"><h2 id="prepTitle">${t('prep.title')}</h2><span class="prep-record"></span><span class="prep-cores"></span>` +
       `<button type="button" class="prep-x" data-close aria-label="${t('prep.back')}">${icon('x', 26)}</button></header>` +
       `<div class="prep-body">` +
       `<section class="prep-col"><h3>${t('prep.type')}</h3><div class="prep-types" role="radiogroup" aria-label="${t('prep.type')}"></div></section>` +
@@ -178,6 +178,9 @@ export class PrepareModal {
     const q = <T extends HTMLElement>(s: string) => this.root.querySelector<T>(s)!;
     const record = this.record();
     q('.prep-record').innerHTML = record ? `${t('prep.record')} <b>${num(record)}</b>` : '';
+    // (the Núcleos, to see what a type costs against what one has; Erick)
+    q('.prep-cores').innerHTML = `${coreIcon(22)}<b>${bigNum(balance(loadProgress()))}</b>`;
+    q('.prep-cores').title = t('workshop.cores');
     // The types
     // (each with its bonus; one not bought yet with its price, or "Full game" in the demo)
     q('.prep-types').innerHTML = ORB_TYPES.map((type) => {

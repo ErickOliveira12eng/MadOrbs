@@ -9032,6 +9032,12 @@ html.next-ui .steam-menu #smTutorial > span:first-child { color: #6ee7a0; backgr
 .prep-x:hover { border-color: #ff7a7a; color: #fff; transform: rotate(90deg); }
 .prep-record { margin-left: auto; color: #a9b0d8; font-weight: 800; font-size: 15px; }
 .prep-record b { font-family: var(--font-display); font-weight: 400; font-size: 24px; color: #eef0ff; margin-left: 4px; }
+.prep-cores {
+  display: inline-flex; align-items: center; gap: 8px; padding: 5px 14px 5px 8px; border-radius: 999px;
+  background: #141a36; border: 1px solid #2f3866;
+}
+.prep-record:empty + .prep-cores { margin-left: auto; }
+.prep-cores b { font-family: var(--font-display); font-weight: 400; font-size: 24px; color: #7df3e1; }
 
 .prep-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 330px minmax(0, 1fr) 400px; gap: 24px; }
 /* (no types column for everyone but the testers: the stage and the choices) */
