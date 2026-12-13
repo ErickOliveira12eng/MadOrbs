@@ -211,6 +211,8 @@ export class Game {
   }
 
   /** The installed simulation's fires (its molotovs): the damage they do, and the flame projectiles that show them. */
+  /** The waves' Chronos card: this team's projectiles stand still (null: none). */
+  heldTeam: number | null = null;
   readonly nextFires: { fire: NextFire<object>; owner: Player; shown: Projectile[]; on: Map<Player, Projectile>; spare?: boolean }[] = [];
 
   /** A babo out of the walls: the installed simulation's (a step of no time), or this game's. */
@@ -619,9 +621,10 @@ export class Game {
       }
     }
 
-    // Projectiles
+    // Projectiles (the waves' Chronos card: the held team's hang where they are)
     for (let i = 0; i < this.projectiles.length; ++i) {
       const projectile = this.projectiles[i];
+      if (this.heldTeam !== null && this.players[projectile.fromID]?.teamID === this.heldTeam) continue;
       projectile.update(delay, this);
       if (projectile.needToBeDeleted) {
         if (!projectile.reallyNeedToBeDeleted) {

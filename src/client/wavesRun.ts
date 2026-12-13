@@ -54,7 +54,7 @@ export interface DemoFinale {
 import { VesuviusRenderer } from './render/vesuviusRenderer';
 import { WaveEvents, type EventKey, type EventsHud } from './wavesEvents';
 import { CHASE_FOLLOW, FINAL, GOALS, MAGNET_FROM, BOMB, BOOSTS, ICE_MAX, ICE_SLOW, MINI, PERM_KINDS, PERM_SPEED_STEP, PERM_STEP, POISON_DPS, POWERS, POWER_WEAPONS, BOSSES, ELITE, LEVELS, WAVES, WAVE_MODS, breakAfter, expectedLevel, wavesEnergyToNext, isMiniWave, miniMove, bossCycle, bossKind, bossMoves, bossStrength, eliteStrength, loadWavesRecord, rollElite, rollPerm, rollPower, nukeBots, recordWave, saveWavesRun, waveSpec, type BossKind, type PermKind, type PowerKind, type WaveSpec, type WavesRecord } from './waves';
-import { BLAST_RADIUS, CARDS, CARD_LEVELS, MISSILE_EVERY, MISSILE_GAP, MISSILE_RANGE, NECRO_GAP, NECRO_MAX, NECRO_TIME, REFLECT_EVERY, REFLECT_TIME, ORBITAL, PHOENIX, SHADOW_ALLY, SHADOW_TINT, SILVER_LIFE, UNDEAD_TINT, COMMON_CARDS_EVERY, BERSERK_BELOW, CARD_GAP, NEW_CARDS, SHOT_CARDS, cardDef, statFactor, offerCards as dealCards, type CardID, type CardLevels, type CardOffer } from './wavesCards';
+import { BLAST_RADIUS, CARDS, CARD_LEVELS, MISSILE_EVERY, MISSILE_GAP, MISSILE_RANGE, NECRO_GAP, NECRO_MAX, NECRO_TIME, REFLECT_EVERY, REFLECT_TIME, ORBITAL, PHOENIX, SUPERNOVA, CHRONOS, AVATAR, SHADOW_ALLY, SHADOW_TINT, SILVER_LIFE, UNDEAD_TINT, COMMON_CARDS_EVERY, BERSERK_BELOW, CARD_GAP, NEW_CARDS, SHOT_CARDS, cardDef, statFactor, offerCards as dealCards, type CardID, type CardLevels, type CardOffer } from './wavesCards';
 import { CRIT_DAMAGE_STEP, CRIT_STEP, DODGE_MAX, DODGE_STEP, EXECUTE_STEP, OVERLOAD, REBIRTH, REGEN, REGEN_AFTER, VAMPIRE, BARRIER_SIZE, BREATHER, CHECKPOINT, DASH_COOLDOWN, MILESTONES, PERM_CAP_BASE, PERM_CAP_STEP, SHOCK, SHOCK_COOLDOWN, MAGNET, MAGNET_BASE, UPGRADES, UPGRADE_STEP, addCores, buildCards, headStartPowers, workshopFactor, loadProgress, runCores, saveBuild, waveCores, type CheckpointBuild, type UpgradeID, type Levels, type Milestone, type RunCores, type WavesProgress } from './wavesProgress';
 
 /** What the HUD shows of a run (HudLayer). */
@@ -88,6 +88,11 @@ export interface WavesHud {
    * (down: the clock runs only while a wave is on), and how far that clock is (1: up).
    */
   reflector: { on: boolean; left: number; ready: number } | null;
+  /**
+   * The mythic cards that come by themselves (Supernova, Chronos, Avatar): lit while on, how far their charge is (1:
+   * ready), and the number on the button (the kills left, the seconds).
+   */
+  mythics: { id: CardID; on: boolean; ready: number; label: string }[];
   /** The cards taken (after each boss), with their levels. */
   cards: { id: CardID; level: number }[];
   /**
@@ -215,6 +220,8 @@ export interface WavesContext {
   onOverload?: (position: Vec3) => void;
   /** The Orbital card's beams light up around the player. */
   onOrbital?: (position: Vec3) => void;
+  /** The mythic cards of 13/12/2026: the Supernova blew up; Chronos's time stopped or ran again; the Avatar came or went. */
+  onMythic?: (kind: 'supernova' | 'chronos' | 'avatar', position: Vec3, on: boolean) => void;
   /** The Black Hole card opens there. */
   onBlackHole?: (position: Vec3) => void;
   /** The Frost Nova card went off there. */
@@ -326,7 +333,17 @@ export class WavesRun {
   /** The Workshop's Starting Card: the choices still to come at the start (level 3: two). */
   private startCardsOwed = 0;
   /** The cards taken, the offer waiting for a choice (null: none), the kills already paid by Vampire, the Grenadier's clock. */
-  private readonly cards: CardLevels = {};
+  /** The cards taken, at the levels picked (the offers, the saved build). */
+  private readonly picked: CardLevels = {};
+  /** The cards as they act: the picked levels, the Ascension card's on top (refreshCards). */
+  private cards: CardLevels = {};
+  /** The mythic cards of 13/12/2026: the kills when the Supernova's charge began; Chronos's and the Avatar's clocks. */
+  private novaBase = 0;
+  private chronosClock = 0;
+  private chronosLeft = 0;
+  private avatarClock = 0;
+  private avatarLeft = 0;
+  private readonly crushed = new Map<Player, number>();
   private offer: CardOffer[] | null = null;
   /** What the offer on screen is (the wave of a common one, undefined: the boss's), and the rerolls left (the Workshop). */
   private offerAfter: number | undefined = undefined;
@@ -493,7 +510,8 @@ export class WavesRun {
     if (build) {
       for (const k of PERM_KINDS) this.perms[k] = Math.min(this.permCap, build.perms[k] ?? 0);
       // (never more card levels than a run can have by this wave: buildCards)
-      Object.assign(this.cards, buildCards(build, ctx.startWave));
+      Object.assign(this.picked, buildCards(build, ctx.startWave));
+      this.refreshCards();
     } else {
       for (let i = 0; i < headStartPowers(ctx.startWave); i++) {
         const k = rollPerm(this.full);
@@ -748,6 +766,10 @@ export class WavesRun {
     }
     // Orbital: the beams now and then (the clock waits while they turn)
     this.updateOrbital(card('orbital'));
+    // The mythic cards of 13/12/2026: Supernova, Chronos, Avatar
+    this.updateSupernova(card('supernova'));
+    this.updateChronos(card('chronos'));
+    this.updateAvatar(card('avatar'));
     // The Horde's own cards: blades, the ring of bullets, the field, drones, homing rockets
     this.arms?.update(this.cards, true);
     // Necromancer: the risen go back to dust after a while
@@ -955,7 +977,7 @@ export class WavesRun {
    */
   private offerCards(afterWave?: number, levelUp = 0, crate: CrateCards = false): void {
     // (the metal crate's: the boss's deal)
-    const offer = dealCards(this.wave, this.cards, afterWave !== undefined, levelUp > 0 || crate === 'mini' || crate === 'start', { horde: this.ctx.horde, crate: crate === 'epic' || crate === 'core', dash: this.ctx.levels.dash > 0 });
+    const offer = dealCards(this.wave, this.picked, afterWave !== undefined, levelUp > 0 || crate === 'mini' || crate === 'start', { horde: this.ctx.horde, crate: crate === 'epic' || crate === 'core', dash: this.ctx.levels.dash > 0 });
     if (!offer.length) return;
     this.offer = offer;
     this.offerAfter = afterWave;
@@ -1395,7 +1417,7 @@ export class WavesRun {
         p.meleeWeapon?.shootMelee();
         game.events.push({ type: 'melee', playerID: p.playerID, weaponID: WEAPON_NUCLEAR });
       }
-      n.fuse -= TICK;
+      if (p.frozenLeft <= 0) n.fuse -= TICK;
       p.countdown = Math.max(0.01, n.fuse);
       if (n.fuse > 0) continue;
       p.countdown = 0;
@@ -1960,14 +1982,29 @@ export class WavesRun {
 
   /** The level of a card taken (0: not taken). */
   cardLevel(id: CardID): number {
-    return this.cards[id] ?? 0;
+    return this.picked[id] ?? 0;
+  }
+
+  /**
+   * The cards as they act: the levels picked, and with Ascension (a mythic card, 13/12/2026) every other card it holds
+   * that many levels higher, past its top (CARD_LEVELS goes on past it: ASCEND_ROOM in wavesCards.ts).
+   */
+  private refreshCards(): void {
+    const up = CARD_LEVELS.ascend[this.picked.ascend ?? 0] ?? 0;
+    const cards: CardLevels = { ...this.picked };
+    if (up)
+      for (const id of Object.keys(cards) as CardID[]) {
+        const def = cardDef(id);
+        if (!def.stat && def.rarity !== 'mythic') cards[id] = (cards[id] ?? 0) + up;
+      }
+    this.cards = cards;
   }
 
   /** The run's build now: the crates' permanent power-ups and the cards. */
   private build(): CheckpointBuild {
     const perms: CheckpointBuild['perms'] = {};
     for (const k of PERM_KINDS) if (this.perms[k] > 0) perms[k] = this.perms[k];
-    return { perms, cards: { ...this.cards }, at: Date.now() };
+    return { perms, cards: { ...this.picked }, at: Date.now() };
   }
 
   /** The build of checkpoint `wave` (as that wave began), kept for a run begun there. */
@@ -1985,14 +2022,15 @@ export class WavesRun {
     const id = o.id;
     // (the Starting Card's level 2: the card a level higher)
     const extra = this.offerCrate === 'start' && this.ctx.levels.startCard >= 2 ? 1 : 0;
-    this.cards[id] = Math.min(cardDef(id).max, (this.cards[id] ?? 0) + o.up + extra);
+    this.picked[id] = Math.min(cardDef(id).max, (this.picked[id] ?? 0) + o.up + extra);
+    this.refreshCards();
     const wasStart = this.offerCrate === 'start';
     this.offer = null;
-    track('waves_card', { card: id, level: this.cards[id]!, up: o.up, wave: this.wave });
+    track('waves_card', { card: id, level: this.picked[id]!, up: o.up, wave: this.wave });
     if (!this.tested && !this.ctx.horde && !this.script) {
       // (the mini-boss's as 'common', the waves 5, 15, 25... cards it took the place of: the table's kinds)
       const kind: CardPick['kind'] = this.offerCrate === 'epic' ? 'epic' : this.offerCrate === 'metal' ? 'metal' : this.offerLevel > 0 ? 'level' : this.offerAfter !== undefined || this.offerCrate === 'mini' || this.offerCrate === 'start' ? 'common' : 'boss';
-      this.ctx.onCardPicked?.({ wave: this.wave, kind, offered: offer.map((c) => c.id), picked: id, level: this.cards[id]!, up: o.up });
+      this.ctx.onCardPicked?.({ wave: this.wave, kind, offered: offer.map((c) => c.id), picked: id, level: this.picked[id]!, up: o.up });
     }
     if (cardDef(id).rarity === 'mythic' && this.counts) achieve('MYTHIC_CARD');
     if (id === 'shadow') this.reviveAllies();
@@ -2033,7 +2071,7 @@ export class WavesRun {
   /** The offer on screen is swapped for three other cards of the same kind (a reroll spent). */
   reroll(): boolean {
     if (!this.offer || this.rerolls <= 0) return false;
-    const offer = dealCards(this.wave, this.cards, this.offerAfter !== undefined, this.offerLevel > 0, { horde: this.ctx.horde, crate: this.offerCrate === 'epic' || this.offerCrate === 'core', dash: this.ctx.levels.dash > 0 });
+    const offer = dealCards(this.wave, this.picked, this.offerAfter !== undefined, this.offerLevel > 0, { horde: this.ctx.horde, crate: this.offerCrate === 'epic' || this.offerCrate === 'core', dash: this.ctx.levels.dash > 0 });
     if (!offer.length) return false;
     this.rerolls--;
     this.offer = offer;
@@ -2094,15 +2132,16 @@ export class WavesRun {
 
   /** Every card with its level now (the testers' tools). */
   cardLevels(): { id: CardID; level: number; max: number }[] {
-    return CARDS.map((c) => ({ id: c.id, level: this.cards[c.id] ?? 0, max: c.max }));
+    return CARDS.map((c) => ({ id: c.id, level: this.picked[c.id] ?? 0, max: c.max }));
   }
 
   /** The testers' tools: a card at any level (0: none). The run then counts for nothing. */
   setCard(id: CardID, level: number): void {
     this.tested = true;
     const lv = Math.max(0, Math.min(cardDef(id).max, Math.round(level)));
-    if (lv) this.cards[id] = lv;
-    else delete this.cards[id];
+    if (lv) this.picked[id] = lv;
+    else delete this.picked[id];
+    this.refreshCards();
     this.applyBoosts();
     if (id !== 'shadow') return;
     // No card: the ally goes; a level: it comes now (its share follows the level: allyStrength)
@@ -2620,6 +2659,117 @@ export class WavesRun {
     if (o.left <= 0) this.orbital = null;
   }
 
+  /** Supernova: the player's kills charge it; full, every enemy on the screen falls (a boss loses SUPERNOVA.boss of its bar). */
+  private updateSupernova(need: number): void {
+    const { game, me } = this.ctx;
+    if (!need) {
+      this.novaBase = me.kills;
+      return;
+    }
+    if (me.kills - this.novaBase < need || !me.isAlive || this.phase !== 'fight') return;
+    const pos = me.currentCF.position.clone();
+    for (const p of this.reds()) {
+      if (!p.isAlive || !this.ctx.onScreen(p.currentCF.position)) continue;
+      const share = this.isBoss(p) || this.final?.core === p ? SUPERNOVA.boss : this.minis.some((m) => m.p === p) ? SUPERNOVA.mini : 1;
+      p.blastSV(WEAPON_NUCLEAR, me, share);
+    }
+    for (const c of [...game.crates]) if (this.ctx.onScreen(c.position)) game.hitCrate(c, 10, me);
+    this.novaBase = me.kills;
+    this.ctx.onMythic?.('supernova', pos, true);
+  }
+
+  /** Chronos: every CHRONOS.every seconds of fighting the time stands still for the enemies, their shots in the air. */
+  private updateChronos(seconds: number): void {
+    const { game, me } = this.ctx;
+    if (this.chronosLeft > 0) {
+      this.chronosLeft -= TICK;
+      const on = this.chronosLeft > 0 && me.isAlive;
+      if (!on) {
+        this.chronosLeft = 0;
+        game.heldTeam = null;
+        this.ctx.onMythic?.('chronos', me.currentCF.position.clone(), false);
+        return;
+      }
+      for (const p of this.reds()) {
+        if (!p.isAlive) continue;
+        if (this.isBoss(p) || this.final?.core === p) {
+          p.chill = Math.max(p.chill, CHRONOS.boss);
+          p.chillLeft = Math.max(p.chillLeft, TICK * 2);
+          continue;
+        }
+        p.frozenLeft = Math.max(p.frozenLeft, this.chronosLeft);
+        p.currentCF.vel.set(0, 0, 0);
+        if (!this.frozen.has(p)) this.frozen.set(p, { x: p.currentCF.position.x, y: p.currentCF.position.y });
+      }
+      return;
+    }
+    if (!seconds || !me.isAlive || this.phase !== 'fight') return;
+    this.chronosClock += TICK;
+    if (this.chronosClock < CHRONOS.every) return;
+    this.chronosClock = 0;
+    this.chronosLeft = seconds;
+    game.heldTeam = PLAYER_TEAM_RED;
+    this.ctx.onMythic?.('chronos', me.currentCF.position.clone(), true);
+  }
+
+  /** Avatar: every AVATAR.every seconds of fighting, bigger, darker, untouchable, crushing the enemies it touches. */
+  private updateAvatar(seconds: number): void {
+    const { me } = this.ctx;
+    if (this.avatarLeft > 0) {
+      this.avatarLeft -= TICK;
+      if (this.avatarLeft <= 0 || !me.isAlive) {
+        this.avatarLeft = 0;
+        me.radius = 0.25;
+        me.wallRadius = 0;
+        me.shade = 1;
+        this.ctx.onMythic?.('avatar', me.currentCF.position.clone(), false);
+        return;
+      }
+      me.radius = AVATAR.radius;
+      me.wallRadius = 0.25;
+      me.shade = AVATAR.shade;
+      me.immuneTime = Math.max(me.immuneTime, 0.5);
+      const at = me.currentCF.position;
+      const now = this.elapsed;
+      for (const p of this.reds()) {
+        if (!p.isAlive || (this.crushed.get(p) ?? -Infinity) > now) continue;
+        const dx = p.currentCF.position.x - at.x;
+        const dy = p.currentCF.position.y - at.y;
+        const d = Math.hypot(dx, dy);
+        if (d > me.radius + p.radius + 0.08) continue;
+        this.crushed.set(p, now + AVATAR.gap);
+        p.hitSV(WEAPON_NUCLEAR, me, AVATAR.lives / this.lifeUnit, WAVES.grenadeBonus, false);
+        if (p.isAlive && !this.isBoss(p) && d > 1e-4) {
+          p.currentCF.vel.x += (dx / d) * AVATAR.push;
+          p.currentCF.vel.y += (dy / d) * AVATAR.push;
+        }
+      }
+      return;
+    }
+    if (!seconds || !me.isAlive || this.phase !== 'fight') return;
+    this.avatarClock += TICK;
+    if (this.avatarClock < AVATAR.every) return;
+    this.avatarClock = 0;
+    this.avatarLeft = seconds;
+    this.crushed.clear();
+    this.ctx.onMythic?.('avatar', me.currentCF.position.clone(), true);
+  }
+
+  /** The HUD's buttons of the mythic cards that come by themselves. */
+  private mythicHud(): WavesHud['mythics'] {
+    const out: WavesHud['mythics'] = [];
+    const nova = CARD_LEVELS.supernova[this.cards.supernova ?? 0];
+    if (nova) {
+      const got = Math.max(0, this.ctx.me.kills - this.novaBase);
+      out.push({ id: 'supernova', on: false, ready: Math.min(1, got / nova), label: String(Math.max(0, nova - got)) });
+    }
+    if (this.cards.chronos)
+      out.push(this.chronosLeft > 0 ? { id: 'chronos', on: true, ready: 1, label: `${Math.ceil(this.chronosLeft)} s` } : { id: 'chronos', on: false, ready: this.chronosClock / CHRONOS.every, label: `${Math.ceil(CHRONOS.every - this.chronosClock)} s` });
+    if (this.cards.avatar)
+      out.push(this.avatarLeft > 0 ? { id: 'avatar', on: true, ready: 1, label: `${Math.ceil(this.avatarLeft)} s` } : { id: 'avatar', on: false, ready: this.avatarClock / AVATAR.every, label: `${Math.ceil(AVATAR.every - this.avatarClock)} s` });
+    return out;
+  }
+
   /** The bomb: a big blast around the player that hurts only the enemies, all of those on the screen (and breaks crates). */
   private bomb(): void {
     const { game, me } = this.ctx;
@@ -2778,6 +2928,7 @@ export class WavesRun {
         : me.reflectTime > 0
           ? { on: true, left: me.reflectTime, ready: 1 }
           : { on: false, left: REFLECT_EVERY - this.reflectClock, ready: this.reflectClock / REFLECT_EVERY },
+      mythics: this.mythicHud(),
       cards: this.cardList(),
       bossLives: [...this.bossOrbs, ...(this.final?.towers ?? []).map((t) => ({ p: t.p, wave: FINAL.wave }))]
         .filter((b) => b.p.isAlive || b.p.lives > 0)

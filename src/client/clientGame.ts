@@ -577,6 +577,30 @@ export class ClientGame {
         audio.play(this.sounds.lifePack, 255);
       },
       onOrbital: (position) => audio.play3D(this.sounds.weapon[WEAPON_PHOTON_RIFLE], 8, position, 255),
+      // The mythic cards of 13/12/2026: the Supernova's blast, Chronos's stopped time (the view drained of colour), the Avatar
+      onMythic: (kind, position, on) => {
+        const up = new Vec3(0, 0, 1);
+        if (kind === 'supernova') {
+          this.effects.spawnExplosion(position, up, 8);
+          for (let i = 0; i < 6; i++) {
+            const a = (i / 6) * Math.PI * 2;
+            this.effects.spawnExplosion(position.add(new Vec3(Math.cos(a) * 3, Math.sin(a) * 3, 0)), up, 4);
+          }
+          this.hud.nukeFlash(true);
+          this.cam.viewShake = Math.max(this.cam.viewShake, 1.6);
+          audio.play(this.sounds.weapon[WEAPON_NUCLEAR], 255, false, 'clear');
+          return;
+        }
+        if (kind === 'chronos') {
+          this.renderer.domElement.style.filter = on ? 'saturate(0.2) contrast(1.08) brightness(0.95)' : '';
+          audio.play(this.sounds.weapon[WEAPON_SHIELD], 255);
+          return;
+        }
+        if (on) {
+          this.effects.spawnExplosion(position, up, 2);
+          audio.play(this.sounds.weapon[WEAPON_SHIELD], 255);
+        }
+      },
       onCardPicked: (pick) => {
         if (this.wavesRunId) reportWavesRun({ phase: 'card', id: this.wavesRunId, ...pick });
       },

@@ -8,7 +8,7 @@
 import type { SkinInfo } from '../sim/player';
 import { WEAPON_BAZOOKA, WEAPON_PHOTON_RIFLE } from '../sim/constants';
 
-export type CardID = 'double' | 'parallel' | 'fan' | 'pierce' | 'crit' | 'vampire' | 'rage' | 'dodge' | 'grenadier' | 'blast' | 'ricochet' | 'missiles' | 'shadow' | 'reflect' | 'silver' | 'necro' | 'reaper' | 'phoenix' | 'orbital' | NewCardID | HordeCardID | StatCardID;
+export type CardID = 'double' | 'parallel' | 'fan' | 'pierce' | 'crit' | 'vampire' | 'rage' | 'dodge' | 'grenadier' | 'blast' | 'ricochet' | 'missiles' | 'shadow' | 'reflect' | 'silver' | 'necro' | 'reaper' | 'phoenix' | 'orbital' | 'supernova' | 'chronos' | 'avatar' | 'ascend' | NewCardID | HordeCardID | StatCardID;
 /**
  * The cards of 29/11/2026 (Erick: many choices in the demo, to play it again): Burning, On the Move, Stand and Deliver,
  * Boss Slayer, Short Fuse (commons), Bouncing Bullets, Fire Trail and Black Hole (epics).
@@ -76,6 +76,11 @@ export const CARDS: CardDef[] = [
   { id: 'reaper', rarity: 'mythic', max: 3, from: 100 },
   { id: 'phoenix', rarity: 'mythic', max: 3, from: 100 },
   { id: 'orbital', rarity: 'mythic', max: 3, from: 100 },
+  // (13/12/2026, Erick: at least seven mythic cards)
+  { id: 'supernova', rarity: 'mythic', max: 3, from: 100 },
+  { id: 'chronos', rarity: 'mythic', max: 3, from: 100 },
+  { id: 'avatar', rarity: 'mythic', max: 3, from: 100 },
+  { id: 'ascend', rarity: 'mythic', max: 3, from: 100 },
   // The Horde's own (Erick, 15/11/2026: things that fire by themselves, things turning around him)
   { id: 'blades', rarity: 'common', max: 5, horde: true, waves: 51 },
   { id: 'nova', rarity: 'common', max: 5, horde: true, waves: 1 },
@@ -171,6 +176,12 @@ export const CARD_LEVELS: Record<CardID, number[]> = {
   phoenix: [0, 0.5, 0.75, 1],
   // (how many beams)
   orbital: [0, 1, 2, 3],
+  // The mythic cards of 13/12/2026 (SUPERNOVA, CHRONOS, AVATAR): the kills that charge the Supernova; the seconds the
+  // time stands still; the seconds the Avatar lasts; the levels Ascension adds to every other card (ascendLevels)
+  supernova: [0, 100, 80, 60],
+  chronos: [0, 2, 3, 4],
+  avatar: [0, 5, 6, 8],
+  ascend: [0, 1, 2, 3],
   // The Horde's (HORDE_ARMS): blades turning around him, bullets in a ring now and then, the field's reach (cells),
   // drones shooting by themselves, homing rockets a volley
   blades: [0, 1, 2, 3, 4, 5],
@@ -263,6 +274,24 @@ export const PHOENIX = { radius: 5, lives: 3, immune: 3 };
  * wave, again every `gap` seconds while it stays.
  */
 export const ORBITAL = { every: 20, time: 4, turn: 110, from: 0.45, length: 6, width: 0.55, lives: 1, gap: 0.4 };
+/**
+ * Supernova (13/12/2026): the player's kills charge it (CARD_LEVELS.supernova); full, he blows up: every enemy on the
+ * screen falls, a boss loses `boss` of its bar, a mini-boss `mini` (Player.blastSV, whatever the defence).
+ */
+export const SUPERNOVA = { boss: 0.1, mini: 0.4 };
+/**
+ * Chronos (13/12/2026): every `every` seconds of fighting the time stands still for the enemies (CARD_LEVELS.chronos
+ * seconds): every one frozen in place, their shots hanging in the air (Game.heldTeam); a boss only slowed by `boss`.
+ */
+export const CHRONOS = { every: 30, boss: 0.7 };
+/**
+ * Avatar (13/12/2026; Erick: not twice the size, it would bump into everything; a little bigger than an elite, its own
+ * colours darker): every `every` seconds of fighting, for CARD_LEVELS.avatar seconds, the player is `radius` (an elite
+ * 0.28, a brute 0.33; against the walls he stays his size), his colours times `shade`, untouchable, and an enemy that
+ * touches him is crushed: `lives` of an ordinary enemy of the wave (half the bonuses) and pushed away at `push`, again
+ * every `gap` seconds.
+ */
+export const AVATAR = { every: 40, radius: 0.36, shade: 0.55, lives: 1, gap: 0.4, push: 5 };
 
 export type CardLevels = Partial<Record<CardID, number>>;
 
@@ -310,7 +339,7 @@ export const NEW_CARDS = {
 // was in lives of an ordinary enemy of the wave (always two blades to kill one, on any wave), and the swarm's enemies,
 // with less life, made that worse. The homing rockets are the bazooka's, `share` of its blast.
 export const HORDE_ARMS = {
-  blades: { damage: 0.08, gap: 0.45, turn: 230, radius: [0, 1.1, 1.2, 1.3, 1.4, 1.5], size: 0.28 },
+  blades: { damage: 0.08, gap: 0.45, turn: 230, radius: [0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8], size: 0.28 },
   nova: { damage: 0.15, every: 3, range: 6 },
   aura: { damage: 0.05, gap: 0.5 },
   // (29/11/2026, Erick: in the Horde a player could stand still and they killed everything; with them in the Waves too,
@@ -319,6 +348,24 @@ export const HORDE_ARMS = {
   // (a little stronger on 10/12/2026, Erick, from a player's feedback: every 6 s at 20% since 29/11 was too far down)
   homing: { every: 5, range: 9, share: 0.25, steer: 0.18 },
 };
+
+/**
+ * Ascension (a mythic card, 13/12/2026): every other card the player holds counts up to 3 levels higher, past its top.
+ * Each card's levels go on ASCEND_ROOM levels past its top: a rising number by its last step, a falling one (seconds
+ * between two of something) by its last ratio; a chance or a share of a whole never past ASCEND_CAP.
+ */
+const ASCEND_ROOM = 3;
+const ASCEND_CAP: Partial<Record<CardID, number>> = { double: 1, crit: 1, burn: 1, necro: 1, reflect: 1, dodge: 0.5 };
+for (const c of CARDS) {
+  const a = CARD_LEVELS[c.id];
+  if (c.stat || c.rarity === 'mythic' || a.length < 3) continue;
+  const last = a[a.length - 1];
+  const prev = a[a.length - 2];
+  for (let i = 1; i <= ASCEND_ROOM; i++) {
+    const v = last >= prev ? last + (last - prev) * i : last * (last / prev) ** i;
+    a.push(Math.min(ASCEND_CAP[c.id] ?? Infinity, Math.round(v * 1000) / 1000));
+  }
+}
 
 /** The shot cards: more bullets, through and from one enemy to the next (CARD_GAP counts their levels). */
 export const SHOT_CARDS: readonly CardID[] = ['double', 'parallel', 'fan', 'pierce', 'ricochet'];
@@ -345,6 +392,7 @@ export function cardValue(id: CardID, level: number): string {
     case 'ricochet':
     case 'missiles':
     case 'orbital':
+    case 'supernova':
     case 'blades':
     case 'nova':
     case 'drone':
@@ -352,7 +400,11 @@ export function cardValue(id: CardID, level: number): string {
       return String(v);
     case 'trail':
     case 'boom':
+    case 'chronos':
+    case 'avatar':
       return `${v} s`;
+    case 'ascend':
+      return `+${v}`;
     case 'frost':
       return `${v.toLocaleString(typeof document !== 'undefined' ? document.documentElement.lang || 'en' : 'en', { maximumFractionDigits: 1 })} s`;
     case 'cluster':
@@ -430,7 +482,7 @@ export function offerCards(n: number, owned: CardLevels, commonOnly: boolean, le
   }
   // The mythic cards (MYTHIC_FROM): the first boss offer with none of them taken is the three together
   const mythics = !commonOnly && !levelUp && n >= MYTHIC_FROM ? CARDS.filter((c) => c.rarity === 'mythic' && (owned[c.id] ?? 0) < c.max) : [];
-  if (mythics.length && !CARDS.some((c) => c.rarity === 'mythic' && (owned[c.id] ?? 0) > 0)) return mythics.map((c) => ({ id: c.id, up: 1 }));
+  if (mythics.length && !CARDS.some((c) => c.rarity === 'mythic' && (owned[c.id] ?? 0) > 0)) return [...mythics].sort(() => Math.random() - 0.5).slice(0, 3).map((c) => ({ id: c.id, up: 1 }));
   const mythic = (): CardID | null => (mythics.length ? mythics[Math.floor(Math.random() * mythics.length)].id : null);
   const ids = rollCards(n, owned, 3, commonOnly, horde, dash);
   // Every other card at its top: the three stat cards (without end), one of them a mythic card if one is left

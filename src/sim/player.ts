@@ -483,6 +483,17 @@ export class Player {
    * elsewhere the colours its player chose.
    */
   get displaySkin(): SkinInfo {
+    const s = this.baseSkin;
+    if (this.shade >= 1) return s;
+    const k = this.shade;
+    const dim = (c: [number, number, number]): [number, number, number] => [c[0] * k, c[1] * k, c[2] * k];
+    return { skin: s.skin, redDecal: dim(s.redDecal), greenDecal: dim(s.greenDecal), blueDecal: dim(s.blueDecal) };
+  }
+
+  /** The waves' Avatar card: the babo's colours darker (1: as they are). */
+  shade = 1;
+
+  private get baseSkin(): SkinInfo {
     if (this.frozenLeft > 0) return { skin: this.skin.skin, ...FROZEN_TINT };
     if (!this.game.isTeamGame || this.ownColors) return this.skin;
     if (this.teamTint) return { skin: this.skin.skin, ...this.teamTint };

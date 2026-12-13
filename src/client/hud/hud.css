@@ -4324,6 +4324,29 @@
   text-align: center;
 }
 
+/* The mythic cards' buttons (Supernova, Chronos, Avatar; HudLayer.updateAbilities): in the row as the other slots, in
+   the mythic red, lit while on */
+.h-myths {
+  display: contents;
+}
+.h-myth {
+  color: #ff7a8a;
+}
+.h-myth.ready {
+  box-shadow: inset 0 0 0 1.5px rgba(255, 90, 110, 0.75);
+}
+.h-myth.on {
+  color: #fff;
+  background: rgba(220, 30, 60, 0.35);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 140, 155, 0.95), 0 0 16px rgba(255, 50, 80, 0.55);
+}
+.h-myth .h-key {
+  position: relative;
+  z-index: 1;
+  min-width: 26px;
+  text-align: center;
+}
+
 /* The Workshop's recharging shield, over the life bar */
 .h-shbar {
   height: 5px;
@@ -5273,6 +5296,10 @@
 /* The NUCLEAR ALERT's bomb (the end of the Waves, FINAL): a flash that fades back out */
 .h-finale.nuke .h-fin-flash {
   animation: h-fin-nuke 3.3s ease-out both;
+}
+/* (the Supernova card's: a shorter one) */
+.h-finale.nuke.short .h-fin-flash {
+  animation-duration: 1.2s;
 }
 @keyframes h-fin-nuke {
   0% { opacity: 0; }

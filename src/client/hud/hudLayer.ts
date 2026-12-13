@@ -333,6 +333,7 @@ export class HudLayer {
   <div class="h-panel h-slot h-abil" data-r="dash" hidden title="${t('up.dash')}">${ABILITY_ICON.dash}<span class="h-key">${keyLabel(bindings.dash)}</span><i class="h-cool" data-r="dashCool" hidden></i></div>
   <div class="h-panel h-slot h-abil" data-r="shock" hidden title="${t('up.shock')}">${ABILITY_ICON.shock}<span class="h-key">${keyLabel(bindings.shock)}</span><i class="h-cool" data-r="shockCool" hidden></i></div>
   <div class="h-panel h-slot h-abil" data-r="overload" hidden title="${t('up.overload')}">${ABILITY_ICON.overload}<span class="h-key">${keyLabel(bindings.overload)}</span><i class="h-cool" data-r="overloadCool" hidden></i></div>
+  <div class="h-myths" data-r="myths"></div>
   <div class="h-panel h-slot h-abil h-refl" data-r="refl" hidden title="${t('card.reflect')}">${cardIcon('reflect', 'h-abico')}<span class="h-key" data-r="reflLeft"></span><i class="h-cool" data-r="reflCool" hidden></i></div>
 </div>
 <div class="h-abs h-panel h-spec" data-r="spec" hidden>${t('hud.spectating')} <span>${t('hud.specHint')}</span></div>
@@ -1143,12 +1144,12 @@ export class HudLayer {
   }
 
   /** The bomb of the NUCLEAR ALERT (FINAL): a white flash over the screen, on its own. */
-  nukeFlash(): void {
+  nukeFlash(short = false): void {
     const el = document.createElement('div');
-    el.className = 'h-finale flash nuke';
+    el.className = `h-finale flash nuke${short ? ' short' : ''}`;
     el.innerHTML = '<div class="h-fin-flash"></div>';
     this.root.appendChild(el);
-    setTimeout(() => el.remove(), 3400);
+    setTimeout(() => el.remove(), short ? 1300 : 3400);
   }
 
   /** The player's blast: a white flash. */
@@ -1909,8 +1910,20 @@ export class HudLayer {
   }
 
   /** The waves' Workshop abilities (Shift, Q) and its recharging shield, over the life bar. */
-  private updateAbilities(w: Pick<WavesHud, 'abilities' | 'reflector' | 'barrier'> | null, live: boolean): void {
+  private updateAbilities(w: (Pick<WavesHud, 'abilities' | 'reflector' | 'barrier'> & Partial<Pick<WavesHud, 'mythics'>>) | null, live: boolean): void {
     const r = this.r;
+    // The mythic cards that come by themselves (Supernova, Chronos, Avatar): lit while on, the charge filling, the number
+    const myths = live ? (w?.mythics ?? []) : [];
+    setHTML(
+      r.myths,
+      myths
+        .map((m) => {
+          const ready = m.on || m.ready >= 1;
+          const cool = ready ? '' : `<i class="h-cool" style="--p:${Math.round(m.ready * 100)}%"></i>`;
+          return `<div class="h-panel h-slot h-abil h-myth${m.on ? ' on' : ''}${ready ? ' ready' : ''}" title="${esc(t(`card.${m.id}` as const))}">${cardIcon(m.id, 'h-abico')}<span class="h-key">${esc(m.label)}</span>${cool}</div>`;
+        })
+        .join(''),
+    );
     for (const kind of ['dash', 'shock', 'overload'] as const) {
       const a = live ? w?.abilities.find((x) => x.kind === kind) : undefined;
       show(r[kind], !!a);
@@ -2557,6 +2570,11 @@ const CARD_PATHS: Record<CardID, string> = {
   reaper: '<path d="M5 22 16.5 3.5"/><path d="M16.5 3.5C12.5.8 6.5 1.6 3 6c3.6-1.6 8-1.4 11.9 1"/><path d="m9 13 3 2"/>',
   phoenix: '<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14-.22-4.05 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.29 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>',
   orbital: '<circle cx="12" cy="12" r="3"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8"/>',
+  // (a star bursting; an hourglass; a big orb over a small one; a chevron rising over the bars)
+  supernova: '<circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4M4.2 4.2l2.9 2.9M16.9 16.9l2.9 2.9M4.2 19.8l2.9-2.9M16.9 7.1l2.9-2.9"/>',
+  chronos: '<path d="M6 2h12M6 22h12"/><path d="M7 2c0 5 10 5 10 10S7 17 7 22M17 2c0 5-10 5-10 10s10 5 10 10"/><path d="M10 19h4" />',
+  avatar: '<circle cx="12" cy="10" r="7"/><circle cx="12" cy="10" r="3" fill="currentColor"/><path d="M5 22h14"/>',
+  ascend: '<path d="m6 11 6-6 6 6M6 17l6-6 6 6"/><path d="M4 21h16"/>',
   blades: '<circle cx="12" cy="12" r="2"/><path d="M12 3a9 9 0 0 1 9 9l-3-1M12 21a9 9 0 0 1-9-9l3 1"/>',
   nova: '<circle cx="12" cy="12" r="2"/><circle cx="12" cy="3.5" r="1.2"/><circle cx="12" cy="20.5" r="1.2"/><circle cx="3.5" cy="12" r="1.2"/><circle cx="20.5" cy="12" r="1.2"/><circle cx="6" cy="6" r="1.2"/><circle cx="18" cy="18" r="1.2"/><circle cx="6" cy="18" r="1.2"/><circle cx="18" cy="6" r="1.2"/>',
   aura: '<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7" stroke-dasharray="2 2.5"/><circle cx="12" cy="12" r="10.5" opacity=".5"/>',
