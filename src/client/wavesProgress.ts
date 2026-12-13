@@ -60,6 +60,12 @@ export const WAVES_UPGRADES = UPGRADES.filter((u) => !u.horde);
 export const MAGNET = [0, 1.2, 1.8, 2.4, 3, 3.6];
 
 /**
+ * The little magnet every Orb has (Erick, 13/12/2026: as in the games of the genre, a light one from the start, so the
+ * energy needn't be hit exactly; much less than the Magnetism's first level). The skill only widens it.
+ */
+export const MAGNET_BASE = 0.65;
+
+/**
  * What a level does: life +20 points (a bigger bar, 100 to 200: Player.lifeMax; until 15/10/2026 it only
  * shrank the damage taken, like the defence, and the bar stayed at 100), defence 12% less damage taken, damage
  * +25%, attack speed +20%, moving speed +10%. 18/10/2026, Erick: dying, buying a level and going past where the run

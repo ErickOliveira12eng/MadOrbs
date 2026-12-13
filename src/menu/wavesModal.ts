@@ -13,6 +13,7 @@ import {
   BREATHER,
   CHECKPOINT,
   MAGNET,
+  MAGNET_BASE,
   MILESTONES,
   UPGRADES,
   WAVES_UPGRADES,
@@ -132,7 +133,7 @@ function upgradeAmount(id: UpgradeID, level: number): number {
     case 'barrier':
       return BARRIER_SIZE[level];
     case 'magnet':
-      return MAGNET[level];
+      return Math.max(MAGNET_BASE, MAGNET[level]);
     case 'dash':
       return level ? 1 / DASH_COOLDOWN[level] : 0;
     case 'shock':
@@ -193,7 +194,7 @@ export function upgradeValue(id: UpgradeID, level: number): string {
     case 'reroll':
       return String(level);
     case 'magnet':
-      return level ? num(MAGNET[level]) : '—';
+      return num(Math.max(MAGNET_BASE, MAGNET[level]));
   }
 }
 
