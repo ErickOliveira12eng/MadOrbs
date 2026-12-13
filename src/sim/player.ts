@@ -130,6 +130,8 @@ export const REAPER_BOSS = 3;
 /** The waves' Phoenix card: the seconds untouchable once it saved the babo. */
 export const PHOENIX_IMMUNE = 3;
 
+/** The Workshop's Execution works below this share of the target's life (src/client/wavesProgress.ts EXECUTE_BELOW: the same). */
+const EXECUTE_BELOW = 0.25;
 /** A frozen Orb (the Frost Nova card) in ice tones, whatever its skin or team (13/12/2026, Erick: "paint them light blue"). */
 const FROZEN_TINT: Omit<SkinInfo, 'skin'> = { redDecal: [0.85, 0.97, 1], greenDecal: [0.55, 0.85, 1], blueDecal: [0.35, 0.65, 0.95] };
 
@@ -280,6 +282,10 @@ export class Player {
   countdown = 0;
   /** Times the damage of its gun's own hits (the waves: the shot cards its weapon makes little of, turned into damage). */
   weaponBoost = 1;
+  /** What a critical hit multiplies (the Workshop's Critical Damage, the full game's: 2 + 0.15 a level). */
+  critMult = 2;
+  /** More damage on a target below EXECUTE_BELOW of its life (the Workshop's Execution), 0: none. */
+  executeBonus = 0;
   /**
    * The waves' allies (the Shadow card, the Necromancer's risen): their own side walks and shoots through
    * them, and they through it (Game.performPlayerCollisions, Game.passesThrough).
@@ -1334,6 +1340,7 @@ export class Player {
           enemy: from.teamID !== this.teamID,
           boost: (1 + (from.damageBoost - 1) * bonus) * from.shotScale * from.boostFor(fromWeaponID) * this.slainBy(from),
           crit: canCrit ? from.critOdds : 0,
+          critMult: from.critMult,
           reaper: from.reaper,
         },
         Math.random,
@@ -1356,7 +1363,7 @@ export class Player {
       if (from !== this) cdamage *= from.boostFor(fromWeaponID);
       // The waves' cards: a critical hit (double damage), a dodged one (both shown: the damage numbers)
       crit = from !== this && canCrit && from.critOdds > 0 && Math.random() < from.critOdds;
-      if (crit) cdamage *= 2;
+      if (crit) cdamage *= from.critMult;
       // The Reaper card on a boss below its share: more damage (the others fall: below)
       if (from !== this && from.reaper > 0 && !this.executable && this.life < from.reaper) cdamage *= REAPER_BOSS;
       if (from !== this && this.dodgeChance > 0 && this.status === PLAYER_STATUS_ALIVE && Math.random() < this.dodgeChance) {
@@ -1472,7 +1479,9 @@ export class Player {
 
   /** The waves' Boss Slayer card of `from` on this babo: a boss (not executable), a mini-boss, an elite, a nuke bot. */
   private slainBy(from: Player): number {
-    return from !== this && from.slayer > 0 && (this.badges.length > 0 || !this.executable) ? 1 + from.slayer : 1;
+    const slay = from !== this && from.slayer > 0 && (this.badges.length > 0 || !this.executable) ? 1 + from.slayer : 1;
+    // (the Workshop's Execution on a target nearly down: EXECUTE_BELOW, src/client/wavesProgress.ts)
+    return slay * (from !== this && from.executeBonus > 0 && this.life < EXECUTE_BELOW ? 1 + from.executeBonus : 1);
   }
 
   /** The waves' poison (life lost every tick, the poisoner gets the kill), the Burning card's fire, the chill wearing off. */

@@ -560,9 +560,16 @@ export const FINAL = {
   /**
    * Wave 50 (Erick, 13/12/2026): the Core alone, no towers, but the same NUCLEAR ALERT: down before the clock runs out,
    * the bomb stops, an epic card (CrateCards 'core') and the run goes on; the clock out, the bomb drops and ends the run
-   * there. Its bar `life` bars of wave 50's boss, its moves with `cycle`.
+   * there. Its bar `life` bars of wave 50's boss, `defence` times the damage it takes, its moves with `cycle`, its clock
+   * `seconds`. (13/12/2026, the same evening, Erick: "passed it too easily", more life, more defence, less time: it was
+   * 1.8 bars and the 3:00 of wave 100.)
    */
-  mid: { wave: 50, life: 1.8, cycle: 2 },
+  mid: { wave: 50, life: 2.4, defence: 0.7, cycle: 2, seconds: 120 },
+  /**
+   * The Core shoots back (Erick, 13/12/2026: "with an ordinary Orb's damage, not a boss's, just to scare more"): a dual
+   * machine gun whose bullets hit as an ordinary enemy of the wave (its attacks keep the boss's damage).
+   */
+  gun: WEAPON_DUAL_MACHINE_GUN,
 };
 
 /** The Core is this wave's boss (FINAL.mid; never in the demo, which ends on 20). */

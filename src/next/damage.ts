@@ -43,6 +43,8 @@ export interface Blow {
   boost: number;
   /** The chance it is a critical hit (0 for what can't be: the grenade, the molotov, one's own blows). */
   crit: number;
+  /** What a critical hit multiplies (DAMAGE.crit when not given: the Workshop's Critical Damage). */
+  critMult?: number;
   /** The Reaper's mark (the share of the life below which it finishes), 0: none. */
   reaper: number;
 }
@@ -71,7 +73,7 @@ export function land(t: Target, b: Blow, dice: () => number): Landed {
   let points = b.damage * t.toughness;
   if (!b.self) points *= b.boost;
   const crit = !b.self && b.crit > 0 && dice() < b.crit;
-  if (crit) points *= DAMAGE.crit;
+  if (crit) points *= b.critMult ?? DAMAGE.crit;
   if (!b.self && b.reaper > 0 && !t.executable && t.life < b.reaper) points *= DAMAGE.reaper;
   const out: Landed = { kind: 'missed', share: 0, crit, barrier: t.barrier, soaked: false };
   if (!b.self && t.alive && t.dodge > 0 && dice() < t.dodge) return { ...out, kind: 'dodged' };

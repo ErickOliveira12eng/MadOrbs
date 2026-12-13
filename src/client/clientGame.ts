@@ -205,6 +205,9 @@ export interface ClientGameOptions {
 }
 
 /** The demo's finale (ClientGame.startFinale), in real seconds: the slow motion, the camera, the chain, the player, the end. */
+/** Wave 50's Core showing up (ClientGame.startCoreIntro), in real seconds. */
+const CORE_INTRO = { slow: 0.05, slowIn: 0.35, camIn: 1.1, text: 0.7, back: 4.2, end: 5.2 };
+
 const FINALE = { slow: 0.22, slowIn: 0.5, zoom: 0.6, zoomIn: 1.8, chainFrom: 0.7, chainTo: 2.6, player: 3, banner: 3.5, end: 8 };
 
 export class ClientGame {
@@ -451,6 +454,7 @@ export class ClientGame {
       bossName: (kind) => (kind === 'tower' ? t('final.tower') : kind === 'core' ? t('final.coreName') : t(`boss.${kind}` as const)),
       // The end of the Waves (FINAL): the Core wakes up; the bomb drops on the player
       onFinal: (what, at) => {
+        if (what === 'intro') return this.startCoreIntro(at);
         if (what === 'core') {
           this.hud.announceText(t('final.coreUp'), t('final.coreUpSub'), banner('#ffe0c0', '#ff5a14'), 2.8);
           audio.play(this.sounds.siren, 220);
@@ -472,7 +476,9 @@ export class ClientGame {
       onWave: (spec) => {
         // The server notes when each wave starts (its check of the run's end)
         if (this.wavesRunId) reportWavesRun({ phase: 'wave', id: this.wavesRunId, wave: spec.n });
-        if (this.waves?.finalOn) this.hud.announceText(t('final.alarm'), t(spec.n === FINAL.wave ? 'final.startSub' : 'final.startSubCore'), banner('#ffd0d0', '#d81f3f'), 3.4);
+        if (this.waves?.finalOn && spec.n !== FINAL.wave) {
+          // (wave 50's Core: its own scene, startCoreIntro, when it shows up)
+        } else if (this.waves?.finalOn) this.hud.announceText(t('final.alarm'), t('final.startSub'), banner('#ffd0d0', '#d81f3f'), 3.4);
         else this.hud.announceText(t('waves.wave', { n: spec.n }), spec.boss ? (coreBossWave(spec.n) ? t('final.coreUpSub') : t(`boss.${bossKind(spec.n)}.hint` as const)) : t('waves.start'), spec.boss ? banner('#ffd0d0', '#d81f3f') : banner('#ffe2b8', '#ff8a1c'), 2.4);
         audio.play(this.sounds.siren, 200);
       },
@@ -1590,9 +1596,69 @@ export class ClientGame {
     }
   }
 
+  // ---------------------------------------------------------------- wave 50's Core
+  /**
+   * Wave 50's Core shows up (Erick, 13/12/2026: it wasn't clear it had to be killed; "a super slow motion, the camera goes
+   * to it and says that if it isn't killed in X, a nuclear bomb blows up"): the game almost stops (CORE_INTRO.slow), the
+   * camera goes to the Core and back, the bars and the warning over the screen. Real-time clock; the alert's clock barely
+   * moves meanwhile (the game's time).
+   */
+  private coreIntro: { at: Vec3; start: number; scale: number; cam: number; shown: boolean } | null = null;
+
+  /** The demo's finale or the Core's scene: no pause, no input, no heartbeat. */
+  private get cinema(): boolean {
+    return !!this.finale || !!this.coreIntro;
+  }
+
+  private startCoreIntro(at: Vec3): void {
+    this.hud.picker.hide();
+    this.coreIntro = { at, start: performance.now(), scale: 1, cam: 0, shown: false };
+    this.hud.finale(true);
+    audio.play(this.sounds.siren, 255);
+  }
+
+  private updateCoreIntro(now: number, dt: number): void {
+    const C = this.coreIntro!;
+    const s = (now - C.start) / 1000;
+    const I = CORE_INTRO;
+    const into = Math.min(1, s / I.slowIn);
+    const out = Math.max(0, Math.min(1, (s - I.back) / (I.end - I.back)));
+    C.scale = 1 - (1 - I.slow) * into * (1 - out);
+    if (!C.shown && s >= I.text) {
+      C.shown = true;
+      const left = Math.ceil(this.waves?.finalLeft ?? FINAL.mid.seconds);
+      this.hud.finaleAlert(t('final.alarm'), t('final.introSub', { t: `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` }));
+      this.cam.viewShake = Math.max(this.cam.viewShake, 0.7);
+    }
+    if (s >= I.back && C.shown) this.hud.finaleAlertOut();
+    // The camera keeps its pace while the game is slowed (its ticks are the game's)
+    C.cam += dt * (1 - C.scale);
+    while (C.cam >= TICK) {
+      C.cam -= TICK;
+      this.cam.tick(TICK, this.me);
+    }
+    if (s >= I.end) {
+      this.coreIntro = null;
+      this.hud.finale(false);
+    }
+  }
+
+  /** The camera's target during the Core's scene: there and back. */
+  private aimCoreIntro(): void {
+    const C = this.coreIntro!;
+    const s = (performance.now() - C.start) / 1000;
+    const I = CORE_INTRO;
+    const go = Math.min(1, s / I.camIn);
+    const back = Math.max(0, Math.min(1, (s - I.back) / (I.end - I.back - 0.2)));
+    const ease = (x: number) => x * x * (3 - 2 * x);
+    const k = ease(go) * (1 - ease(back));
+    const look = this.cam.camLookAt;
+    look.set(look.x + (C.at.x - look.x) * k, look.y + (C.at.y - look.y) * k, look.z);
+  }
+
   private readonly onAway = (): void => {
     const away = document.hidden || (desktop && !document.hasFocus());
-    if (!away || !this.running || this.finale) return;
+    if (!away || !this.running || this.cinema) return;
     const stops = (!!this.waves && !this.waves.over) || (!!this.vesuvius && !this.vesuvius.over) || !!this.tutorial;
     if (stops && !this.hud.picker.visible && !this.waves?.choosing && !this.tutorial?.waiting) this.hud.picker.show();
   };
@@ -1618,10 +1684,12 @@ export class ClientGame {
     if (dt > 0.25) dt = 0.25;
     // (the demo's finale: the slow motion, and its own clock)
     if (this.finale) this.updateFinale(now);
-    this.acc += dt * (this.finale?.scale ?? 1);
+    if (this.coreIntro) this.updateCoreIntro(now, dt);
+    this.acc += dt * (this.finale?.scale ?? this.coreIntro?.scale ?? 1);
 
     // Client::render: the camera target follows the babo and the aim point
     this.cam.followPlayer(this.me);
+    if (this.coreIntro) this.aimCoreIntro();
     while (this.acc >= TICK && this.running) {
       this.tick();
       this.acc -= TICK;
@@ -1673,7 +1741,7 @@ export class ClientGame {
   /** How close to death we are for the heartbeat and the edges (src/client/danger.ts): none when dead, paused, in a menu or at the finale. */
   private dangerNow(menuOpen: boolean): number {
     const me = this.me;
-    if (!this.running || !me.isAlive || menuOpen || this.paused || this.finale || this.blownUp) return 0;
+    if (!this.running || !me.isAlive || menuOpen || this.paused || this.cinema || this.blownUp) return 0;
     return dangerOf(barShare(me));
   }
 
@@ -1699,13 +1767,13 @@ export class ClientGame {
 
     const menuOpen = this.hud.picker.visible;
     // (P also with the mouse captured: the menu showing frees it, WeaponPicker's onVisibilityChange; Escape frees it itself)
-    if (((input.rawPressed(bindings.menuAccess) && !input.locked) || input.rawPressed(bindings.pause)) && !this.chat.active && !this.finale) {
+    if (((input.rawPressed(bindings.menuAccess) && !input.locked) || input.rawPressed(bindings.pause)) && !this.chat.active && !this.cinema) {
       this.hud.picker.toggle();
     }
 
     // --- Our input (Player::controlIt reads dki states)
     const inp = me.input;
-    const playing = !menuOpen && !this.chat.active && !this.finale;
+    const playing = !menuOpen && !this.chat.active && !this.cinema;
     // The death screen's weapon cards, clicked with the game's cursor while the mouse is captured:
     // that click must not also respawn us
     const cardClick = playing && input.locked && !me.isAlive && input.wasPressed(bindings.shoot) && this.hud.clickAt(input.mouseX, input.mouseY);
@@ -1738,7 +1806,7 @@ export class ClientGame {
     // The Workshop's abilities: Shift dashes, Q sends a shock wave
     // (the keys the player chose, src/client/input.ts; either Shift for the dash while it is the default)
     const dash = input.wasPressed(bindings.dash) || (bindings.dash === 'ShiftLeft' && input.wasPressed('ShiftRight'));
-    this.waves?.update({ dash, shock: input.wasPressed(bindings.shock) });
+    this.waves?.update({ dash, shock: input.wasPressed(bindings.shock), overload: input.wasPressed(bindings.overload) });
     this.vesuvius?.update({ dash });
     this.tutorial?.update();
 

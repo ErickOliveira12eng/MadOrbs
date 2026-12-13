@@ -130,6 +130,7 @@ export interface NextBlow {
   enemy: boolean;
   boost: number;
   crit: number;
+  critMult?: number;
   reaper: number;
 }
 

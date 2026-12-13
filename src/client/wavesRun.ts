@@ -35,7 +35,8 @@ export interface CardPick {
 }
 
 /** A crate's choice of cards on screen: an epic crate's (three epics), a metal crate's (a boss's deal); false: none. */
-export type CrateCards = false | 'epic' | 'metal' | 'mini' | 'core';
+/** 'start': the Workshop's Starting Card (a choice as the run begins). */
+export type CrateCards = false | 'epic' | 'metal' | 'mini' | 'core' | 'start';
 
 /** What the demo's finale gets from the run (WavesContext.onDemoFinale). */
 export interface DemoFinale {
@@ -54,7 +55,7 @@ import { VesuviusRenderer } from './render/vesuviusRenderer';
 import { WaveEvents, type EventKey, type EventsHud } from './wavesEvents';
 import { CHASE_FOLLOW, FINAL, GOALS, MAGNET_FROM, BOMB, BOOSTS, ICE_MAX, ICE_SLOW, MINI, PERM_KINDS, PERM_SPEED_STEP, PERM_STEP, POISON_DPS, POWERS, POWER_WEAPONS, BOSSES, ELITE, LEVELS, WAVES, WAVE_MODS, breakAfter, expectedLevel, wavesEnergyToNext, isMiniWave, miniMove, bossCycle, bossKind, bossMoves, bossStrength, eliteStrength, loadWavesRecord, rollElite, rollPerm, rollPower, nukeBots, recordWave, saveWavesRun, waveSpec, type BossKind, type PermKind, type PowerKind, type WaveSpec, type WavesRecord } from './waves';
 import { BLAST_RADIUS, CARDS, CARD_LEVELS, MISSILE_EVERY, MISSILE_GAP, MISSILE_RANGE, NECRO_GAP, NECRO_MAX, NECRO_TIME, REFLECT_EVERY, REFLECT_TIME, ORBITAL, PHOENIX, SHADOW_ALLY, SHADOW_TINT, SILVER_LIFE, UNDEAD_TINT, COMMON_CARDS_EVERY, BERSERK_BELOW, CARD_GAP, NEW_CARDS, SHOT_CARDS, cardDef, statFactor, offerCards as dealCards, type CardID, type CardLevels, type CardOffer } from './wavesCards';
-import { BARRIER_SIZE, BREATHER, CHECKPOINT, DASH_COOLDOWN, MILESTONES, PERM_CAP_BASE, PERM_CAP_STEP, SHOCK, SHOCK_COOLDOWN, MAGNET, MAGNET_BASE, UPGRADES, UPGRADE_STEP, addCores, buildCards, headStartPowers, workshopFactor, loadProgress, runCores, saveBuild, waveCores, type CheckpointBuild, type UpgradeID, type Levels, type Milestone, type RunCores, type WavesProgress } from './wavesProgress';
+import { CRIT_DAMAGE_STEP, CRIT_STEP, DODGE_MAX, DODGE_STEP, EXECUTE_STEP, OVERLOAD, REBIRTH, REGEN, REGEN_AFTER, VAMPIRE, BARRIER_SIZE, BREATHER, CHECKPOINT, DASH_COOLDOWN, MILESTONES, PERM_CAP_BASE, PERM_CAP_STEP, SHOCK, SHOCK_COOLDOWN, MAGNET, MAGNET_BASE, UPGRADES, UPGRADE_STEP, addCores, buildCards, headStartPowers, workshopFactor, loadProgress, runCores, saveBuild, waveCores, type CheckpointBuild, type UpgradeID, type Levels, type Milestone, type RunCores, type WavesProgress } from './wavesProgress';
 
 /** What the HUD shows of a run (HudLayer). */
 export interface WavesHud {
@@ -79,7 +80,7 @@ export interface WavesHud {
   /** The permanent ones taken, with their levels; `full`: at the limit the Workshop allows. */
   perms: { kind: PermKind; level: number; full: boolean }[];
   /** The Workshop's abilities bought: their key, and how ready they are (1: ready). */
-  abilities: { kind: 'dash' | 'shock'; ready: number }[];
+  abilities: { kind: 'dash' | 'shock' | 'overload'; ready: number; on?: boolean }[];
   /** The Workshop's recharging shield (share of a life), or null without it. */
   barrier: { now: number; max: number } | null;
   /**
@@ -182,7 +183,7 @@ export interface WavesContext {
   /** The name of each boss (BOSSES). */
   bossName: (kind: BossKind | 'tower' | 'core') => string;
   /** The end of the Waves (FINAL): the Core woke up (both towers down), or the bomb dropped on the player. */
-  onFinal?: (what: 'core' | 'nuke', at: Vec3) => void;
+  onFinal?: (what: 'intro' | 'core' | 'nuke', at: Vec3) => void;
   /**
    * The Waves won, after the finale: ask whether to go on into the endless waves (WavesRun.goEndless) or end the run
    * (WavesRun.finishWon). Without it, the run ends.
@@ -210,6 +211,8 @@ export interface WavesContext {
   onSecondWind: () => void;
   /** The Phoenix card saved the player: its blast of fire there. */
   onPhoenix?: (position: Vec3) => void;
+  /** The Workshop's Overload went on (E). */
+  onOverload?: (position: Vec3) => void;
   /** The Orbital card's beams light up around the player. */
   onOrbital?: (position: Vec3) => void;
   /** The Black Hole card opens there. */
@@ -314,6 +317,14 @@ export class WavesRun {
   private permCap: number;
   private dashWait = 0;
   private shockWait = 0;
+  /** The Workshop's Overload (the full game's): seconds before it can go again, and left while it is on. */
+  private overloadWait = 0;
+  private overloadLeft = 0;
+  /** The Workshop's Regeneration: seconds unhurt to wait, and the life last tick (a drop starts the wait over). */
+  private regenWait = 0;
+  private regenLast = 1;
+  /** The Workshop's Starting Card: the choices still to come at the start (level 3: two). */
+  private startCardsOwed = 0;
   /** The cards taken, the offer waiting for a choice (null: none), the kills already paid by Vampire, the Grenadier's clock. */
   private readonly cards: CardLevels = {};
   private offer: CardOffer[] | null = null;
@@ -523,7 +534,7 @@ export class WavesRun {
   private readonly full = (k: PermKind): boolean => this.perms[k] >= this.permCap;
 
   /** Every tick; `keys`: the Workshop's abilities asked for this tick. */
-  update(keys: { dash: boolean; shock: boolean } = { dash: false, shock: false }): void {
+  update(keys: { dash: boolean; shock: boolean; overload?: boolean } = { dash: false, shock: false }): void {
     // (the demo's finale playing: the run stands still, ClientGame drives it)
     if (this.over || this.finale) return;
     const me = this.ctx.me;
@@ -531,6 +542,16 @@ export class WavesRun {
     this.shockWait = Math.max(0, this.shockWait - TICK);
     if (me.isAlive && keys.dash && this.ctx.levels.dash > 0 && this.dashWait <= 0) this.dash();
     if (me.isAlive && keys.shock && this.ctx.levels.shock > 0 && this.shockWait <= 0) this.shock();
+    // The Overload (E): double attack speed a while (applyBoosts)
+    this.overloadWait = Math.max(0, this.overloadWait - TICK);
+    this.overloadLeft = me.isAlive ? Math.max(0, this.overloadLeft - TICK) : 0;
+    const ol = this.ctx.levels.overload;
+    if (me.isAlive && keys.overload && ol > 0 && this.overloadWait <= 0) {
+      this.overloadWait = OVERLOAD.cooldown[ol];
+      this.overloadLeft = OVERLOAD.seconds;
+      track('waves_ability', { ability: 'overload', wave: this.wave });
+      this.ctx.onOverload?.(me.currentCF.position.clone());
+    }
     if (me.isAlive || this.elapsed > 0) this.elapsed += TICK;
     // The same weapons at every spawn (the menu can't change them; a new weapon lasts one life)
     if (!me.isAlive) {
@@ -551,6 +572,18 @@ export class WavesRun {
         me.currentCF.position.set(at.x, at.y, me.currentCF.position.z);
         me.lastCF.position.copy(me.currentCF.position);
       }
+    }
+    // Reborn in Fury (the Workshop's): a respawn after a death blasts around and is untouchable a while
+    const rb = this.ctx.levels.rebirth;
+    if (rb > 0 && me.isAlive && !this.wasAlive && this.started && !this.script) {
+      this.blastAround(REBIRTH.radius, REBIRTH.lives[rb]);
+      me.immuneTime = Math.max(me.immuneTime, REBIRTH.immune[rb]);
+    }
+    // The Starting Card (the Workshop's): a choice as the run begins (two at level 3)
+    if (me.isAlive && !this.started && !this.script && this.ctx.levels.startCard > 0) {
+      this.startCardsOwed = this.ctx.levels.startCard >= 3 ? 2 : 1;
+      this.startCardsOwed--;
+      this.offerCards(undefined, 0, 'start');
     }
     if (me.isAlive) this.started = true;
     // (the admin page's Demo screen: where the player dies)
@@ -740,6 +773,14 @@ export class WavesRun {
         this.missiles(card('missiles'));
       }
     }
+    // Regeneration (the Workshop's, the full game's): REGEN_AFTER seconds unhurt, the life comes back
+    const rg = this.ctx.levels.regen;
+    if (rg > 0 && me.isAlive) {
+      if (me.life < this.regenLast - 1e-9) this.regenWait = REGEN_AFTER;
+      else this.regenWait = Math.max(0, this.regenWait - TICK);
+      if (this.regenWait <= 0 && me.life < 1 && !this.finale) me.life = Math.min(1, me.life + REGEN[rg] * TICK);
+    }
+    this.regenLast = me.life;
     // Berserker: below half the life, more damage (Erick, 15/10/2026; it was "Rage", more the less life was left)
     if (this.cards.rage && me.life < BERSERK_BELOW) me.damageBoost *= 1 + card('rage');
     // Vampire: life back for each kill
@@ -749,7 +790,9 @@ export class WavesRun {
     }
     // (points of life: a bigger bar fills less of it)
     if (this.vampireDue > 0) {
-      if (this.cards.vampire && me.isAlive) me.life = Math.min(1, me.life + (card('vampire') * this.vampireDue) / me.lifeMax / (this.ctx.horde ? HORDE.swarm.count : 1) / this.spec.crowd);
+      // (the card's points and the Workshop's skill, the full game's: VAMPIRE)
+      const points = card('vampire') + VAMPIRE[this.ctx.levels.vampire];
+      if (points > 0 && me.isAlive) me.life = Math.min(1, me.life + (points * this.vampireDue) / me.lifeMax / (this.ctx.horde ? HORDE.swarm.count : 1) / this.spec.crowd);
       this.vampireDue = 0;
     }
     // Grenadier: a grenade comes back by itself now and then
@@ -912,7 +955,7 @@ export class WavesRun {
    */
   private offerCards(afterWave?: number, levelUp = 0, crate: CrateCards = false): void {
     // (the metal crate's: the boss's deal)
-    const offer = dealCards(this.wave, this.cards, afterWave !== undefined, levelUp > 0 || crate === 'mini', { horde: this.ctx.horde, crate: crate === 'epic' || crate === 'core', dash: this.ctx.levels.dash > 0 });
+    const offer = dealCards(this.wave, this.cards, afterWave !== undefined, levelUp > 0 || crate === 'mini' || crate === 'start', { horde: this.ctx.horde, crate: crate === 'epic' || crate === 'core', dash: this.ctx.levels.dash > 0 });
     if (!offer.length) return;
     this.offer = offer;
     this.offerAfter = afterWave;
@@ -1456,7 +1499,7 @@ export class WavesRun {
   }
 
   /** A huge Orb that never moves (a tower, the Core): its bar a share of the wave's boss's. */
-  private standing(name: string, def: typeof FINAL.tower | typeof FINAL.core, at: { x: number; y: number }, life: number): Player | null {
+  private standing(name: string, def: typeof FINAL.tower | typeof FINAL.core, at: { x: number; y: number }, life: number, weapon: number): Player | null {
     const p = this.ctx.game.addPlayer(name, true);
     if (!p) return null;
     const bar = this.bossBar();
@@ -1480,6 +1523,8 @@ export class WavesRun {
     p.lives = 1;
     p.skin = { ...this.ctx.randomSkin(), skin: def.skin };
     p.teamTint = def.tint;
+    p.nextSpawnWeapon = weapon;
+    p.nextMeleeWeapon = WEAPON_KNIVES;
     this.ctx.game.requestSpawn(p);
     this.place(p, at.x, at.y);
     return p;
@@ -1499,9 +1544,9 @@ export class WavesRun {
   /** The last wave began: the NUCLEAR ALERT, the two towers. */
   private startFinal(): void {
     const mid = this.wave === FINAL.mid.wave;
-    this.final = { left: FINAL.seconds, towers: [], core: null, mid };
+    this.final = { left: mid ? FINAL.mid.seconds : FINAL.seconds, towers: [], core: null, mid };
     for (const at of mid ? [] : FINAL.towers) {
-      const p = this.standing(this.ctx.bossName('tower'), FINAL.tower, at, FINAL.tower.life);
+      const p = this.standing(this.ctx.bossName('tower'), FINAL.tower, at, FINAL.tower.life, FINAL.tower.weapon);
       if (!p) continue;
       const bot = new BotController(p, 1, { primary: FINAL.tower.weapon, secondary: WEAPON_KNIVES });
       bot.still = true;
@@ -1528,8 +1573,9 @@ export class WavesRun {
     }
     if (F.core) {
       this.place(F.core, FINAL.core.x, FINAL.core.y);
-      F.core.weapon = null;
       F.core.meleeWeapon = null;
+      // (its gun hits as an ordinary enemy of the wave: FINAL.gun)
+      F.core.weaponBoost = (this.spec.hitBoost * this.enemyHit) / Math.max(1e-6, F.core.damageBoost);
     } else if (F.towers.every((t) => !t.p.isAlive && t.p.lives <= 0)) this.wakeCore();
     // The clock out: the bomb drops, nothing saves the player
     if (F.left <= 0) {
@@ -1546,17 +1592,23 @@ export class WavesRun {
   /** Both towers down: the Core wakes up in the middle, one of the run's bosses (its fall is the victory). */
   private wakeCore(): void {
     const F = this.final!;
-    const p = this.standing(this.ctx.bossName('core'), FINAL.core, FINAL.core, F.mid ? FINAL.mid.life : FINAL.core.life);
+    const p = this.standing(this.ctx.bossName('core'), FINAL.core, FINAL.core, F.mid ? FINAL.mid.life : FINAL.core.life, FINAL.gun);
     if (!p) return;
     F.core = p;
-    p.weapon = null;
+    if (F.mid) p.damageScale *= FINAL.mid.defence;
     p.meleeWeapon = null;
-    const bot = new BotController(p, 1, { primary: WEAPON_KNIVES, secondary: WEAPON_KNIVES });
+    // It shoots back (FINAL.gun), still on its spot
+    const bot = new BotController(p, 1, { primary: FINAL.gun, secondary: WEAPON_KNIVES });
+    bot.still = true;
+    bot.aimScale = WAVES.boss.aim;
+    bot.lead = 0;
+    bot.hunt = this.ctx.me;
+    bot.huntBias = WAVES.huntBiasFar;
+    this.ctx.bots.push(bot);
     const marks = new VesuviusRenderer(this.ctx.scene);
     this.bossOrbs.push({ p, wave: this.wave, up: true, moves: new BossMoves(this.bossHost(), p, bot, FINAL.core.moves, F.mid ? FINAL.mid.cycle : FINAL.core.cycle, marks), marks });
-    if (F.mid) return;
-    track('waves_final', { phase: 'core' });
-    this.ctx.onFinal?.('core', p.currentCF.position.clone());
+    if (!F.mid) track('waves_final', { phase: 'core' });
+    this.ctx.onFinal?.(F.mid ? 'intro' : 'core', p.currentCF.position.clone());
   }
 
   /** The Core fell: the Waves won. The finale (the enemies blown up, VICTORY), then the end. */
@@ -1927,16 +1979,25 @@ export class WavesRun {
     const o = offer[i];
     if (!o) return;
     const id = o.id;
-    this.cards[id] = Math.min(cardDef(id).max, (this.cards[id] ?? 0) + o.up);
+    // (the Starting Card's level 2: the card a level higher)
+    const extra = this.offerCrate === 'start' && this.ctx.levels.startCard >= 2 ? 1 : 0;
+    this.cards[id] = Math.min(cardDef(id).max, (this.cards[id] ?? 0) + o.up + extra);
+    const wasStart = this.offerCrate === 'start';
     this.offer = null;
     track('waves_card', { card: id, level: this.cards[id]!, up: o.up, wave: this.wave });
     if (!this.tested && !this.ctx.horde && !this.script) {
       // (the mini-boss's as 'common', the waves 5, 15, 25... cards it took the place of: the table's kinds)
-      const kind: CardPick['kind'] = this.offerCrate === 'epic' ? 'epic' : this.offerCrate === 'metal' ? 'metal' : this.offerLevel > 0 ? 'level' : this.offerAfter !== undefined || this.offerCrate === 'mini' ? 'common' : 'boss';
+      const kind: CardPick['kind'] = this.offerCrate === 'epic' ? 'epic' : this.offerCrate === 'metal' ? 'metal' : this.offerLevel > 0 ? 'level' : this.offerAfter !== undefined || this.offerCrate === 'mini' || this.offerCrate === 'start' ? 'common' : 'boss';
       this.ctx.onCardPicked?.({ wave: this.wave, kind, offered: offer.map((c) => c.id), picked: id, level: this.cards[id]!, up: o.up });
     }
     if (cardDef(id).rarity === 'mythic' && this.counts) achieve('MYTHIC_CARD');
     if (id === 'shadow') this.reviveAllies();
+    // (the Starting Card's level 3: a second choice)
+    if (wasStart && this.startCardsOwed > 0) {
+      this.startCardsOwed--;
+      this.offerCards(undefined, 0, 'start');
+      return;
+    }
     if (this.owedCards) {
       const n = this.owedCards;
       this.owedCards = 0;
@@ -2002,8 +2063,11 @@ export class WavesRun {
     me.parallelShot = card('parallel');
     me.fanShot = card('fan');
     me.pierce = card('pierce');
-    me.critChance = card('crit');
-    me.dodgeChance = card('dodge');
+    me.critChance = card('crit') + CRIT_STEP * lv.crit;
+    me.dodgeChance = Math.min(DODGE_MAX, card('dodge') + DODGE_STEP * lv.dodge);
+    me.critMult = 2 + CRIT_DAMAGE_STEP * lv.critDamage;
+    me.executeBonus = EXECUTE_STEP * lv.execute;
+    if (this.overloadLeft > 0) me.fireBoost *= OVERLOAD.rate;
     me.reflectBlock = card('reflect');
     me.reaper = card('reaper');
     me.phoenixLife = card('phoenix');
@@ -2491,9 +2555,13 @@ export class WavesRun {
 
   /** The Phoenix card: the player rose, a blast of fire around him (the enemies in sight, the crates). */
   private phoenixBlast(): void {
+    this.blastAround(PHOENIX.radius, PHOENIX.lives);
+  }
+
+  /** A blast of fire around the player: the enemies in sight within `radius` lose `lives` of an ordinary one (the Phoenix, Reborn in Fury). */
+  private blastAround(radius: number, lives: number): void {
     const { game, me } = this.ctx;
     const pos = me.currentCF.position.clone();
-    const { radius, lives } = PHOENIX;
     for (const p of this.reds()) {
       if (!p.isAlive) continue;
       const d = Math.hypot(p.currentCF.position.x - pos.x, p.currentCF.position.y - pos.y);
@@ -2695,6 +2763,7 @@ export class WavesRun {
       abilities: [
         ...(this.ctx.levels.dash > 0 ? [{ kind: 'dash' as const, ready: 1 - this.dashWait / DASH_COOLDOWN[this.ctx.levels.dash] }] : []),
         ...(this.ctx.levels.shock > 0 ? [{ kind: 'shock' as const, ready: 1 - this.shockWait / SHOCK_COOLDOWN[this.ctx.levels.shock] }] : []),
+        ...(this.ctx.levels.overload > 0 ? [{ kind: 'overload' as const, ready: 1 - this.overloadWait / OVERLOAD.cooldown[this.ctx.levels.overload], on: this.overloadLeft > 0 }] : []),
       ],
       barrier: me.barrierMax > 0 ? { now: me.barrier, max: me.barrierMax } : null,
       reflector: !this.cards.reflect

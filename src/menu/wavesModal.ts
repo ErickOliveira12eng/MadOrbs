@@ -50,6 +50,14 @@ import {
   demoTop,
   topLevel,
   workshopFactor,
+  CRIT_DAMAGE_STEP,
+  CRIT_STEP,
+  DODGE_STEP,
+  EXECUTE_STEP,
+  OVERLOAD,
+  REBIRTH,
+  REGEN,
+  VAMPIRE,
 } from '../client/wavesProgress';
 import { track } from '../client/analytics';
 import { achievePower } from '../client/achievements';
@@ -91,6 +99,15 @@ export const UPGRADE_ICON: Record<UpgradeID, IconName> = {
   shock: 'radio',
   reroll: 'shuffle',
   magnet: 'magnet',
+  crit: 'target',
+  critDamage: 'star',
+  execute: 'axe',
+  regen: 'heartPlus',
+  dodge: 'feather',
+  vampire: 'droplet',
+  rebirth: 'sunrise',
+  overload: 'batteryCharging',
+  startCard: 'cards',
 };
 
 /** The list's kinds, in order, each in its tab. */
@@ -196,6 +213,25 @@ export function upgradeValue(id: UpgradeID, level: number): string {
       return String(level);
     case 'magnet':
       return num(Math.max(MAGNET_BASE, MAGNET[level]));
+    // (the full game's, Upgrade.full)
+    case 'crit':
+      return pct(CRIT_STEP * level);
+    case 'critDamage':
+      return `×${num(2 + CRIT_DAMAGE_STEP * level, 2)}`;
+    case 'execute':
+      return pct(EXECUTE_STEP * level);
+    case 'regen':
+      return level ? `${num(REGEN[level] * 100, 1)}%/s` : '0%';
+    case 'dodge':
+      return pct(DODGE_STEP * level);
+    case 'vampire':
+      return num(VAMPIRE[level] * 100, 1);
+    case 'rebirth':
+      return level ? `${REBIRTH.immune[level]} s` : '—';
+    case 'overload':
+      return level ? `${OVERLOAD.cooldown[level]} s` : '—';
+    case 'startCard':
+      return level ? t(`up.startCard.v${level}` as 'up.startCard.v1') : '—';
   }
 }
 

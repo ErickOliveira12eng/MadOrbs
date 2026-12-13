@@ -14,7 +14,7 @@
 import { WEAPON_BAZOOKA, WEAPON_CHAIN_GUN, WEAPON_DUAL_MACHINE_GUN, WEAPON_FLAME_THROWER, WEAPON_SMG } from '../sim/constants';
 import { WAVES } from './waves';
 import { BOMBER_DAMAGE, BOMBER_GRENADES, COLLECTOR_ENERGY, GLASS_CRIT, RUNNER_SPEED, SOLDIER_DAMAGE, TANK_ARMOR, type OrbType } from '../sim/orbTypes';
-import { BARRIER_SIZE, BREATHER, DASH_COOLDOWN, SECOND_WIND_LIFE, SHOCK, SHOCK_COOLDOWN, UPGRADE_STEP, startWeapons, type Levels, workshopFactor } from './wavesProgress';
+import { CRIT_DAMAGE_STEP, CRIT_STEP, DODGE_STEP, EXECUTE_STEP, OVERLOAD, REGEN, VAMPIRE, BARRIER_SIZE, BREATHER, DASH_COOLDOWN, SECOND_WIND_LIFE, SHOCK, SHOCK_COOLDOWN, UPGRADE_STEP, startWeapons, type Levels, workshopFactor } from './wavesProgress';
 
 /**
  * The starting weapons against a crowd, the SMG = 1: one target's damage a second (the "Pro" rules: SMG 1.0,
@@ -57,8 +57,12 @@ export function wavesPower(lv: Levels, weapon: number, type: OrbType | null = nu
   // (the grenades get only part of the damage: WAVES.grenadeBonus)
   const bomber = type === 'bomber';
   const grenades = GRENADE_ATTACK * (lv.grenades + (bomber ? BOMBER_GRENADES / 2 : 0)) * (1 + (hit - 1) * WAVES.grenadeBonus) * (bomber ? BOMBER_DAMAGE : 1);
-  const main = (type === 'soldier' ? SOLDIER_DAMAGE : 1) * (type === 'glass' ? 1 + GLASS_CRIT : 1);
-  const attack = (WEAPON_POWER[weapon] ?? 1) * hit * main * workshopFactor('fire', lv.fire) + hit * shock + grenades;
+  // (the critical hits: the Glass's and the Workshop's chance, the Workshop's Critical Damage; the full game's upgrades of
+  // 13/12/2026 each by a rough share: Execution on the last quarter of a life, Overload on its share of the time)
+  const crit = (type === 'glass' ? GLASS_CRIT : 0) + CRIT_STEP * lv.crit;
+  const main = (type === 'soldier' ? SOLDIER_DAMAGE : 1) * (1 + crit * (1 + CRIT_DAMAGE_STEP * lv.critDamage)) * (1 + 0.25 * EXECUTE_STEP * lv.execute);
+  const overload = lv.overload ? 1 + (0.6 * OVERLOAD.seconds * (OVERLOAD.rate - 1)) / OVERLOAD.cooldown[lv.overload] : 1;
+  const attack = (WEAPON_POWER[weapon] ?? 1) * hit * main * workshopFactor('fire', lv.fire) * overload + hit * shock + grenades;
 
   const lives = WAVES.lives + lv.lives;
   const toughness =
@@ -74,10 +78,15 @@ export function wavesPower(lv: Levels, weapon: number, type: OrbType | null = nu
     // the crates' healing: life when a crate gives some
     (1 + 0.25 * UPGRADE_STEP.drops * lv.drops) *
     (1 + (SECOND_WIND_LIFE * lv.secondWind) / lives) *
+    // (the full game's: life back over time and by the kill, blows dodged, a safe respawn)
+    (1 + 4 * REGEN[lv.regen]) *
+    (1 + 5 * VAMPIRE[lv.vampire]) *
+    (1 / (1 - DODGE_STEP * lv.dodge)) *
+    (1 + 0.03 * lv.rebirth) *
     (lives / WAVES.lives);
 
   const growth =
-    (1 + 0.4 * UPGRADE_STEP.luck * lv.luck) * (1 + 0.02 * lv.cap) * (1 + 0.03 * lv.reroll) * (type === 'collector' ? 1 + (COLLECTOR_ENERGY - 1) / 3 : 1);
+    (1 + 0.4 * UPGRADE_STEP.luck * lv.luck) * (1 + 0.02 * lv.cap) * (1 + 0.03 * lv.reroll) * (1 + 0.03 * lv.startCard) * (type === 'collector' ? 1 + (COLLECTOR_ENERGY - 1) / 3 : 1);
   return { power: Math.round(100 * Math.sqrt(attack * toughness) * growth), attack, toughness, growth };
 }
 

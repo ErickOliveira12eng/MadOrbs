@@ -330,6 +330,7 @@ export class HudLayer {
   <div class="h-panel h-slot" data-r="molo"><img data-r="moloImg" alt="Molotov"><div class="cnt"><span data-r="moloN"></span>${slotKey(bindings.throwMolotov)}</div><i class="h-cool" data-r="moloCool" hidden></i></div>
   <div class="h-panel h-slot h-abil" data-r="dash" hidden title="${t('up.dash')}">${ABILITY_ICON.dash}<span class="h-key">${keyLabel(bindings.dash)}</span><i class="h-cool" data-r="dashCool" hidden></i></div>
   <div class="h-panel h-slot h-abil" data-r="shock" hidden title="${t('up.shock')}">${ABILITY_ICON.shock}<span class="h-key">${keyLabel(bindings.shock)}</span><i class="h-cool" data-r="shockCool" hidden></i></div>
+  <div class="h-panel h-slot h-abil" data-r="overload" hidden title="${t('up.overload')}">${ABILITY_ICON.overload}<span class="h-key">${keyLabel(bindings.overload)}</span><i class="h-cool" data-r="overloadCool" hidden></i></div>
   <div class="h-panel h-slot h-abil h-refl" data-r="refl" hidden title="${t('card.reflect')}">${cardIcon('reflect', 'h-abico')}<span class="h-key" data-r="reflLeft"></span><i class="h-cool" data-r="reflCool" hidden></i></div>
 </div>
 <div class="h-abs h-panel h-spec" data-r="spec" hidden>${t('hud.spectating')} <span>${t('hud.specHint')}</span></div>
@@ -898,7 +899,7 @@ export class HudLayer {
    * middle of the screen, the game stopped, the banner under them and the system's cursor. A click or the
    * keys 1, 2, 3 take one (after a moment: the shot that killed the boss must not pick a card by itself).
    */
-  showCards(offer: { id: CardID; level: number; up: number }[], onPick: (i: number) => void, wave?: number, reroll?: { left: number; onReroll: () => void }, levelUp?: number, crate?: 'epic' | 'metal' | 'mini' | 'core'): void {
+  showCards(offer: { id: CardID; level: number; up: number }[], onPick: (i: number) => void, wave?: number, reroll?: { left: number; onReroll: () => void }, levelUp?: number, crate?: 'epic' | 'metal' | 'mini' | 'core' | 'start'): void {
     const cards = offer
       .map(({ id, level, up }, i) => {
         const def = cardDef(id);
@@ -918,8 +919,8 @@ export class HudLayer {
       .join('');
     // (the Horde: a level up's cards)
     // (the Horde: a level up's cards; an epic crate's)
-    const sub = crate === 'core' ? t('final.coreCards') : crate === 'mini' ? t('waves.miniCards') : crate === 'metal' ? t('waves.metalCards') : crate ? t('horde.crateCards') : levelUp ? t('horde.levelSub') : wave === undefined ? t('cards.sub') : t('cards.subWave', { n: wave });
-    const title = crate === 'core' ? t('final.coreDown') : crate === 'mini' ? t('waves.miniDown') : crate === 'metal' ? t('waves.metalCrate') : crate ? t('horde.crateEpic') : levelUp ? t('horde.levelUp', { n: levelUp }) : t('cards.title');
+    const sub = crate === 'start' ? t('up.startCard.desc') : crate === 'core' ? t('final.coreCards') : crate === 'mini' ? t('waves.miniCards') : crate === 'metal' ? t('waves.metalCards') : crate ? t('horde.crateCards') : levelUp ? t('horde.levelSub') : wave === undefined ? t('cards.sub') : t('cards.subWave', { n: wave });
+    const title = crate === 'start' ? t('up.startCard') : crate === 'core' ? t('final.coreDown') : crate === 'mini' ? t('waves.miniDown') : crate === 'metal' ? t('waves.metalCrate') : crate ? t('horde.crateEpic') : levelUp ? t('horde.levelUp', { n: levelUp }) : t('cards.title');
     // The Workshop's Reroll cards: three others (R)
     const swapButton = reroll
       ? `<button type="button" class="h-reroll" data-reroll${reroll.left > 0 ? '' : ' disabled'}><span>${t('cards.reroll', { n: reroll.left })}</span><span class="h-key">R</span></button>`
@@ -1089,6 +1090,19 @@ export class HudLayer {
     this.finaleEl.className = 'h-finale';
     this.finaleEl.innerHTML = '<div class="h-fin-flash"></div><div class="h-fin-bars"></div><div class="h-fin-text"></div>';
     this.root.appendChild(this.finaleEl);
+  }
+
+  /** Wave 50's Core showing up (ClientGame.startCoreIntro): the NUCLEAR ALERT's warning in the middle, red. */
+  finaleAlert(title: string, sub: string): void {
+    const el = this.finaleEl?.querySelector<HTMLElement>('.h-fin-text');
+    if (!el) return;
+    el.innerHTML = `<b>${esc(title)}</b><span>${esc(sub)}</span>`;
+    this.finaleEl!.classList.add('alert', 'banner');
+  }
+
+  /** Its warning going away (the camera on its way back). */
+  finaleAlertOut(): void {
+    this.finaleEl?.classList.add('out');
   }
 
   /** The bomb of the NUCLEAR ALERT (FINAL): a white flash over the screen, on its own. */
@@ -1824,12 +1838,13 @@ export class HudLayer {
   /** The waves' Workshop abilities (Shift, Q) and its recharging shield, over the life bar. */
   private updateAbilities(w: Pick<WavesHud, 'abilities' | 'reflector' | 'barrier'> | null, live: boolean): void {
     const r = this.r;
-    for (const kind of ['dash', 'shock'] as const) {
+    for (const kind of ['dash', 'shock', 'overload'] as const) {
       const a = live ? w?.abilities.find((x) => x.kind === kind) : undefined;
       show(r[kind], !!a);
       if (!a) continue;
       const ready = a.ready >= 1;
       r[kind].classList.toggle('ready', ready);
+      r[kind].classList.toggle('on', !!a.on);
       const cool = r[`${kind}Cool`];
       show(cool, !ready);
       if (!ready) setStyle(cool, '--p', `${Math.round(a.ready * 100)}%`);
@@ -2504,6 +2519,7 @@ const DAMAGE_MAX = 40;
 const ABILITY_ICON = {
   dash: '<svg class="h-abico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12.8 19.6A2 2 0 1 0 14 16H2"/><path d="M17.5 8a2.5 2.5 0 1 1 2 4H2"/><path d="M9.8 4.4A2 2 0 1 1 11 8H2"/></svg>',
   shock: '<svg class="h-abico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"/><path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"/><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"/><path d="M19.1 4.9C23 8.8 23 15.1 19.1 19"/></svg>',
+  overload: '<svg class="h-abico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m11 7-3 5h4l-3 5"/><path d="M14.856 6H16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.935"/><path d="M22 14v-4"/><path d="M5.14 18H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h2.936"/></svg>',
 };
 
 /** The waves' elites' traits before their name (waves.ts): fast, brute, sharpshooter, tank; the nuke bot's bomb; a mini-boss's skull, a kamikaze's flame. */

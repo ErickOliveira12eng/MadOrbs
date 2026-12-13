@@ -9,7 +9,10 @@ import { WEAPON_BAZOOKA, WEAPON_CHAIN_GUN, WEAPON_DUAL_MACHINE_GUN, WEAPON_FLAME
 import { FINAL, PERM_KINDS, expectedLevel, waveSpec, type PermKind } from './waves';
 import { CARDS, type CardID, type CardLevels } from './wavesCards';
 
-export type UpgradeID = 'life' | 'armor' | 'damage' | 'fire' | 'speed' | 'lives' | 'grenades' | 'luck' | 'drops' | 'breather' | 'secondWind' | 'cap' | 'dash' | 'barrier' | 'shock' | 'reroll' | 'magnet';
+export type UpgradeID =
+  | 'life' | 'armor' | 'damage' | 'fire' | 'speed' | 'lives' | 'grenades' | 'luck' | 'drops' | 'breather' | 'secondWind' | 'cap' | 'dash' | 'barrier' | 'shock' | 'reroll' | 'magnet'
+  // (the full game's, 13/12/2026: Upgrade.full)
+  | 'crit' | 'critDamage' | 'execute' | 'regen' | 'dodge' | 'vampire' | 'rebirth' | 'overload' | 'startCard';
 
 /** The Workshop's kinds of upgrade (its list, src/menu/wavesModal.ts): the last three are in the other tab. */
 export type UpgradeGroup = 'attack' | 'defense' | 'survival' | 'abilities' | 'cards' | 'limits';
@@ -22,6 +25,11 @@ export interface Upgrade {
   group: UpgradeGroup;
   /** Only in the Horde's Workshop (src/client/hordeProgress.ts): the Waves' doesn't list it (none since 18/11/2026). */
   horde?: boolean;
+  /**
+   * The full game's (Erick, 06/12/2026 shown locked; 13/12/2026 working, "locked in the demo only"): the demo lists it
+   * with a lock and never sells it (demoTop 0).
+   */
+  full?: boolean;
 }
 
 /** The Workshop's upgrades, in the order of its list. */
@@ -48,7 +56,42 @@ export const UPGRADES: Upgrade[] = [
   // The cards' reroll (Erick, 15/10/2026, after Vampire Survivors): 1 to 3 a run
   { id: 'reroll', costs: [250, 500, 900], group: 'cards' },
   { id: 'cap', costs: [150, 300, 500, 800, 1200, 1800, 2600, 3600], group: 'limits' },
+  // The full game's (Upgrade.full; their numbers below, CRIT_STEP...)
+  { id: 'crit', costs: [150, 280, 450, 700, 1000], group: 'attack', full: true },
+  { id: 'critDamage', costs: [120, 240, 400, 620, 900], group: 'attack', full: true },
+  { id: 'execute', costs: [100, 200, 340, 520, 750], group: 'attack', full: true },
+  { id: 'regen', costs: [150, 300, 500, 750, 1100], group: 'defense', full: true },
+  { id: 'dodge', costs: [120, 240, 400, 620, 900], group: 'defense', full: true },
+  // (Erick, 13/12/2026: "hard to play without the Vampire card", a skill of it)
+  { id: 'vampire', costs: [150, 300, 500, 750, 1100], group: 'survival', full: true },
+  { id: 'rebirth', costs: [200, 400, 700], group: 'survival', full: true },
+  { id: 'overload', costs: [250, 400, 600, 850, 1200], group: 'abilities', full: true },
+  { id: 'startCard', costs: [300, 600, 1000], group: 'cards', full: true },
 ];
+
+/**
+ * The full game's upgrades (Upgrade.full), by level. Critical Hit: +4% chance of a critical hit a level (beside the
+ * cards' and the Glass's: Player.critOdds). Critical Damage: a critical hit does x2, +0.15 a level (Player.critMult).
+ * Execution: hits on an enemy below EXECUTE_BELOW of its life do +5% a level more (Player.executeBonus; bosses too).
+ * Regeneration: REGEN_AFTER seconds unhurt, the life comes back REGEN of the bar a second. Dodge: +2% a level (beside the
+ * card's, DODGE_MAX the sum). Vampire: VAMPIRE points of life a kill (beside the card's, the same rules). Reborn in Fury:
+ * a respawn blasts around (REBIRTH.radius cells, REBIRTH.lives lives of an ordinary enemy of the wave, half the damage
+ * bonuses, like the Phoenix) and leaves him untouchable REBIRTH.immune seconds. Overload: an ability on its own key (E):
+ * OVERLOAD.seconds of OVERLOAD.rate times the attack speed, recharging OVERLOAD.cooldown. Starting Card: a choice of three
+ * cards as the run begins; level 2 the card starts a level higher; level 3 two choices.
+ */
+export const CRIT_STEP = 0.04;
+export const CRIT_DAMAGE_STEP = 0.15;
+export const EXECUTE_STEP = 0.05;
+export const EXECUTE_BELOW = 0.25;
+export const REGEN = [0, 0.01, 0.015, 0.02, 0.025, 0.03];
+export const REGEN_AFTER = 3;
+export const DODGE_STEP = 0.02;
+export const DODGE_MAX = 0.4;
+// (a share of the bar, as the card's CARD_LEVELS.vampire: 0.4 to 2 points of 100 a kill)
+export const VAMPIRE = [0, 0.004, 0.008, 0.012, 0.016, 0.02];
+export const REBIRTH = { radius: 3.5, lives: [0, 2, 2.5, 3], immune: [0, 3, 4, 5] };
+export const OVERLOAD = { seconds: 5, rate: 2, cooldown: [0, 40, 35, 31, 28, 25] };
 
 /** The Waves' Workshop's upgrades (the Horde's lists them all). */
 export const WAVES_UPGRADES = UPGRADES.filter((u) => !u.horde);
@@ -123,7 +166,7 @@ export const SECOND_WIND_LIFE = 0.5;
 
 export type Levels = Record<UpgradeID, number>;
 
-export const NO_LEVELS: Levels = { life: 0, armor: 0, damage: 0, fire: 0, speed: 0, lives: 0, grenades: 0, luck: 0, drops: 0, breather: 0, secondWind: 0, cap: 0, dash: 0, barrier: 0, shock: 0, reroll: 0, magnet: 0 };
+export const NO_LEVELS: Levels = { life: 0, armor: 0, damage: 0, fire: 0, speed: 0, lives: 0, grenades: 0, luck: 0, drops: 0, breather: 0, secondWind: 0, cap: 0, dash: 0, barrier: 0, shock: 0, reroll: 0, magnet: 0, crit: 0, critDamage: 0, execute: 0, regen: 0, dodge: 0, vampire: 0, rebirth: 0, overload: 0, startCard: 0 };
 
 /**
  * What only the Workshop gives. The run's limits: each permanent power-up of a run stops at
@@ -562,6 +605,7 @@ export function resetWorkshop(): (WavesProgress & { fee: number; back: number })
  * game's, shown locked).
  */
 export function demoTop(u: Upgrade): number {
+  if (u.full) return 0;
   return u.group === 'abilities' ? Math.min(u.costs.length, DEMO_ABILITY_LEVELS) : u.costs.length;
 }
 
