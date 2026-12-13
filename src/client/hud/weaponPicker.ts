@@ -57,6 +57,18 @@ export interface ToolRow {
   tone?: string;
 }
 
+/** The waves' pause's content (HudLayer.pauseView). */
+export interface PauseView {
+  wave: number;
+  /** The run so far: kills, level, record, Cores (cls: a tone). */
+  facts: { label: string; value: string; cls?: string }[];
+  /** The stats' grid, as the Tab shows it (HTML). */
+  stats: string;
+  /** The cards: their icon (HTML), level text, pips (0: no pips, the level text instead) and what they do now. */
+  cards: { id: string; icon: string; name: string; rarity: string; rarityName: string; level: string; pips: number; on: number; desc: string }[];
+  perms: { icon: string; name: string; level: string; full: boolean }[];
+}
+
 /**
  * The testers' tools beside the waves' pause screen (the DEBUG_USER_IDS accounts, WavesRun): a wave to jump
  * to; every card at any level; the crates' power-ups (the permanent ones at a level, the others taken at
@@ -101,9 +113,12 @@ export class WeaponPicker {
   onFeedback: (() => void) | null = null;
   /** The testers' tools beside the pause screen, or null. */
   tools: PauseTools | null = null;
-  /** The player's stats under the pause screen's buttons (the waves: the Tab's panel), or null for the plain card. */
-  pauseStats: (() => string | null) | null = null;
-  private statsHtml: string | null = null;
+  /** The waves' run and build for the pause's two columns (HudLayer.pauseView), or null for the plain card. */
+  pauseView: (() => PauseView | null) | null = null;
+  /** What the pause shows now (redrawn when it changes: a tester's tool), its tab and the card whose text is open. */
+  private viewKey = '';
+  private pauseTab: 'cards' | 'perms' = 'cards';
+  private pauseCard = '';
   /** The tools' wave to jump to (0: the next one), and the one asked for (it begins when the game goes on). */
   private toolWave = 0;
   private toolQueued = 0;
@@ -145,6 +160,11 @@ export class WeaponPicker {
       const v = this.el.querySelector('[data-sens-v]');
       if (v) v.textContent = `${num(mouseSensitivity(), 2)}×`;
     });
+    // The pause's cards: the one under the mouse tells what it does
+    this.el.addEventListener('mouseover', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLElement>('[data-act="pcard"]');
+      if (b) this.showCard(b.dataset.id ?? '');
+    });
     this.el.addEventListener('click', (e) => {
       const b = (e.target as HTMLElement).closest<HTMLElement>('[data-act]');
       if (!b) return;
@@ -158,6 +178,13 @@ export class WeaponPicker {
           break;
         case 'back':
           this.hide();
+          break;
+        case 'ptab':
+          this.pauseTab = b.dataset.tab === 'perms' ? 'perms' : 'cards';
+          this.render();
+          break;
+        case 'pcard':
+          this.showCard(b.dataset.id ?? '');
           break;
         case 'feedback':
           this.onFeedback?.();
@@ -280,13 +307,14 @@ export class WeaponPicker {
     this.setVisible(!this.visible);
   }
 
-  /** The Waves' pause's tip (tips.ts), a new one each time it opens; none elsewhere (pauseStats: the Waves'). */
+  /** The Waves' pause's tip (tips.ts), a new one each time it opens; none elsewhere (pauseView: the Waves'). */
   private pauseTip = '';
 
   private setVisible(v: boolean): void {
     if (this.visible === v) return;
     this.visible = v;
-    if (v) this.pauseTip = this.pauseOnly && this.pauseStats?.() != null ? pickTip() : '';
+    if (v) this.pauseTip = this.pauseOnly && this.pauseView?.() != null ? pickTip() : '';
+    if (v) this.pauseCard = '';
     // The tools start again from the wave being fought (a jump asked for begins as the game goes on)
     if (!v) {
       this.toolWave = this.toolQueued = 0;
@@ -320,18 +348,9 @@ export class WeaponPicker {
     if (this.pauseOnly) {
       // The tools' list stays where it was scrolled to (every click draws it again)
       const scrolled = this.el.querySelector('.h-tools')?.scrollTop ?? 0;
-      this.statsHtml = this.pauseStats?.() ?? null;
-      const stats = this.statsHtml !== null;
-      this.el.innerHTML =
-        `<div class="h-pickin pause${this.tools ? ' tools' : ''}${stats ? ' stats' : ''}">${this.toolsPanel()}<div class="h-pausecard">` +
-        // (no mode and map over it, 26/11/2026, Erick: the Waves' pause said "Team Deathmatch · CTF-Invaders")
-        `<div class="h-ptitle"><h2>${t('pause.title')}</h2><p class="sub">${t('pause.sub')}</p></div><div class="h-pfoot">` +
-        `<button type="button" class="h-ghost danger" data-act="quit">${t('pick.quit')}</button>` +
-        this.crosshairButton() +
-        // (the demo: "O que está achando?", the feedback box over the pause)
-        (DEMO && this.onFeedback ? `<button type="button" class="h-ghost fb-ask" data-act="feedback">${t('feedback.button')}</button>` : '') +
-        `<button type="button" class="h-play" data-act="back">${t('pick.back')} <span class="h-key">${keyLabel(bindings.pause)}</span></button>` +
-        `</div>${this.pauseTip ? tipLine(this.pauseTip, 'h-tip') : ''}${stats ? `<div class="h-pstats">${this.statsHtml}</div>` : ''}</div></div>`;
+      const view = this.pauseView?.() ?? null;
+      this.viewKey = view ? JSON.stringify(view) : '';
+      this.el.innerHTML = view ? this.pauseB(view) : this.pausePlain();
       const panel = this.el.querySelector('.h-tools');
       if (panel) panel.scrollTop = scrolled;
       return;
@@ -414,15 +433,81 @@ export class WeaponPicker {
 
   /** Every frame while the pause screen shows: its stats as they are now (a tester's tool changes them). */
   updateStats(): void {
-    if (!this.visible || !this.pauseOnly || this.tab === 'room') return;
-    const html = this.pauseStats?.() ?? null;
-    if (html === this.statsHtml) return;
-    const slot = this.el.querySelector('.h-pstats');
-    if (html === null || !slot) this.render();
-    else {
-      this.statsHtml = html;
-      slot.innerHTML = html;
+    if (!this.visible || !this.pauseOnly || this.tab === 'room' || this.crosshairView) return;
+    const view = this.pauseView?.() ?? null;
+    if ((view ? JSON.stringify(view) : '') !== this.viewKey) this.render();
+  }
+
+  /** The pause without the waves' build (the Vesuvius, the tutorials): a card with the title and the buttons. */
+  private pausePlain(): string {
+    return (
+      `<div class="h-pickin pause${this.tools ? ' tools' : ''}">${this.toolsPanel()}<div class="h-pausecard">` +
+      // (no mode and map over it, 26/11/2026, Erick: the Waves' pause said "Team Deathmatch · CTF-Invaders")
+      `<div class="h-ptitle"><h2>${t('pause.title')}</h2><p class="sub">${t('pause.sub')}</p></div><div class="h-pfoot">` +
+      `<button type="button" class="h-ghost danger" data-act="quit">${t('pick.quit')}</button>` +
+      this.crosshairButton() +
+      (DEMO && this.onFeedback ? `<button type="button" class="h-ghost fb-ask" data-act="feedback">${t('feedback.button')}</button>` : '') +
+      `<button type="button" class="h-play" data-act="back">${t('pick.back')} <span class="h-key">${keyLabel(bindings.pause)}</span></button>` +
+      `</div></div></div>`
+    );
+  }
+
+  /**
+   * The waves' pause (Erick, 13/12/2026, version B of the board "Mad Orbs · Pausa"): on the left the wave, the run's
+   * facts and the buttons stacked, the tip at the bottom; on the right the stats, a tab for the cards (icon, name, level
+   * pips; the one under the mouse tells what it does in a strip at the bottom) and one for the run's upgrades.
+   */
+  private pauseB(v: PauseView): string {
+    const facts = v.facts.map((f) => `<div class="${f.cls ?? ''}"><span>${esc(f.label)}</span><b>${esc(f.value)}</b></div>`).join('');
+    const left =
+      `<div class="h-pbl"><div class="h-pbtitle"><span class="h-label">${t('pause.title')}</span>` +
+      `<h2>${t('waves.label')} <em>${v.wave}</em></h2></div><div class="h-pbfacts">${facts}</div><div class="h-pbbtns">` +
+      `<button type="button" class="h-play" data-act="back">${t('pick.back')} <span class="h-key">${keyLabel(bindings.pause)}</span></button>` +
+      this.crosshairButton() +
+      (DEMO && this.onFeedback ? `<button type="button" class="h-ghost fb-ask" data-act="feedback">${t('feedback.button')}</button>` : '') +
+      `<button type="button" class="h-ghost danger" data-act="quit">${t('pick.quit')}</button></div>` +
+      `${this.pauseTip ? tipLine(this.pauseTip, 'h-tip') : ''}</div>`;
+    const tab = (id: 'cards' | 'perms', label: string, n: number) =>
+      `<button type="button" class="${this.pauseTab === id ? 'on' : ''}" data-act="ptab" data-tab="${id}" aria-pressed="${this.pauseTab === id}">${label} <b>${n}</b></button>`;
+    let body: string;
+    if (this.pauseTab === 'perms') {
+      body = v.perms.length
+        ? `<div class="h-pbperms">${v.perms.map((p) => `<div class="h-wsp${p.full ? ' full' : ''}"><img src="${p.icon}" alt="" /><span>${esc(p.name)}</span><b>${esc(p.level)}</b></div>`).join('')}</div>`
+        : `<div class="h-wsnone">${t('wstats.none')}</div>`;
+    } else {
+      if (!v.cards.some((c) => c.id === this.pauseCard)) this.pauseCard = v.cards[0]?.id ?? '';
+      body = v.cards.length
+        ? `<div class="h-pbcards">${v.cards
+            .map((c) => {
+              const pips = c.pips
+                ? `<span class="pips">${Array.from({ length: c.pips }, (_, i) => `<i class="${i < c.on ? 'on' : ''}"></i>`).join('')}</span>`
+                : `<em>${esc(c.level)}</em>`;
+              return `<button type="button" class="h-pbcard ${c.rarity}${c.id === this.pauseCard ? ' sel' : ''}" data-act="pcard" data-id="${c.id}">${c.icon}<span class="nm">${esc(c.name)}</span>${pips}</button>`;
+            })
+            .join('')}</div><div class="h-pbdetail" data-pdetail>${this.cardDetail(v)}</div>`
+        : `<div class="h-wsnone">${t('wstats.none')}</div>`;
     }
+    const right =
+      `<div class="h-pbr"><h3>${t('wstats.title')}</h3>${v.stats}` +
+      `<div class="h-pbtabs">${tab('cards', t('wstats.cards'), v.cards.length)}${tab('perms', t('waves.upgrades'), v.perms.length)}</div>${body}</div>`;
+    return `<div class="h-pickin pause b${this.tools ? ' tools' : ''}">${this.toolsPanel()}<div class="h-pauseb">${left}${right}</div></div>`;
+  }
+
+  /** The strip under the cards: what the one picked (or under the mouse) does at its level. */
+  private cardDetail(v: PauseView): string {
+    const c = v.cards.find((x) => x.id === this.pauseCard);
+    if (!c) return '';
+    return `<div class="h-pbdcard ${c.rarity}">${c.icon}<div><b>${esc(c.name)} <em>${esc(c.rarityName)} · ${esc(c.level)}</em></b><small>${esc(c.desc)}</small></div></div>`;
+  }
+
+  private showCard(id: string): void {
+    if (!id || id === this.pauseCard) return;
+    this.pauseCard = id;
+    const view = this.pauseView?.();
+    const slot = this.el.querySelector('[data-pdetail]');
+    if (!view || !slot) return;
+    slot.innerHTML = this.cardDetail(view);
+    for (const b of this.el.querySelectorAll<HTMLElement>('.h-pbcard')) b.classList.toggle('sel', b.dataset.id === id);
   }
 
   /** The tools' wave to jump to: the one picked, else the next. */

@@ -695,7 +695,7 @@ export const ja: Partial<Record<Key, string>> = {
   'card.drone': "戦闘ドローン",
   'card.drone.desc': "ドローンがあなたの周りを回り、一番近い敵を自動で撃つ。ドローン: {v}",
   'card.homing': "誘導ミサイル",
-  'card.homing.desc': "6 秒ごとにあなたからミサイルが一番近い敵へ飛ぶ。ミサイル: {v}",
+  'card.homing.desc': "5 秒ごとにあなたからミサイルが一番近い敵へ飛ぶ。ミサイル: {v}",
   'horde.crateRare': "レアな箱!",
   'horde.crateEpic': "エピックな箱!",
   'horde.crateEnergy': "地面に大きなエネルギー",

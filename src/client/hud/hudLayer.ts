@@ -42,7 +42,7 @@ import type { ViewRect } from '../view';
 import { HudArt, type OrbPictureFn } from './hudArt';
 import { esc, mouseIcon, pingColor, plain, signalIcon, weaponIcon } from './icons';
 import { bindings, keyLabel } from '../input';
-import { WeaponPicker } from './weaponPicker';
+import { WeaponPicker, type PauseView } from './weaponPicker';
 import { CROSSHAIR_SIZES, crosshair as crosshairLook, crosshairShapes, type Crosshair } from '../crosshair';
 import { enabledPrimaries, enabledSecondaries, weaponInfo } from './weaponInfo';
 
@@ -266,12 +266,11 @@ export class HudLayer {
     for (const el of this.stage.querySelectorAll<HTMLElement>('[data-r]')) this.r[el.dataset.r!] = el;
     this.picker = new WeaponPicker(this.stage, this.art);
     this.picker.canSpectate = !opts.online;
-    // The waves' pause screen: the Tab's stats under its buttons (Erick, 02/11/2026)
-    this.picker.pauseStats = () => {
+    // The waves' pause screen: the run and the player's build in two columns (Erick, 13/12/2026: version B of the board)
+    this.picker.pauseView = () => {
       const f = this.lastFrame;
       if (!f?.waves || f.waves.over) return null;
-      const s = this.wavesStats(f);
-      return `<div class="h-pshead"><h3>${t('wstats.title')}</h3><p>${s.sub}</p></div>${s.body}`;
+      return this.pauseView(f);
     };
     this.ready = this.art.load().then(() => {
       for (const [key, name] of [['grenImg', 'grenade'], ['moloImg', 'molotov']] as const) {
@@ -1194,7 +1193,7 @@ export class HudLayer {
    * damage, attack speed, speed, defence, critical, dodge), the run's upgrades by name and level, the cards with what
    * each one does at its level; `sub` is the line under the title (the wave, the kills, the record).
    */
-  private wavesStats(f: HudFrame): { sub: string; body: string } {
+  private wavesStats(f: HudFrame): { sub: string; grid: string; body: string } {
     const w = f.waves!;
     const me = f.me;
     const x = (v: number) => `×${num(Math.round(v * 100) / 100)}`;
@@ -1226,12 +1225,48 @@ export class HudLayer {
           })
           .join('')
       : `<div class="h-wsnone">${t('wstats.none')}</div>`;
+    const grid = `<div class="h-wsgrid">${stats}</div>`;
     return {
       sub: `${t('waves.label')} ${w.wave} · ${t(w.kills === 1 ? 'end.oneKill' : 'end.kills', { n: w.kills })}${w.record ? ` · ${t('waves.record', { n: w.record })}` : ''}`,
+      grid,
       body:
-        `<div class="h-wsgrid">${stats}</div>` +
+        grid +
         `<div class="h-wscols"><section><h3>${t('waves.upgrades')}</h3><div class="h-wsperms">${perms}</div></section>` +
         `<section><h3>${t('wstats.cards')}</h3><div class="h-wscards">${cards}</div></section></div>`,
+    };
+  }
+
+  /**
+   * The waves' pause (WeaponPicker.renderPauseB): the run's facts for the left column, the stats as the Tab shows them,
+   * the cards (icon, level pips, what each one does at its level) and the run's upgrades for the right one's two tabs.
+   */
+  private pauseView(f: HudFrame): PauseView {
+    const w = f.waves!;
+    const stats = this.wavesStats(f).grid;
+    const facts: PauseView['facts'] = [{ label: t('demo.kills'), value: bigNum(w.kills) }];
+    if (w.horde) facts.push({ label: t('vesuvius.levelLabel'), value: String(w.horde.level) });
+    if (w.record) facts.push({ label: t('account.record'), value: `${t('waves.label')} ${w.record}` });
+    if (w.cores) facts.push({ label: t('workshop.cores'), value: `+${bigNum(w.cores)}`, cls: 'cores' });
+    return {
+      wave: w.wave,
+      facts,
+      stats,
+      cards: w.cards.map((c) => {
+        const def = cardDef(c.id);
+        const capped = def.max !== Infinity && def.max <= 6;
+        return {
+          id: c.id,
+          icon: cardIcon(c.id, 'h-pcico'),
+          name: t(`card.${c.id}`),
+          rarity: def.rarity,
+          rarityName: t(`cards.${def.rarity}` as Key),
+          level: capped ? `${c.level}/${def.max}` : t('waves.permLevel', { n: c.level }),
+          pips: capped ? def.max : 0,
+          on: c.level,
+          desc: t(`card.${c.id}.desc`, { v: cardValue(c.id, c.level) }),
+        };
+      }),
+      perms: w.perms.map((p) => ({ icon: powerIconUrl(p.kind), name: t(`power.${p.kind}` as Key), level: t('waves.permLevel', { n: p.level }), full: p.full })),
     };
   }
 
