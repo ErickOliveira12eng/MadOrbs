@@ -65,10 +65,10 @@ export const WAVES = {
    * Life packs: what one gives back (half elsewhere) and the chance a fallen bot drops one (always
    * elsewhere; the boss always does). 7% since 19/10/2026 (Erick, a test: a fifth of the 35% it was, the life comes
    * from the crates instead, more often when the player is hurt: lowLife). Grenades: none from the fallen, only the
-   * crates' (they dropped one at this same chance).
+   * crates' (they dropped one at this same chance). 5% since 13/12/2026 (Erick: the Vampire is in the Workshop now).
    */
   lifePackHeal: 0.25,
-  lifePackChance: 0.07,
+  lifePackChance: 0.05,
   /**
    * The chance a fallen bot drops its weapon: the life pack's (01/11/2026, Erick: the floor filled with weapons; it was
    * always, as in the original). The boss still always drops its own.

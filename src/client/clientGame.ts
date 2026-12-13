@@ -206,7 +206,9 @@ export interface ClientGameOptions {
 
 /** The demo's finale (ClientGame.startFinale), in real seconds: the slow motion, the camera, the chain, the player, the end. */
 /** Wave 50's Core showing up (ClientGame.startCoreIntro), in real seconds. */
-const CORE_INTRO = { slow: 0.05, slowIn: 0.35, camIn: 1.1, text: 0.7, back: 4.2, end: 5.2 };
+const CORE_INTRO = { slow: 0.05, slowIn: 0.35, camIn: 1.4, text: 0.7, back: 4.2, end: 5.4, zoom: 1.3 };
+/** The NUCLEAR ALERT's last seconds (FINAL): the nuke's siren every second from `from` seconds left, every half a second from `fast`. */
+const NUKE_ALARM = { from: 20, fast: 10 };
 
 const FINALE = { slow: 0.22, slowIn: 0.5, zoom: 0.6, zoomIn: 1.8, chainFrom: 0.7, chainTo: 2.6, player: 3, banner: 3.5, end: 8 };
 
@@ -1603,7 +1605,9 @@ export class ClientGame {
    * camera goes to the Core and back, the bars and the warning over the screen. Real-time clock; the alert's clock barely
    * moves meanwhile (the game's time).
    */
-  private coreIntro: { at: Vec3; start: number; scale: number; cam: number; shown: boolean } | null = null;
+  private coreIntro: { at: Vec3; start: number; scale: number; zoom: number; shown: boolean } | null = null;
+  /** The NUCLEAR ALERT's next siren, in its seconds left (NUKE_ALARM). */
+  private alarmNext: number | null = null;
 
   /** The demo's finale or the Core's scene: no pause, no input, no heartbeat. */
   private get cinema(): boolean {
@@ -1612,7 +1616,7 @@ export class ClientGame {
 
   private startCoreIntro(at: Vec3): void {
     this.hud.picker.hide();
-    this.coreIntro = { at, start: performance.now(), scale: 1, cam: 0, shown: false };
+    this.coreIntro = { at, start: performance.now(), scale: 1, zoom: this.cam.zoom, shown: false };
     this.hud.finale(true);
     audio.play(this.sounds.siren, 255);
   }
@@ -1631,20 +1635,19 @@ export class ClientGame {
       this.cam.viewShake = Math.max(this.cam.viewShake, 0.7);
     }
     if (s >= I.back && C.shown) this.hud.finaleAlertOut();
-    // The camera keeps its pace while the game is slowed (its ticks are the game's)
-    C.cam += dt * (1 - C.scale);
-    while (C.cam >= TICK) {
-      C.cam -= TICK;
-      this.cam.tick(TICK, this.me);
-    }
     if (s >= I.end) {
+      this.cam.setZoom(C.zoom);
       this.coreIntro = null;
       this.hud.finale(false);
     }
   }
 
-  /** The camera's target during the Core's scene: there and back. */
-  private aimCoreIntro(): void {
+  /**
+   * The camera during the Core's scene: there and back, pulling up a little (CORE_INTRO.zoom). Moved every drawn frame
+   * with the frame's time (13/12/2026, Erick: it ran at ~10 fps: its 30 Hz steps were drawn with the slowed game's
+   * in-between, which barely moves), never by the game's ticks.
+   */
+  private aimCoreIntro(dt: number): void {
     const C = this.coreIntro!;
     const s = (performance.now() - C.start) / 1000;
     const I = CORE_INTRO;
@@ -1654,6 +1657,20 @@ export class ClientGame {
     const k = ease(go) * (1 - ease(back));
     const look = this.cam.camLookAt;
     look.set(look.x + (C.at.x - look.x) * k, look.y + (C.at.y - look.y) * k, look.z);
+    this.cam.setZoom(C.zoom * (1 + (I.zoom - 1) * k));
+    this.cam.tick(Math.min(dt, 0.05), this.me);
+  }
+
+  /** The NUCLEAR ALERT's last seconds (Erick, 13/12/2026): the nuke's siren, faster at the very end (NUKE_ALARM). */
+  private nukeAlarm(): void {
+    const left = this.waves?.finalLeft;
+    if (left == null || left <= 0 || left > NUKE_ALARM.from) {
+      this.alarmNext = null;
+      return;
+    }
+    if (this.alarmNext !== null && left > this.alarmNext) return;
+    audio.play(this.sounds.weapon[WEAPON_NUCLEAR], 255);
+    this.alarmNext = left - (left <= NUKE_ALARM.fast ? 0.5 : 1);
   }
 
   private readonly onAway = (): void => {
@@ -1689,7 +1706,7 @@ export class ClientGame {
 
     // Client::render: the camera target follows the babo and the aim point
     this.cam.followPlayer(this.me);
-    if (this.coreIntro) this.aimCoreIntro();
+    if (this.coreIntro) this.aimCoreIntro(dt);
     while (this.acc >= TICK && this.running) {
       this.tick();
       this.acc -= TICK;
@@ -1698,7 +1715,7 @@ export class ClientGame {
     // Paused: the last tick as it stands. Between the last two ticks it would keep flickering back and
     // forth (the boss's blast shaking the view, the babos that were moving)
     const alpha = this.paused ? 1 : this.acc / TICK;
-    this.cam.apply(alpha);
+    this.cam.apply(this.coreIntro ? 1 : alpha);
 
     // GameRender.cpp: find the mouse position on the ground with the current camera
     const w = this.container.clientWidth;
@@ -1853,8 +1870,9 @@ export class ClientGame {
         : undefined;
     // Debug zoom: the wheel (a notch is about 15%), offline only: online it would show more than the others see
     if (this.opts.debugZoom && !this.online && input.wheel) this.cam.setZoom(this.cam.zoom * Math.pow(1.0015, input.wheel));
-    this.cam.tick(TICK, me, spectator);
+    if (!this.coreIntro) this.cam.tick(TICK, me, spectator);
     audio.setListener(this.cam.camPos);
+    this.nukeAlarm();
     input.endTick();
   }
 
