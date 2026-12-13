@@ -198,8 +198,8 @@ export function skinWave(skin: string): number | null {
 
 /** The next milestone above the record, or null when all were reached. */
 export function nextMilestone(record: number): Milestone | null {
-  // (none past the last wave of the full game, FINAL: those would never come)
-  return MILESTONES.find((m) => m.wave > record && demoGives(m) && (DEMO || m.wave <= FINAL.wave)) ?? null;
+  // (none past the last wave of the full game, FINAL, before it was won: the endless waves after it bring them)
+  return MILESTONES.find((m) => m.wave > record && demoGives(m) && (DEMO || m.wave <= FINAL.wave || record >= FINAL.wave)) ?? null;
 }
 
 /** The demo gives this milestone: a weapon before its last wave, an Orb or a crown up to it (the rest: the full game). */

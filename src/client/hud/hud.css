@@ -3398,6 +3398,19 @@
   background-clip: text;
 }
 
+.h-campend .victory-ask {
+  display: grid;
+  gap: 4px;
+  margin: 18px auto 4px;
+  max-width: 460px;
+  font: 700 15px var(--h-ui);
+  color: var(--h-muted);
+}
+.h-campend .victory-ask b {
+  font: 400 26px/1.1 var(--h-display);
+  color: #fff;
+}
+
 .h-campend .lvl {
   margin-top: 6px;
   color: var(--h-muted);

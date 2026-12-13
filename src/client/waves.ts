@@ -533,8 +533,9 @@ export const BOSS_MOVE = {
 
 /**
  * The end of the Waves (Erick, 13/12/2026: "infinite waves" left a run with no goal; the genre's own, the Death at 30
- * minutes, a run of ~25 minutes up to it): wave `wave` is the last one, and its boss is the final instead of the
- * Summoner. A NUCLEAR ALERT runs `seconds` (it never stops, not even while the player is dead): two towers stand on
+ * minutes): wave `wave` is the last one (50 for a few hours of that day, then 100, Erick: the game ends on 100, what came
+ * after 100 comes after 50, and the towers only there), its boss the final instead of the Summoner. Won, the player is
+ * asked whether to go on into the endless waves (as Balatro after its ante 8: the victory counts either way). A NUCLEAR ALERT runs `seconds` (it never stops, not even while the player is dead): two towers stand on
  * each side of the map (`towers`, stood still, their gun and their missiles), and once both fell the Core in the middle
  * (`core`: a huge Orb that never moves, as the Vesuvius, with missiles, lava bombs and a ring of fire, a shock wave and
  * orbital beams to step back from: BOSS_MOVE.pulse and .orbital). The Core down is the victory (the run ends, a
@@ -544,15 +545,15 @@ export const BOSS_MOVE = {
  * The demo's build never gets here (it ends on wave 20), nor the Horde.
  */
 export const FINAL = {
-  wave: 50,
+  wave: 100,
   seconds: 180,
   crowd: 18,
   towers: [
     { x: 4.2, y: 14 },
     { x: 35, y: 9.5 },
   ],
-  tower: { radius: 0.85, life: 0.6, weapon: WEAPON_DUAL_MACHINE_GUN, moves: ['missiles'] as BossMove[], cycle: 0, skin: 'skin21', tint: { redDecal: [0.55, 0.58, 0.62], greenDecal: [0.95, 0.2, 0.1], blueDecal: [0.12, 0.12, 0.14] } as Omit<SkinInfo, 'skin'> },
-  core: { x: 24.8, y: 10.4, radius: 1.35, life: 1.8, moves: ['missiles', 'pulse', 'fire', 'orbital'] as BossMove[], cycle: 1, skin: 'skin25', tint: { redDecal: [1, 0.5, 0.06], greenDecal: [0.32, 0.03, 0.01], blueDecal: [1, 0.86, 0.25] } as Omit<SkinInfo, 'skin'> },
+  tower: { radius: 0.85, life: 0.6, weapon: WEAPON_DUAL_MACHINE_GUN, moves: ['missiles', 'fire'] as BossMove[], cycle: 1, skin: 'skin21', tint: { redDecal: [0.55, 0.58, 0.62], greenDecal: [0.95, 0.2, 0.1], blueDecal: [0.12, 0.12, 0.14] } as Omit<SkinInfo, 'skin'> },
+  core: { x: 24.8, y: 10.4, radius: 1.35, life: 1.8, moves: ['missiles', 'pulse', 'fire', 'orbital'] as BossMove[], cycle: 2, skin: 'skin25', tint: { redDecal: [1, 0.5, 0.06], greenDecal: [0.32, 0.03, 0.01], blueDecal: [1, 0.86, 0.25] } as Omit<SkinInfo, 'skin'> },
   cores: 400,
 };
 

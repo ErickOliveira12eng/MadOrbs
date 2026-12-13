@@ -183,6 +183,11 @@ export interface WavesContext {
   bossName: (kind: BossKind | 'tower' | 'core') => string;
   /** The end of the Waves (FINAL): the Core woke up (both towers down), or the bomb dropped on the player. */
   onFinal?: (what: 'core' | 'nuke', at: Vec3) => void;
+  /**
+   * The Waves won, after the finale: ask whether to go on into the endless waves (WavesRun.goEndless) or end the run
+   * (WavesRun.finishWon). Without it, the run ends.
+   */
+  onVictory?: () => void;
   /** Sounds of the bosses' attacks (src/client/wavesBoss.ts): a rocket or a lava bomb leaves, a beam lights up. */
   onBossLaunch?: (position: Vec3) => void;
   onBossBeam?: (position: Vec3) => void;
@@ -1327,10 +1332,14 @@ export class WavesRun {
   } | null = null;
   private won = false;
   private nuked = false;
+  /** Won and the player chose to go on: the endless waves (no other end but dying). */
+  endless = false;
+  /** The victory's question on the screen: the run stands still. */
+  awaitingChoice = false;
 
   /** This wave is the last one: the full game's Waves (never the demo, the Horde, the tutorial). */
   private get finalWave(): boolean {
-    return !DEMO && !this.ctx.horde && !this.script && this.wave === FINAL.wave;
+    return !DEMO && !this.ctx.horde && !this.script && !this.endless && this.wave === FINAL.wave;
   }
 
   /** The towers and the Core standing (the end of the Waves): tools/waves-sim.ts's pilot goes for them. */
@@ -1490,9 +1499,32 @@ export class WavesRun {
       at,
       targets: () => this.ctx.game.players.filter((p): p is Player => !!p && p.isAlive && p !== this.ctx.me).sort((a, b) => d(a) - d(b)),
       remove: (p) => this.remove(p),
-      done: () => this.end(),
+      done: () => {
+        if (!this.ctx.onVictory) return this.end();
+        this.awaitingChoice = true;
+        this.ctx.onVictory();
+      },
       victory: true,
     });
+  }
+
+  /** The victory's question: go on into the endless waves (the victory counts all the same at the end). */
+  goEndless(): void {
+    if (!this.awaitingChoice) return;
+    this.awaitingChoice = false;
+    this.endless = true;
+    this.finale = false;
+    this.phase = 'break';
+    this.breakLeft = breakAfter(FINAL.wave);
+    this.dropCrates(WAVES.crates.perBreak);
+    track('waves_final', { phase: 'endless' });
+  }
+
+  /** The victory's question: the run ends here, won. */
+  finishWon(): void {
+    if (!this.awaitingChoice) return;
+    this.awaitingChoice = false;
+    this.end();
   }
 
   private spawnBoss(): void {

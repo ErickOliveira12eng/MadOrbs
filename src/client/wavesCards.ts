@@ -73,7 +73,7 @@ export const CARDS: CardDef[] = [
   { id: 'phoenix', rarity: 'mythic', max: 3, from: 100 },
   { id: 'orbital', rarity: 'mythic', max: 3, from: 100 },
   // The Horde's own (Erick, 15/11/2026: things that fire by themselves, things turning around him)
-  { id: 'blades', rarity: 'common', max: 5, horde: true, waves: 101 },
+  { id: 'blades', rarity: 'common', max: 5, horde: true, waves: 51 },
   { id: 'nova', rarity: 'common', max: 5, horde: true, waves: 1 },
   { id: 'aura', rarity: 'common', max: 5, horde: true },
   // (in the Waves too since 29/11/2026, Erick: more epics, the Shadow came too often)
@@ -115,7 +115,9 @@ const RARITY_WEIGHT: Record<Rarity, number> = { common: 70, epic: 25, legendary:
  * once a wave, the blow that would kill him leaves him its share of his life, with a blast of fire around (PHOENIX);
  * Orbital: beams from the sky turn around him now and then, through the walls (ORBITAL).
  */
-export const MYTHIC_FROM = 100;
+// (100 until 13/12/2026, when the Waves got their end on wave 100: Erick, what came after 100 comes after 50; the boss of
+// wave 50 down is the first offer with them)
+export const MYTHIC_FROM = 50;
 
 /**
  * What a card does at a level (1..max): Double shot, chance of a second volley right after (more on one

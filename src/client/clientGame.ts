@@ -496,6 +496,20 @@ export class ClientGame {
       },
       onBomb: (position) => this.effects.spawnExplosion(position, new Vec3(0, 0, 1), 4),
       onDemoFinale: (finale) => this.startFinale(finale),
+      // The Waves won: go on into the endless waves, or end the run here (the victory counts either way)
+      onVictory: () => {
+        this.input.exitPointerLock();
+        this.renderer.domElement.style.cursor = 'auto';
+        const w = this.waves;
+        if (!w) return;
+        this.hud.showVictoryChoice({ wave: w.waveNumber, kills: this.me.kills }, (endless) => {
+          if (!endless) return w.finishWon();
+          this.me.hurtOnlyBy = null;
+          w.goEndless();
+          this.renderer.domElement.style.cursor = 'none';
+          this.input.requestPointerLock();
+        });
+      },
       onCheckpointBuild: (wave, build) => this.opts.onWavesBuild?.(wave, build),
       onScreen: (position) => {
         const v = this.cam.project(position, 1, 1);
@@ -1585,7 +1599,7 @@ export class ClientGame {
   private get paused(): boolean {
     if (this.tutorial?.waiting) return true;
     const stops = (!!this.waves && !this.waves.over) || (!!this.vesuvius && !this.vesuvius.over) || !!this.tutorial;
-    return stops && (this.hud.picker.visible || !!this.waves?.choosing);
+    return stops && (this.hud.picker.visible || !!this.waves?.choosing || !!this.waves?.awaitingChoice);
   }
 
   private frame(now: number): void {

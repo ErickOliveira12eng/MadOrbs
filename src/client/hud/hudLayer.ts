@@ -969,6 +969,30 @@ export class HudLayer {
   }
 
   /** The card was taken: the panel goes back to waiting unseen (its banner stays loaded for the end). */
+  /**
+   * The Waves won (FINAL): VICTORY, the wave and the kills, and the question (as Balatro after its ante 8): go on into
+   * the endless waves, or end the run here. The victory counts either way. Both buttons wait a moment (a click meant for
+   * the game mustn't answer it); Esc asks again.
+   */
+  showVictoryChoice(v: { wave: number; kills: number }, onPick: (endless: boolean) => void): void {
+    const wait = `<span class="wait">${CAMPAIGN_NEXT_WAIT}</span>`;
+    const kills = t(v.kills === 1 ? 'end.oneKill' : 'end.kills', { n: v.kills });
+    this.openEndPanel(
+      `<div class="t">${t('final.won')}</div><div class="lvl">${t('final.wonSub')}</div>` +
+        `<div class="wave-reached"><span>${t('waves.label')}</span><b>${v.wave}</b></div><div class="time">${kills}</div>` +
+        `<div class="victory-ask"><b>${t('final.ask')}</b><span>${t('final.askSub')}</span></div>` +
+        `<div class="btns"><button type="button" data-a="finish" disabled><span class="h-key">E</span>${t('final.finish')}</button>` +
+        `<button type="button" class="primary" data-a="endless" disabled><span class="h-key">Enter</span>${t('final.endless')}${wait}</button></div>`,
+      'endless',
+      (a) => {
+        if (a === 'menu') return this.showVictoryChoice(v, onPick);
+        this.hideCards();
+        onPick(a === 'endless');
+      },
+      { KeyE: 'finish' },
+    );
+  }
+
   hideCards(): void {
     if (this.cardKeys) window.removeEventListener('keydown', this.cardKeys, true);
     this.cardKeys = null;
