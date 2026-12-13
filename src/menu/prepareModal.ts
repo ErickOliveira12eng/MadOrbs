@@ -6,6 +6,7 @@
 import { DEMO, DEMO_LAST_WAVE } from '../client/demo';
 import { bossKind, loadWavesRecord, WAVES } from '../client/waves';
 import { wavesPower } from '../client/wavesPower';
+import { uiSound } from '../client/uiSounds';
 import { weaponLook } from '../client/wavesPrize';
 import { CHECKPOINT, MILESTONES, balance, buyType, checkpoints, loadProgress, saveProgress, startWeapons, typeFullOnly } from '../client/wavesProgress';
 import { bigNum, num, t } from '../i18n';
@@ -158,7 +159,9 @@ export class PrepareModal {
 
   /** Buys the type looked at (06/12/2026: the types are bought with Cores) and wears it. */
   private buy(): void {
-    if (!buyType(this.type)) return;
+    // (the menu's sounds: a type it can't buy yet thuds, a bought one is an unlock)
+    if (!buyType(this.type)) return uiSound('deny');
+    uiSound('unlock');
     this.remember();
     this.render();
     // (the start screen's Cores follow, and the account keeps it)
@@ -205,7 +208,8 @@ export class PrepareModal {
     const cores = balance(loadProgress());
     const price = ORB_TYPE_PRICE[type];
     buy.hidden = typeOpen(type);
-    buy.disabled = typeFullOnly(type) || cores < price;
+    // (aria-disabled, not disabled: the click still comes, to thud)
+    buy.setAttribute('aria-disabled', String(typeFullOnly(type) || cores < price));
     buy.classList.toggle('full', typeFullOnly(type));
     buy.innerHTML = typeFullOnly(type)
       ? `${icon('lock', 18)}<span>${t('demo.fullGame')}</span>`

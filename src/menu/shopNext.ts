@@ -7,7 +7,8 @@ import { achievePower } from '../client/achievements';
 import { DEMO } from '../client/demo';
 import { FULL_UPGRADES, isFullUpgrade, type FullUpgrade, type FullUpgradeID } from '../client/fullUpgrades';
 import { wavesPower } from '../client/wavesPower';
-import { MASTERY, WAVES_UPGRADES, balance, buy, demoLocked, loadProgress, nextCost, resetQuote, resetWorkshop, type UpgradeGroup, type UpgradeID } from '../client/wavesProgress';
+import { uiBuy, uiSound } from '../client/uiSounds';
+import { MASTERY, UPGRADES, WAVES_UPGRADES, balance, buy, demoLocked, loadProgress, nextCost, resetQuote, resetWorkshop, type UpgradeGroup, type UpgradeID } from '../client/wavesProgress';
 import { bigNum, t, type Key } from '../i18n';
 import type { Account } from './account';
 import { icon, type IconName } from './icons';
@@ -115,7 +116,9 @@ export class ShopNext {
     if (isFullUpgrade(this.selected)) return;
     const before = this.power();
     const p = buy(this.selected);
-    if (!p) return;
+    // (the menu's sounds: a denied purchase thuds, a bought one climbs with the level)
+    if (!p) return uiSound('deny');
+    uiBuy(p.levels[this.selected] ?? 0, UPGRADES.find((u) => u.id === this.selected)?.costs.length ?? 0);
     track('waves_upgrade', { upgrade: this.selected, level: p.levels[this.selected] });
     achievePower(this.power());
     void this.account.saveWavesProgress();
@@ -204,7 +207,7 @@ export class ShopNext {
       `<span class="shopn-fill"></span>` +
       (top
         ? `<span class="shopn-buy off">${lockedFull ? t('demo.fullGame') : t('workshop.maxed')}</span>`
-        : `<button type="button" class="shopn-buy" data-buy ${cost > cash ? 'disabled' : ''}><span>${t('workshop.upgrade')}</span><b>${coreIcon(18)}${bigNum(cost)}</b></button>`);
+        : `<button type="button" class="shopn-buy" data-buy ${cost > cash ? 'aria-disabled="true"' : ''}><span>${t('workshop.upgrade')}</span><b>${coreIcon(18)}${bigNum(cost)}</b></button>`);
   }
 
   /** A full game's upgrade chosen: what it will do, each level's value and price, and the lock. */

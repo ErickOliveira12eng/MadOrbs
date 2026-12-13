@@ -9074,8 +9074,8 @@ html.next-ui .steam-menu #smTutorial > span:first-child { color: #6ee7a0; backgr
 .prep-buy b { font-size: 19px; }
 .prep-buy small { margin-left: 6px; font-size: 13px; font-weight: 800; opacity: 0.8; }
 .prep-buy:hover:not(:disabled) { filter: brightness(1.08); }
-.prep-buy:disabled { cursor: default; background: #2a3160; color: #c3cbe6; box-shadow: none; }
-.prep-buy:disabled .core-ico { opacity: 0.9; }
+.prep-buy[aria-disabled="true"], .prep-buy:disabled { cursor: default; background: #2a3160; color: #c3cbe6; box-shadow: none; }
+.prep-buy[aria-disabled="true"] .core-ico, .prep-buy:disabled .core-ico { opacity: 0.9; }
 .prep-buy.full svg { color: var(--gold-1); }
 
 .prep-stage {
@@ -9238,7 +9238,7 @@ button.prep-gun:hover { border-color: #3a4270; }
 }
 .shopn-buy span { font-family: var(--font-display); font-weight: 400; font-size: 24px; letter-spacing: 0.6px; text-transform: uppercase; }
 .shopn-buy b { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 8px; background: #1a1306; color: #5ee8d6; font-family: var(--font-display); font-weight: 400; font-size: 20px; }
-.shopn-buy:disabled { filter: grayscale(0.8) brightness(0.6); cursor: default; }
+.shopn-buy[aria-disabled="true"], .shopn-buy:disabled { filter: grayscale(0.8) brightness(0.6); cursor: default; }
 .shopn-buy.off { background: #262e59; box-shadow: none; color: #a9b0d8; font: 900 17px/1 var(--font-ui); cursor: default; }
 .shopn-buy.danger { background: #ff5a5a; box-shadow: 0 5px 0 #a02a2a; color: #fff; font: 900 17px/1 var(--font-ui); padding: 0 28px; height: 56px; }
 .shopn-ghost { height: 56px; padding: 0 24px; border-radius: 12px; border: 1px solid #3a4270; background: transparent; color: #eef0ff; font: 900 16px/1 var(--font-ui); cursor: pointer; }

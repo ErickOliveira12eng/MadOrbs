@@ -6,6 +6,7 @@
 // Everything is laid out in a stage 900 design pixels high, scaled to the game view. While the
 // mouse is captured (pointer lock) the page gets no clicks: the death screen's weapon cards are
 // then clicked through clickAt() with the game's own cursor.
+import { uiSound } from '../uiSounds';
 import { pickTip, tipLine } from '../tips';
 import { DANGER_BELOW } from '../danger';
 import { feedbackForm } from '../feedback';
@@ -692,6 +693,8 @@ export class HudLayer {
     // One prize: a card; several (a first long run): small chips in a band under both columns, as many a row as fit
     // (Erick, 20/11/2026: two a row in the right column, a long run's made the panel far too tall)
     let band = '';
+    // (a prize won: the menu's unlock sound)
+    if (e.unlocked.length) uiSound('unlock');
     if (e.unlocked.length === 1) {
       const m = e.unlocked[0];
       side += `<div class="wu-got">${prizeArt(m)}<span><small>${t('wend.unlocked')}</small><b>${'skin' in m ? orbName(m.skin) : prizeText(m)}</b><em>${t('wend.atWave', { n: m.wave })}</em></span></div>`;

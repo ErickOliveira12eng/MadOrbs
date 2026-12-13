@@ -45,11 +45,14 @@ import { applyAudioSettings, loadSettings, saveSettings, skinInfo, wornCrown, wo
 import type { SkinInfo } from './sim/player';
 import { lang, t, translateDom } from './i18n';
 import { steamUi } from './menu/steamMenu';
+import { initUiSounds } from './client/uiSounds';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
 // The page's texts in its language (each language's index.html already has them; dev and "/" may not)
 translateDom();
+// The menu's sounds (clicks, purchases): src/client/uiSounds.ts
+initUiSounds();
 
 const settings = loadSettings();
 applyAudioSettings(settings);

@@ -39,6 +39,12 @@ allow commercial use and ask for credit: in this file, `public/assets/NOTICE.txt
 Creative Commons 0. No credit is required, it is given anyway. The cut starts in the silence between two beats so the
 loop has no click; `tools/make-heartbeat.py` makes it from the original (`soundlab/sources/heartbeat/`, private).
 
+## Menu sounds (ours)
+
+`sounds/ui/*.mp3` (the clicks, the purchases, the unlock of the start screen and the Workshop, 13/12/2026): made for Mad
+Orbs with ElevenLabs' sound effects (a plan with a commercial licence), chosen in the admin's Sons screen, trimmed and
+levelled by `tools/install-ui-sounds.py`. Not from Babo Violent 2.
+
 ## Original Babo Violent 2 content (GPL v3)
 
 David St-Louis ("Daivuk"), one of the game's creators at RndLabs, published the whole content

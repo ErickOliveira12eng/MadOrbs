@@ -53,6 +53,7 @@ import {
 } from '../client/wavesProgress';
 import { track } from '../client/analytics';
 import { achievePower } from '../client/achievements';
+import { uiBuy } from '../client/uiSounds';
 import { bigNum, num, t, type Key } from '../i18n';
 import type { SkinInfo } from '../sim/player';
 import type { Account } from './account';
@@ -306,6 +307,7 @@ export class WavesModal {
       } else {
         const p = buy(id);
         if (!p) return;
+        uiBuy(p.levels[id] ?? 0, UPGRADES.find((u) => u.id === id)?.costs.length ?? 0);
         track('waves_upgrade', { upgrade: id, level: p.levels[id] });
         // (the Steam achievements of the Power)
         achievePower(this.power());
