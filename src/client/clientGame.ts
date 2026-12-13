@@ -102,7 +102,7 @@ import { weaponInfo } from './hud/weaponInfo';
 import type { RoomView } from './hud/weaponPicker';
 import { WavesRun, type DemoFinale, type WavesEnd } from './wavesRun';
 import { cardDef, type CardID } from './wavesCards';
-import { POWERS, WAVES, bossKind, coreBossWave, type PermKind, type PowerKind } from './waves';
+import { FINAL, POWERS, WAVES, bossKind, coreBossWave, type PermKind, type PowerKind } from './waves';
 import type { CheckpointBuild, Levels, UpgradeID } from './wavesProgress';
 import { wavesPower } from './wavesPower';
 import { VES, VesuviusRun, type VesuviusEnd } from './vesuviusRun';
@@ -472,7 +472,7 @@ export class ClientGame {
       onWave: (spec) => {
         // The server notes when each wave starts (its check of the run's end)
         if (this.wavesRunId) reportWavesRun({ phase: 'wave', id: this.wavesRunId, wave: spec.n });
-        if (this.waves?.finalOn) this.hud.announceText(t('final.alarm'), t('final.startSub'), banner('#ffd0d0', '#d81f3f'), 3.4);
+        if (this.waves?.finalOn) this.hud.announceText(t('final.alarm'), t(spec.n === FINAL.wave ? 'final.startSub' : 'final.startSubCore'), banner('#ffd0d0', '#d81f3f'), 3.4);
         else this.hud.announceText(t('waves.wave', { n: spec.n }), spec.boss ? (coreBossWave(spec.n) ? t('final.coreUpSub') : t(`boss.${bossKind(spec.n)}.hint` as const)) : t('waves.start'), spec.boss ? banner('#ffd0d0', '#d81f3f') : banner('#ffe2b8', '#ff8a1c'), 2.4);
         audio.play(this.sounds.siren, 200);
       },

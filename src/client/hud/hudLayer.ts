@@ -898,7 +898,7 @@ export class HudLayer {
    * middle of the screen, the game stopped, the banner under them and the system's cursor. A click or the
    * keys 1, 2, 3 take one (after a moment: the shot that killed the boss must not pick a card by itself).
    */
-  showCards(offer: { id: CardID; level: number; up: number }[], onPick: (i: number) => void, wave?: number, reroll?: { left: number; onReroll: () => void }, levelUp?: number, crate?: 'epic' | 'metal' | 'mini'): void {
+  showCards(offer: { id: CardID; level: number; up: number }[], onPick: (i: number) => void, wave?: number, reroll?: { left: number; onReroll: () => void }, levelUp?: number, crate?: 'epic' | 'metal' | 'mini' | 'core'): void {
     const cards = offer
       .map(({ id, level, up }, i) => {
         const def = cardDef(id);
@@ -918,8 +918,8 @@ export class HudLayer {
       .join('');
     // (the Horde: a level up's cards)
     // (the Horde: a level up's cards; an epic crate's)
-    const sub = crate === 'mini' ? t('waves.miniCards') : crate === 'metal' ? t('waves.metalCards') : crate ? t('horde.crateCards') : levelUp ? t('horde.levelSub') : wave === undefined ? t('cards.sub') : t('cards.subWave', { n: wave });
-    const title = crate === 'mini' ? t('waves.miniDown') : crate === 'metal' ? t('waves.metalCrate') : crate ? t('horde.crateEpic') : levelUp ? t('horde.levelUp', { n: levelUp }) : t('cards.title');
+    const sub = crate === 'core' ? t('final.coreCards') : crate === 'mini' ? t('waves.miniCards') : crate === 'metal' ? t('waves.metalCards') : crate ? t('horde.crateCards') : levelUp ? t('horde.levelSub') : wave === undefined ? t('cards.sub') : t('cards.subWave', { n: wave });
+    const title = crate === 'core' ? t('final.coreDown') : crate === 'mini' ? t('waves.miniDown') : crate === 'metal' ? t('waves.metalCrate') : crate ? t('horde.crateEpic') : levelUp ? t('horde.levelUp', { n: levelUp }) : t('cards.title');
     // The Workshop's Reroll cards: three others (R)
     const swapButton = reroll
       ? `<button type="button" class="h-reroll" data-reroll${reroll.left > 0 ? '' : ' disabled'}><span>${t('cards.reroll', { n: reroll.left })}</span><span class="h-key">R</span></button>`

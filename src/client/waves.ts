@@ -556,11 +556,11 @@ export const FINAL = {
   core: { x: 24.8, y: 10.4, radius: 1.35, life: 1.8, moves: ['missiles', 'pulse', 'fire', 'orbital'] as BossMove[], cycle: 2, skin: 'skin25', tint: { redDecal: [1, 0.5, 0.06], greenDecal: [0.32, 0.03, 0.01], blueDecal: [1, 0.86, 0.25] } as Omit<SkinInfo, 'skin'> },
   cores: 400,
   /**
-   * Wave 50's boss (Erick, 13/12/2026: "this hard boss on wave 50 too, without the towers"): the Core alone, in place of
-   * the Summoner, a wave's boss as any other (no NUCLEAR ALERT, no end: the cards when it falls). Easier than on 100
-   * (`cycle` 1: one of each move at a time), its bar `life` bars of the wave's boss.
+   * Wave 50 (Erick, 13/12/2026): the Core alone, no towers, but the same NUCLEAR ALERT: down before the clock runs out,
+   * the bomb stops, an epic card (CrateCards 'core') and the run goes on; the clock out, the bomb drops and ends the run
+   * there. Its bar `life` bars of wave 50's boss, its moves with `cycle`.
    */
-  mid: { wave: 50, life: 1.6, cycle: 1 },
+  mid: { wave: 50, life: 1.8, cycle: 2 },
 };
 
 /** The Core is this wave's boss (FINAL.mid; never in the demo, which ends on 20). */
