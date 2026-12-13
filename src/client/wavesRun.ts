@@ -47,10 +47,12 @@ export interface DemoFinale {
   remove: (p: Player) => void;
   /** The end: the demo's summary. */
   done: () => void;
+  /** The end of the Waves won (FINAL): the Core down, the player is not blown up and the banner says victory. */
+  victory?: boolean;
 }
 import { VesuviusRenderer } from './render/vesuviusRenderer';
 import { WaveEvents, type EventKey, type EventsHud } from './wavesEvents';
-import { CHASE_FOLLOW, GOALS, MAGNET_FROM, BOMB, BOOSTS, ICE_MAX, ICE_SLOW, MINI, PERM_KINDS, PERM_SPEED_STEP, PERM_STEP, POISON_DPS, POWERS, POWER_WEAPONS, BOSSES, ELITE, LEVELS, WAVES, WAVE_MODS, breakAfter, expectedLevel, wavesEnergyToNext, isMiniWave, miniMove, bossCycle, bossKind, bossMoves, bossStrength, eliteStrength, loadWavesRecord, rollElite, rollPerm, rollPower, nukeBots, recordWave, saveWavesRun, waveSpec, type BossKind, type PermKind, type PowerKind, type WaveSpec, type WavesRecord } from './waves';
+import { CHASE_FOLLOW, FINAL, GOALS, MAGNET_FROM, BOMB, BOOSTS, ICE_MAX, ICE_SLOW, MINI, PERM_KINDS, PERM_SPEED_STEP, PERM_STEP, POISON_DPS, POWERS, POWER_WEAPONS, BOSSES, ELITE, LEVELS, WAVES, WAVE_MODS, breakAfter, expectedLevel, wavesEnergyToNext, isMiniWave, miniMove, bossCycle, bossKind, bossMoves, bossStrength, eliteStrength, loadWavesRecord, rollElite, rollPerm, rollPower, nukeBots, recordWave, saveWavesRun, waveSpec, type BossKind, type PermKind, type PowerKind, type WaveSpec, type WavesRecord } from './waves';
 import { BLAST_RADIUS, CARDS, CARD_LEVELS, MISSILE_EVERY, MISSILE_GAP, MISSILE_RANGE, NECRO_GAP, NECRO_MAX, NECRO_TIME, REFLECT_EVERY, REFLECT_TIME, ORBITAL, PHOENIX, SHADOW_ALLY, SHADOW_TINT, SILVER_LIFE, UNDEAD_TINT, COMMON_CARDS_EVERY, BERSERK_BELOW, CARD_GAP, NEW_CARDS, SHOT_CARDS, cardDef, statFactor, offerCards as dealCards, type CardID, type CardLevels, type CardOffer } from './wavesCards';
 import { BARRIER_SIZE, BREATHER, CHECKPOINT, DASH_COOLDOWN, MILESTONES, PERM_CAP_BASE, PERM_CAP_STEP, SHOCK, SHOCK_COOLDOWN, MAGNET, MAGNET_BASE, UPGRADES, UPGRADE_STEP, addCores, buildCards, headStartPowers, workshopFactor, loadProgress, runCores, saveBuild, waveCores, type CheckpointBuild, type UpgradeID, type Levels, type Milestone, type RunCores, type WavesProgress } from './wavesProgress';
 
@@ -107,6 +109,8 @@ export interface WavesHud {
   swarm: boolean;
   /** The waves between the bosses (src/client/wavesEvents.ts): the wave's modifier, its challenge; null elsewhere. */
   events: EventsHud | null;
+  /** The end of the Waves (FINAL): the NUCLEAR ALERT's seconds left, the towers still up (0: the Core's turn). */
+  final: { left: number; towers: number } | null;
   over: boolean;
 }
 
@@ -158,6 +162,9 @@ export interface WavesEnd {
   power?: number;
   /** Every death of the run (`deaths` counts those before the last wave began). */
   allDeaths?: number;
+  /** The end of the Waves (FINAL): the Core fell (`won`), or the NUCLEAR ALERT ran out (`nuked`). */
+  won?: boolean;
+  nuked?: boolean;
 }
 
 type TimedPower = 'speed' | 'rapid' | 'shield' | 'fury';
@@ -173,7 +180,9 @@ export interface WavesContext {
   scene: THREE.Scene;
   names: string[];
   /** The name of each boss (BOSSES). */
-  bossName: (kind: BossKind) => string;
+  bossName: (kind: BossKind | 'tower' | 'core') => string;
+  /** The end of the Waves (FINAL): the Core woke up (both towers down), or the bomb dropped on the player. */
+  onFinal?: (what: 'core' | 'nuke', at: Vec3) => void;
   /** Sounds of the bosses' attacks (src/client/wavesBoss.ts): a rocket or a lava bomb leaves, a beam lights up. */
   onBossLaunch?: (position: Vec3) => void;
   onBossBeam?: (position: Vec3) => void;
@@ -585,6 +594,11 @@ export class WavesRun {
           });
           return;
         }
+        // The Core fell: the end of the Waves won
+        if (this.final && boss.p === this.final.core) {
+          this.victory(boss.p);
+          return;
+        }
         // The boss fell: three cards of every rarity, the game waits for the choice
         this.offerCards();
       }
@@ -647,6 +661,10 @@ export class WavesRun {
     this.updateNukes();
     // The bosses' own attacks
     for (const b of this.bossOrbs) b.moves?.update();
+    if (this.final) {
+      this.updateFinal();
+      if (this.over) return;
+    }
     // The mini-bosses: their attack; brought down, the wave's common cards at once and a power-up
     for (const m of [...this.minis]) {
       if (m.p.isAlive) {
@@ -900,6 +918,11 @@ export class WavesRun {
     this.spawnWait = 0.5;
     this.bossPending = this.spec.boss || bossLate;
     if (this.spec.boss) this.bossesUp.push(this.wave);
+    // The last wave (FINAL): the towers and the NUCLEAR ALERT instead of its boss
+    if (this.finalWave) {
+      this.bossPending = bossLate;
+      this.startFinal();
+    }
     this.nextCrate = WAVES.crates.every;
     track('wave_start', { wave: this.wave, boss: this.spec.boss });
     this.ctx.onWave(this.spec);
@@ -939,6 +962,8 @@ export class WavesRun {
       this.pending--;
     }
     if (this.pending === 0) this.spawnWait = Math.max(this.spawnWait, 0);
+    // The last wave's bots keep coming while it lasts (FINAL.crowd standing at most)
+    if (this.final && this.pending === 0 && standing < FINAL.crowd) this.pending = 1;
     // The boss comes after the first bots
     if (this.bossPending && this.wave > 0 && (full || this.spec.total - this.pending >= Math.min(2, this.spec.total))) {
       this.bossPending = false;
@@ -948,7 +973,7 @@ export class WavesRun {
     // Time's up: the next wave comes, whoever is still standing stays (the clock waits while the player is dead)
     if (this.ctx.me.isAlive) this.waveLeft -= TICK;
     // (the demo: its last wave goes on until its boss falls, never the next one)
-    if (this.waveLeft <= 0 && DEMO && this.wave >= DEMO_LAST_WAVE && !this.ctx.horde) this.waveLeft = 0;
+    if (this.waveLeft <= 0 && ((DEMO && this.wave >= DEMO_LAST_WAVE && !this.ctx.horde) || this.final)) this.waveLeft = 0;
     else if (this.waveLeft <= 0) {
       this.startWave();
       return;
@@ -1289,7 +1314,185 @@ export class WavesRun {
 
   /** One of the bosses' Orbs. */
   private isBoss(p: Player): boolean {
-    return this.bossOrbs.some((b) => b.p === p);
+    return this.bossOrbs.some((b) => b.p === p) || !!this.final?.towers.some((t) => t.p === p);
+  }
+
+  // ---------------------------------------------------------------- the end (FINAL)
+
+  /** The end of the Waves: its clock, the towers (their Orb, attacks, place), the Core once they fell. */
+  private final: {
+    left: number;
+    towers: { p: Player; bot: BotController; moves: BossMoves; marks: VesuviusRenderer; x: number; y: number }[];
+    core: Player | null;
+  } | null = null;
+  private won = false;
+  private nuked = false;
+
+  /** This wave is the last one: the full game's Waves (never the demo, the Horde, the tutorial). */
+  private get finalWave(): boolean {
+    return !DEMO && !this.ctx.horde && !this.script && this.wave === FINAL.wave;
+  }
+
+  /** The towers and the Core standing (the end of the Waves): tools/waves-sim.ts's pilot goes for them. */
+  finalTargets(): Player[] {
+    const F = this.final;
+    if (!F) return [];
+    return [...F.towers.map((t) => t.p), ...(F.core ? [F.core] : [])].filter((p) => p.isAlive);
+  }
+
+  /** The NUCLEAR ALERT's seconds left (the end of the Waves), or null. */
+  get finalLeft(): number | null {
+    return this.final ? this.final.left : null;
+  }
+
+  /** The NUCLEAR ALERT is on (the end of the Waves). */
+  get finalOn(): boolean {
+    return !!this.final;
+  }
+
+  /** What the run's bosses take, hit and bear on this wave (spawnBoss): the towers and the Core are shares of it. */
+  private bossBar(): { damageScale: number; lifeMax: number; damageBoost: number } {
+    const strength = bossStrength(this.wave);
+    const tough = WAVES.boss.damageScale * strength.tough;
+    return { damageScale: WAVES.boss.defence * this.spec.toughness, lifeMax: (WAVES.boss.life * WAVES.boss.defence) / tough, damageBoost: this.spec.hitBoost * strength.hit * this.enemyHit };
+  }
+
+  private bossHost(): BossHost {
+    return {
+      game: this.ctx.game,
+      me: this.ctx.me,
+      scene: this.ctx.scene,
+      summon: (at) => this.spawnBot(undefined, at),
+      onLaunch: (at) => this.ctx.onBossLaunch?.(at),
+      onBeam: (at) => this.ctx.onBossBeam?.(at),
+    };
+  }
+
+  /** A huge Orb that never moves (a tower, the Core): its bar a share of the wave's boss's. */
+  private standing(name: string, def: typeof FINAL.tower | typeof FINAL.core, at: { x: number; y: number }, life: number): Player | null {
+    const p = this.ctx.game.addPlayer(name, true);
+    if (!p) return null;
+    const bar = this.bossBar();
+    p.teamID = PLAYER_TEAM_RED;
+    p.spawnImmune = false;
+    p.radius = def.radius;
+    p.wallRadius = 0.45;
+    p.damageScale = bar.damageScale;
+    p.lifeMax = bar.lifeMax * life;
+    p.pointScale = p.lifeMax;
+    p.damageBoost = bar.damageBoost;
+    p.speedBoost = 0;
+    p.takesLifePacks = false;
+    p.grenadeDropChance = 0;
+    p.weaponDropChance = 0;
+    p.executable = false;
+    p.recoilScale = 0;
+    p.spreadScale = WAVES.boss.spread;
+    p.knockScale = 0;
+    p.badges = ['boss'];
+    p.lives = 1;
+    p.skin = { ...this.ctx.randomSkin(), skin: def.skin };
+    p.teamTint = def.tint;
+    this.ctx.game.requestSpawn(p);
+    this.place(p, at.x, at.y);
+    return p;
+  }
+
+  /** Where it stands, looking at the player. */
+  private place(p: Player, x: number, y: number): void {
+    if (!p.isAlive) return;
+    p.currentCF.position.set(x, y, 0.25);
+    p.lastCF.position.copy(p.currentCF.position);
+    p.currentCF.vel.set(0, 0, 0);
+    const at = this.ctx.me.currentCF.position;
+    p.input.mousePosOnMap.set(at.x, at.y, 0);
+    p.currentCF.mousePosOnMap.set(at.x, at.y, 0);
+  }
+
+  /** The last wave began: the NUCLEAR ALERT, the two towers. */
+  private startFinal(): void {
+    this.final = { left: FINAL.seconds, towers: [], core: null };
+    for (const at of FINAL.towers) {
+      const p = this.standing(this.ctx.bossName('tower'), FINAL.tower, at, FINAL.tower.life);
+      if (!p) continue;
+      const bot = new BotController(p, 1, { primary: FINAL.tower.weapon, secondary: WEAPON_KNIVES });
+      bot.still = true;
+      bot.aimScale = WAVES.boss.aim;
+      bot.lead = 0;
+      bot.hunt = this.ctx.me;
+      bot.huntBias = WAVES.huntBiasFar;
+      this.ctx.bots.push(bot);
+      const marks = new VesuviusRenderer(this.ctx.scene);
+      this.final.towers.push({ p, bot, moves: new BossMoves(this.bossHost(), p, bot, FINAL.tower.moves, FINAL.tower.cycle, marks), marks, x: at.x, y: at.y });
+    }
+    track('waves_final', { phase: 'start' });
+  }
+
+  /** Every tick of the last wave: the clock, the towers in their place, the Core once they fell, the bomb. */
+  private updateFinal(): void {
+    const F = this.final!;
+    const { me } = this.ctx;
+    F.left -= TICK;
+    for (const t of F.towers) {
+      t.bot.still = true;
+      this.place(t.p, t.x, t.y);
+      t.moves.update();
+    }
+    if (F.core) {
+      this.place(F.core, FINAL.core.x, FINAL.core.y);
+      F.core.weapon = null;
+      F.core.meleeWeapon = null;
+    } else if (F.towers.every((t) => !t.p.isAlive && t.p.lives <= 0)) this.wakeCore();
+    // The clock out: the bomb drops, nothing saves the player
+    if (F.left <= 0) {
+      this.nuked = true;
+      track('waves_final', { phase: 'nuke' });
+      this.ctx.onFinal?.('nuke', me.currentCF.position.clone());
+      me.lives = 0;
+      me.killSV(F.core ?? F.towers[0]?.p ?? me, WEAPON_NUCLEAR);
+      for (const t of F.towers) t.moves.calm();
+      this.end();
+    }
+  }
+
+  /** Both towers down: the Core wakes up in the middle, one of the run's bosses (its fall is the victory). */
+  private wakeCore(): void {
+    const F = this.final!;
+    const p = this.standing(this.ctx.bossName('core'), FINAL.core, FINAL.core, FINAL.core.life);
+    if (!p) return;
+    F.core = p;
+    p.weapon = null;
+    p.meleeWeapon = null;
+    const bot = new BotController(p, 1, { primary: WEAPON_KNIVES, secondary: WEAPON_KNIVES });
+    const marks = new VesuviusRenderer(this.ctx.scene);
+    this.bossOrbs.push({ p, wave: FINAL.wave, up: true, moves: new BossMoves(this.bossHost(), p, bot, FINAL.core.moves, FINAL.core.cycle, marks), marks });
+    track('waves_final', { phase: 'core' });
+    this.ctx.onFinal?.('core', p.currentCF.position.clone());
+  }
+
+  /** The Core fell: the Waves won. The finale (the enemies blown up, VICTORY), then the end. */
+  private victory(core: Player): void {
+    this.won = true;
+    track('waves_final', { phase: 'won', left: Math.round(this.final?.left ?? 0) });
+    for (const t of this.final?.towers ?? []) t.moves.calm();
+    this.final = null;
+    if (this.counts) this.achieveWaves(FINAL.wave);
+    this.events?.stop();
+    this.pending = 0;
+    if (!this.ctx.onDemoFinale) {
+      this.end();
+      return;
+    }
+    this.finale = true;
+    const at = core.currentCF.position.clone();
+    const d = (p: Player) => Math.hypot(p.currentCF.position.x - at.x, p.currentCF.position.y - at.y);
+    this.ctx.onDemoFinale({
+      at,
+      targets: () => this.ctx.game.players.filter((p): p is Player => !!p && p.isAlive && p !== this.ctx.me).sort((a, b) => d(a) - d(b)),
+      remove: (p) => this.remove(p),
+      done: () => this.end(),
+      victory: true,
+    });
   }
 
   private spawnBoss(): void {
@@ -1790,6 +1993,19 @@ export class WavesRun {
    */
   goToWave(n: number, clear: boolean): void {
     this.tested = true;
+    // (out of the last wave: its towers and alert go, FINAL)
+    if (this.final) {
+      for (const t of this.final.towers) {
+        t.moves.calm();
+        t.marks.dispose();
+        this.remove(t.p);
+        // (never taken again by an ordinary bot of a later wave: still, its size)
+        const i = this.ctx.bots.indexOf(t.bot);
+        if (i >= 0) this.ctx.bots.splice(i, 1);
+      }
+      if (this.final.core) this.remove(this.final.core);
+      this.final = null;
+    }
     if (clear) {
       for (const p of this.reds()) this.remove(p);
       // Gone, not beaten: no cards for it
@@ -2275,7 +2491,7 @@ export class WavesRun {
     const isBest = !test && wave >= this.ctx.startWave && saveWavesRun(wave, kills, time, splits);
     const cores = test
       ? { waves: 0, waveCores: 0, kills, killCores: 0, bosses: this.bosses, bossCores: 0, recordCores: 0, challengeCores: 0, total: 0 }
-      : runCores(this.ctx.startWave, reached, kills, this.bosses, isBest, this.events?.cores ?? 0);
+      : runCores(this.ctx.startWave, reached, kills, this.bosses, isBest, (this.events?.cores ?? 0) + (this.won ? FINAL.cores : 0));
     const before = this.record?.wave ?? 0;
     const startTime = this.ctx.startWave === 1 ? 0 : (this.record?.splits[this.ctx.startWave] ?? 0);
     const playTime = time === null ? 0 : Math.max(0, time - startTime - WAVES.deathPenalty * this.deathsBefore);
@@ -2301,6 +2517,8 @@ export class WavesRun {
       playTime,
       splitsBefore,
       demo: this.demoDone,
+      won: this.won,
+      nuked: this.nuked,
       allDeaths: this.ctx.me.deaths,
       power: wavesPower(this.ctx.levels, this.ctx.startWeapon).power,
     };
@@ -2368,7 +2586,7 @@ export class WavesRun {
           ? { on: true, left: me.reflectTime, ready: 1 }
           : { on: false, left: REFLECT_EVERY - this.reflectClock, ready: this.reflectClock / REFLECT_EVERY },
       cards: this.cardList(),
-      bossLives: this.bossOrbs
+      bossLives: [...this.bossOrbs, ...(this.final?.towers ?? []).map((t) => ({ p: t.p, wave: FINAL.wave }))]
         .filter((b) => b.p.isAlive || b.p.lives > 0)
         .sort((a, b) => a.wave - b.wave)
         .map((b) => ({ name: b.p.name, life: b.p.isAlive ? b.p.life : 1, wave: b.wave })),
@@ -2383,6 +2601,7 @@ export class WavesRun {
         : null,
       cores: this.script || this.ctx.horde ? 0 : runCores(this.ctx.startWave, Math.max(this.ctx.startWave, this.wave), me.kills, this.bosses, false, this.events?.cores ?? 0).total,
       events: this.events?.hud ?? null,
+      final: this.final ? { left: Math.max(0, this.final.left), towers: this.final.towers.filter((t) => t.p.isAlive).length } : null,
       over: this.over,
     };
   }
@@ -2421,6 +2640,7 @@ export class WavesRun {
     );
     // The bosses' attacks: their warnings on the floor
     for (const b of this.bossOrbs) b.moves?.render(time);
+    for (const t of this.final?.towers ?? []) t.moves.render(time);
     for (const m of this.minis) m.moves.render(time);
     this.events?.render(time);
     this.renderer.goalZone(this.events?.zone ?? null, time);
@@ -2440,6 +2660,7 @@ export class WavesRun {
     this.energyRenderer?.dispose();
     this.armsRenderer?.dispose();
     for (const b of this.bossOrbs) b.marks?.dispose();
+    for (const t of this.final?.towers ?? []) t.marks.dispose();
     for (const m of this.minis) m.marks.dispose();
     this.events?.dispose();
   }

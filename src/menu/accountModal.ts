@@ -2,6 +2,8 @@
 // name, the player ID, sign out and delete the account. The stats have their own window (statsModal.ts). For
 // everyone, the crosshair's look (src/client/crosshair.ts, the same choices as the Esc menu).
 import { crosshairPicker, pickCrosshair } from '../client/crosshair';
+import { DEMO_BUILD, FULL_GAME_TEST_KEY } from '../client/demo';
+import { desktop } from '../client/desktop';
 import { t } from '../i18n';
 import { MAX_NAME_LENGTH, cleanName, isReservedName, limitNameInput } from '../net/protocol';
 import type { Account, SaveError } from './account';
@@ -119,6 +121,15 @@ export class AccountModal {
         if (key === DEBUG_UNLOCK_KEY) onTestUnlock();
       });
     }
+    // The full game on the site (src/client/demo.ts): the build is read once, so the page reloads
+    {
+      const box = $<HTMLInputElement>('debugFullInput');
+      box.checked = flagOn(FULL_GAME_TEST_KEY);
+      box.addEventListener('change', () => {
+        setFlag(FULL_GAME_TEST_KEY, box.checked);
+        location.reload();
+      });
+    }
     $('accountDelete').addEventListener('click', () => void this.deleteAccount());
     $('accountXhair').addEventListener('click', (e) => {
       if (pickCrosshair(e.target)) $('accountXhair').innerHTML = crosshairPicker();
@@ -179,6 +190,7 @@ export class AccountModal {
     $('accountDebugMove').hidden = !this.account.debugTools.zoom;
     $('accountDebugNext').hidden = !this.account.debugTools.zoom;
     $('accountDebugSounds').hidden = !this.account.debugTools.zoom;
+    $('accountDebugFull').hidden = !this.account.debugTools.zoom || !DEMO_BUILD || !!desktop;
     $('accountDebugReset').hidden = !this.account.debugTools.zoom;
     if (document.activeElement !== this.nameInput) this.nameInput.value = p?.name ?? this.settings.name;
     void this.studio.picture(skinInfo(this.settings), 144, undefined, true, wornCrown(this.settings)).then((src) => ($<HTMLImageElement>('accountOrb').src = src));

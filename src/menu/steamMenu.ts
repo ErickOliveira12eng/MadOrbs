@@ -13,7 +13,7 @@
 import { CardsModal, cardsCount } from './cardsModal';
 import { pickTip, tipLine } from '../client/tips';
 import { DEMO, DEMO_LAST_WAVE } from '../client/demo';
-import { bossKind, loadWavesRecord, WAVES } from '../client/waves';
+import { FINAL, bossKind, loadWavesRecord, WAVES } from '../client/waves';
 import { weaponLook } from '../client/wavesPrize';
 import { CHECKPOINT, MILESTONES, affordable, balance, checkpoints, loadProgress, saveProgress, startWeapons } from '../client/wavesProgress';
 import { bigNum, num, t } from '../i18n';
@@ -150,7 +150,7 @@ export class SteamMenu {
     this.renderWeapons(record, startWeapon);
     // The boss of the stretch the run begins: the checkpoint's own, played again, or the first one's
     const bossWave = Math.max(WAVES.bossEvery, Math.ceil(startWave / WAVES.bossEvery) * WAVES.bossEvery);
-    $('smBoss').textContent = t('lobby.nextBoss', { name: t(`boss.${bossKind(bossWave)}`), n: num(bossWave) });
+    $('smBoss').textContent = t('lobby.nextBoss', { name: !DEMO && bossWave >= FINAL.wave ? t('final.coreName') : t(`boss.${bossKind(bossWave)}`), n: num(Math.min(bossWave, DEMO ? bossWave : FINAL.wave)) });
     $('smPlaySub').textContent = t('steam.continueWeapon', { n: num(startWave), weapon: weaponLook(startWeapon).name });
     // The Workshop: the Cores to spend (Erick, 29/11/2026: "how many upgrades they pay for" sat at all 17 once the Cores
     // paid for everything; no daily reward on Steam: Erick, 20/11/2026)

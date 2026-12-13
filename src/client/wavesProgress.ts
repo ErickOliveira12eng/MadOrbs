@@ -6,7 +6,7 @@ import { DEMO, DEMO_ABILITY_LEVELS, DEMO_LAST_WAVE } from './demo';
 import type { CrownTier } from '../sim/crowns';
 import { DEMO_TYPES, ORB_TYPE_PRICE, isOrbType, type OrbType } from '../sim/orbTypes';
 import { WEAPON_BAZOOKA, WEAPON_CHAIN_GUN, WEAPON_DUAL_MACHINE_GUN, WEAPON_FLAME_THROWER, WEAPON_SMG } from '../sim/constants';
-import { PERM_KINDS, expectedLevel, waveSpec, type PermKind } from './waves';
+import { FINAL, PERM_KINDS, expectedLevel, waveSpec, type PermKind } from './waves';
 import { CARDS, type CardID, type CardLevels } from './wavesCards';
 
 export type UpgradeID = 'life' | 'armor' | 'damage' | 'fire' | 'speed' | 'lives' | 'grenades' | 'luck' | 'drops' | 'breather' | 'secondWind' | 'cap' | 'dash' | 'barrier' | 'shock' | 'reroll' | 'magnet';
@@ -198,7 +198,8 @@ export function skinWave(skin: string): number | null {
 
 /** The next milestone above the record, or null when all were reached. */
 export function nextMilestone(record: number): Milestone | null {
-  return MILESTONES.find((m) => m.wave > record && demoGives(m)) ?? null;
+  // (none past the last wave of the full game, FINAL: those would never come)
+  return MILESTONES.find((m) => m.wave > record && demoGives(m) && (DEMO || m.wave <= FINAL.wave)) ?? null;
 }
 
 /** The demo gives this milestone: a weapon before its last wave, an Orb or a crown up to it (the rest: the full game). */
@@ -214,8 +215,9 @@ export const CHECKPOINT = 10;
 /** The waves a run can start from: the first, and each checkpoint the record went past. */
 export function checkpoints(record: number): number[] {
   const out = [1];
-  // (the demo: never its last wave nor past it, the checkpoint of wave 10 only)
-  for (let w = CHECKPOINT; w < record && (!DEMO || w < DEMO_LAST_WAVE); w += CHECKPOINT) out.push(w);
+  // (the demo: never its last wave nor past it, the checkpoint of wave 10 only; the full game: never the last wave, FINAL,
+  // nor past it, whatever a record from before the Waves had an end)
+  for (let w = CHECKPOINT; w < record && (DEMO ? w < DEMO_LAST_WAVE : w < FINAL.wave); w += CHECKPOINT) out.push(w);
   return out;
 }
 

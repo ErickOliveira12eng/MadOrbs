@@ -8,8 +8,27 @@
 import { desktop } from './desktop';
 import { ITCH } from './itch';
 
-/** This build is the demo. */
-export const DEMO = (import.meta as { env?: Record<string, string | undefined> }).env?.VITE_DEMO === '1';
+/** This build is the demo (the site's, the desktop demo's, itch.io's). */
+export const DEMO_BUILD = (import.meta as { env?: Record<string, string | undefined> }).env?.VITE_DEMO === '1';
+
+/** The testers' box in the account window (Erick, 13/12/2026: to play past the demo's wave 20 on the site). */
+export const FULL_GAME_TEST_KEY = 'madorbs.debugFullGame';
+
+function fullGameTest(): boolean {
+  // (only the site: the desktop program and itch.io are the demo whatever the browser holds)
+  if (desktop || ITCH) return false;
+  try {
+    return localStorage.getItem(FULL_GAME_TEST_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The demo is being played: the demo's build, unless a tester ticked the full game on the site (the box only the testers'
+ * accounts see, src/menu/accountModal.ts; it reloads the page).
+ */
+export const DEMO = DEMO_BUILD && !fullGameTest();
 
 /** The demo's last wave: its boss down ends the demo. */
 export const DEMO_LAST_WAVE = 20;

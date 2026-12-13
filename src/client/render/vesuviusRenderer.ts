@@ -15,6 +15,8 @@ export interface VesuviusMarks {
   ring: { x: number; y: number; radius: number; k: number; gap: number; gapWidth: number } | null;
   /** The beam: a thin warning (`on` false) or burning, from the boss out to the wall. */
   beam: { x: number; y: number; angle: number; length: number; on: boolean; k: number } | null;
+  /** More beams at once (the Core's orbital beams at the end of the Waves, src/client/wavesBoss.ts). */
+  beams?: { x: number; y: number; angle: number; length: number; on: boolean; k: number }[];
   /** The lava that burns around the boss (the waves' bosses, src/client/wavesBoss.ts: none). */
   lava: { x: number; y: number; radius: number } | null;
 }
@@ -139,8 +141,8 @@ export class VesuviusRenderer {
     } else if (this.ringMesh) this.ringMesh.visible = false;
 
     // The beam: a thin warning, then a burning band with a glow around it
-    const b = m.beam;
-    if (b) {
+    for (const b of [m.beam, ...(m.beams ?? [])]) {
+      if (!b) continue;
       const core = this.beamCore.next();
       core.position.set(b.x, b.y, 0.07);
       core.rotation.set(0, 0, b.angle);

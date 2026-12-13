@@ -4,7 +4,7 @@
 // the wave and PLAY on the right. The skin, the colours and the crown stay in the Collection. Only on the next screens
 // (src/menu/nextUi.ts).
 import { DEMO, DEMO_LAST_WAVE } from '../client/demo';
-import { bossKind, loadWavesRecord, WAVES } from '../client/waves';
+import { FINAL, bossKind, loadWavesRecord, WAVES } from '../client/waves';
 import { wavesPower } from '../client/wavesPower';
 import { uiSound } from '../client/uiSounds';
 import { weaponLook } from '../client/wavesPrize';
@@ -245,7 +245,7 @@ export class PrepareModal {
     next.title = next.disabled ? t('workshop.nextGoal', { n: open.length * CHECKPOINT }) : '';
     q('.prep-wave b').textContent = `${t('workshop.waveLabel')} ${num(this.wave)}`;
     const bossWave = Math.max(WAVES.bossEvery, Math.ceil(this.wave / WAVES.bossEvery) * WAVES.bossEvery);
-    q('.prep-wave small').textContent = t('lobby.nextBoss', { name: t(`boss.${bossKind(bossWave)}`), n: num(bossWave) });
+    q('.prep-wave small').textContent = t('lobby.nextBoss', { name: !DEMO && bossWave >= FINAL.wave ? t('final.coreName') : t(`boss.${bossKind(bossWave)}`), n: num(Math.min(bossWave, DEMO ? bossWave : FINAL.wave)) });
     // PLAY only with a type the player has (Erick: a locked one looked at mustn't seem playable)
     const mine = typeOpen(type);
     q<HTMLButtonElement>('.prep-play').disabled = !mine;

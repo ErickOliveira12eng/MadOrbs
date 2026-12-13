@@ -41,6 +41,8 @@ export class BossMoves {
   private ring: { from: number; at: number; gap: number; gapWidth: number } | null = null;
   private beam: { from: number; on: number; end: number; angle: number; dir: number; hitClock: number } | null = null;
   private charge: { from: number; at: number; angle: number; length: number; gone: number; hit: boolean; restUntil: number; x: number; y: number } | null = null;
+  private pulse: { from: number; at: number } | null = null;
+  private orbital: { from: number; on: number; end: number; angle: number; dir: number; hitClock: number } | null = null;
   /** Which of the Pyromancer's two comes next. */
   private ringNext = false;
   /** The bots it called that still stand. */
@@ -79,11 +81,13 @@ export class BossMoves {
     if (this.ring && this.ring.at <= this.clock) this.ring = null;
     this.updateBeam();
     this.updateCharge();
+    this.updatePulse();
+    this.updateOrbital();
     for (const p of this.summoned) if (!p.isAlive) this.summoned.delete(p);
     // It stands still only while a ring is about to go or a beam burns
-    if (!this.charge) this.bot.still = !!this.ring || !!this.beam;
+    if (!this.charge) this.bot.still = !!this.ring || !!this.beam || !!this.pulse || !!this.orbital;
     // One attack at a time, taking turns
-    if (this.moves.length && this.clock >= this.nextAt && !this.beam && !this.ring && !this.charge) {
+    if (this.moves.length && this.clock >= this.nextAt && !this.beam && !this.ring && !this.charge && !this.pulse && !this.orbital) {
       // (the next one it can do now; none: its gun, and another try soon)
       this.nextAt = this.clock + 1;
       for (let i = 0; i < this.moves.length; i++) {
@@ -105,6 +109,8 @@ export class BossMoves {
     if (move === 'fire') return this.seesMe(M.fire.reach);
     if (move === 'beam') return this.seesMe(M.beam.length);
     if (move === 'charge') return this.seesMe(M.beam.length) && this.chargeRoom(this.angleToMe()) >= M.charge.least;
+    if (move === 'pulse') return this.seesMe(M.pulse.radius + 2);
+    if (move === 'orbital') return this.near(M.orbital.length + this.boss.radius + 2.5);
     return true;
   }
 
@@ -132,6 +138,12 @@ export class BossMoves {
       case 'summon':
         this.callBots(M.summon.count + this.cycle);
         break;
+      case 'pulse':
+        this.startPulse();
+        break;
+      case 'orbital':
+        this.startOrbital();
+        break;
     }
   }
 
@@ -142,6 +154,8 @@ export class BossMoves {
     this.ring = null;
     this.beam = null;
     this.charge = null;
+    this.pulse = null;
+    this.orbital = null;
     this.bot.still = false;
   }
 
@@ -166,6 +180,11 @@ export class BossMoves {
     const p = this.host.me.currentCF.position;
     if (Math.hypot(p.x - this.at.x, p.y - this.at.y) > within) return false;
     return !this.host.game.map.rayTest(new Vec3(this.at.x, this.at.y, 0.3), new Vec3(p.x, p.y, 0.3), new Vec3());
+  }
+
+  private near(within: number): boolean {
+    const p = this.host.me.currentCF.position;
+    return Math.hypot(p.x - this.at.x, p.y - this.at.y) <= within;
   }
 
   /** How far a line from the boss's middle goes along `angle` before a wall (at most `max`). */
@@ -353,6 +372,75 @@ export class BossMoves {
     if (s.gone >= s.length) s.restUntil = this.clock + c.rest;
   }
 
+  /** The Core's shock wave: a circle around it fills, then whoever is still inside (a wall between protects) is hit and pushed out. */
+  private startPulse(): void {
+    const p = M.pulse;
+    this.pulse = { from: this.clock, at: this.clock + p.windup };
+    this.marks.push({ kind: 'circle', x: this.at.x, y: this.at.y, radius: p.radius + this.boss.radius, from: this.clock, at: this.clock + p.windup });
+  }
+
+  private updatePulse(): void {
+    const s = this.pulse;
+    if (!s || this.clock < s.at) return;
+    this.pulse = null;
+    const p = M.pulse;
+    const me = this.host.me;
+    const dx = me.currentCF.position.x - this.at.x;
+    const dy = me.currentCF.position.y - this.at.y;
+    const d = Math.hypot(dx, dy);
+    this.host.onLaunch(this.mouth(this.angleToMe()));
+    if (d > p.radius + this.boss.radius + me.radius) return;
+    if (this.host.game.map.rayTest(new Vec3(this.at.x, this.at.y, 0.3), new Vec3(me.currentCF.position.x, me.currentCF.position.y, 0.3), new Vec3())) return;
+    const k = d > 0.01 ? 1 / d : 0;
+    me.currentCF.vel.x += dx * k * p.push;
+    me.currentCF.vel.y += dy * k * p.push;
+    me.hitSV(WEAPON_KNIVES, this.boss, p.damage);
+  }
+
+  /** The Core's orbital beams: thin warnings, then they burn and turn around it, out to `length` (walls stop them). */
+  private startOrbital(): void {
+    const o = M.orbital;
+    const on = this.clock + o.windup;
+    this.orbital = { from: this.clock, on, end: on + o.seconds, angle: this.angleToMe() + Math.PI / o.count, dir: Math.random() < 0.5 ? 1 : -1, hitClock: 0 };
+  }
+
+  private orbitalAngles(): number[] {
+    const s = this.orbital!;
+    const o = M.orbital;
+    const turned = this.clock > s.on ? s.dir * o.turn * DEG * (this.clock - s.on) : 0;
+    const n = o.count + Math.min(2, this.cycle);
+    return Array.from({ length: n }, (_, i) => s.angle + turned + (i * Math.PI * 2) / n);
+  }
+
+  private orbitalLength(angle: number): number {
+    return Math.max(0, Math.min(this.reach(angle, M.orbital.length + this.boss.radius), M.orbital.length + this.boss.radius) - this.boss.radius);
+  }
+
+  private updateOrbital(): void {
+    const s = this.orbital;
+    if (!s) return;
+    const o = M.orbital;
+    if (this.clock >= s.end) {
+      this.orbital = null;
+      return;
+    }
+    if (this.clock < s.on) return;
+    if (this.clock - TICK < s.on) this.host.onBeam(this.mouth(s.angle));
+    s.hitClock -= TICK;
+    if (s.hitClock > 0) return;
+    const me = this.host.me;
+    const dx = me.currentCF.position.x - this.at.x;
+    const dy = me.currentCF.position.y - this.at.y;
+    for (const a of this.orbitalAngles()) {
+      const along = dx * Math.cos(a) + dy * Math.sin(a);
+      const across = Math.abs(-dx * Math.sin(a) + dy * Math.cos(a));
+      if (along < this.boss.radius || along > this.boss.radius + this.orbitalLength(a) || across > o.width / 2 + me.radius) continue;
+      s.hitClock = o.every;
+      me.hitSV(WEAPON_COCKTAIL_MOLOTOV, this.boss, o.dps * o.every);
+      return;
+    }
+  }
+
   /** The Summoner's: circles on the floor around it, and a bot of the wave in each when they fill up. */
   private callBots(n: number): void {
     const s = M.summon;
@@ -387,6 +475,13 @@ export class BossMoves {
     if (b) {
       const from = this.mouth(b.angle, 0);
       marks.beam = { x: from.x, y: from.y, angle: b.angle, length: Math.max(0, this.reach(b.angle, M.beam.length) - this.boss.radius), on: this.clock >= b.on, k: k(b.from, b.on) };
+    }
+    const o = this.orbital;
+    if (o) {
+      marks.beams = this.orbitalAngles().map((a) => {
+        const from = this.mouth(a, 0);
+        return { x: from.x, y: from.y, angle: a, length: this.orbitalLength(a), on: this.clock >= o.on, k: k(o.from, o.on) };
+      });
     }
     this.renderer.render(marks, time);
   }

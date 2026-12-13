@@ -4934,6 +4934,29 @@
   color: #ffd34d;
 }
 
+/* The end of the Waves (FINAL): the NUCLEAR ALERT, its clock bigger, beating faster near the end */
+.h-wev.alarm {
+  color: #ff4a4a;
+  font-size: 17px;
+  animation: h-alarm 1s ease-in-out infinite;
+}
+.h-wev.alarm span {
+  opacity: 1;
+  font: 900 22px var(--h-display, var(--h-ui));
+  color: #fff;
+  min-width: 3.2em;
+  text-align: left;
+}
+.h-wev.alarm.late {
+  animation-duration: 0.45s;
+}
+@keyframes h-alarm {
+  50% { color: #ffb0b0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .h-wev.alarm { animation: none; }
+}
+
 .h-wevico {
   width: 18px;
   height: 18px;
@@ -5175,4 +5198,15 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .h-finale.banner .h-fin-text { animation: none; opacity: 1; }
+}
+
+/* The NUCLEAR ALERT's bomb (the end of the Waves, FINAL): a flash that fades back out */
+.h-finale.nuke .h-fin-flash {
+  animation: h-fin-nuke 3.3s ease-out both;
+}
+@keyframes h-fin-nuke {
+  0% { opacity: 0; }
+  5% { opacity: 1; }
+  35% { opacity: 0.9; }
+  100% { opacity: 0; }
 }

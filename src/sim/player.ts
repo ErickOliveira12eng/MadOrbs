@@ -1437,6 +1437,18 @@ export class Player {
     return false;
   }
 
+  /**
+   * Dead at once, whatever the life, the defence, the shields, the second winds and the immunity (the Waves' end, the
+   * nuke that drops when the NUCLEAR ALERT runs out: src/client/wavesRun.ts).
+   */
+  killSV(from: Player, fromWeaponID: number): void {
+    if (this.status !== PLAYER_STATUS_ALIVE) return;
+    this.barrier = 0;
+    this.applyDamage(Math.max(this.life, 0) + 1, from, fromWeaponID);
+    this.life = 0;
+    this.dieSV(from, fromWeaponID, false);
+  }
+
   /** The waves' Boss Slayer card of `from` on this babo: a boss (not executable), a mini-boss, an elite, a nuke bot. */
   private slainBy(from: Player): number {
     return from !== this && from.slayer > 0 && (this.badges.length > 0 || !this.executable) ? 1 + from.slayer : 1;

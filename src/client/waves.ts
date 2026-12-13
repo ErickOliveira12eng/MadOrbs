@@ -453,7 +453,7 @@ export function goalCores(n: number): number {
  */
 export type BossKind = 'eye' | 'gunner' | 'pyro' | 'bull' | 'summoner';
 export const BOSS_ORDER: BossKind[] = ['eye', 'gunner', 'pyro', 'bull', 'summoner'];
-export type BossMove = 'beam' | 'missiles' | 'fire' | 'charge' | 'summon';
+export type BossMove = 'beam' | 'missiles' | 'fire' | 'charge' | 'summon' | 'pulse' | 'orbital';
 
 export interface BossDef {
   /** Its signature attack (the Eye: only once it comes back; on wave 10 it is the plain boss everybody meets first). */
@@ -522,6 +522,38 @@ export const BOSS_MOVE = {
   beam: { windup: 1.3, sweep: 3.4, turn: 55, before: 70, width: 0.42, length: 14, dps: 0.5, every: 0.15 },
   charge: { windup: 0.9, speed: 11, length: 12, least: 2.5, damage: 0.6, push: 7, rest: 1.2 },
   summon: { windup: 1, count: 3, max: 6, spread: 2.5, radius: 0.6 },
+  // The Core's, at the end of the Waves (FINAL): a shock wave around it (`radius`, after `windup`, `damage` and a push),
+  // with the player within `radius` + 2; and its orbital beams (`count` of them, `length` long from its edge, turning
+  // `turn` degrees a second for `seconds`, `dps` while in one): both come to whoever stays close, stepping back escapes
+  pulse: { windup: 1.5, radius: 4.2, damage: 0.55, push: 8 },
+  orbital: { windup: 1.3, count: 3, length: 5.5, turn: 70, seconds: 4.5, width: 0.42, dps: 0.55, every: 0.15 },
+};
+
+// ------------------------------------------------------------------ the end
+
+/**
+ * The end of the Waves (Erick, 13/12/2026: "infinite waves" left a run with no goal; the genre's own, the Death at 30
+ * minutes, a run of ~25 minutes up to it): wave `wave` is the last one, and its boss is the final instead of the
+ * Summoner. A NUCLEAR ALERT runs `seconds` (it never stops, not even while the player is dead): two towers stand on
+ * each side of the map (`towers`, stood still, their gun and their missiles), and once both fell the Core in the middle
+ * (`core`: a huge Orb that never moves, as the Vesuvius, with missiles, lava bombs and a ring of fire, a shock wave and
+ * orbital beams to step back from: BOSS_MOVE.pulse and .orbital). The Core down is the victory (the run ends, a
+ * victory finale and `cores` more); the clock out, the bomb drops and kills the player whatever his life, defence,
+ * shields and second winds (Player.killSV): the run ends there. Their life in bars of the wave's boss (`life`), their
+ * moves with `cycle` (src/client/wavesBoss.ts). While it lasts, the wave's bots keep coming, up to `crowd` standing.
+ * The demo's build never gets here (it ends on wave 20), nor the Horde.
+ */
+export const FINAL = {
+  wave: 50,
+  seconds: 180,
+  crowd: 18,
+  towers: [
+    { x: 4.2, y: 14 },
+    { x: 35, y: 9.5 },
+  ],
+  tower: { radius: 0.85, life: 0.6, weapon: WEAPON_DUAL_MACHINE_GUN, moves: ['missiles'] as BossMove[], cycle: 0, skin: 'skin21', tint: { redDecal: [0.55, 0.58, 0.62], greenDecal: [0.95, 0.2, 0.1], blueDecal: [0.12, 0.12, 0.14] } as Omit<SkinInfo, 'skin'> },
+  core: { x: 24.8, y: 10.4, radius: 1.35, life: 1.8, moves: ['missiles', 'pulse', 'fire', 'orbital'] as BossMove[], cycle: 1, skin: 'skin25', tint: { redDecal: [1, 0.5, 0.06], greenDecal: [0.32, 0.03, 0.01], blueDecal: [1, 0.86, 0.25] } as Omit<SkinInfo, 'skin'> },
+  cores: 400,
 };
 
 // ------------------------------------------------------------------ elites

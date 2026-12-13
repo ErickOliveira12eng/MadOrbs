@@ -633,8 +633,10 @@ export class HudLayer {
     const head =
       `<div class="wave-reached"><span>${t('waves.label')}</span><b>${e.wave}</b></div>` +
       `<div class="time">${kills}</div>` +
+      // The end of the Waves (FINAL): won, or the bomb
+      (e.won ? `<div class="best new">${t('final.wonSub')}</div>` : e.nuked ? `<div class="best boss-up">${t('final.nuked')}</div>` : '') +
       // A boss that didn't fall holds the record before its wave
-      (!e.test && e.recordWave < e.wave ? `<div class="best boss-up">${t('wend.bossUp', { b: e.recordWave + 1, n: e.recordWave })}</div>` : '') +
+      (!e.test && !e.nuked && e.recordWave < e.wave ? `<div class="best boss-up">${t('wend.bossUp', { b: e.recordWave + 1, n: e.recordWave })}</div>` : '') +
       // A tester's run (the Esc screen's tools) counts for nothing
       (e.test
         ? `<div class="best">${t('test.run')}</div>`
@@ -736,7 +738,7 @@ export class HudLayer {
     const tip = nudge ? `<div class="wend-tip">${t('wend.shopTip')}</div>` : '';
     this.openEndPanel(
       // (no "you reached wave n" line: the big wave number under it says it; Erick, 20/11/2026: the panel was too tall)
-      `<div class="t lost">${t('waves.over')}</div>${head}` +
+      (e.won ? `<div class="t won">${t('final.won')}</div>${head}` : `<div class="t lost">${t('waves.over')}</div>${head}`) +
         `<div class="wend-split"><div class="wu-side">${cores}${checkpoint}</div><div class="wu-side">${side}</div></div>${band}${tip}<div class="btns">${buttons}</div>`,
       nudge ? 'shop' : 'retry',
       (a) => e.onAction(a === 'menu' ? 'menu' : a === 'shop' ? 'shop' : a === 'signin' ? 'signin' : 'retry'),
@@ -1065,16 +1067,25 @@ export class HudLayer {
     this.root.appendChild(this.finaleEl);
   }
 
+  /** The bomb of the NUCLEAR ALERT (FINAL): a white flash over the screen, on its own. */
+  nukeFlash(): void {
+    const el = document.createElement('div');
+    el.className = 'h-finale flash nuke';
+    el.innerHTML = '<div class="h-fin-flash"></div>';
+    this.root.appendChild(el);
+    setTimeout(() => el.remove(), 3400);
+  }
+
   /** The player's blast: a white flash. */
   finaleFlash(): void {
     this.finaleEl?.classList.add('flash');
   }
 
-  /** Congratulations, the demo beaten. */
-  finaleBanner(): void {
+  /** Congratulations, the demo beaten (`victory`: the full game's Waves won, FINAL). */
+  finaleBanner(victory = false): void {
     const el = this.finaleEl?.querySelector<HTMLElement>('.h-fin-text');
     if (!el) return;
-    el.innerHTML = `<b>${t('demo.finaleTitle')}</b><span>${t('demo.finaleSub')}</span>`;
+    el.innerHTML = victory ? `<b>${t('final.won')}</b><span>${t('final.wonSub')}</span>` : `<b>${t('demo.finaleTitle')}</b><span>${t('demo.finaleSub')}</span>`;
     this.finaleEl!.classList.add('banner');
   }
 
@@ -1089,8 +1100,11 @@ export class HudLayer {
     const hearts = '♥'.repeat(Math.min(6, Math.max(0, w.lives))) + (w.lives > 6 ? `+${w.lives - 6}` : '') + (w.livesFull ? `<b class="max">${t('waves.livesMax')}</b>` : '');
     // (the tutorial has no clocks: its script brings the waves)
     const left = w.left === 1 ? t('waves.leftOne') : t('waves.left', { n: w.left });
-    const doing =
-      w.phase === 'break'
+    const doing = w.final
+      ? w.final.towers
+        ? t('final.towers', { n: w.final.towers })
+        : t('final.core')
+      : w.phase === 'break'
         ? w.timer
           ? t('waves.nextIn', { s: Math.ceil(w.breakLeft) })
           : t('waves.breakHint')
@@ -1111,6 +1125,8 @@ export class HudLayer {
       const h = w.horde;
       html += `<div class="h-xp" title="${t('horde.energy', { n: h.energy, need: h.need })}"><b>${t('horde.level', { n: h.level })}</b><span><i style="width:${Math.round(Math.min(1, h.energy / h.need) * 100)}%"></i></span></div>`;
     }
+    // The end of the Waves (FINAL): the NUCLEAR ALERT's clock, red and beating faster in its last half minute
+    if (w.final) html += `<div class="h-wev alarm${w.final.left < 30 ? ' late' : ''}">${NUKE_ICON}<b>${t('final.alarm')}</b><span>${clock(Math.ceil(w.final.left))}</span></div>`;
     // The waves between the bosses (src/client/wavesEvents.ts): the wave's modifier, or its challenge and how far it is
     const ev = w.events;
     if (ev?.mod && w.phase === 'fight') html += `<div class="h-wev mod">${MOD_ICON[ev.mod]}<b>${t(`wev.mod.${ev.mod}` as Key)}</b><span>${t(`wev.mod.${ev.mod}.sub` as Key)}</span></div>`;
@@ -2493,6 +2509,8 @@ const MOD_ICON: Record<WaveMod, string> = {
   swarm: '<svg class="h-wevico" viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor"><circle cx="6" cy="7" r="3"/><circle cx="15" cy="5" r="2.4"/><circle cx="18.5" cy="12.5" r="3"/><circle cx="9.5" cy="14" r="2.6"/><circle cx="5" cy="19.5" r="2.2"/><circle cx="14.5" cy="20" r="2.4"/></g></svg>',
   giant: '<svg class="h-wevico" viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor"><circle cx="9.5" cy="10" r="7.5"/><circle cx="19.5" cy="15" r="3"/><circle cx="17" cy="21" r="2"/></g></svg>',
 };
+/** The radiation sign: the NUCLEAR ALERT (the end of the Waves). */
+const NUKE_ICON = '<svg class="h-wevico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM10.3 9.1 6.6 2.7A10 10 0 0 0 2 11h7.4a2.6 2.6 0 0 1 .9-1.9zm3.4 0a2.6 2.6 0 0 1 .9 1.9H22a10 10 0 0 0-4.6-8.3zm-.4 5.7a2.6 2.6 0 0 1-2.6 0l-3.7 6.4a10 10 0 0 0 10 0z"/></svg>';
 const GOAL_ICON = '<svg class="h-wevico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5 21V3h1.6l.4 1h11.3l-2.6 4.5 2.6 4.5H7.4v8z"/></svg>';
 
 /** A Core, the waves' currency (as src/menu/icons.ts draws it). */

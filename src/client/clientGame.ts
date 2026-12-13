@@ -448,7 +448,23 @@ export class ClientGame {
       bots: this.bots,
       scene: this.scene,
       names: [...BOT_NAMES].sort(() => Math.random() - 0.5),
-      bossName: (kind) => t(`boss.${kind}` as const),
+      bossName: (kind) => (kind === 'tower' ? t('final.tower') : kind === 'core' ? t('final.coreName') : t(`boss.${kind}` as const)),
+      // The end of the Waves (FINAL): the Core wakes up; the bomb drops on the player
+      onFinal: (what, at) => {
+        if (what === 'core') {
+          this.hud.announceText(t('final.coreUp'), t('final.coreUpSub'), banner('#ffe0c0', '#ff5a14'), 2.8);
+          audio.play(this.sounds.siren, 220);
+          this.cam.viewShake = Math.max(this.cam.viewShake, 0.8);
+          return;
+        }
+        const up = new Vec3(0, 0, 1);
+        this.effects.spawnExplosion(at, up, 7);
+        this.effects.spawnExplosion(at.add(new Vec3(1.5, 0.5, 0)), up, 4);
+        this.effects.spawnExplosion(at.add(new Vec3(-1.2, -0.8, 0)), up, 4);
+        this.hud.nukeFlash();
+        audio.play(this.sounds.weapon[WEAPON_BAZOOKA], 255);
+        this.cam.viewShake = 2.5;
+      },
       onBossLaunch: (position) => audio.play3D(this.sounds.weapon[WEAPON_BAZOOKA], 8, position, 200),
       onBossBeam: (position) => audio.play3D(this.sounds.weapon[WEAPON_PHOTON_RIFLE], 10, position, 255),
       onEnergy: (value) => this.energySound(value),
@@ -456,7 +472,8 @@ export class ClientGame {
       onWave: (spec) => {
         // The server notes when each wave starts (its check of the run's end)
         if (this.wavesRunId) reportWavesRun({ phase: 'wave', id: this.wavesRunId, wave: spec.n });
-        this.hud.announceText(t('waves.wave', { n: spec.n }), spec.boss ? t(`boss.${bossKind(spec.n)}.hint` as const) : t('waves.start'), spec.boss ? banner('#ffd0d0', '#d81f3f') : banner('#ffe2b8', '#ff8a1c'), 2.4);
+        if (this.waves?.finalOn) this.hud.announceText(t('final.alarm'), t('final.startSub'), banner('#ffd0d0', '#d81f3f'), 3.4);
+        else this.hud.announceText(t('waves.wave', { n: spec.n }), spec.boss ? t(`boss.${bossKind(spec.n)}.hint` as const) : t('waves.start'), spec.boss ? banner('#ffd0d0', '#d81f3f') : banner('#ffe2b8', '#ff8a1c'), 2.4);
         audio.play(this.sounds.siren, 200);
       },
       onCleared: (n) => {
@@ -798,7 +815,7 @@ export class ClientGame {
       cores: end?.cores.total ?? 0,
       bosses: end?.cores.bosses ?? 0,
       cards: end?.cards ?? run.cardLevels().filter((c) => c.level > 0).map((c) => ({ id: c.id, level: c.level })),
-      result: end?.demo ? 'finished' : result,
+      result: end?.demo || end?.won ? 'finished' : result,
       deaths: run.deathWaves.slice(),
       best: end?.isBest ?? false,
       test: end?.test ?? run.tested,
@@ -1535,7 +1552,7 @@ export class ClientGame {
       this.cam.viewShake = Math.max(this.cam.viewShake, 0.45);
     }
     // The player
-    if (!F.me && s >= FINALE.player) {
+    if (!F.me && s >= FINALE.player && !F.f.victory) {
       F.me = true;
       this.blownUp = true;
       if (this.waves) this.waves.armsHidden = true;
@@ -1548,7 +1565,7 @@ export class ClientGame {
     }
     if (!F.banner && s >= FINALE.banner) {
       F.banner = true;
-      this.hud.finaleBanner();
+      this.hud.finaleBanner(F.f.victory);
     }
     if (s >= FINALE.end) {
       this.finale = null;
