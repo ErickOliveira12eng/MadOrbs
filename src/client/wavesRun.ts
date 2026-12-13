@@ -1470,6 +1470,9 @@ export class WavesRun {
     return [...F.towers.map((t) => t.p), ...(F.core ? [F.core] : [])].filter((p) => p.isAlive);
   }
 
+  /** The Core's scene (ClientGame.startCoreIntro): 0 to 1, how much the Core pulses red on the floor. */
+  corePulse = 0;
+
   /** The NUCLEAR ALERT's seconds left (the end of the Waves), or null. */
   get finalLeft(): number | null {
     return this.final ? this.final.left : null;
@@ -2815,15 +2818,18 @@ export class WavesRun {
       time,
     );
     // The nuke bots armed: their reach on the floor, pulsing faster as the fuse runs out
-    this.renderer.nukeZones(
+    const zones = (
       this.nukers
         .filter((n) => n.fuse >= 0 && n.p.isAlive)
         .map((n) => {
           const r = n.kami ? WAVE_MODS.kamikaze.radius : WAVES.nuke.radius;
           return { x: n.p.currentCF.position.x, y: n.p.currentCF.position.y, radius: r, k: 1 - n.fuse / (n.kami ? WAVE_MODS.kamikaze.fuse : WAVES.nuke.fuse) };
-        }),
-      time,
+        })
     );
+    // (the Core's scene: the Core pulsing red on the floor, ClientGame.startCoreIntro)
+    const core = this.final?.core;
+    if (this.corePulse > 0 && core?.isAlive) zones.push({ x: core.currentCF.position.x, y: core.currentCF.position.y, radius: core.radius * 2.2, k: 0.35 + 0.4 * this.corePulse });
+    this.renderer.nukeZones(zones, time);
     // The bosses' attacks: their warnings on the floor
     for (const b of this.bossOrbs) b.moves?.render(time);
     for (const t of this.final?.towers ?? []) t.moves.render(time);

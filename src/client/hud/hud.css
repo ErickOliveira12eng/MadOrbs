@@ -5239,6 +5239,19 @@
   transition: opacity 0.6s ease;
 }
 
+/* The Core's scene ending: the alert's clock big in the middle, flying to its place at the top (HudLayer.alarmClockFly) */
+.h-fly-clock {
+  position: absolute;
+  z-index: 60;
+  pointer-events: none;
+  transform-origin: 50% 50%;
+  font: 900 22px var(--h-display, var(--h-ui));
+  line-height: 1;
+  color: #fff;
+  white-space: nowrap;
+  text-shadow: 0 0.06em 0 #7a0010, 0 0 0.4em rgba(255, 40, 60, 0.75);
+}
+
 /* The NUCLEAR ALERT's bomb (the end of the Waves, FINAL): a flash that fades back out */
 .h-finale.nuke .h-fin-flash {
   animation: h-fin-nuke 3.3s ease-out both;

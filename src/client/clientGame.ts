@@ -206,7 +206,7 @@ export interface ClientGameOptions {
 
 /** The demo's finale (ClientGame.startFinale), in real seconds: the slow motion, the camera, the chain, the player, the end. */
 /** Wave 50's Core showing up (ClientGame.startCoreIntro), in real seconds. */
-const CORE_INTRO = { slow: 0.05, slowIn: 0.35, camIn: 1.4, text: 0.7, back: 4.2, end: 5.4, zoom: 1.3 };
+const CORE_INTRO = { slow: 0.05, slowIn: 0.35, camIn: 1.4, text: 0.7, back: 4.2, end: 5.4, zoom: 1.3, clock: 3.9, shake: 0.045, muffle: 0.85, beep: 1 };
 /** The NUCLEAR ALERT's last seconds (FINAL): the nuke's siren every second from `from` seconds left, every half a second from `fast`. */
 const NUKE_ALARM = { from: 20, fast: 10 };
 
@@ -1605,7 +1605,7 @@ export class ClientGame {
    * camera goes to the Core and back, the bars and the warning over the screen. Real-time clock; the alert's clock barely
    * moves meanwhile (the game's time).
    */
-  private coreIntro: { at: Vec3; start: number; scale: number; zoom: number; shown: boolean } | null = null;
+  private coreIntro: { at: Vec3; start: number; scale: number; zoom: number; shown: boolean; clock: boolean; beep: number } | null = null;
   /** The NUCLEAR ALERT's next siren, in its seconds left (NUKE_ALARM). */
   private alarmNext: number | null = null;
 
@@ -1616,9 +1616,9 @@ export class ClientGame {
 
   private startCoreIntro(at: Vec3): void {
     this.hud.picker.hide();
-    this.coreIntro = { at, start: performance.now(), scale: 1, zoom: this.cam.zoom, shown: false };
+    this.coreIntro = { at, start: performance.now(), scale: 1, zoom: this.cam.zoom, shown: false, clock: false, beep: CORE_INTRO.text };
     this.hud.finale(true);
-    audio.play(this.sounds.siren, 255);
+    audio.play(this.sounds.siren, 255, false, 'clear');
   }
 
   private updateCoreIntro(now: number, dt: number): void {
@@ -1635,8 +1635,21 @@ export class ClientGame {
       this.cam.viewShake = Math.max(this.cam.viewShake, 0.7);
     }
     if (s >= I.back && C.shown) this.hud.finaleAlertOut();
+    // The nuke's siren clean over the muffled game (audio 'clear') while the warning is up
+    if (s >= C.beep && s < I.back) {
+      audio.play(this.sounds.weapon[WEAPON_NUCLEAR], 255, false, 'clear');
+      C.beep += I.beep;
+    }
+    // The alert's clock big in the middle, then flying to its place at the top as the HUD comes back
+    if (!C.clock && s >= I.clock) {
+      C.clock = true;
+      const left = Math.ceil(this.waves?.finalLeft ?? FINAL.mid.seconds);
+      this.hud.alarmClockFly(`${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`, (I.end - I.clock) * 1000);
+    }
+    if (this.waves) this.waves.corePulse = s < I.back ? Math.min(1, s / I.camIn) : Math.max(0, 1 - (s - I.back) / (I.end - I.back));
     if (s >= I.end) {
       this.cam.setZoom(C.zoom);
+      if (this.waves) this.waves.corePulse = 0;
       this.coreIntro = null;
       this.hud.finale(false);
     }
@@ -1661,6 +1674,20 @@ export class ClientGame {
     this.cam.tick(Math.min(dt, 0.05), this.me);
   }
 
+  /** A light, steady tremor while the camera is on the Core (two sines, smooth at any frame rate). */
+  private shakeCoreIntro(now: number): void {
+    const C = this.coreIntro!;
+    const s = (now - C.start) / 1000;
+    const I = CORE_INTRO;
+    const k = Math.min(1, s / I.camIn) * Math.max(0, Math.min(1, (I.end - s) / (I.end - I.back)));
+    const a = I.shake * k;
+    const c = this.cam.camera;
+    c.position.x += a * (Math.sin(s * 71) + 0.6 * Math.sin(s * 113 + 1.3));
+    c.position.y += a * (Math.sin(s * 83 + 0.7) + 0.6 * Math.sin(s * 127 + 2.1));
+    c.lookAt(c.position.x, c.position.y, 0);
+    c.updateMatrixWorld();
+  }
+
   /** The NUCLEAR ALERT's last seconds (Erick, 13/12/2026): the nuke's siren, faster at the very end (NUKE_ALARM). */
   private nukeAlarm(): void {
     const left = this.waves?.finalLeft;
@@ -1669,7 +1696,7 @@ export class ClientGame {
       return;
     }
     if (this.alarmNext !== null && left > this.alarmNext) return;
-    audio.play(this.sounds.weapon[WEAPON_NUCLEAR], 255);
+    audio.play(this.sounds.weapon[WEAPON_NUCLEAR], 255, false, 'clear');
     this.alarmNext = left - (left <= NUKE_ALARM.fast ? 0.5 : 1);
   }
 
@@ -1716,6 +1743,7 @@ export class ClientGame {
     // forth (the boss's blast shaking the view, the babos that were moving)
     const alpha = this.paused ? 1 : this.acc / TICK;
     this.cam.apply(this.coreIntro ? 1 : alpha);
+    if (this.coreIntro) this.shakeCoreIntro(now);
 
     // GameRender.cpp: find the mouse position on the ground with the current camera
     const w = this.container.clientWidth;
@@ -1750,7 +1778,10 @@ export class ClientGame {
     const scope = me.isAlive && me.weapon?.weaponID === WEAPON_SNIPER ? scopeAlpha(this.cam.renderHeight) : 0;
     // Low life: the sounds muffled and the heart beating (audio.setDanger), the red edges stronger (the overlay's `danger`)
     const danger = this.dangerNow(menuOpen);
-    audio.setDanger(danger, this.sounds.heartbeat);
+    // (the Core's scene: the game muffled while it's slowed, the sirens clean over it)
+    const ci = this.coreIntro;
+    if (ci) audio.setDanger(CORE_INTRO.muffle * (1 - ci.scale) / (1 - CORE_INTRO.slow), null);
+    else audio.setDanger(danger, this.sounds.heartbeat);
     this.overlay.render(this.renderer, { scope, mouseX: this.input.mouseX, mouseY: this.input.mouseY, screenHit: me.screenHit, danger, menuOpen });
     this.hud.update(dt, this.hudFrame(scope));
   }

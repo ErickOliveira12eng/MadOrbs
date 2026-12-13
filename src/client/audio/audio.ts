@@ -13,7 +13,8 @@ export type SoundHandle = { buffer: AudioBuffer | null; url: string };
 export type SoundSource = { url: string; headers?: Record<string, string> };
 
 /** Where a sound plays: the effects (weapons, hits...) or the ambience (rain, wind, lava). */
-export type SoundBus = 'sfx' | 'ambient';
+/** 'clear': past the low-life muffle, at the effects' level (the NUCLEAR ALERT's sirens over the Core's muffled scene). */
+export type SoundBus = 'sfx' | 'ambient' | 'clear';
 
 /**
  * A crowd of effects at once (the waves with many orbs and cards) got louder and louder until it clipped
@@ -268,7 +269,7 @@ class AudioSystem {
   }
 
   private bus(kind: SoundBus): GainNode {
-    return kind === 'ambient' ? this.ambientBus : this.sfxIn;
+    return kind === 'ambient' ? this.ambientBus : kind === 'clear' ? this.heartBus : this.sfxIn;
   }
 
   /** Loads (and caches) a sound. Safe to call before `unlock()`; decoding happens once a context exists. */

@@ -1104,6 +1104,41 @@ export class HudLayer {
     this.finaleEl?.classList.add('out');
   }
 
+  /**
+   * The Core's scene ending (ClientGame.startCoreIntro): the NUCLEAR ALERT's clock big in the middle of the view, then
+   * shrinking into its place in the line at the top (`.h-wev.alarm span`) over `ms`, as the HUD comes back.
+   */
+  alarmClockFly(text: string, ms: number): void {
+    const el = document.createElement('div');
+    el.className = 'h-fly-clock';
+    el.textContent = text;
+    this.root.appendChild(el);
+    const rr = this.root.getBoundingClientRect();
+    const target = this.root.querySelector<HTMLElement>('.h-wev.alarm span')?.getBoundingClientRect();
+    // (its font is the line's: 22 stage pixels; its middle lands on the clock's text, which starts at the span's left edge)
+    const size = 22 * this.k;
+    el.style.fontSize = `${size}px`;
+    const tx = target ? target.left - rr.left + el.offsetWidth / 2 : rr.width / 2;
+    const ty = target ? target.top - rr.top + target.height / 2 : 120 * this.k;
+    el.style.left = `${tx}px`;
+    el.style.top = `${ty}px`;
+    const big = (rr.height * 0.16) / size;
+    const cx = rr.width / 2 - tx;
+    const cy = rr.height / 2 - ty;
+    const anim = el.animate(
+      [
+        { transform: `translate(${cx}px, ${cy}px) translate(-50%, -50%) scale(${big * 0.6})`, opacity: 0, offset: 0 },
+        { transform: `translate(${cx}px, ${cy}px) translate(-50%, -50%) scale(${big * 1.05})`, opacity: 1, offset: 0.12 },
+        { transform: `translate(${cx}px, ${cy}px) translate(-50%, -50%) scale(${big})`, opacity: 1, offset: 0.35 },
+        { transform: 'translate(-50%, -50%) scale(1)', opacity: 1, offset: 0.95 },
+        { transform: 'translate(-50%, -50%) scale(1)', opacity: 0, offset: 1 },
+      ],
+      { duration: ms, easing: 'ease-in-out', fill: 'forwards' },
+    );
+    anim.onfinish = () => el.remove();
+    setTimeout(() => el.remove(), ms + 500);
+  }
+
   /** The bomb of the NUCLEAR ALERT (FINAL): a white flash over the screen, on its own. */
   nukeFlash(): void {
     const el = document.createElement('div');
