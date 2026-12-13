@@ -10,6 +10,9 @@ export interface FloorEnergy {
   value: number;
   /** A magnet was taken: it flies to the player from wherever it is. */
   pulled?: boolean;
+  /** Where it was a tick ago (drawn between the two by the frame's alpha). */
+  px?: number;
+  py?: number;
   /** Seconds since it fell (its bob and turn start apart from the others'). */
   age: number;
 }
@@ -62,16 +65,18 @@ export class EnergyRenderer {
     scene.add(this.glows, this.crystals);
   }
 
-  render(energy: readonly FloorEnergy[], time: number): void {
+  render(energy: readonly FloorEnergy[], time: number, alpha = 1): void {
     const n = Math.min(CAPACITY, energy.length);
     for (let i = 0; i < n; i++) {
       const it = energy[i];
       const k = SIZE * (1 + Math.log2(it.value) * 0.3);
       const t = time + it.age * 0.37;
+      const x = it.px === undefined ? it.x : it.px + (it.x - it.px) * alpha;
+      const y = it.py === undefined ? it.y : it.py + (it.y - it.py) * alpha;
       // The crystal: up a little, bobbing and turning
       this.e.set(0, 0, t * 2.2);
       this.q.setFromEuler(this.e);
-      this.v.set(it.x, it.y, 0.12 + k + Math.sin(t * 3) * 0.03);
+      this.v.set(x, y, 0.12 + k + Math.sin(t * 3) * 0.03);
       this.s.set(k, k, k);
       this.m.compose(this.v, this.q, this.s);
       this.crystals.setMatrixAt(i, this.m);
@@ -80,7 +85,7 @@ export class EnergyRenderer {
       // The glow on the floor, breathing
       const r = k * (6 + Math.sin(t * 3) * 0.6);
       this.q.identity();
-      this.v.set(it.x, it.y, 0.02);
+      this.v.set(x, y, 0.02);
       this.s.set(r, r, 1);
       this.m.compose(this.v, this.q, this.s);
       this.glows.setMatrixAt(i, this.m);

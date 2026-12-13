@@ -1611,7 +1611,8 @@ export class WavesRun {
     const marks = new VesuviusRenderer(this.ctx.scene);
     this.bossOrbs.push({ p, wave: this.wave, up: true, moves: new BossMoves(this.bossHost(), p, bot, FINAL.core.moves, F.mid ? FINAL.mid.cycle : FINAL.core.cycle, marks), marks });
     if (!F.mid) track('waves_final', { phase: 'core' });
-    this.ctx.onFinal?.(F.mid ? 'intro' : 'core', p.currentCF.position.clone());
+    // (the same scene on wave 50 and on wave 100, once its towers fell: Erick, 13/12/2026)
+    this.ctx.onFinal?.('intro', p.currentCF.position.clone());
   }
 
   /** The Core fell: the Waves won. The finale (the enemies blown up, VICTORY), then the end. */
@@ -2282,6 +2283,9 @@ export class WavesRun {
     const at = me.currentCF.position;
     this.energyFloor = this.energyFloor.filter((e) => {
       e.age += TICK;
+      // (where it was a tick ago: drawn in between, render's alpha; flying to the player at 30 Hz it stuttered)
+      e.px = e.x;
+      e.py = e.y;
       if (!me.isAlive) return true;
       const dx = at.x - e.x;
       const dy = at.y - e.y;
@@ -2842,7 +2846,7 @@ export class WavesRun {
       .filter((p) => p.isAlive && (p.poisonLeft > 0 || p.chillLeft > 0 || p.burnLeft > 0))
       .map((p) => ({ id: p.playerID, x: p.currentCF.position.x, y: p.currentCF.position.y, poison: p.poisonLeft > 0, ice: p.chillLeft > 0, burn: p.burnLeft > 0 }));
     this.renderer.render(this.ctx.game.crates, this.powers, marks, dt, time);
-    this.energyRenderer?.render(this.energyFloor, time);
+    this.energyRenderer?.render(this.energyFloor, time, alpha);
     if (this.arms) this.armsRenderer?.render(this.armsHidden ? { drones: [], blades: [], aura: null } : this.arms.look, at, lead, time);
   }
 
