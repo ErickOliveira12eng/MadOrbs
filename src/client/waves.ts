@@ -38,6 +38,8 @@ export const WAVES = {
    * (Erick, 19/10/2026: they piled up); the Workshop's starting lives go up to it.
    */
   maxLives: 5,
+  /** The extra-life crate drops only below this many lives, the one being played counted (13/12/2026, Erick). */
+  extraLifeBelow: 3,
   /**
    * The ranking's time (WavesRun.reachedAt): each death before the best wave adds this many seconds to it (Erick,
    * 23/10/2026: the ranking by time, dying must cost). A wave lasts 30 to 50 s up to wave 20 (a run there takes 13 to

@@ -1811,7 +1811,7 @@ export class WavesRun {
     const { below, most } = WAVES.lowLife;
     const hurt = me.isAlive && me.life < below ? 1 - Math.max(0, me.life) / below : 0;
     // (the tutorial's crates drop what its script says)
-    let kind = this.scriptDrops.get(crateID) ?? rollPower(this.full, 1 + (most - 1) * hurt, this.livesFull, this.leveling && !this.ctx.horde && this.wave >= MAGNET_FROM);
+    let kind = this.scriptDrops.get(crateID) ?? rollPower(this.full, 1 + (most - 1) * hurt, this.livesFull || this.livesCount >= WAVES.extraLifeBelow, this.leveling && !this.ctx.horde && this.wave >= MAGNET_FROM);
     // The Workshop's crate luck: a better chance of a permanent one (not one at its limit; not the life a hurt player got)
     if (!this.script && !POWERS[kind].perm && !(kind === 'life' && hurt > 0) && Math.random() < UPGRADE_STEP.luck * this.ctx.levels.luck) kind = rollPerm(this.full) ?? kind;
     if (kind === 'weapon') {
@@ -1888,8 +1888,13 @@ export class WavesRun {
 
   /** The lives at WAVES.maxLives (the one being played counted): no extra life from the crates. */
   get livesFull(): boolean {
+    return this.livesCount >= WAVES.maxLives;
+  }
+
+  /** The lives left, the one being played counted. */
+  get livesCount(): number {
     const me = this.ctx.me;
-    return me.lives + (me.isAlive ? 1 : 0) >= WAVES.maxLives;
+    return me.lives + (me.isAlive ? 1 : 0);
   }
 
   /** Cards to choose from now (the game waits), or null. */

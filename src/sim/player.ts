@@ -130,6 +130,9 @@ export const REAPER_BOSS = 3;
 /** The waves' Phoenix card: the seconds untouchable once it saved the babo. */
 export const PHOENIX_IMMUNE = 3;
 
+/** A frozen Orb (the Frost Nova card) in ice tones, whatever its skin or team (13/12/2026, Erick: "paint them light blue"). */
+const FROZEN_TINT: Omit<SkinInfo, 'skin'> = { redDecal: [0.85, 0.97, 1], greenDecal: [0.55, 0.85, 1], blueDecal: [0.35, 0.65, 0.95] };
+
 export class Player {
   readonly game: Game;
   readonly playerID: number;
@@ -474,6 +477,7 @@ export class Player {
    * elsewhere the colours its player chose.
    */
   get displaySkin(): SkinInfo {
+    if (this.frozenLeft > 0) return { skin: this.skin.skin, ...FROZEN_TINT };
     if (!this.game.isTeamGame || this.ownColors) return this.skin;
     if (this.teamTint) return { skin: this.skin.skin, ...this.teamTint };
     if (this.teamID === PLAYER_TEAM_BLUE) return { skin: this.skin.skin, ...TEAM_DECALS[PLAYER_TEAM_BLUE] };
