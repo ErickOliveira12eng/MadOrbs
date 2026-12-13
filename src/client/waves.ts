@@ -555,7 +555,18 @@ export const FINAL = {
   tower: { radius: 0.85, life: 0.6, weapon: WEAPON_DUAL_MACHINE_GUN, moves: ['missiles', 'fire'] as BossMove[], cycle: 1, skin: 'skin21', tint: { redDecal: [0.55, 0.58, 0.62], greenDecal: [0.95, 0.2, 0.1], blueDecal: [0.12, 0.12, 0.14] } as Omit<SkinInfo, 'skin'> },
   core: { x: 24.8, y: 10.4, radius: 1.35, life: 1.8, moves: ['missiles', 'pulse', 'fire', 'orbital'] as BossMove[], cycle: 2, skin: 'skin25', tint: { redDecal: [1, 0.5, 0.06], greenDecal: [0.32, 0.03, 0.01], blueDecal: [1, 0.86, 0.25] } as Omit<SkinInfo, 'skin'> },
   cores: 400,
+  /**
+   * Wave 50's boss (Erick, 13/12/2026: "this hard boss on wave 50 too, without the towers"): the Core alone, in place of
+   * the Summoner, a wave's boss as any other (no NUCLEAR ALERT, no end: the cards when it falls). Easier than on 100
+   * (`cycle` 1: one of each move at a time), its bar `life` bars of the wave's boss.
+   */
+  mid: { wave: 50, life: 1.6, cycle: 1 },
 };
+
+/** The Core is this wave's boss (FINAL.mid; never in the demo, which ends on 20). */
+export function coreBossWave(n: number): boolean {
+  return n === FINAL.mid.wave;
+}
 
 // ------------------------------------------------------------------ elites
 

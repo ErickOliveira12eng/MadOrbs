@@ -52,7 +52,7 @@ export interface DemoFinale {
 }
 import { VesuviusRenderer } from './render/vesuviusRenderer';
 import { WaveEvents, type EventKey, type EventsHud } from './wavesEvents';
-import { CHASE_FOLLOW, FINAL, GOALS, MAGNET_FROM, BOMB, BOOSTS, ICE_MAX, ICE_SLOW, MINI, PERM_KINDS, PERM_SPEED_STEP, PERM_STEP, POISON_DPS, POWERS, POWER_WEAPONS, BOSSES, ELITE, LEVELS, WAVES, WAVE_MODS, breakAfter, expectedLevel, wavesEnergyToNext, isMiniWave, miniMove, bossCycle, bossKind, bossMoves, bossStrength, eliteStrength, loadWavesRecord, rollElite, rollPerm, rollPower, nukeBots, recordWave, saveWavesRun, waveSpec, type BossKind, type PermKind, type PowerKind, type WaveSpec, type WavesRecord } from './waves';
+import { CHASE_FOLLOW, FINAL, coreBossWave, GOALS, MAGNET_FROM, BOMB, BOOSTS, ICE_MAX, ICE_SLOW, MINI, PERM_KINDS, PERM_SPEED_STEP, PERM_STEP, POISON_DPS, POWERS, POWER_WEAPONS, BOSSES, ELITE, LEVELS, WAVES, WAVE_MODS, breakAfter, expectedLevel, wavesEnergyToNext, isMiniWave, miniMove, bossCycle, bossKind, bossMoves, bossStrength, eliteStrength, loadWavesRecord, rollElite, rollPerm, rollPower, nukeBots, recordWave, saveWavesRun, waveSpec, type BossKind, type PermKind, type PowerKind, type WaveSpec, type WavesRecord } from './waves';
 import { BLAST_RADIUS, CARDS, CARD_LEVELS, MISSILE_EVERY, MISSILE_GAP, MISSILE_RANGE, NECRO_GAP, NECRO_MAX, NECRO_TIME, REFLECT_EVERY, REFLECT_TIME, ORBITAL, PHOENIX, SHADOW_ALLY, SHADOW_TINT, SILVER_LIFE, UNDEAD_TINT, COMMON_CARDS_EVERY, BERSERK_BELOW, CARD_GAP, NEW_CARDS, SHOT_CARDS, cardDef, statFactor, offerCards as dealCards, type CardID, type CardLevels, type CardOffer } from './wavesCards';
 import { BARRIER_SIZE, BREATHER, CHECKPOINT, DASH_COOLDOWN, MILESTONES, PERM_CAP_BASE, PERM_CAP_STEP, SHOCK, SHOCK_COOLDOWN, MAGNET, MAGNET_BASE, UPGRADES, UPGRADE_STEP, addCores, buildCards, headStartPowers, workshopFactor, loadProgress, runCores, saveBuild, waveCores, type CheckpointBuild, type UpgradeID, type Levels, type Milestone, type RunCores, type WavesProgress } from './wavesProgress';
 
@@ -292,6 +292,8 @@ export class WavesRun {
   /** The bosses' Orbs, each with the wave it came on and whether it was standing last tick (one may outlive its wave). */
   private readonly bossOrbs: { p: Player; wave: number; up: boolean; moves: BossMoves | null; marks: VesuviusRenderer | null }[] = [];
   private bossPending = false;
+  /** The wave whose boss is the pending one (it may come late, into the next wave). */
+  private bossFor = 0;
   private nextCrate = WAVES.crates.every;
   private powers: FloorPower[] = [];
   private nextPowerID = 1;
@@ -666,6 +668,18 @@ export class WavesRun {
     this.updateNukes();
     // The bosses' own attacks
     for (const b of this.bossOrbs) b.moves?.update();
+    // Wave 50's Core (FINAL.mid) never moves nor holds a weapon
+    for (let i = this.anchored.length - 1; i >= 0; i--) {
+      const a = this.anchored[i];
+      // (fallen: its Orb may come back as another boss, free to move)
+      if (!a.p.isAlive) {
+        this.anchored.splice(i, 1);
+        continue;
+      }
+      this.place(a.p, a.x, a.y);
+      a.p.weapon = null;
+      a.p.meleeWeapon = null;
+    }
     if (this.final) {
       this.updateFinal();
       if (this.over) return;
@@ -922,7 +936,10 @@ export class WavesRun {
     }
     this.spawnWait = 0.5;
     this.bossPending = this.spec.boss || bossLate;
-    if (this.spec.boss) this.bossesUp.push(this.wave);
+    if (this.spec.boss) {
+      this.bossesUp.push(this.wave);
+      this.bossFor = this.wave;
+    }
     // The last wave (FINAL): the towers and the NUCLEAR ALERT instead of its boss
     if (this.finalWave) {
       this.bossPending = bossLate;
@@ -1332,6 +1349,8 @@ export class WavesRun {
   } | null = null;
   private won = false;
   private nuked = false;
+  /** Bosses that never move (wave 50's Core, FINAL.mid): kept on their spot each tick. */
+  private readonly anchored: { p: Player; x: number; y: number }[] = [];
   /** Won and the player chose to go on: the endless waves (no other end but dying). */
   endless = false;
   /** The victory's question on the screen: the run stands still. */
@@ -1529,6 +1548,19 @@ export class WavesRun {
 
   private spawnBoss(): void {
     const { game, bots } = this.ctx;
+    // Wave 50: the Core alone, in the middle (FINAL.mid), a boss of the wave as any other
+    if (!DEMO && !this.ctx.horde && !this.script && coreBossWave(this.bossFor)) {
+      const p = this.standing(this.ctx.bossName('core'), FINAL.core, FINAL.core, FINAL.mid.life);
+      if (!p) return;
+      p.weapon = null;
+      p.meleeWeapon = null;
+      const bot = new BotController(p, 1, { primary: WEAPON_KNIVES, secondary: WEAPON_KNIVES });
+      const marks = new VesuviusRenderer(this.ctx.scene);
+      this.bossOrbs.push({ p, wave: this.bossFor, up: true, moves: new BossMoves(this.bossHost(), p, bot, FINAL.core.moves, FINAL.mid.cycle, marks), marks });
+      this.anchored.push({ p, x: FINAL.core.x, y: FINAL.core.y });
+      this.ctx.onFinal?.('core', p.currentCF.position.clone());
+      return;
+    }
     const kind = bossKind(this.wave);
     const def = BOSSES[kind];
     // A fallen boss's Orb comes back; with the last one still standing, another one (two bosses at once)
