@@ -1002,6 +1002,24 @@
   font: 900 14px var(--h-ui);
   white-space: nowrap;
 }
+/* A narrow view: the icon only (HudLayer.fitWeapons) */
+.h-wbox.compact {
+  width: 76px;
+  padding: 8px;
+  justify-content: center;
+}
+.h-wbox.compact .name {
+  display: none;
+}
+.h-wbox.compact .h-wtop {
+  flex-direction: column;
+  justify-content: center;
+  height: auto;
+  gap: 4px;
+}
+.h-wbox.compact .h-wtop img {
+  max-width: 58px;
+}
 
 .h-wextra {
   display: flex;

@@ -184,6 +184,9 @@ function teamScores(game: Game): [blue: number, red: number, limit: number] {
   return game.gameType === GAME_TYPE_CTF ? [game.blueWin, game.redWin, sv.sv_winLimit] : [game.blueScore, game.redScore, sv.sv_scoreLimit];
 }
 
+/** How much narrower the weapon's box is with its icon only (.h-wbox.compact: 196 to 76 px). */
+const WBOX_NARROW = 120;
+
 export class HudLayer {
   readonly root: HTMLElement;
   readonly picker: WeaponPicker;
@@ -1933,6 +1936,21 @@ export class HudLayer {
     if (b) setStyle(r.shfill, 'width', `${((b.now / b.max) * 100).toFixed(1)}%`);
   }
 
+  /**
+   * On a narrower view the weapons' row reached under the life panel (Erick, 13/12/2026, with the abilities and the cards'
+   * buttons): then the weapon's box shows its icon only (`.compact`, WBOX_NARROW less wide).
+   */
+  private fitWeapons(): void {
+    const row = this.r.weapons;
+    if (row.hidden || !row.offsetWidth) return;
+    const box = row.firstElementChild as HTMLElement;
+    const compact = box.classList.contains('compact');
+    const full = row.offsetWidth + (compact ? WBOX_NARROW : 0);
+    const stageW = this.stage.offsetWidth;
+    const fits = stageW - 14 - full >= stageW / 2 + 165 + 10;
+    if (fits === compact) box.classList.toggle('compact', !fits);
+  }
+
   private updateWeapons(me: Player): void {
     const r = this.r;
     const w = me.weapon;
@@ -1941,6 +1959,7 @@ export class HudLayer {
       setHTML(r.wicon, weaponIcon(this.art, id, 'white'));
       setText(r.wname, weaponInfo(id).name);
     }
+    this.fitWeapons();
     let extra = '';
     if (w && id === WEAPON_SHOTGUN && sv.sv_enableShotgunReload) {
       const left = Math.max(0, 6 - w.shotInc);
