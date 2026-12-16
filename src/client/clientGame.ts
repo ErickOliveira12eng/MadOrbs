@@ -314,7 +314,7 @@ export class ClientGame {
     menu.onRoomAction = (a, extra) => this.conn?.send({ t: 'host', a, ...extra });
     // Pressing Escape while the mouse is captured releases it: open the menu like k_menuAccess. Not when the
     // game itself lets the mouse go (the waves' cards after a boss, a tutorial's card: only the cards show)
-    const freeMouse = () => !!this.camp?.over || !!this.waves?.over || !!this.waves?.choosing || !!this.vesuvius?.over || !!this.tutorial?.waiting;
+    const freeMouse = () => !!this.camp?.over || !!this.waves?.over || !!this.waves?.choosing || !!this.waves?.awaitingChoice || !!this.vesuvius?.over || !!this.tutorial?.waiting;
     this.input.onPointerLockChange = (locked) => {
       if (!locked && this.running && !menu.visible && !freeMouse()) menu.show();
     };

@@ -8,7 +8,7 @@ import { FINAL, bossKind, coreBossWave, loadWavesRecord, WAVES } from '../client
 import { wavesPower } from '../client/wavesPower';
 import { uiSound } from '../client/uiSounds';
 import { weaponLook } from '../client/wavesPrize';
-import { CHECKPOINT, MILESTONES, balance, buyType, checkpoints, loadProgress, saveProgress, startWeapons, typeFullOnly } from '../client/wavesProgress';
+import { CHECKPOINT, MILESTONES, balance, buyType, checkpoints, lastCheckpoint, loadProgress, saveProgress, startWeapons, typeFullOnly } from '../client/wavesProgress';
 import { bigNum, num, t } from '../i18n';
 import { ORB_TYPES, ORB_TYPE_PRICE, type OrbType } from '../sim/orbTypes';
 import { icon } from './icons';
@@ -242,7 +242,7 @@ export class PrepareModal {
     const [prev, next] = this.root.querySelectorAll<HTMLButtonElement>('[data-step]');
     prev.disabled = at === 0;
     next.disabled = at === open.length - 1;
-    next.title = next.disabled ? t('workshop.nextGoal', { n: open.length * CHECKPOINT }) : '';
+    next.title = next.disabled && !lastCheckpoint(open) ? t('workshop.nextGoal', { n: open.length * CHECKPOINT }) : '';
     q('.prep-wave b').textContent = `${t('workshop.waveLabel')} ${num(this.wave)}`;
     const bossWave = Math.max(WAVES.bossEvery, Math.ceil(this.wave / WAVES.bossEvery) * WAVES.bossEvery);
     q('.prep-wave small').textContent = t('lobby.nextBoss', { name: !DEMO && (bossWave >= FINAL.wave || coreBossWave(bossWave)) ? t('final.coreName') : t(`boss.${bossKind(bossWave)}`), n: num(Math.min(bossWave, DEMO ? bossWave : FINAL.wave)) });

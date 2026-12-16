@@ -255,12 +255,17 @@ export const demoGives = (m: Milestone): boolean => !DEMO || ('weapon' in m ? m.
  */
 export const CHECKPOINT = 10;
 
+/** The highest checkpoint there is (the full game's last wave): a run never starts further on. */
+export const lastCheckpoint = (open: number[]): boolean => !DEMO && open[open.length - 1] >= FINAL.wave;
+
 /** The waves a run can start from: the first, and each checkpoint the record went past. */
 export function checkpoints(record: number): number[] {
   const out = [1];
-  // (the demo: never its last wave nor past it, the checkpoint of wave 10 only; the full game: never the last wave, FINAL,
-  // nor past it, whatever a record from before the Waves had an end)
-  for (let w = CHECKPOINT; w < record && (DEMO ? w < DEMO_LAST_WAVE : w < FINAL.wave); w += CHECKPOINT) out.push(w);
+  // (the demo: never its last wave nor past it, the checkpoint of wave 10 only; the full game: up to the last wave, FINAL,
+  // never past it, whatever a record from after it (Erick, 15/12/2026: a run can start on wave 100 at the most and go as far as it
+  // gets); that one opens with the Core down, the record then being 100 itself)
+  const last = DEMO ? DEMO_LAST_WAVE - 1 : FINAL.wave;
+  for (let w = CHECKPOINT; w <= last; w += CHECKPOINT) if (w < record || (!DEMO && w === FINAL.wave && record >= w)) out.push(w);
   return out;
 }
 

@@ -1674,6 +1674,12 @@ export class WavesRun {
   private victory(core: Player): void {
     this.won = true;
     track('waves_final', { phase: 'won', left: Math.round(this.final?.left ?? 0) });
+    // Wave 100 is the last checkpoint: the build it began with, saved now that its Core is down (a run goes on from 101 with no
+    // other wave to save it)
+    if (!this.tested && !this.ctx.horde && this.waveBuild?.wave === FINAL.wave) {
+      this.saveCheckpoint(FINAL.wave, this.waveBuild.build);
+      this.waveBuild = null;
+    }
     for (const t of this.final?.towers ?? []) t.moves.calm();
     this.final = null;
     if (this.counts) this.achieveWaves(FINAL.wave);

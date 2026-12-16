@@ -15,7 +15,7 @@ import { pickTip, tipLine } from '../client/tips';
 import { DEMO, DEMO_LAST_WAVE } from '../client/demo';
 import { FINAL, bossKind, coreBossWave, loadWavesRecord, WAVES } from '../client/waves';
 import { weaponLook } from '../client/wavesPrize';
-import { CHECKPOINT, MILESTONES, affordable, balance, checkpoints, loadProgress, saveProgress, startWeapons } from '../client/wavesProgress';
+import { CHECKPOINT, MILESTONES, affordable, balance, checkpoints, lastCheckpoint, loadProgress, saveProgress, startWeapons } from '../client/wavesProgress';
 import { bigNum, num, t } from '../i18n';
 import { icon } from './icons';
 import { openModal, startPadNav } from './padNav';
@@ -194,9 +194,10 @@ export class SteamMenu {
     const prev = $('smPrev');
     prev.setAttribute('aria-disabled', String(at === 0));
     const btn = $('smNext');
-    const locked = at === options.length - 1;
+    const maxed = lastCheckpoint(options);
+    const locked = at === options.length - 1 && !maxed;
     btn.classList.toggle('locked', locked);
-    btn.setAttribute('aria-disabled', String(locked));
+    btn.setAttribute('aria-disabled', String(at === options.length - 1));
     // (the demo: its last wave's checkpoint and past it are the full game's)
     const goal = DEMO && next >= DEMO_LAST_WAVE ? t('demo.fullGame') : t('workshop.nextGoal', { n: next });
     btn.title = locked ? goal : '';

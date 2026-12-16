@@ -29,6 +29,7 @@ import {
   resetQuote,
   resetWorkshop,
   checkpoints,
+  lastCheckpoint,
   claimDaily,
   dailyState,
   buildCards,
@@ -741,7 +742,7 @@ export class WavesModal {
       options
         .slice(from, from + DOTS)
         .map((w) => `<button type="button" class="wv-cp${w === startWave ? ' on' : ''}" data-start="${w}" aria-label="${t('workshop.waveN', { n: w })}"><i></i><span>${w}</span></button>`)
-        .join('') + `<span class="wv-cp locked" title="${t('workshop.nextGoal', { n: next })}">${icon('lock', 12)}<span>${next}</span></span>`;
+        .join('') + (lastCheckpoint(open) ? '' : `<span class="wv-cp locked" title="${t('workshop.nextGoal', { n: next })}">${icon('lock', 12)}<span>${next}</span></span>`);
     $('wvStarts').innerHTML =
       `<div class="wv-pick">${arrow(options[at - 1], 'chevron_left', 'workshop.prevWave')}<div class="wv-wave"><span>${t('workshop.waveLabel')}</span><b>${startWave}</b></div>${arrow(options[at + 1], 'chevron_right', 'workshop.nextWave')}</div>` +
       `<div class="wv-facts"><div><small>${t('workshop.timeShort')}</small><b>${time}</b></div><div><small>${t('workshop.permsShort')}</small><b class="gain">${perms}</b></div><div><small>${t('workshop.cardsShort')}</small><b class="gain">${cards}</b></div></div>` +
