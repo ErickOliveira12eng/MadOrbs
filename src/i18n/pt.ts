@@ -9,7 +9,7 @@ export const pt: Record<Key, string> = {
   'meta.description': "Jogo de tiro grátis no navegador: sobreviva a ondas sem fim de Orbs, derrube um chefão a cada 10 ondas, escolha cartas e melhore a sua Orb na Oficina. Sem instalar e sem cadastro.",
   'meta.ogTitle': "Mad Orbs: sobreviva às ondas no navegador",
   'meta.ogDescription': "Ondas sem fim de Orbs, um chefão a cada 10 ondas, cartas e melhorias. Jogue na hora no navegador, sem instalar nada.",
-  'meta.ogImage': '__ORIGIN__/og-image-pt.jpg?v=4',
+  'meta.ogImage': '__ORIGIN__/og-image-pt.jpg?v=5',
   'meta.ogImageAlt': 'O logo do Mad Orbs sobre uma fileira de Orbs coloridas',
   'meta.ldDescription': "Jogo de tiro de sobrevivência visto de cima, no navegador, com Orbs que rolam pela arena: ondas sem fim de inimigos, um chefão diferente a cada 10 ondas, cartas a cada nível e melhorias permanentes na Oficina.",
   'meta.ldGenres': "Tiro|Ação|Roguelite",
