@@ -89,7 +89,7 @@ a {
 }
 .home img {
   display: block;
-  width: 120px;
+  width: 176px;
   height: auto;
   filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.5));
 }
@@ -435,7 +435,7 @@ footer .social a {
     font-size: 16px;
   }
   .home img {
-    width: 92px;
+    width: 138px;
   }
   .hero {
     min-height: 280px;

@@ -62,7 +62,7 @@ export function showNoteOnce(): Promise<void> {
   note.append(el('p', 'intro-text intro-fun', t('intro.fun')));
   const sign = el('div', 'intro-sign');
   const face = el('img', 'intro-face');
-  face.src = '/brand/icon.png';
+  face.src = '/brand/icon.png?v=2';
   face.alt = '';
   const who = el('span', 'intro-who');
   who.append(el('b', '', 'Erick'), el('small', '', t('intro.role')));

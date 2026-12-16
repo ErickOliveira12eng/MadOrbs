@@ -10,7 +10,7 @@ export const en = {
   'meta.ogTitle': "Mad Orbs: survive the waves in your browser",
   'meta.ogDescription': "Endless waves of Orbs, a boss every 10 waves, cards and upgrades. Play right away in your browser, nothing to install.",
   /** The link preview picture (tools/make-og-image.mjs); __ORIGIN__ is filled in by the server. */
-  'meta.ogImage': '__ORIGIN__/og-image.jpg?v=3',
+  'meta.ogImage': '__ORIGIN__/og-image.jpg?v=4',
   'meta.ogImageAlt': 'The Mad Orbs logo over a row of colorful Orbs',
   'meta.ldDescription': "Top-down survival shooter in the browser, with Orbs rolling around the arena: endless waves of enemies, a different boss every 10 waves, cards to pick on each level and permanent upgrades in the Workshop.",
   'meta.ldGenres': "Shooter|Action|Roguelite",

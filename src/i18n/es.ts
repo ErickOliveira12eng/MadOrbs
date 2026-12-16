@@ -9,7 +9,7 @@ export const es: Record<Key, string> = {
   'meta.description': "Juego de disparos gratis en el navegador: sobrevive a oleadas sin fin de Orbs, derrota a un jefe cada 10 oleadas, elige cartas y mejora tu Orb en el Taller. Sin instalar nada y sin registro.",
   'meta.ogTitle': "Mad Orbs: sobrevive a las oleadas en el navegador",
   'meta.ogDescription': "Oleadas sin fin de Orbs, un jefe cada 10 oleadas, cartas y mejoras. Juega ya en el navegador, sin instalar nada.",
-  'meta.ogImage': '__ORIGIN__/og-image-es.jpg?v=3',
+  'meta.ogImage': '__ORIGIN__/og-image-es.jpg?v=4',
   'meta.ogImageAlt': 'El logo de Mad Orbs sobre una fila de Orbs de colores',
   'meta.ldDescription': "Juego de disparos de supervivencia con vista cenital en el navegador, con Orbs que ruedan por la arena: oleadas sin fin de enemigos, un jefe distinto cada 10 oleadas, cartas en cada nivel y mejoras permanentes en el Taller.",
   'meta.ldGenres': "Disparos|Acción|Roguelite",

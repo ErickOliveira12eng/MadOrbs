@@ -90,7 +90,7 @@ img {
 }
 .bar .home img {
   display: block;
-  width: 120px;
+  width: 176px;
   height: auto;
 }
 .bar .langs {
@@ -487,7 +487,7 @@ main > section.creators {
     padding-bottom: 40px;
   }
   .bar .home img {
-    width: 92px;
+    width: 138px;
   }
   .clips,
   .shots,

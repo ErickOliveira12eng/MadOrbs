@@ -125,8 +125,9 @@ The start screen background (`public/menu-bg.webp`, `tools/make-menu-bg.mjs`), t
 (`public/guia/`, `tools/make-guide.mjs`) are rendered by the game; rerun those tools when the
 models or textures change (they live in the private repository with the other browser-driven tools).
 
-The site icon (`public/brand/icon.png`: the commando orb's head, camouflage and a red bandana) and the logo
-(`public/brand/logo-full.png`: "MAD ORBS" with that head as the O) are not from the original game: Mad Orbs had them
-drawn by OpenAI's GPT Image 2.5 on 2026-10-17 (OpenAI's terms give the output to whoever
-asked for it) and publishes them with the rest under the GPL v3. `tools/make-icons.mjs` makes the favicons
-(`public/favicon-*.png`, `favicon.ico`, `icon-192.png`, `apple-touch-icon.png`) and the logos (`public/brand/`) from them.
+The site icon (`public/brand/icon.png`: the camouflaged Orb's head with its red bandana) and the logo
+(`public/brand/logo-full.png`, one line, and `logo-stacked.png`, two lines: "MAD ORBS" with that head as the O) are not
+from the original game. Since 16/12/2026 the logo is drawn in code by `tools/make-logo.mjs` (the Lilita One font, OFL, and
+the head, `tools/brand/orb-head.png`, flat art made with OpenAI's GPT Image 2.5, as are the characters of the store
+pictures, `public/press/` and `public/og-image*.jpg`). `tools/make-icons.mjs` makes the favicons
+(`public/favicon-*.png`, `favicon.ico`, `icon-192.png`, `apple-touch-icon.png`) and the other logos (`public/brand/`) from them.
