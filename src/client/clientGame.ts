@@ -210,7 +210,9 @@ const CORE_INTRO = { slow: 0.05, slowIn: 0.35, camIn: 1.4, text: 0.7, back: 4.2,
 /** The NUCLEAR ALERT's last seconds (FINAL): the nuke's siren every second from `from` seconds left, every half a second from `fast`. */
 const NUKE_ALARM = { from: 20, fast: 10 };
 
-const FINALE = { slow: 0.22, slowIn: 0.5, zoom: 0.6, zoomIn: 1.8, chainFrom: 0.7, chainTo: 2.6, player: 3, banner: 3.5, end: 8 };
+const FINALE = { slow: 0.22, slowIn: 0.5, zoom: 0.6, zoomIn: 1.8, chainFrom: 0.7, chainTo: 2.6, player: 3, banner: 3.5, end: 8, booms: [0.15, 0.9] };
+/** Wave 50's Core falling (DemoFinale.scene 'boss'): the same slow motion, shorter, the camera a little closer, the HUD on. */
+const BOSS_SCENE = { slow: 0.2, slowIn: 0.3, zoom: 0.8, zoomIn: 1.2, chainFrom: 0.9, chainTo: 2.8, player: Infinity, banner: Infinity, end: 4.2, booms: [0.1, 0.8] };
 
 export class ClientGame {
   private readonly container: HTMLElement;
@@ -1564,31 +1566,41 @@ export class ClientGame {
    * after the other from where the boss fell, then the player in a huge blast with a white flash, and the
    * congratulations over the screen; then the demo's summary. Its clock is real time (the slow motion doesn't stretch it).
    */
-  private finale: { f: DemoFinale; start: number; queue: Player[]; total: number; zoom: number; scale: number; me: boolean; banner: boolean } | null = null;
+  private finale: { f: DemoFinale; start: number; queue: Player[]; total: number; zoom: number; scale: number; me: boolean; banner: boolean; prev: Player['hurtOnlyBy']; booms: number } | null = null;
 
   private blownUp = false;
 
   private startFinale(f: DemoFinale): void {
     const queue = f.targets();
-    // (nothing hurts him any more: the finale is his)
+    // (nothing hurts him any more: the finale is his; the Core's scene gives it back)
+    const prev = this.me.hurtOnlyBy;
     this.me.hurtOnlyBy = [];
     this.hud.picker.hide();
-    this.finale = { f, start: performance.now(), queue, total: queue.length, zoom: this.cam.zoom, scale: 1, me: false, banner: false };
-    this.hud.finale(true);
-    this.cam.viewShake = Math.max(this.cam.viewShake, 0.6);
+    this.finale = { f, start: performance.now(), queue, total: queue.length, zoom: this.cam.zoom, scale: 1, me: false, banner: false, prev, booms: 0 };
+    if (!f.scene) this.hud.finale(true);
+    this.cam.viewShake = Math.max(this.cam.viewShake, f.scene ? 1.4 : 1);
   }
 
   private updateFinale(now: number): void {
     const F = this.finale!;
+    const T = F.f.scene ? BOSS_SCENE : FINALE;
     const s = (now - F.start) / 1000;
     const up = new Vec3(0, 0, 1);
-    F.scale = 1 - (1 - FINALE.slow) * Math.min(1, s / FINALE.slowIn);
-    const k = Math.min(1, s / FINALE.zoomIn);
-    this.cam.setZoom(F.zoom * (1 - (1 - FINALE.zoom) * (1 - (1 - k) * (1 - k))));
+    F.scale = 1 - (1 - T.slow) * Math.min(1, s / T.slowIn);
+    const k = Math.min(1, s / T.zoomIn);
+    this.cam.setZoom(F.zoom * (1 - (1 - T.zoom) * (1 - (1 - k) * (1 - k))));
+    // The boss itself going down: two big blasts where it fell, the screen shaking
+    while (F.booms < T.booms.length && s >= T.booms[F.booms]) {
+      const big = F.booms === 0 ? 5 : 3.5;
+      F.booms++;
+      this.effects.spawnExplosion(F.f.at.clone(), up, big);
+      this.effects.spawnBlood(F.f.at.clone(), 2);
+      this.cam.viewShake = Math.max(this.cam.viewShake, 1.2);
+    }
     // The enemies, nearest the boss first, faster and faster
     while (F.queue.length) {
       const i = F.total - F.queue.length;
-      const due = FINALE.chainFrom + (FINALE.chainTo - FINALE.chainFrom) * Math.sqrt(F.total > 1 ? i / (F.total - 1) : 0);
+      const due = T.chainFrom + (T.chainTo - T.chainFrom) * Math.sqrt(F.total > 1 ? i / (F.total - 1) : 0);
       if (s < due) break;
       const p = F.queue.shift()!;
       if (!p.isAlive) continue;
@@ -1599,7 +1611,7 @@ export class ClientGame {
       this.cam.viewShake = Math.max(this.cam.viewShake, 0.45);
     }
     // The player
-    if (!F.me && s >= FINALE.player && !F.f.victory) {
+    if (!F.me && s >= T.player && !F.f.victory) {
       F.me = true;
       this.blownUp = true;
       if (this.waves) this.waves.armsHidden = true;
@@ -1610,14 +1622,15 @@ export class ClientGame {
       this.hud.finaleFlash();
       this.cam.viewShake = 2.5;
     }
-    if (!F.banner && s >= FINALE.banner) {
+    if (!F.banner && s >= T.banner) {
       F.banner = true;
       this.hud.finaleBanner(F.f.victory);
     }
-    if (s >= FINALE.end) {
+    if (s >= T.end) {
       this.finale = null;
       this.cam.setZoom(F.zoom);
-      this.hud.finale(false);
+      if (F.f.scene) this.me.hurtOnlyBy = F.prev;
+      else this.hud.finale(false);
       F.f.done();
     }
   }

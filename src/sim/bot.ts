@@ -148,6 +148,12 @@ export class BotController {
   rush = false;
   /** Stands where it is, aiming and shooting as usual (the waves' bosses, while an attack of theirs winds up). */
   still = false;
+  /**
+   * Turns its aim at most this fast (radians a second) instead of snapping to the target (the standing Orbs of the waves,
+   * the towers and the Core: Erick, 15/12/2026). 0: as before.
+   */
+  aimTurn = 0;
+  private aimAngle: number | null = null;
   /** Keeps its secondary in hand and never uses it (the waves' nuke bot: the run sets its nuke off itself). */
   holdMelee = false;
   /**
@@ -436,10 +442,28 @@ export class BotController {
       if (melee === WEAPON_KNIVES && best < 1.1) input.melee = true;
       if (melee === WEAPON_SHIELD && p.life < 0.5 && Math.random() < 0.05) input.melee = true;
       if (melee === WEAPON_NUCLEAR && best < 3 && Math.random() < 0.01) input.melee = true;
+    } else if (this.aimTurn > 0 && this.hunt?.isAlive) {
+      // A standing Orb with nobody in sight: it keeps turning to the one it hunts
+      input.mousePosOnMap = new Vec3(this.hunt.currentCF.position.x, this.hunt.currentCF.position.y, 0);
     } else {
       // Look where we go
       const look = moveTo ? moveTo.sub(pos).normalizeIn().mul(3).add(pos) : pos.add(new Vec3(0, 3, 0));
       input.mousePosOnMap = new Vec3(look.x, look.y, 0);
+    }
+    if (this.aimTurn > 0) {
+      const dx = input.mousePosOnMap.x - pos.x;
+      const dy = input.mousePosOnMap.y - pos.y;
+      const want = Math.atan2(dy, dx);
+      const dist = Math.max(1, Math.hypot(dx, dy));
+      if (this.aimAngle === null) this.aimAngle = want;
+      else {
+        let diff = want - this.aimAngle;
+        while (diff > Math.PI) diff -= 2 * Math.PI;
+        while (diff < -Math.PI) diff += 2 * Math.PI;
+        const step = this.aimTurn * delay;
+        this.aimAngle += Math.max(-step, Math.min(step, diff));
+      }
+      input.mousePosOnMap = new Vec3(pos.x + Math.cos(this.aimAngle) * dist, pos.y + Math.sin(this.aimAngle) * dist, 0);
     }
     if (this.shootHold > 0) {
       this.shootHold -= delay;

@@ -38,6 +38,9 @@ export interface CardPick {
 /** 'start': the Workshop's Starting Card (a choice as the run begins). */
 export type CrateCards = false | 'epic' | 'metal' | 'mini' | 'core' | 'start';
 
+/** How fast a standing Orb (a tower, the Core) turns to the player, radians a second. */
+const STANDING_TURN = 2.2;
+
 /** What the demo's finale gets from the run (WavesContext.onDemoFinale). */
 export interface DemoFinale {
   /** Where the last boss fell. */
@@ -50,6 +53,8 @@ export interface DemoFinale {
   done: () => void;
   /** The end of the Waves won (FINAL): the Core down, the player is not blown up and the banner says victory. */
   victory?: boolean;
+  /** Wave 50's Core down (Erick, 15/12/2026): the same slow motion and chain of blasts, but short, with the HUD on and the run going on. */
+  scene?: 'boss';
 }
 import { VesuviusRenderer } from './render/vesuviusRenderer';
 import { WaveEvents, type EventKey, type EventsHud } from './wavesEvents';
@@ -663,8 +668,27 @@ export class WavesRun {
           if (this.final.mid) {
             this.final = null;
             track('waves_final', { phase: 'mid' });
-            this.offerCards(undefined, 0, 'core');
+            boss.moves?.calm();
             boss.up = up;
+            const cards = () => this.offerCards(undefined, 0, 'core');
+            if (!this.ctx.onDemoFinale) {
+              cards();
+              continue;
+            }
+            // The Core's death in slow motion, the screen shaking, every other Orb blown up (Erick, 15/12/2026); then the card
+            this.finale = true;
+            const at = boss.p.currentCF.position.clone();
+            const d = (p: Player) => Math.hypot(p.currentCF.position.x - at.x, p.currentCF.position.y - at.y);
+            this.ctx.onDemoFinale({
+              at,
+              targets: () => this.ctx.game.players.filter((p): p is Player => !!p && p.isAlive && p !== this.ctx.me).sort((a, b) => d(a) - d(b)),
+              remove: (p) => this.remove(p),
+              done: () => {
+                this.finale = false;
+                cards();
+              },
+              scene: 'boss',
+            });
             continue;
           }
           this.victory(boss.p);
@@ -1561,10 +1585,17 @@ export class WavesRun {
     p.currentCF.position.set(x, y, 0.25);
     p.lastCF.position.copy(p.currentCF.position);
     p.currentCF.vel.set(0, 0, 0);
-    const at = this.ctx.me.currentCF.position;
-    p.input.mousePosOnMap.set(at.x, at.y, 0);
-    p.currentCF.mousePosOnMap.set(at.x, at.y, 0);
+    // Looking at the player when it first stands; after that its BotController turns it (aimTurn: not at once, Erick 15/12/2026)
+    if (!this.aims.has(p)) {
+      this.aims.add(p);
+      const at = this.ctx.me.currentCF.position;
+      p.input.mousePosOnMap.set(at.x, at.y, 0);
+      p.currentCF.mousePosOnMap.set(at.x, at.y, 0);
+    }
   }
+
+  /** The way each standing Orb (a tower, the Core) looks, in radians. */
+  private aims = new WeakSet<Player>();
 
   /** The last wave began: the NUCLEAR ALERT, the two towers. */
   private startFinal(): void {
@@ -1577,6 +1608,7 @@ export class WavesRun {
       bot.still = true;
       bot.aimScale = WAVES.boss.aim;
       bot.lead = 0;
+      bot.aimTurn = STANDING_TURN;
       bot.hunt = this.ctx.me;
       bot.huntBias = WAVES.huntBiasFar;
       this.ctx.bots.push(bot);
@@ -1627,6 +1659,7 @@ export class WavesRun {
     bot.still = true;
     bot.aimScale = WAVES.boss.aim;
     bot.lead = 0;
+    bot.aimTurn = STANDING_TURN;
     bot.hunt = this.ctx.me;
     bot.huntBias = WAVES.huntBiasFar;
     this.ctx.bots.push(bot);
