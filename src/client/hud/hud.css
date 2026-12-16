@@ -600,8 +600,9 @@
   z-index: 20;
   left: 0;
   top: 0;
-  width: 22px;
-  height: 28px;
+  /* The gold arrow (arrowCursor.ts), 30% bigger than Windows' own: a 15 x 23 box at 1.3 */
+  width: 19.5px;
+  height: 29.9px;
   overflow: visible;
   filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.6));
 }

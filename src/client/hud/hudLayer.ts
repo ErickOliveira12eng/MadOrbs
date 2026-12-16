@@ -27,6 +27,7 @@ import { cardDef, cardValue, type CardID } from '../wavesCards';
 import { powerIconUrl } from '../powerIcons';
 import { loadMap } from '../../sim/map';
 import './hud.css';
+import { arrowSvg } from '../arrowCursor';
 import {
   FLAG_DROPPED, FLAG_ON_POD, GAME_BLUE_WIN, GAME_DRAW, GAME_PLAYING, GAME_RED_WIN, GAME_TYPE_CTF, GAME_TYPE_DM,
   PLAYER_TEAM_BLUE, PLAYER_TEAM_RED, PLAYER_TEAM_SPECTATOR, PROJECTILE_DROPED_WEAPON, WEAPON_CHAIN_GUN, WEAPON_COCKTAIL_MOLOTOV, WEAPON_GRENADE, WEAPON_SHOTGUN,
@@ -307,7 +308,7 @@ export class HudLayer {
   <g data-r="xshape"></g>
   <g data-r="hitmark" stroke="#ff4d4d" stroke-width="3" stroke-linecap="round" opacity="0"><path d="M6 6L11 11M-6 6L-11 11M6 -6L11 -11M-6 -6L-11 -11"/></g>
 </svg>
-<svg class="h-arrow" data-r="arrow" viewBox="0 0 22 28" aria-hidden="true" hidden><path d="M2 2L2 23L7.5 17.5L11.5 26L15 24.4L11.2 16.2L19 16.2Z" fill="#fff" stroke="#0b1020" stroke-width="2" stroke-linejoin="round"/></svg>
+${arrowSvg()}
 
 <div class="h-abs h-feed" data-r="feed"></div>
 <div class="h-abs h-match" data-r="match"></div>

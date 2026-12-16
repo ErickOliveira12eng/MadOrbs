@@ -6,6 +6,7 @@ import '@fontsource/rubik/cyrillic-ext-800.css';
 import '@fontsource-variable/nunito';
 import './menu/menu.css';
 import { audio } from './client/audio/audio';
+import { installArrow } from './client/arrowCursor';
 import { ClientGame } from './client/clientGame';
 import { DM_MAPS, MAP_LIST } from './client/mapList';
 import { MENU_MUSIC, gameSounds } from './client/sounds';
@@ -46,6 +47,8 @@ import type { SkinInfo } from './sim/player';
 import { lang, t, translateDom } from './i18n';
 import { steamUi } from './menu/steamMenu';
 import { initUiSounds } from './client/uiSounds';
+
+installArrow();
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
