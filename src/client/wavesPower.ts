@@ -24,8 +24,8 @@ import { CRIT_DAMAGE_STEP, CRIT_STEP, DODGE_STEP, EXECUTE_STEP, OVERLOAD, REGEN,
  */
 export const WEAPON_POWER: Record<number, number> = {
   [WEAPON_SMG]: 1,
-  [WEAPON_DUAL_MACHINE_GUN]: 1.3,
-  [WEAPON_CHAIN_GUN]: 1.6,
+  [WEAPON_DUAL_MACHINE_GUN]: 1.5, // (1.3 until the guns made to climb, 17/12/2026)
+  [WEAPON_CHAIN_GUN]: 1.8, // (1.6 until 17/12/2026)
   [WEAPON_BAZOOKA]: 1.8,
   [WEAPON_FLAME_THROWER]: 2,
 };

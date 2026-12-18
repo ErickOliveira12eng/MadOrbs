@@ -129,6 +129,16 @@ export const WAVES = {
   huntBias: 1.8,
   /** Seconds a grenade or molotov stops the player's gun (Player.throwPause; 1 s elsewhere, the original). */
   throwPause: 0.25,
+  /**
+   * The fire (the molotov's, the lava bombs'): the player takes `player` of its damage, the enemies `enemy` (Erick,
+   * 17/12/2026: a friend kept dying to it; Player.fireTaken).
+   */
+  fire: { player: 0.5, enemy: 0.75 },
+  /**
+   * How often the bots throw their molotov, times the original's chance: `least` at wave 1, back to all of it at
+   * wave `full` (Erick, 17/12/2026: much less in the first waves; BotController.molotovRate, molotovRate below).
+   */
+  molotov: { least: 0.15, full: 50 },
   /** The same for the bots that hit from afar (the sniper, the photon rifle, the bazooka) and the boss: the player nearly always. */
   huntBiasFar: 4,
   /**
@@ -991,4 +1001,10 @@ export function expectedLevel(wave: number): number {
     while (energy >= wavesEnergyToNext(level)) energy -= wavesEnergyToNext(level++);
   }
   return level;
+}
+
+/** The bots' molotov chance at wave `n`, times the original's (WAVES.molotov). */
+export function molotovRate(n: number): number {
+  const { least, full } = WAVES.molotov;
+  return Math.min(1, least + ((1 - least) * Math.max(0, n - 1)) / (full - 1));
 }

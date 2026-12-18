@@ -1978,7 +1978,8 @@ ${arrowSvg()}
     if (w && id === WEAPON_SHOTGUN && sv.sv_enableShotgunReload) {
       const left = Math.max(0, 6 - w.shotInc);
       for (let i = 0; i < 6; i++) extra += `<span class="h-pip${i >= left ? ' off' : ''}"></span>`;
-    } else if (w && id === WEAPON_CHAIN_GUN) {
+    } else if (w && id === WEAPON_CHAIN_GUN && !me.coolGun) {
+      // (the new simulation's chain gun never overheats: Erick, 17/12/2026)
       extra = `<span class="h-label" style="font-size:10px">${t('hud.heat')}</span><span class="h-heat${w.overHeated ? ' hot' : ''}"><i style="width:${Math.round((1 - w.chainOverHeat) * 100)}%"></i></span>`;
     }
     setHTML(r.wextra, extra);

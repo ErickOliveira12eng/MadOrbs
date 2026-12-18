@@ -466,6 +466,9 @@ export const DOUBLE_CHANCE = 0.2;
  * and the Waves', waves.ts LEVELS) is every rarity by the weights, a card of yours two levels up only by chance, no rare card
  * sure to come and no mythic one (those stay the boss's).
  */
+/** The levels a new epic or legendary card of a boss's offer comes in at (offerCards). */
+export const BOSS_NEW_LEVELS = 2;
+
 export function offerCards(n: number, owned: CardLevels, commonOnly: boolean, levelUp = false, opts: { horde?: boolean; crate?: boolean; dash?: boolean } = {}): CardOffer[] {
   const horde = !!opts.horde;
   // (the cards that need something of the Workshop: the Fire Trail, the dash)
@@ -519,11 +522,14 @@ export function offerCards(n: number, owned: CardLevels, commonOnly: boolean, le
     } else slot = offer.findIndex((o) => mine.includes(o.id));
   }
   if (slot >= 0 && double && left(offer[slot].id) >= 2) offer[slot].up = 2;
-  // The boss: always an epic or legendary card besides that one
-  if (!commonOnly && !levelUp && !offer.some((o, i) => i !== slot && cardDef(o.id).rarity !== 'common')) {
-    const rares = CARDS.filter((c) => c.rarity !== 'common' && c.rarity !== 'mythic' && open(c) && !has(c.id));
-    const at = placeFor(slot);
-    if (rares.length && at >= 0) {
+  // The boss: epic or legendary cards besides that one, in every other place, a new one coming in at level 2 (Erick,
+  // 17/12/2026: killing a boss gave too little; until then one epic or legendary card at level 1, the third one drawn)
+  const boss = !commonOnly && !levelUp;
+  if (boss) {
+    for (let at = 0; at < offer.length; at++) {
+      if (at === slot || cardDef(offer[at].id).rarity !== 'common') continue;
+      const rares = CARDS.filter((c) => c.rarity !== 'common' && c.rarity !== 'mythic' && open(c) && !has(c.id));
+      if (!rares.length) break;
       let r = Math.random() * rares.reduce((sum, c) => sum + RARITY_WEIGHT[c.rarity], 0);
       let pick = rares[rares.length - 1];
       for (const c of rares) {
@@ -535,6 +541,9 @@ export function offerCards(n: number, owned: CardLevels, commonOnly: boolean, le
       }
       offer[at] = { id: pick.id, up: 1 };
     }
+    offer.forEach((o, i) => {
+      if (i !== slot && cardDef(o.id).rarity !== 'common' && level(o.id) === 0 && left(o.id) >= BOSS_NEW_LEVELS) o.up = BOSS_NEW_LEVELS;
+    });
   }
   // The boss from MYTHIC_FROM on: a mythic card in its epic or legendary card's place
   const m = levelUp ? null : mythic();
@@ -558,7 +567,7 @@ export function offerCards(n: number, owned: CardLevels, commonOnly: boolean, le
   }
   // The first choices bring a card that shows (Erick, 06/12/2026: the power felt at once, not a +%): until one of them is
   // taken, one of the three is a new one of these, in a stat card's or a new common card's place
-  if (!horde && !VISIBLE_CARDS.some((id) => level(id) > 0) && !offer.some((o) => VISIBLE_CARDS.includes(o.id))) {
+  if (!boss && !horde && !VISIBLE_CARDS.some((id) => level(id) > 0) && !offer.some((o) => VISIBLE_CARDS.includes(o.id))) {
     const pool = VISIBLE_CARDS.filter((id) => open(cardDef(id)));
     let at = offer.findIndex((o, i) => i !== slot && cardDef(o.id).stat);
     if (at < 0) at = placeFor(slot);

@@ -49,8 +49,11 @@ export interface GunSpec {
   falloff?: { perCell: number; least: number };
   /** The beam stays in the air `seconds`, hurting what crosses it every `every` seconds with `share` of the damage. */
   linger?: { seconds: number; every: number; share: number };
-  /** The reach shrinks while held: from `range` to `least` cells in `seconds` (the flame thrower), back when released. */
-  shrink?: { least: number; seconds: number };
+  /**
+   * The reach shrinks while held: from `range` to `least` cells in `seconds`, after `after` seconds at full reach (the flame
+   * thrower), back when released.
+   */
+  shrink?: { least: number; seconds: number; after?: number };
   /** A blow around the Orb instead of bullets (the knives): everyone whose centre is nearer than this. */
   melee?: number;
   /** Launches a rocket instead of bullets (src/next/explosives.ts flies it); with one in the air, a new click after
@@ -68,25 +71,29 @@ export interface GunSpec {
  * 15°) and a little less damage a bullet (0.08, 0.1, 0.14, the shotgun's pellets 0.2); the photon rifle 0.41, the flame
  * thrower 0.12 a puff, 9.5° wide, its reach shrinking over 2 s. And tighter again (Erick, 29/11/2026: the submachine
  * gun almost paid off alone): the dual 3° to 10° (was 4° to 12.5°), the chain gun 4.5° to 12° (was 6° to 15°).
+ * Then the guns made to climb (Erick, 17/12/2026: "it always pays to keep the submachine gun"; the original made them all
+ * equal, so nobody played the shotgun alone, but here each one unlocked later must be better): the dual 0.12 a bullet and
+ * as tight as the submachine gun (2° to 7°); the chain gun 0.16, 2.5° to 8°, less push back and no overheating; the
+ * shotgun firing every 0.6 s (was 0.87) and reloading in 1.8 s (was 3); the flame thrower at full reach for 2 s held, then
+ * shrinking slowly over 6 s to 2.5 cells (was down to 1 cell in 2 s). Measured in tools/waves-sim.ts --weapon.
  */
 export const GUNS: Record<GunId, GunSpec> = {
   smg: { id: 'smg', interval: 0.1333, damage: 0.08, fan: [0], jitter: 0, spread: { min: 2, max: 7.5, perShot: 3, recover: 10 }, recoil: 0.25, range: 64, muzzle: { ahead: 0.35, sides: [0.05] } },
-  dual: { id: 'dual', interval: 0.1333, damage: 0.1, fan: [0], jitter: 0, spread: { min: 3, max: 10, perShot: 3, recover: 10 }, recoil: 0.4, range: 64, muzzle: { ahead: 0.3, sides: [0.15, -0.15] } },
+  dual: { id: 'dual', interval: 0.1333, damage: 0.12, fan: [0], jitter: 0, spread: { min: 2, max: 7, perShot: 2.5, recover: 12 }, recoil: 0.3, range: 64, muzzle: { ahead: 0.3, sides: [0.15, -0.15] } },
   chain: {
     id: 'chain',
     interval: 0.1333,
-    damage: 0.14,
+    damage: 0.16,
     fan: [0],
     jitter: 0,
-    spread: { min: 4.5, max: 12, perShot: 3, recover: 10 },
-    recoil: 1,
+    spread: { min: 2.5, max: 8, perShot: 2.5, recover: 12 },
+    recoil: 0.6,
     range: 64,
-    heat: { perShot: 0.052, cool: 0.25, resume: 0.5 },
     muzzle: { ahead: 0.4, sides: [0] },
   },
   shotgun: {
     id: 'shotgun',
-    interval: 0.8667,
+    interval: 0.6,
     damage: 0.2,
     fan: [-10, -5, 0, 5, 10],
     jitter: 2.5,
@@ -94,7 +101,7 @@ export const GUNS: Record<GunId, GunSpec> = {
     recoil: 1.5,
     range: 14,
     rangeJitter: 0.2,
-    magazine: { size: 6, reload: 3, boostExp: 0.3, least: 1.5 },
+    magazine: { size: 6, reload: 1.8, boostExp: 0.3, least: 1 },
     muzzle: { ahead: 0.35, sides: [0] },
   },
   sniper: { id: 'sniper', interval: 2.0333, damage: 0.4, fan: [0], jitter: 0, spread: { min: 0, max: 0, perShot: 0, recover: 0 }, recoil: 1.5, range: 64, muzzle: { ahead: 0.45, sides: [0] } },
@@ -131,7 +138,7 @@ export const GUNS: Record<GunId, GunSpec> = {
     pierce: true,
     pad: 0.25,
     falloff: { perCell: 0.11, least: 0.3 },
-    shrink: { least: 1, seconds: 2 },
+    shrink: { least: 2.5, seconds: 6, after: 2 },
   },
   // Today: 0.6 to everyone nearer than a cell, once a second
   // (today's 1.75 s goes by whole ticks: 53 of them; the push back is half the original's, as for every gun)
@@ -272,7 +279,7 @@ export class Gun {
     // The shot's own wander: centre-weighted (two random numbers averaged), then each bullet's own jitter
     const wander = ((this.rand() + this.rand()) / 2) * 2 - 1;
     // The flame thrower's reach, shorter the longer it is held
-    const reach = s.shrink ? Math.max(s.shrink.least, s.range * (1 - this.held / s.shrink.seconds)) : s.range;
+    const reach = s.shrink ? Math.max(s.shrink.least, s.range * (1 - Math.max(0, this.held - (s.shrink.after ?? 0)) / s.shrink.seconds)) : s.range;
     return s.fan.map((off) => ({
       angle: (off + wander * spread + (this.rand() * 2 - 1) * s.jitter) * deg,
       range: reach * (1 - (s.rangeJitter ?? 0) * this.rand()),

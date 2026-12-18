@@ -167,6 +167,8 @@ export class BotController {
    * 01/11/2026: the bots should go for the player a little more than for his Shadow and risen ones, not ignore them).
    */
   huntBias = 1;
+  /** How often it throws its molotov, times the original's chance (the waves ramp it up to wave 50). */
+  molotovRate = 1;
   /**
    * Charges this one: straight at it while in sight, else the way there, never strafing nor keeping a distance (the
    * waves' nuke bot: it strafed off and blew up 4 cells away or round a corner). It still shoots whoever it sees.
@@ -427,7 +429,7 @@ export class BotController {
       }
       // Occasional grenade / molotov / secondary
       if (best > 3 && best < 7 && Math.random() < 0.004) input.throwGrenadePressed = true;
-      if (best > 2 && best < 6 && Math.random() < 0.002) input.throwMolotovPressed = true;
+      if (best > 2 && best < 6 && Math.random() < 0.002 * this.molotovRate) input.throwMolotovPressed = true;
       // The waves (huntBias): the thrown ones at the one it hunts whenever he is in sight and in reach, whoever it shoots
       // (Erick, 01/11/2026: what hits from afar must keep the player on the move)
       const prey = this.hunt;

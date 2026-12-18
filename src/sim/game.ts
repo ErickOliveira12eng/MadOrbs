@@ -1430,7 +1430,7 @@ export class Game {
         const p = alive.find((q) => q.circle === victim);
         if (!p) continue;
         f.owner.nextShot = true;
-        p.hitSV(WEAPON_COCKTAIL_MOLOTOV, f.owner, damage, 1, false);
+        p.hitSV(WEAPON_COCKTAIL_MOLOTOV, f.owner, damage * p.fireTaken, 1, false);
         f.owner.nextShot = false;
       }
       // A flame on whoever burns, following them while it lasts (this game's molotov flame stuck to the babo)
@@ -1588,7 +1588,7 @@ export class Game {
       const hurt = this.players.filter((p): p is Player => !!p && !spared(p));
       const shares = sim.areaHit(position, radius, hurt.map((p) => p.currentCF.position), clear, sameDmg);
       hurt.forEach((p, i) => {
-        if (shares[i] > 0) p.hitSV(weaponID, from, shares[i] * weaponDamage, bonus, canCrit);
+        if (shares[i] > 0) p.hitSV(weaponID, from, shares[i] * weaponDamage * (weaponID === WEAPON_COCKTAIL_MOLOTOV ? p.fireTaken : 1), bonus, canCrit);
       });
       for (const crate of [...this.crates]) {
         const share = sim.crateShare(position, radius, { x: crate.position.x, y: crate.position.y, z: crate.position.z, r: CRATE_RADIUS }, clear, sameDmg);
@@ -1603,7 +1603,7 @@ export class Game {
       if (dis < radius) {
         const normal = new Vec3();
         if (!this.map.rayTest(position.clone(), player.currentCF.position.clone(), normal)) {
-          player.hitSV(weaponID, from, (sameDmg ? 1 : 1 - dis / radius) * weaponDamage, bonus, canCrit);
+          player.hitSV(weaponID, from, (sameDmg ? 1 : 1 - dis / radius) * weaponDamage * (weaponID === WEAPON_COCKTAIL_MOLOTOV ? player.fireTaken : 1), bonus, canCrit);
         }
       }
     }

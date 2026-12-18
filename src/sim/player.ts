@@ -217,6 +217,10 @@ export class Player {
   /** The installed simulation (src/sim/hooks.ts): this babo as its body, its gun for the weapon in hand, its circle. */
   private nextBody: NextBody | null = null;
   private nextGun: NextGun | null = null;
+  /** The gun in hand never overheats (the new simulation's chain gun, since 17/12/2026): the HUD shows no heat. */
+  get coolGun(): boolean {
+    return !!this.nextGun && !this.nextGun.spec.heat;
+  }
   private nextGunFor: Weapon | null = null;
   readonly circle: NextCircle = { x: 0, y: 0, r: 0.25 };
   /** Its shot is being applied (the damage given is final: no photon or flame formula on it, hitSV). */
@@ -383,6 +387,8 @@ export class Player {
   throwScale = 1;
   /** The waves: the fire of this one's own molotovs leaves them (and their side) alone (a player's feedback, Erick, 10/12/2026). */
   ownFireSafe = false;
+  /** How much of the fire's damage (the molotov's, the lava bombs') this babo takes: the waves set 0.5 on the player and 0.75 on the enemies (Erick, 17/12/2026). */
+  fireTaken = 1;
   /**
    * The waves' Frost Nova card: seconds this enemy stays frozen (no moving, no shooting; Player.chill 1 alongside).
    */
