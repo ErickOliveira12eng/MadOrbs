@@ -244,6 +244,8 @@ export interface WavesContext {
   /** The Horde's own cards (src/client/hordeArms.ts): a shot of theirs (its tracer, its sound), rockets leaving. */
   onArmsShot?: (p1: Vec3, p2: Vec3) => void;
   onArmsRockets?: (position: Vec3) => void;
+  /** A bolt of the Storm (a test card) struck there: its sound. */
+  onArmsBolt?: (position: Vec3) => void;
   /** The Horde: a better crate broke (its banner): what it gave. */
   onCrateReward?: (tier: CrateTier, what: 'energy' | 'perms' | 'cards') => void;
   /** The waves between the bosses: a modifier, a mini-boss, a challenge begins, is done or lost (their banners). */
@@ -500,6 +502,12 @@ export class WavesRun {
         reds: () => this.reds(),
         onShot: (p1, p2) => ctx.onArmsShot?.(p1, p2),
         onRockets: (position) => ctx.onArmsRockets?.(position),
+        onScreen: (position) => ctx.onScreen(position),
+        onBlast: (position, radius) => {
+          this.renderer.blastRing(position.x, position.y, radius);
+          ctx.onKillBlast(position, radius);
+        },
+        onBolt: (position) => ctx.onArmsBolt?.(position),
       });
     }
     if (ctx.horde) ctx.me.spreadScale = HORDE.spread;

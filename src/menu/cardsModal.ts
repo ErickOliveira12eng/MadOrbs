@@ -19,7 +19,7 @@ function firstWave(c: CardDef): number | null {
 }
 
 /** The Waves' cards (not the stat ones, not the Horde's own). */
-export const WAVES_CARDS = CARDS.filter((c) => !c.stat && firstWave(c) !== null);
+export const WAVES_CARDS = CARDS.filter((c) => !c.stat && !c.test && firstWave(c) !== null);
 
 /** The demo never offers it. */
 export const demoLockedCard = (c: CardDef): boolean => DEMO && (c.rarity === 'legendary' || c.rarity === 'mythic' || (firstWave(c) ?? 1) > DEMO_LAST_WAVE);

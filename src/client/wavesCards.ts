@@ -8,7 +8,7 @@
 import type { SkinInfo } from '../sim/player';
 import { WEAPON_BAZOOKA, WEAPON_PHOTON_RIFLE } from '../sim/constants';
 
-export type CardID = 'double' | 'parallel' | 'fan' | 'pierce' | 'crit' | 'vampire' | 'rage' | 'dodge' | 'grenadier' | 'blast' | 'ricochet' | 'missiles' | 'shadow' | 'reflect' | 'silver' | 'necro' | 'reaper' | 'phoenix' | 'orbital' | 'supernova' | 'chronos' | 'avatar' | 'ascend' | NewCardID | HordeCardID | StatCardID;
+export type CardID = 'double' | 'parallel' | 'fan' | 'pierce' | 'crit' | 'vampire' | 'rage' | 'dodge' | 'grenadier' | 'blast' | 'ricochet' | 'missiles' | 'shadow' | 'reflect' | 'silver' | 'necro' | 'reaper' | 'phoenix' | 'orbital' | 'supernova' | 'chronos' | 'avatar' | 'ascend' | NewCardID | HordeCardID | StatCardID | TestCardID;
 /**
  * The cards of 29/11/2026 (Erick: many choices in the demo, to play it again): Burning, On the Move, Stand and Deliver,
  * Boss Slayer, Short Fuse (commons), Bouncing Bullets, Fire Trail and Black Hole (epics).
@@ -16,6 +16,11 @@ export type CardID = 'double' | 'parallel' | 'fan' | 'pierce' | 'crit' | 'vampir
 export type NewCardID = 'burn' | 'moving' | 'still' | 'slayer' | 'fuse' | 'bounce' | 'trail' | 'hole' | 'frost' | 'cluster' | 'boom';
 /** The Horde's own cards (src/client/hordeArms.ts): things that fire by themselves, turn around the player, burn around him. */
 export type HordeCardID = 'drone' | 'blades' | 'nova' | 'homing' | 'aura';
+/**
+ * Cards being tried (Erick, 18/12/2026): the Turret, the Mine and the Storm, offered only with the account's test box
+ * ticked (setTestCards). Driven by src/client/hordeArms.ts like the drone.
+ */
+export type TestCardID = 'turret' | 'mine' | 'storm';
 /** The stat cards (STAT_CARDS): damage, attack speed, defence, with no top level. */
 export type StatCardID = 'xdamage' | 'xfire' | 'xarmor';
 export type Rarity = 'common' | 'epic' | 'legendary' | 'mythic';
@@ -34,13 +39,21 @@ export interface CardDef {
   /** A Horde card (src/client/hordeArms.ts): the Waves offer it only from wave `waves` (never without it). */
   horde?: boolean;
   waves?: number;
+  /** A card being tried: offered only with the test box (setTestCards), never in the collection. */
+  test?: boolean;
+}
+
+let testCards = false;
+/** The test cards (TestCardID) in the offers: the account's test box, for the accounts allowed (src/main.ts). */
+export function setTestCards(on: boolean): void {
+  testCards = on;
 }
 
 /**
  * The card can come in this mode on wave n: a Horde card in the Horde, and in the Waves only from its `waves` wave
  * (Erick, 18/11/2026: the Ring of Bullets from the start, the Orbital Blades after wave 100).
  */
-const inMode = (c: CardDef, n: number, horde: boolean): boolean => !c.horde || horde || (c.waves !== undefined && n >= c.waves);
+const inMode = (c: CardDef, n: number, horde: boolean): boolean => (!c.test || testCards) && (!c.horde || horde || (c.waves !== undefined && n >= c.waves));
 
 export const CARDS: CardDef[] = [
   { id: 'double', rarity: 'common', max: 5 },
@@ -88,6 +101,10 @@ export const CARDS: CardDef[] = [
   // (in the Waves too since 29/11/2026, Erick: more epics, the Shadow came too often)
   { id: 'drone', rarity: 'epic', max: 3, horde: true, waves: 1 },
   { id: 'homing', rarity: 'epic', max: 3, horde: true, waves: 1 },
+  // Being tried (TestCardID; the Storm would be a legendary one, epic while it's tried: the demo never offers those)
+  { id: 'mine', rarity: 'common', max: 5, test: true },
+  { id: 'turret', rarity: 'epic', max: 3, test: true },
+  { id: 'storm', rarity: 'epic', max: 3, test: true },
   { id: 'xdamage', rarity: 'common', max: Infinity, stat: true },
   { id: 'xfire', rarity: 'common', max: Infinity, stat: true },
   { id: 'xarmor', rarity: 'common', max: Infinity, stat: true },
@@ -207,6 +224,11 @@ export const CARD_LEVELS: Record<CardID, number[]> = {
   frost: [0, 1.5, 2, 2.5],
   cluster: [0, 3, 4, 5],
   boom: [0, 3, 2.5, 2],
+  // The test cards (HORDE_ARMS): the seconds between two mines dropped on the move; how long a turret stands; the
+  // seconds between two bolts
+  mine: [0, 2.5, 2.2, 1.9, 1.6, 1.3],
+  turret: [0, 8, 10, 12],
+  storm: [0, 1.6, 1.2, 0.9],
   // (the stat cards have no top level: statFactor)
   xdamage: [],
   xfire: [],
@@ -347,6 +369,13 @@ export const HORDE_ARMS = {
   drone: { damage: 0.12, gap: 1.6, range: 7, orbit: 0.9 },
   // (a little stronger on 10/12/2026, Erick, from a player's feedback: every 6 s at 20% since 29/11 was too far down)
   homing: { every: 5, range: 9, share: 0.25, steer: 0.18 },
+  // The test cards (18/12/2026): a mine dropped every so often while the player moves (`most` on the floor, armed after
+  // `arm` s, going off when an enemy comes within `trigger`, hurting all in `radius`, gone after `life` s); a turret
+  // planted every `every` s where he stands, shooting the nearest enemy in sight every `gap` s; a bolt on an enemy on
+  // the screen, hurting those within `radius` of it
+  mine: { most: 6, arm: 0.6, trigger: 0.75, radius: 1.4, damage: 0.6, life: 30, moving: 0.6 },
+  turret: { every: 15, gap: 0.3, damage: 0.12, range: 7 },
+  storm: { damage: 0.5, radius: 0.9 },
 };
 
 /**
@@ -398,6 +427,10 @@ export function cardValue(id: CardID, level: number): string {
     case 'drone':
     case 'homing':
       return String(v);
+    case 'turret':
+    case 'mine':
+    case 'storm':
+      return `${v.toLocaleString(typeof document !== 'undefined' ? document.documentElement.lang || 'en' : 'en', { maximumFractionDigits: 1 })} s`;
     case 'trail':
     case 'boom':
     case 'chronos':

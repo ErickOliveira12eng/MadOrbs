@@ -3,7 +3,7 @@
 // a ring of bullets now and then, a field burning around him, drones shooting the nearest enemy, homing rockets. Their
 // damage is a weapon's, with all of the player's damage bonuses and no critical hit (HORDE_ARMS): it grows with his
 // build, not with the wave. Drawn by src/client/render/hordeArmsRenderer.ts.
-import { PROJECTILE_ROCKET, TICK, WEAPON_BAZOOKA, WEAPON_KNIVES, WEAPON_PHOTON_RIFLE, WEAPON_SMG } from '../sim/constants';
+import { PROJECTILE_ROCKET, TICK, WEAPON_BAZOOKA, WEAPON_GRENADE, WEAPON_KNIVES, WEAPON_PHOTON_RIFLE, WEAPON_SMG } from '../sim/constants';
 import type { Crate } from '../sim/crate';
 import type { Game } from '../sim/game';
 import type { Player } from '../sim/player';
@@ -20,6 +20,12 @@ export interface ArmsHost {
   onShot(p1: Vec3, p2: Vec3): void;
   /** Rockets left (their sound). */
   onRockets(position: Vec3): void;
+  /** On the screen (the Storm strikes only there). */
+  onScreen(position: Vec3): boolean;
+  /** A mine went off (its fire, light and sound). */
+  onBlast(position: Vec3, radius: number): void;
+  /** A bolt of the Storm struck (its sound). */
+  onBolt(position: Vec3): void;
 }
 
 /**
@@ -31,9 +37,15 @@ export interface ArmsView {
   drones: { a: number; r: number; w: number; z: number }[];
   blades: { a: number; r: number; w: number }[];
   aura: { radius: number } | null;
+  /** The test cards' (TestCardID): the turrets standing (`shot`: the time of their last shot), the mines on the floor, the bolts of the last 2 s. */
+  turrets?: { x: number; y: number; a: number; shot: number; left: number }[];
+  mines?: { x: number; y: number; armed: boolean }[];
+  bolts?: { x: number; y: number; at: number; seed: number }[];
+  /** Their clock (seconds), the one `shot` and `at` count by. */
+  time?: number;
 }
 
-const level = (cards: CardLevels, id: 'blades' | 'nova' | 'aura' | 'drone' | 'homing') => CARD_LEVELS[id][cards[id] ?? 0] ?? 0;
+const level = (cards: CardLevels, id: 'blades' | 'nova' | 'aura' | 'drone' | 'homing' | 'turret' | 'mine' | 'storm') => CARD_LEVELS[id][cards[id] ?? 0] ?? 0;
 
 export class HordeArms {
   private time = 0;
@@ -46,6 +58,13 @@ export class HordeArms {
   /** The homing rockets in the air, each with the enemy it goes after. */
   private rockets: { p: Projectile; target: Player }[] = [];
   private view: ArmsView = { drones: [], blades: [], aura: null };
+  // The test cards (18/12/2026)
+  private mineClock = 0;
+  private mines: { x: number; y: number; at: number }[] = [];
+  private turretClock = 0;
+  private turrets: { x: number; y: number; a: number; shot: number; until: number; clock: number }[] = [];
+  private stormClock = 0;
+  private bolts: { x: number; y: number; at: number; seed: number }[] = [];
 
   constructor(private readonly host: ArmsHost) {}
 
@@ -163,8 +182,87 @@ export class HordeArms {
         }
       }
     }
+    this.testCards(cards, fighting, enemies);
+    view.turrets = this.turrets.map((t) => ({ x: t.x, y: t.y, a: t.a, shot: t.shot, left: t.until - this.time }));
+    view.mines = this.mines.map((m) => ({ x: m.x, y: m.y, armed: this.time - m.at >= HORDE_ARMS.mine.arm }));
+    view.bolts = this.bolts.filter((b) => this.time - b.at < 2);
+    this.bolts = view.bolts;
+    view.time = this.time;
     this.steer();
     this.view = view;
+  }
+
+  /** The Mine, the Turret and the Storm (the test cards, TestCardID). */
+  private testCards(cards: CardLevels, fighting: boolean, enemies: Player[]): void {
+    const me = this.host.me;
+    const at = me.currentCF.position;
+    const map = this.host.game.map;
+    const inSight = (a: { x: number; y: number }, b: Vec3) => !map.rayTest(new Vec3(a.x, a.y, 0.25), new Vec3(b.x, b.y, 0.25), new Vec3());
+    // Mines: one dropped every so often while he moves; armed, the first enemy near sets it off
+    const M = HORDE_ARMS.mine;
+    const every = level(cards, 'mine');
+    if (every && fighting) {
+      this.mineClock += TICK;
+      const v = me.currentCF.vel;
+      if (this.mineClock >= every && Math.hypot(v.x, v.y) > M.moving) {
+        this.mineClock = 0;
+        this.mines.push({ x: at.x, y: at.y, at: this.time });
+        if (this.mines.length > M.most) this.mines.shift();
+      }
+    }
+    this.mines = this.mines.filter((m) => {
+      if (this.time - m.at > M.life) return false;
+      if (this.time - m.at < M.arm || !fighting) return true;
+      if (!enemies.some((p) => Math.hypot(p.currentCF.position.x - m.x, p.currentCF.position.y - m.y) < M.trigger + p.radius)) return true;
+      const pos = new Vec3(m.x, m.y, 0.2);
+      for (const p of enemies) {
+        const d = this.dist(p, pos);
+        if (d < M.radius + p.radius && inSight(m, p.currentCF.position)) this.hurt(p, M.damage * Math.max(0.3, 1 - d / (M.radius * 1.5)), WEAPON_GRENADE);
+      }
+      this.host.onBlast(pos, M.radius);
+      return false;
+    });
+    // Turrets: one planted where he stands every so often, shooting the nearest enemy in sight while it lasts
+    const T = HORDE_ARMS.turret;
+    const lasts = level(cards, 'turret');
+    if (lasts && fighting) {
+      this.turretClock += TICK;
+      if (this.turretClock >= T.every) {
+        this.turretClock = 0;
+        this.turrets.push({ x: at.x, y: at.y, a: 0, shot: -1, until: this.time + lasts, clock: 0 });
+      }
+    }
+    this.turrets = this.turrets.filter((t) => this.time < t.until);
+    for (const t of this.turrets) {
+      const from = new Vec3(t.x, t.y, 0.3);
+      const target = this.nearest(from, enemies, T.range, 1)[0];
+      if (!target) continue;
+      t.a = Math.atan2(target.currentCF.position.y - t.y, target.currentCF.position.x - t.x);
+      t.clock += TICK;
+      if (!fighting || t.clock < T.gap) continue;
+      t.clock = 0;
+      t.shot = this.time;
+      this.hurt(target, T.damage, WEAPON_SMG);
+      this.host.onShot(new Vec3(t.x + Math.cos(t.a) * 0.42, t.y + Math.sin(t.a) * 0.42, 0.3), target.currentCF.position.clone());
+    }
+    // The Storm: a bolt on an enemy on the screen every so often, and on those around it
+    const gap = level(cards, 'storm');
+    if (gap && fighting) {
+      this.stormClock += TICK;
+      const S = HORDE_ARMS.storm;
+      const seen = enemies.filter((p) => this.host.onScreen(p.currentCF.position));
+      if (this.stormClock >= gap && seen.length) {
+        this.stormClock = 0;
+        const hit = seen[Math.floor(Math.random() * seen.length)];
+        const pos = hit.currentCF.position.clone();
+        for (const p of enemies) {
+          const d = this.dist(p, pos);
+          if (d < S.radius + p.radius) this.hurt(p, p === hit ? S.damage : S.damage * 0.5, WEAPON_PHOTON_RIFLE);
+        }
+        this.bolts.push({ x: pos.x, y: pos.y, at: this.time, seed: 1 + Math.floor(Math.random() * 1e6) });
+        this.host.onBolt(pos);
+      }
+    }
   }
 
   /** Where the drones and blades are now, the field's reach. */

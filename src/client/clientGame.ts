@@ -616,6 +616,7 @@ export class ClientGame {
         if (audio.ready('armsShot', 1 / 12)) audio.play3D(this.sounds.weapon[WEAPON_SMG], 4, p1, 90, false, 'sfx', 0.08);
       },
       onArmsRockets: (position) => audio.play3D(this.sounds.weapon[WEAPON_BAZOOKA], 6, position, 150),
+      onArmsBolt: (position) => audio.play3D(this.sounds.weapon[WEAPON_PHOTON_RIFLE], 8, position, 200),
       // The waves between the bosses (src/client/wavesEvents.ts): a modifier, a mini-boss, a challenge begins, is done or lost
       onWaveEvent: (key, params) => {
         const look = key === 'goal.done' ? banner('#fff4c8', '#ffc21a') : key === 'goal.fail' ? banner('#e8e8ee', '#8890a8') : key.startsWith('goal.') ? banner('#fff4c8', '#ffb000') : banner('#ffd8c8', '#ff5a2e');

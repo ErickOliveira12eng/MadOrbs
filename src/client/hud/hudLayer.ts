@@ -2582,6 +2582,10 @@ const CARD_PATHS: Record<CardID, string> = {
   aura: '<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7" stroke-dasharray="2 2.5"/><circle cx="12" cy="12" r="10.5" opacity=".5"/>',
   drone: '<rect x="9" y="9" width="6" height="6" rx="1.5"/><path d="M9 9 6 6M15 9l3-3M9 15l-3 3M15 15l3 3"/><circle cx="4.5" cy="4.5" r="2"/><circle cx="19.5" cy="4.5" r="2"/><circle cx="4.5" cy="19.5" r="2"/><circle cx="19.5" cy="19.5" r="2"/>',
   homing: '<path d="M4 20c2-4 5-6 9-6"/><path d="M13.5 4.5H20V11l-5.5 5.5-6-6z"/><circle cx="16.5" cy="8" r="1"/>',
+  // (the test cards: a mine, a turret, a bolt)
+  mine: '<circle cx="12" cy="14" r="6"/><circle cx="12" cy="14" r="2"/><path d="M12 8V4M8 9.5 6 7M16 9.5 18 7"/>',
+  turret: '<path d="M6 20h12M9 20l1-6h4l1 6"/><rect x="7" y="9" width="8" height="5" rx="1"/><path d="M15 10.5h6M15 12.5h6"/>',
+  storm: '<path d="M7 16a4 4 0 1 1 1-7.9A5 5 0 0 1 17.6 9 3.5 3.5 0 0 1 17 16"/><path d="m13 12-3 5h4l-3 5"/>',
   burn: '<path d="M3 10h7a2.5 2.5 0 0 1 0 5H3z"/><path d="M17 21c-2.4 0-4-1.6-4-3.6 0-1.9 1.4-2.9 2.3-4.6.6 1.7 1.8 2.4 2.7 3.5.9 1 1.3 1.9 1.3 2.8 0 1.1-1 1.9-2.3 1.9z"/><path d="M15 3v2M19 5l-1 1.5"/>',
   moving: '<path d="M2 12h6M4 7h5M4 17h5"/><path d="m13 5 7 7-7 7"/><path d="m11 9 3 3-3 3"/>',
   still: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>',

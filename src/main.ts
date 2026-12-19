@@ -35,7 +35,8 @@ import { WavesModal } from './menu/wavesModal';
 import { StartScreen, type PlayMode } from './menu/menu';
 import { touchOnly } from './menu/pcOnly';
 import { matchesPlayed } from './menu/adblockModal';
-import { debugClassicMoveOn, debugNewSoundsOn, debugNextSimOn, debugUnlockOn, debugZoomOn } from './menu/accountModal';
+import { setTestCards } from './client/wavesCards';
+import { debugClassicMoveOn, debugNewCardsOn, debugNewSoundsOn, debugNextSimOn, debugUnlockOn, debugZoomOn } from './menu/accountModal';
 import type { NextSim } from './sim/hooks';
 import nextSimCode from './next/index';
 import type { PrivateRoomJoin } from './menu/roomModal';
@@ -159,6 +160,8 @@ async function startGame(mode: PlayMode, level?: CampaignLevel, waves = false, r
   const token = account.session?.access_token;
   // The testers' new sound effects (28/11/2026): read from the server behind their session; everyone else, the originals
   const soundToken = account.debugTools.zoom && debugNewSoundsOn() && token ? token : '';
+  // The cards being tried (src/client/wavesCards.ts, TestCardID): in the offers only with the test box
+  setTestCards(account.debugTools.zoom && debugNewCardsOn());
   audio.setSource(
     soundToken
       ? (url) => {

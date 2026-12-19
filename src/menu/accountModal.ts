@@ -21,6 +21,7 @@ const DEBUG_CLASSIC_MOVE_KEY = 'madorbs.debugClassicMove';
 const DEBUG_NEXT_SIM_KEY = 'madorbs.debugOldSim';
 /** The testers' switch: Mad Orbs' own sound effects (28/11/2026) in place of the original ones (src/client/audio). */
 const DEBUG_NEW_SOUNDS_KEY = 'madorbs.debugNewSounds';
+const DEBUG_NEW_CARDS_KEY = 'madorbs.debugNewCards';
 
 function flagOn(key: string): boolean {
   try {
@@ -50,6 +51,9 @@ export const debugNextSimOn = (): boolean => flagOn(DEBUG_NEXT_SIM_KEY);
 
 /** The new sound effects were asked for in this browser (the server hands them to the accounts allowed only). */
 export const debugNewSoundsOn = (): boolean => flagOn(DEBUG_NEW_SOUNDS_KEY);
+
+/** The cards being tried (the Turret, the Mine Layer, the Storm) were asked for in this browser (the Waves, for the accounts allowed). */
+export const debugNewCardsOn = (): boolean => flagOn(DEBUG_NEW_CARDS_KEY);
 
 /** Every style and crown open: the box ticked, on an account the server allows (the menu redraws on a change). */
 export const debugUnlockOn = (allowed: boolean): boolean => allowed && flagOn(DEBUG_UNLOCK_KEY);
@@ -113,7 +117,7 @@ export class AccountModal {
         location.reload();
       });
     });
-    for (const [id, key] of [['debugZoomInput', DEBUG_ZOOM_KEY], ['debugUnlockInput', DEBUG_UNLOCK_KEY], ['debugMoveInput', DEBUG_CLASSIC_MOVE_KEY], ['debugNextInput', DEBUG_NEXT_SIM_KEY], ['debugSoundsInput', DEBUG_NEW_SOUNDS_KEY]] as const) {
+    for (const [id, key] of [['debugZoomInput', DEBUG_ZOOM_KEY], ['debugUnlockInput', DEBUG_UNLOCK_KEY], ['debugMoveInput', DEBUG_CLASSIC_MOVE_KEY], ['debugNextInput', DEBUG_NEXT_SIM_KEY], ['debugSoundsInput', DEBUG_NEW_SOUNDS_KEY], ['debugCardsInput', DEBUG_NEW_CARDS_KEY]] as const) {
       const box = $<HTMLInputElement>(id);
       box.checked = flagOn(key);
       box.addEventListener('change', () => {
@@ -190,6 +194,7 @@ export class AccountModal {
     $('accountDebugMove').hidden = !this.account.debugTools.zoom;
     $('accountDebugNext').hidden = !this.account.debugTools.zoom;
     $('accountDebugSounds').hidden = !this.account.debugTools.zoom;
+    $('accountDebugCards').hidden = !this.account.debugTools.zoom;
     $('accountDebugFull').hidden = !this.account.debugTools.zoom || !DEMO_BUILD || !!desktop;
     $('accountDebugReset').hidden = !this.account.debugTools.zoom;
     if (document.activeElement !== this.nameInput) this.nameInput.value = p?.name ?? this.settings.name;

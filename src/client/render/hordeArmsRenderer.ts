@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { FX_RENDER_ORDER } from '../fx/effects';
 import type { ArmsView } from '../hordeArms';
+import { makeLightning, makeMine, makeTurret } from './cardProps';
 
 const ABOVE_FLOOR = FX_RENDER_ORDER.floorMarks + 2;
 
@@ -41,6 +42,10 @@ export class HordeArmsRenderer {
   private readonly auraRingMaterial = new THREE.MeshBasicMaterial({ color: 0xa66bff, transparent: true, opacity: 0.75, depthWrite: false });
   private readonly blades: { blade: THREE.Mesh; glow: THREE.Mesh }[] = [];
   private readonly drones: { ship: THREE.Group; rotors: THREE.Mesh[]; light: THREE.Mesh; shadow: THREE.Mesh }[] = [];
+  // The test cards' (src/client/render/cardProps.ts)
+  private readonly turrets: ReturnType<typeof makeTurret>[] = [];
+  private readonly mines: ReturnType<typeof makeMine>[] = [];
+  private readonly bolts: { seed: number; bolt: ReturnType<typeof makeLightning> }[] = [];
 
   constructor(private readonly scene: THREE.Scene) {
     this.auraDisc = new THREE.Mesh(new THREE.CircleGeometry(1, 48), this.auraDiscMaterial);
@@ -134,6 +139,7 @@ export class HordeArmsRenderer {
       v.light.visible = (time * 2 + i * 0.37) % 1 < 0.6;
       v.shadow.position.set(x + 0.06, y - 0.06, 0.03);
     });
+    this.renderTest(view, lead, time);
     // The field
     const a = view.aura;
     this.auraDisc.visible = this.auraRing.visible = !!a;
@@ -147,7 +153,64 @@ export class HordeArmsRenderer {
     }
   }
 
+  /** The turrets, the mines and the Storm's bolts (the test cards). */
+  private renderTest(view: ArmsView, lead: number, time: number): void {
+    const now = (view.time ?? 0) + lead;
+    const turrets = view.turrets ?? [];
+    while (this.turrets.length < turrets.length) {
+      const t = makeTurret();
+      this.root.add(t.root);
+      this.turrets.push(t);
+    }
+    this.turrets.forEach((t, i) => {
+      const v = turrets[i];
+      t.root.visible = !!v;
+      if (!v) return;
+      t.root.position.set(v.x, v.y, 0);
+      t.aim(v.x + Math.cos(v.a), v.y + Math.sin(v.a), v.shot >= 0 && now - v.shot < 0.07);
+      // (it sinks into the floor in its last half second)
+      t.root.position.z = v.left < 0.5 ? -0.5 * (0.5 - v.left) : 0;
+    });
+    const mines = view.mines ?? [];
+    while (this.mines.length < mines.length) {
+      const m = makeMine();
+      this.root.add(m.root);
+      this.mines.push(m);
+    }
+    this.mines.forEach((m, i) => {
+      const v = mines[i];
+      m.root.visible = !!v;
+      if (!v) return;
+      m.root.position.set(v.x, v.y, 0);
+      m.tick(time + i * 0.3, v.armed);
+    });
+    const bolts = view.bolts ?? [];
+    for (const b of bolts) {
+      if (this.bolts.some((o) => o.seed === b.seed)) continue;
+      const free = this.bolts.find((o) => !bolts.some((x) => x.seed === o.seed));
+      const bolt = free?.bolt ?? makeLightning();
+      if (!free) {
+        this.root.add(bolt.root);
+        this.bolts.push({ seed: b.seed, bolt });
+      } else free.seed = b.seed;
+      bolt.strike(b.x, b.y, b.seed);
+    }
+    for (const o of this.bolts) {
+      const b = bolts.find((x) => x.seed === o.seed);
+      if (!b) o.bolt.root.visible = false;
+      else o.bolt.at(Math.max(0, now - b.at));
+    }
+  }
+
   dispose(): void {
+    for (const o of [...this.turrets, ...this.mines, ...this.bolts.map((b) => b.bolt)]) {
+      o.root.traverse((c) => {
+        if (c instanceof THREE.Mesh) {
+          c.geometry.dispose();
+          (c.material as THREE.Material).dispose();
+        }
+      });
+    }
     this.scene.remove(this.root);
     const geometries = [this.bladeGeometry, this.glowGeometry, this.armGeometry, this.hubGeometry, this.motorGeometry, this.rimGeometry, this.rotorGeometry, this.blurGeometry, this.lightGeometry, this.shadowGeometry];
     for (const g of [...geometries, this.auraDisc.geometry, this.auraRing.geometry]) g.dispose();
