@@ -9178,6 +9178,10 @@ button.prep-gun:hover { border-color: #3a4270; }
 .shopn-tile > b { grid-area: name; align-self: end; }
 /* (Erick, 19/12/2026: all the tiles the same height: every name keeps room for two lines, a one-line name sits on the pips) */
 .shopn-tile > b { min-height: 2.3em; display: flex; align-items: flex-end; }
+/* (and the bottom row one height, whatever is on its side: the price, MÁX, the Mastery, the lock) */
+.shopn-tile { grid-template-rows: auto 24px; }
+.shopn-tile .shopn-pips { align-self: center; }
+.shopn-tile > .shopn-cost, .shopn-tile > .shopn-chip, .shopn-tile > .shopn-mast, .shopn-tile > .shopn-lock { align-self: center; line-height: 1; }
 .shopn-tile .shopn-pips { grid-area: pips; align-self: start; }
 .shopn-tile > .shopn-cost, .shopn-tile > .shopn-chip, .shopn-tile > .shopn-mast { grid-area: side; }
 .shopn-tile:hover { border-color: #46507f; }
