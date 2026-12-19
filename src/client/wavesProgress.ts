@@ -12,7 +12,7 @@ import { CARDS, type CardID, type CardLevels } from './wavesCards';
 export type UpgradeID =
   | 'life' | 'armor' | 'damage' | 'fire' | 'speed' | 'lives' | 'grenades' | 'luck' | 'drops' | 'breather' | 'secondWind' | 'cap' | 'dash' | 'barrier' | 'shock' | 'reroll' | 'magnet'
   // (the full game's, 13/12/2026: Upgrade.full)
-  | 'crit' | 'critDamage' | 'execute' | 'regen' | 'dodge' | 'vampire' | 'rebirth' | 'overload' | 'startCard';
+  | 'crit' | 'critDamage' | 'execute' | 'regen' | 'dodge' | 'vampire' | 'rebirth' | 'overload' | 'turret' | 'startCard';
 
 /** The Workshop's kinds of upgrade (its list, src/menu/wavesModal.ts): the last three are in the other tab. */
 export type UpgradeGroup = 'attack' | 'defense' | 'survival' | 'abilities' | 'cards' | 'limits';
@@ -66,6 +66,8 @@ export const UPGRADES: Upgrade[] = [
   { id: 'vampire', costs: [150, 300, 500, 750, 1100], group: 'survival', full: true },
   { id: 'rebirth', costs: [200, 400, 700], group: 'survival', full: true },
   { id: 'overload', costs: [250, 400, 600, 850, 1200], group: 'abilities', full: true },
+  // (Erick, 18/12/2026: the Turret card tried as a skill on its own key, the full game's)
+  { id: 'turret', costs: [300, 550, 900], group: 'abilities', full: true },
   { id: 'startCard', costs: [300, 600, 1000], group: 'cards', full: true },
 ];
 
@@ -92,6 +94,8 @@ export const DODGE_MAX = 0.4;
 export const VAMPIRE = [0, 0.004, 0.008, 0.012, 0.016, 0.02];
 export const REBIRTH = { radius: 3.5, lives: [0, 2, 2.5, 3], immune: [0, 3, 4, 5] };
 export const OVERLOAD = { seconds: 5, rate: 2, cooldown: [0, 40, 35, 31, 28, 25] };
+/** Turret: an ability on its own key (C): a turret planted where he stands, shooting on its own `lasts` seconds (HORDE_ARMS.turret), recharging `cooldown`. */
+export const TURRET = { lasts: [0, 10, 12, 15], cooldown: [0, 60, 55, 50] };
 
 /** The Waves' Workshop's upgrades (the Horde's lists them all). */
 export const WAVES_UPGRADES = UPGRADES.filter((u) => !u.horde);
@@ -166,7 +170,7 @@ export const SECOND_WIND_LIFE = 0.5;
 
 export type Levels = Record<UpgradeID, number>;
 
-export const NO_LEVELS: Levels = { life: 0, armor: 0, damage: 0, fire: 0, speed: 0, lives: 0, grenades: 0, luck: 0, drops: 0, breather: 0, secondWind: 0, cap: 0, dash: 0, barrier: 0, shock: 0, reroll: 0, magnet: 0, crit: 0, critDamage: 0, execute: 0, regen: 0, dodge: 0, vampire: 0, rebirth: 0, overload: 0, startCard: 0 };
+export const NO_LEVELS: Levels = { life: 0, armor: 0, damage: 0, fire: 0, speed: 0, lives: 0, grenades: 0, luck: 0, drops: 0, breather: 0, secondWind: 0, cap: 0, dash: 0, barrier: 0, shock: 0, reroll: 0, magnet: 0, crit: 0, critDamage: 0, execute: 0, regen: 0, dodge: 0, vampire: 0, rebirth: 0, overload: 0, turret: 0, startCard: 0 };
 
 /**
  * What only the Workshop gives. The run's limits: each permanent power-up of a run stops at

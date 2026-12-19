@@ -101,10 +101,9 @@ export const CARDS: CardDef[] = [
   // (in the Waves too since 29/11/2026, Erick: more epics, the Shadow came too often)
   { id: 'drone', rarity: 'epic', max: 3, horde: true, waves: 1 },
   { id: 'homing', rarity: 'epic', max: 3, horde: true, waves: 1 },
-  // Being tried (TestCardID; the Storm would be a legendary one, epic while it's tried: the demo never offers those)
+  // Being tried (TestCardID). Out of the offers on 18/12/2026 (Erick): the Turret, now the Workshop's ability (TURRET in
+  // wavesProgress), and the Storm, "not yet" (its code stays, HordeArms)
   { id: 'mine', rarity: 'common', max: 5, test: true },
-  { id: 'turret', rarity: 'epic', max: 3, test: true },
-  { id: 'storm', rarity: 'epic', max: 3, test: true },
   { id: 'xdamage', rarity: 'common', max: Infinity, stat: true },
   { id: 'xfire', rarity: 'common', max: Infinity, stat: true },
   { id: 'xarmor', rarity: 'common', max: Infinity, stat: true },
@@ -226,7 +225,8 @@ export const CARD_LEVELS: Record<CardID, number[]> = {
   boom: [0, 3, 2.5, 2],
   // The test cards (HORDE_ARMS): the seconds between two mines dropped on the move; how long a turret stands; the
   // seconds between two bolts
-  mine: [0, 2.5, 2.2, 1.9, 1.6, 1.3],
+  // (the mines half as often on 18/12/2026, Erick: they fell too often)
+  mine: [0, 5, 4.4, 3.8, 3.2, 2.6],
   turret: [0, 8, 10, 12],
   storm: [0, 1.6, 1.2, 0.9],
   // (the stat cards have no top level: statFactor)
@@ -373,8 +373,8 @@ export const HORDE_ARMS = {
   // `arm` s, going off when an enemy comes within `trigger`, hurting all in `radius`, gone after `life` s); a turret
   // planted every `every` s where he stands, shooting the nearest enemy in sight every `gap` s; a bolt on an enemy on
   // the screen, hurting those within `radius` of it
-  mine: { most: 6, arm: 0.6, trigger: 0.75, radius: 1.4, damage: 0.6, life: 30, moving: 0.6 },
-  turret: { every: 15, gap: 0.3, damage: 0.12, range: 7 },
+  mine: { most: 4, arm: 0.6, trigger: 0.75, radius: 1.4, damage: 0.6, life: 30, moving: 0.6 },
+  turret: { gap: 0.3, damage: 0.12, range: 7 },
   storm: { damage: 0.5, radius: 0.9 },
 };
 

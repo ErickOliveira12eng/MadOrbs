@@ -14,7 +14,7 @@
 import { WEAPON_BAZOOKA, WEAPON_CHAIN_GUN, WEAPON_DUAL_MACHINE_GUN, WEAPON_FLAME_THROWER, WEAPON_SMG } from '../sim/constants';
 import { WAVES } from './waves';
 import { BOMBER_DAMAGE, BOMBER_GRENADES, COLLECTOR_ENERGY, GLASS_CRIT, RUNNER_SPEED, SOLDIER_DAMAGE, TANK_ARMOR, type OrbType } from '../sim/orbTypes';
-import { CRIT_DAMAGE_STEP, CRIT_STEP, DODGE_STEP, EXECUTE_STEP, OVERLOAD, REGEN, VAMPIRE, BARRIER_SIZE, BREATHER, DASH_COOLDOWN, SECOND_WIND_LIFE, SHOCK, SHOCK_COOLDOWN, UPGRADE_STEP, startWeapons, type Levels, workshopFactor } from './wavesProgress';
+import { CRIT_DAMAGE_STEP, CRIT_STEP, DODGE_STEP, EXECUTE_STEP, OVERLOAD, TURRET, REGEN, VAMPIRE, BARRIER_SIZE, BREATHER, DASH_COOLDOWN, SECOND_WIND_LIFE, SHOCK, SHOCK_COOLDOWN, UPGRADE_STEP, startWeapons, type Levels, workshopFactor } from './wavesProgress';
 
 /**
  * The starting weapons against a crowd, the SMG = 1: one target's damage a second (the "Pro" rules: SMG 1.0,
@@ -62,7 +62,9 @@ export function wavesPower(lv: Levels, weapon: number, type: OrbType | null = nu
   const crit = (type === 'glass' ? GLASS_CRIT : 0) + CRIT_STEP * lv.crit;
   const main = (type === 'soldier' ? SOLDIER_DAMAGE : 1) * (1 + crit * (1 + CRIT_DAMAGE_STEP * lv.critDamage)) * (1 + 0.25 * EXECUTE_STEP * lv.execute);
   const overload = lv.overload ? 1 + (0.6 * OVERLOAD.seconds * (OVERLOAD.rate - 1)) / OVERLOAD.cooldown[lv.overload] : 1;
-  const attack = (WEAPON_POWER[weapon] ?? 1) * hit * main * workshopFactor('fire', lv.fire) * overload + hit * shock + grenades;
+  // (the Turret, 18/12/2026: about half a submachine gun's damage a second, on its share of the time)
+  const turret = lv.turret ? (0.5 * TURRET.lasts[lv.turret]) / TURRET.cooldown[lv.turret] : 0;
+  const attack = (WEAPON_POWER[weapon] ?? 1) * hit * main * workshopFactor('fire', lv.fire) * overload + hit * shock + hit * turret + grenades;
 
   const lives = WAVES.lives + lv.lives;
   const toughness =

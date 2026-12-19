@@ -60,7 +60,7 @@ import { VesuviusRenderer } from './render/vesuviusRenderer';
 import { WaveEvents, type EventKey, type EventsHud } from './wavesEvents';
 import { CHASE_FOLLOW, FINAL, GOALS, MAGNET_FROM, BOMB, BOOSTS, ICE_MAX, ICE_SLOW, MINI, PERM_KINDS, PERM_SPEED_STEP, PERM_STEP, POISON_DPS, POWERS, POWER_WEAPONS, BOSSES, ELITE, LEVELS, WAVES, WAVE_MODS, breakAfter, expectedLevel, wavesEnergyToNext, isMiniWave, miniMove, bossCycle, bossKind, bossMoves, bossStrength, eliteStrength, loadWavesRecord, rollElite, rollPerm, rollPower, nukeBots, recordWave, saveWavesRun, waveSpec, molotovRate, type BossKind, type PermKind, type PowerKind, type WaveSpec, type WavesRecord } from './waves';
 import { BLAST_RADIUS, CARDS, CARD_LEVELS, MISSILE_EVERY, MISSILE_GAP, MISSILE_RANGE, NECRO_GAP, NECRO_MAX, NECRO_TIME, REFLECT_EVERY, REFLECT_TIME, ORBITAL, PHOENIX, SUPERNOVA, CHRONOS, AVATAR, SHADOW_ALLY, SHADOW_TINT, SILVER_LIFE, UNDEAD_TINT, COMMON_CARDS_EVERY, BERSERK_BELOW, CARD_GAP, NEW_CARDS, SHOT_CARDS, cardDef, statFactor, offerCards as dealCards, type CardID, type CardLevels, type CardOffer } from './wavesCards';
-import { CRIT_DAMAGE_STEP, CRIT_STEP, DODGE_MAX, DODGE_STEP, EXECUTE_STEP, OVERLOAD, REBIRTH, REGEN, REGEN_AFTER, VAMPIRE, BARRIER_SIZE, BREATHER, CHECKPOINT, DASH_COOLDOWN, MILESTONES, PERM_CAP_BASE, PERM_CAP_STEP, SHOCK, SHOCK_COOLDOWN, MAGNET, MAGNET_BASE, UPGRADES, UPGRADE_STEP, addCores, buildCards, headStartPowers, workshopFactor, loadProgress, runCores, saveBuild, waveCores, type CheckpointBuild, type UpgradeID, type Levels, type Milestone, type RunCores, type WavesProgress } from './wavesProgress';
+import { CRIT_DAMAGE_STEP, CRIT_STEP, DODGE_MAX, DODGE_STEP, EXECUTE_STEP, OVERLOAD, TURRET, REBIRTH, REGEN, REGEN_AFTER, VAMPIRE, BARRIER_SIZE, BREATHER, CHECKPOINT, DASH_COOLDOWN, MILESTONES, PERM_CAP_BASE, PERM_CAP_STEP, SHOCK, SHOCK_COOLDOWN, MAGNET, MAGNET_BASE, UPGRADES, UPGRADE_STEP, addCores, buildCards, headStartPowers, workshopFactor, loadProgress, runCores, saveBuild, waveCores, type CheckpointBuild, type UpgradeID, type Levels, type Milestone, type RunCores, type WavesProgress } from './wavesProgress';
 
 /** What the HUD shows of a run (HudLayer). */
 export interface WavesHud {
@@ -85,7 +85,7 @@ export interface WavesHud {
   /** The permanent ones taken, with their levels; `full`: at the limit the Workshop allows. */
   perms: { kind: PermKind; level: number; full: boolean }[];
   /** The Workshop's abilities bought: their key, and how ready they are (1: ready). */
-  abilities: { kind: 'dash' | 'shock' | 'overload'; ready: number; on?: boolean }[];
+  abilities: { kind: 'dash' | 'shock' | 'overload' | 'turret'; ready: number; on?: boolean }[];
   /** The Workshop's recharging shield (share of a life), or null without it. */
   barrier: { now: number; max: number } | null;
   /**
@@ -334,6 +334,7 @@ export class WavesRun {
   /** The Workshop's Overload (the full game's): seconds before it can go again, and left while it is on. */
   private overloadWait = 0;
   private overloadLeft = 0;
+  private turretWait = 0;
   /** The Workshop's Regeneration: seconds unhurt to wait, and the life last tick (a drop starts the wait over). */
   private regenWait = 0;
   private regenLast = 1;
@@ -565,7 +566,7 @@ export class WavesRun {
   private readonly full = (k: PermKind): boolean => this.perms[k] >= this.permCap;
 
   /** Every tick; `keys`: the Workshop's abilities asked for this tick. */
-  update(keys: { dash: boolean; shock: boolean; overload?: boolean } = { dash: false, shock: false }): void {
+  update(keys: { dash: boolean; shock: boolean; overload?: boolean; turret?: boolean } = { dash: false, shock: false }): void {
     // (the demo's finale playing: the run stands still, ClientGame drives it)
     if (this.over || this.finale) return;
     const me = this.ctx.me;
@@ -582,6 +583,14 @@ export class WavesRun {
       this.overloadLeft = OVERLOAD.seconds;
       track('waves_ability', { ability: 'overload', wave: this.wave });
       this.ctx.onOverload?.(me.currentCF.position.clone());
+    }
+    // The Turret (C): one planted where he stands, shooting on its own a while (HordeArms)
+    this.turretWait = Math.max(0, this.turretWait - TICK);
+    const tl = this.ctx.levels.turret ?? 0;
+    if (me.isAlive && keys.turret && tl > 0 && this.turretWait <= 0 && this.arms) {
+      this.turretWait = TURRET.cooldown[tl];
+      this.arms.plantTurret(TURRET.lasts[tl]);
+      track('waves_ability', { ability: 'turret', wave: this.wave });
     }
     if (me.isAlive || this.elapsed > 0) this.elapsed += TICK;
     // The same weapons at every spawn (the menu can't change them; a new weapon lasts one life)
@@ -2973,6 +2982,7 @@ export class WavesRun {
         ...(this.ctx.levels.dash > 0 ? [{ kind: 'dash' as const, ready: 1 - this.dashWait / DASH_COOLDOWN[this.ctx.levels.dash] }] : []),
         ...(this.ctx.levels.shock > 0 ? [{ kind: 'shock' as const, ready: 1 - this.shockWait / SHOCK_COOLDOWN[this.ctx.levels.shock] }] : []),
         ...(this.ctx.levels.overload > 0 ? [{ kind: 'overload' as const, ready: 1 - this.overloadWait / OVERLOAD.cooldown[this.ctx.levels.overload], on: this.overloadLeft > 0 }] : []),
+        ...((this.ctx.levels.turret ?? 0) > 0 && this.arms ? [{ kind: 'turret' as const, ready: 1 - this.turretWait / TURRET.cooldown[this.ctx.levels.turret] }] : []),
       ],
       barrier: me.barrierMax > 0 ? { now: me.barrier, max: me.barrierMax } : null,
       reflector: !this.cards.reflect

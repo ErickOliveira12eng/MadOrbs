@@ -1892,7 +1892,7 @@ export class ClientGame {
     // The Workshop's abilities: Shift dashes, Q sends a shock wave
     // (the keys the player chose, src/client/input.ts; either Shift for the dash while it is the default)
     const dash = input.wasPressed(bindings.dash) || (bindings.dash === 'ShiftLeft' && input.wasPressed('ShiftRight'));
-    this.waves?.update({ dash, shock: input.wasPressed(bindings.shock), overload: input.wasPressed(bindings.overload) });
+    this.waves?.update({ dash, shock: input.wasPressed(bindings.shock), overload: input.wasPressed(bindings.overload), turret: input.wasPressed(bindings.turret) });
     this.vesuvius?.update({ dash });
     this.tutorial?.update();
 

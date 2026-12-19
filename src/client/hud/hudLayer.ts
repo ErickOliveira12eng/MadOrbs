@@ -334,6 +334,7 @@ ${arrowSvg()}
   <div class="h-panel h-slot h-abil" data-r="dash" hidden title="${t('up.dash')}">${ABILITY_ICON.dash}<span class="h-key">${keyLabel(bindings.dash)}</span><i class="h-cool" data-r="dashCool" hidden></i></div>
   <div class="h-panel h-slot h-abil" data-r="shock" hidden title="${t('up.shock')}">${ABILITY_ICON.shock}<span class="h-key">${keyLabel(bindings.shock)}</span><i class="h-cool" data-r="shockCool" hidden></i></div>
   <div class="h-panel h-slot h-abil" data-r="overload" hidden title="${t('up.overload')}">${ABILITY_ICON.overload}<span class="h-key">${keyLabel(bindings.overload)}</span><i class="h-cool" data-r="overloadCool" hidden></i></div>
+  <div class="h-panel h-slot h-abil" data-r="turret" hidden title="${t('up.turret')}">${ABILITY_ICON.turret}<span class="h-key">${keyLabel(bindings.turret)}</span><i class="h-cool" data-r="turretCool" hidden></i></div>
   <div class="h-myths" data-r="myths"></div>
   <div class="h-panel h-slot h-abil h-refl" data-r="refl" hidden title="${t('card.reflect')}">${cardIcon('reflect', 'h-abico')}<span class="h-key" data-r="reflLeft"></span><i class="h-cool" data-r="reflCool" hidden></i></div>
 </div>
@@ -1925,7 +1926,7 @@ ${arrowSvg()}
         })
         .join(''),
     );
-    for (const kind of ['dash', 'shock', 'overload'] as const) {
+    for (const kind of ['dash', 'shock', 'overload', 'turret'] as const) {
       const a = live ? w?.abilities.find((x) => x.kind === kind) : undefined;
       show(r[kind], !!a);
       if (!a) continue;
@@ -2633,6 +2634,7 @@ const ABILITY_ICON = {
   dash: '<svg class="h-abico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12.8 19.6A2 2 0 1 0 14 16H2"/><path d="M17.5 8a2.5 2.5 0 1 1 2 4H2"/><path d="M9.8 4.4A2 2 0 1 1 11 8H2"/></svg>',
   shock: '<svg class="h-abico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"/><path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"/><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"/><path d="M19.1 4.9C23 8.8 23 15.1 19.1 19"/></svg>',
   overload: '<svg class="h-abico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m11 7-3 5h4l-3 5"/><path d="M14.856 6H16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.935"/><path d="M22 14v-4"/><path d="M5.14 18H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h2.936"/></svg>',
+  turret: '<svg class="h-abico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 20h12M9 20l1-6h4l1 6"/><rect x="7" y="9" width="8" height="5" rx="1"/><path d="M15 10.5h6M15 12.5h6"/></svg>',
 };
 
 /** The waves' elites' traits before their name (waves.ts): fast, brute, sharpshooter, tank; the nuke bot's bomb; a mini-boss's skull, a kamikaze's flame. */

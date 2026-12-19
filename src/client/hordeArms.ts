@@ -61,7 +61,6 @@ export class HordeArms {
   // The test cards (18/12/2026)
   private mineClock = 0;
   private mines: { x: number; y: number; at: number }[] = [];
-  private turretClock = 0;
   private turrets: { x: number; y: number; a: number; shot: number; until: number; clock: number }[] = [];
   private stormClock = 0;
   private bolts: { x: number; y: number; at: number; seed: number }[] = [];
@@ -224,14 +223,6 @@ export class HordeArms {
     });
     // Turrets: one planted where he stands every so often, shooting the nearest enemy in sight while it lasts
     const T = HORDE_ARMS.turret;
-    const lasts = level(cards, 'turret');
-    if (lasts && fighting) {
-      this.turretClock += TICK;
-      if (this.turretClock >= T.every) {
-        this.turretClock = 0;
-        this.turrets.push({ x: at.x, y: at.y, a: 0, shot: -1, until: this.time + lasts, clock: 0 });
-      }
-    }
     this.turrets = this.turrets.filter((t) => this.time < t.until);
     for (const t of this.turrets) {
       const from = new Vec3(t.x, t.y, 0.3);
@@ -263,6 +254,12 @@ export class HordeArms {
         this.host.onBolt(pos);
       }
     }
+  }
+
+  /** The Workshop's Turret (C, 18/12/2026): one planted where he stands, shooting on its own `lasts` seconds. */
+  plantTurret(lasts: number): void {
+    const at = this.host.me.currentCF.position;
+    this.turrets.push({ x: at.x, y: at.y, a: 0, shot: -1, until: this.time + lasts, clock: 0 });
   }
 
   /** Where the drones and blades are now, the field's reach. */

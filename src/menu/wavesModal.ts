@@ -56,6 +56,7 @@ import {
   DODGE_STEP,
   EXECUTE_STEP,
   OVERLOAD,
+  TURRET,
   REBIRTH,
   REGEN,
   VAMPIRE,
@@ -108,6 +109,7 @@ export const UPGRADE_ICON: Record<UpgradeID, IconName> = {
   vampire: 'droplet',
   rebirth: 'sunrise',
   overload: 'batteryCharging',
+  turret: 'turret',
   startCard: 'cards',
 };
 
@@ -231,6 +233,8 @@ export function upgradeValue(id: UpgradeID, level: number): string {
       return level ? `${REBIRTH.immune[level]} s` : '—';
     case 'overload':
       return level ? `${OVERLOAD.cooldown[level]} s` : '—';
+    case 'turret':
+      return level ? `${TURRET.lasts[level]} s` : '—';
     case 'startCard':
       return level ? t(`up.startCard.v${level}` as 'up.startCard.v1') : '—';
   }

@@ -25,6 +25,8 @@ export const DEFAULT_BINDINGS = {
   shock: 'KeyQ',
   /** The Workshop's Overload (the full game's, 13/12/2026). */
   overload: 'KeyE',
+  /** The Workshop's Turret (the full game's, 18/12/2026). */
+  turret: 'KeyC',
   showScore: 'Tab',
   menuAccess: 'Escape',
   /**
@@ -40,7 +42,7 @@ export type Action = keyof typeof DEFAULT_BINDINGS;
  * The actions the player may put on other keys or mouse buttons (Erick, 26/11/2026: the desktop program's Settings,
  * Controls: the arrows instead of W A S D, anything, and back to the defaults), in the order the Settings list them.
  */
-export const REBINDABLE: readonly Action[] = ['moveUp', 'moveDown', 'moveLeft', 'moveRight', 'shoot', 'throwGrenade', 'throwMolotov', 'melee', 'pickUp', 'dash', 'shock', 'overload', 'showScore', 'pause'];
+export const REBINDABLE: readonly Action[] = ['moveUp', 'moveDown', 'moveLeft', 'moveRight', 'shoot', 'throwGrenade', 'throwMolotov', 'melee', 'pickUp', 'dash', 'shock', 'overload', 'turret', 'showScore', 'pause'];
 const KEYS = 'madorbs.keys';
 
 function loadKeys(): Partial<Record<Action, string>> {
