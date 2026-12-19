@@ -225,8 +225,8 @@ export const CARD_LEVELS: Record<CardID, number[]> = {
   boom: [0, 3, 2.5, 2],
   // The test cards (HORDE_ARMS): the seconds between two mines dropped on the move; how long a turret stands; the
   // seconds between two bolts
-  // (the mines half as often on 18/12/2026, Erick: they fell too often)
-  mine: [0, 5, 4.4, 3.8, 3.2, 2.6],
+  // (the mines a lot less often on 18/12/2026, Erick: they fell too often; twice)
+  mine: [0, 6, 5.4, 4.8, 4.2, 3.6],
   turret: [0, 8, 10, 12],
   storm: [0, 1.6, 1.2, 0.9],
   // (the stat cards have no top level: statFactor)
@@ -374,7 +374,8 @@ export const HORDE_ARMS = {
   // planted every `every` s where he stands, shooting the nearest enemy in sight every `gap` s; a bolt on an enemy on
   // the screen, hurting those within `radius` of it
   mine: { most: 4, arm: 0.6, trigger: 0.75, radius: 1.4, damage: 0.6, life: 30, moving: 0.6 },
-  turret: { gap: 0.3, damage: 0.12, range: 7 },
+  // (a little less on 18/12/2026, Erick: was 0.12)
+  turret: { gap: 0.3, damage: 0.1, range: 7 },
   storm: { damage: 0.5, radius: 0.9 },
 };
 
