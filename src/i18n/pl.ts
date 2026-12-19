@@ -837,6 +837,8 @@ export const pl: Partial<Record<Key, string>> = {
   'up.overload.desc': 'E: przez 5 s twoja szybkość ataku się podwaja (odnowienie w sekundach)',
   'up.turret': 'Wieżyczka',
   'up.turret.desc': 'C: stawia wieżyczkę, która sama strzela do najbliższego wroga (jak długo stoi; odnowienie około 1 min)',
+  'up.coreBonus': 'Premia Rdzeni',
+  'up.coreBonus.desc': 'Zdobywasz więcej Rdzeni w każdej rozgrywce',
   'up.startCard': 'Karta startowa',
   'up.startCard.desc': 'Zaczynaj każdą rozgrywkę od wyboru karty',
   'up.startCard.v1': '1 karta',

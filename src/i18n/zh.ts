@@ -837,6 +837,8 @@ export const zh: Partial<Record<Key, string>> = {
   'up.overload.desc': 'E：5秒内攻击速度翻倍（冷却秒数）',
   'up.turret': '炮塔',
   'up.turret.desc': 'C：放置一座自动射击最近敌人的炮塔（持续秒数，冷却约1分钟）',
+  'up.coreBonus': '核心加成',
+  'up.coreBonus.desc': '每局获得更多核心',
   'up.startCard': '起始卡牌',
   'up.startCard.desc': '每局开始时选择一张卡牌',
   'up.startCard.v1': '1张卡牌',

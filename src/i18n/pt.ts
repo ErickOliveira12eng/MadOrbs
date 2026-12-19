@@ -1258,6 +1258,8 @@ export const pt: Record<Key, string> = {
   'up.overload.desc': 'E: por 5 s sua velocidade de ataque dobra (recarga em segundos)',
   'up.turret': 'Torreta',
   'up.turret.desc': 'C: planta uma torreta que atira sozinha no inimigo mais perto (quanto tempo ela fica; recarga de cerca de 1 min)',
+  'up.coreBonus': 'Bônus de Núcleos',
+  'up.coreBonus.desc': 'Você ganha mais Núcleos em cada partida',
   'up.startCard': 'Carta Inicial',
   'up.startCard.desc': 'Comece cada partida escolhendo uma carta',
   'up.startCard.v1': '1 carta',

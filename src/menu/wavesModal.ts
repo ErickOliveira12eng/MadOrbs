@@ -56,6 +56,7 @@ import {
   DODGE_STEP,
   EXECUTE_STEP,
   OVERLOAD,
+  CORE_BONUS,
   TURRET,
   REBIRTH,
   REGEN,
@@ -111,6 +112,7 @@ export const UPGRADE_ICON: Record<UpgradeID, IconName> = {
   overload: 'batteryCharging',
   turret: 'turret',
   startCard: 'cards',
+  coreBonus: 'core',
 };
 
 /** The list's kinds, in order, each in its tab. */
@@ -235,6 +237,8 @@ export function upgradeValue(id: UpgradeID, level: number): string {
       return level ? `${OVERLOAD.cooldown[level]} s` : '—';
     case 'turret':
       return level ? `${TURRET.lasts[level]} s` : '—';
+    case 'coreBonus':
+      return `+${num(CORE_BONUS * level * 100)}%`;
     case 'startCard':
       return level ? t(`up.startCard.v${level}` as 'up.startCard.v1') : '—';
   }

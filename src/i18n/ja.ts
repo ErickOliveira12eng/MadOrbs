@@ -837,6 +837,8 @@ export const ja: Partial<Record<Key, string>> = {
   'up.overload.desc': 'E：5秒間攻撃速度が2倍になる（リキャスト秒数）',
   'up.turret': 'タレット',
   'up.turret.desc': 'C：最も近い敵を自動で撃つタレットを設置する（持続秒数・リキャスト約1分）',
+  'up.coreBonus': 'コアボーナス',
+  'up.coreBonus.desc': '毎回のプレイでより多くのコアを獲得',
   'up.startCard': 'スタートカード',
   'up.startCard.desc': 'プレイ開始時にカードを1枚選ぶ',
   'up.startCard.v1': 'カード1枚',

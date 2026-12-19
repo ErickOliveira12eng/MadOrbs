@@ -837,6 +837,8 @@ export const de: Partial<Record<Key, string>> = {
   'up.overload.desc': 'E: 5 s lang verdoppelt sich deine Angriffsgeschwindigkeit (Abklingzeit in Sekunden)',
   'up.turret': 'Geschützturm',
   'up.turret.desc': 'C: stellt einen Geschützturm auf, der von selbst auf den nächsten Gegner schießt (wie lange er steht; Abklingzeit etwa 1 Min.)',
+  'up.coreBonus': 'Kern-Bonus',
+  'up.coreBonus.desc': 'Du verdienst in jeder Runde mehr Kerne',
   'up.startCard': 'Startkarte',
   'up.startCard.desc': 'Beginne jede Runde mit der Wahl einer Karte',
   'up.startCard.v1': '1 Karte',

@@ -2893,8 +2893,8 @@ export class WavesRun {
     for (const [n, sec] of Object.entries(this.splits)) if (Number(n) <= wave + 1) splits[Number(n)] = sec;
     const isBest = !test && wave >= this.ctx.startWave && saveWavesRun(wave, kills, time, splits);
     const cores = test
-      ? { waves: 0, waveCores: 0, kills, killCores: 0, bosses: this.bosses, bossCores: 0, recordCores: 0, challengeCores: 0, total: 0 }
-      : runCores(this.ctx.startWave, reached, kills, this.bosses, isBest, (this.events?.cores ?? 0) + (this.won ? FINAL.cores : 0));
+      ? { waves: 0, waveCores: 0, kills, killCores: 0, bosses: this.bosses, bossCores: 0, recordCores: 0, challengeCores: 0, bonusCores: 0, total: 0 }
+      : runCores(this.ctx.startWave, reached, kills, this.bosses, isBest, (this.events?.cores ?? 0) + (this.won ? FINAL.cores : 0), this.ctx.levels.coreBonus ?? 0);
     const before = this.record?.wave ?? 0;
     const startTime = this.ctx.startWave === 1 ? 0 : (this.record?.splits[this.ctx.startWave] ?? 0);
     const playTime = time === null ? 0 : Math.max(0, time - startTime - WAVES.deathPenalty * this.deathsBefore);
@@ -2943,7 +2943,7 @@ export class WavesRun {
       best: null,
       startWave: 1,
       recordBefore: 0,
-      cores: { waves: 0, waveCores: 0, kills, killCores: 0, bosses: this.bosses, bossCores: 0, recordCores: 0, challengeCores: 0, total: 0 },
+      cores: { waves: 0, waveCores: 0, kills, killCores: 0, bosses: this.bosses, bossCores: 0, recordCores: 0, challengeCores: 0, bonusCores: 0, total: 0 },
       progress: loadProgress(),
       unlocked: [],
       cards: this.cardList(),
@@ -3005,7 +3005,7 @@ export class WavesRun {
       horde: this.leveling
         ? { level: this.level, energy: this.energy, need: this.need(this.level), essence: this.tested || !this.ctx.horde ? 0 : runEssence(Math.max(1, this.wave), me.kills, this.bosses, this.level, false).total }
         : null,
-      cores: this.script || this.ctx.horde ? 0 : runCores(this.ctx.startWave, Math.max(this.ctx.startWave, this.wave), me.kills, this.bosses, false, this.events?.cores ?? 0).total,
+      cores: this.script || this.ctx.horde ? 0 : runCores(this.ctx.startWave, Math.max(this.ctx.startWave, this.wave), me.kills, this.bosses, false, this.events?.cores ?? 0, this.ctx.levels.coreBonus ?? 0).total,
       events: this.events?.hud ?? null,
       final: this.final ? { left: Math.max(0, this.final.left), towers: this.final.towers.filter((t) => t.p.isAlive).length } : null,
       over: this.over,

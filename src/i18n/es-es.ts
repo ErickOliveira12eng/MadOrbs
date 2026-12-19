@@ -837,6 +837,8 @@ export const esEs: Partial<Record<Key, string>> = {
   'up.overload.desc': 'E: durante 5 s tu velocidad de ataque se duplica (recarga en segundos)',
   'up.turret': 'Torreta',
   'up.turret.desc': 'C: planta una torreta que dispara sola al enemigo más cercano (cuánto dura; recarga de cerca de 1 min)',
+  'up.coreBonus': 'Bonificación de Núcleos',
+  'up.coreBonus.desc': 'Ganas más Núcleos en cada partida',
   'up.startCard': 'Carta Inicial',
   'up.startCard.desc': 'Empieza cada partida eligiendo una carta',
   'up.startCard.v1': '1 carta',

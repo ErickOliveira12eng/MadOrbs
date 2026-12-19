@@ -1268,6 +1268,8 @@ export const en = {
   'up.overload.desc': 'E: for 5 s your attack speed doubles (cooldown in seconds)',
   'up.turret': 'Turret',
   'up.turret.desc': 'C: plants a turret that shoots the nearest enemy on its own (how long it stands; recharges in about 1 min)',
+  'up.coreBonus': 'Core Bonus',
+  'up.coreBonus.desc': 'You earn more Cores in every run',
   'up.startCard': 'Starting Card',
   'up.startCard.desc': 'Start every run choosing a card',
   'up.startCard.v1': '1 card',

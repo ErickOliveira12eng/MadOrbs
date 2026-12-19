@@ -668,6 +668,7 @@ ${arrowSvg()}
       (c.bosses ? row(t(c.bosses === 1 ? 'wend.boss' : 'wend.bosses', { n: c.bosses }), c.bossCores) : '') +
       (c.recordCores ? row(t('wend.record'), c.recordCores) : '') +
       (c.challengeCores ? row(t('wend.challenges'), c.challengeCores) : '') +
+      (c.bonusCores ? row(t('up.coreBonus'), c.bonusCores) : '') +
       `<div class="wc-total"><span>${t('wend.total')}</span><b>+${bigNum(c.total)}</b></div>` +
       `<div class="wc-bal">${t('wend.balance', { n: bigNum(balance(e.progress)) })}</div></div>`;
 

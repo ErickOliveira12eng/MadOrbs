@@ -837,6 +837,8 @@ export const tr: Partial<Record<Key, string>> = {
   'up.overload.desc': 'E: 5 sn boyunca saldırı hızın iki katına çıkar (bekleme süresi, saniye)',
   'up.turret': 'Taret',
   'up.turret.desc': 'C: en yakın düşmana kendi kendine ateş eden bir taret kurar (ne kadar durur; bekleme süresi yaklaşık 1 dk)',
+  'up.coreBonus': 'Çekirdek Bonusu',
+  'up.coreBonus.desc': 'Her oyunda daha fazla Çekirdek kazanırsın',
   'up.startCard': 'Başlangıç Kartı',
   'up.startCard.desc': 'Her oyuna bir kart seçerek başla',
   'up.startCard.v1': '1 kart',

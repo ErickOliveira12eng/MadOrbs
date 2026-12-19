@@ -837,6 +837,8 @@ export const fr: Partial<Record<Key, string>> = {
   'up.overload.desc': 'E : pendant 5 s ta vitesse d’attaque double (recharge en secondes)',
   'up.turret': 'Tourelle',
   'up.turret.desc': 'C : pose une tourelle qui tire seule sur l’ennemi le plus proche (combien de temps elle reste ; recharge d’environ 1 min)',
+  'up.coreBonus': 'Bonus de Noyaux',
+  'up.coreBonus.desc': 'Tu gagnes plus de Noyaux à chaque partie',
   'up.startCard': 'Carte de départ',
   'up.startCard.desc': 'Commence chaque partie en choisissant une carte',
   'up.startCard.v1': '1 carte',

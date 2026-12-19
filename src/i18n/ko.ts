@@ -837,6 +837,8 @@ export const ko: Partial<Record<Key, string>> = {
   'up.overload.desc': 'E: 5초 동안 공격 속도가 2배가 돼요 (재사용 대기시간, 초)',
   'up.turret': '포탑',
   'up.turret.desc': 'C: 가장 가까운 적을 스스로 쏘는 포탑을 설치해요 (유지 시간, 재사용 대기시간 약 1분)',
+  'up.coreBonus': '코어 보너스',
+  'up.coreBonus.desc': '매 판마다 코어를 더 많이 얻어요',
   'up.startCard': '시작 카드',
   'up.startCard.desc': '매 판을 카드 한 장을 골라 시작해요',
   'up.startCard.v1': '카드 1장',

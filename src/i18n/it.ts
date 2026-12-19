@@ -837,6 +837,8 @@ export const it: Partial<Record<Key, string>> = {
   'up.overload.desc': 'E: per 5 s la tua velocità d’attacco raddoppia (ricarica in secondi)',
   'up.turret': 'Torretta',
   'up.turret.desc': 'C: piazza una torretta che spara da sola al nemico più vicino (quanto resta; ricarica di circa 1 min)',
+  'up.coreBonus': 'Bonus Nuclei',
+  'up.coreBonus.desc': 'Guadagni più Nuclei in ogni partita',
   'up.startCard': 'Carta iniziale',
   'up.startCard.desc': 'Inizia ogni partita scegliendo una carta',
   'up.startCard.v1': '1 carta',
