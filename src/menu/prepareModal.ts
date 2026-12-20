@@ -3,6 +3,7 @@
 // wearing the type's gear and holding the weapon, with the Power (it changes with the type and the weapon), and the weapon,
 // the wave and PLAY on the right. The skin, the colours and the crown stay in the Collection. Only on the next screens
 // (src/menu/nextUi.ts).
+import { achieveProgress } from '../client/achievements';
 import { DEMO, DEMO_LAST_WAVE } from '../client/demo';
 import { FINAL, bossKind, coreBossWave, loadWavesRecord, WAVES } from '../client/waves';
 import { wavesPower } from '../client/wavesPower';
@@ -161,6 +162,7 @@ export class PrepareModal {
   private buy(): void {
     // (the menu's sounds: a type it can't buy yet thuds, a bought one is an unlock)
     if (!buyType(this.type)) return uiSound('deny');
+    achieveProgress();
     uiSound('unlock');
     this.remember();
     this.render();

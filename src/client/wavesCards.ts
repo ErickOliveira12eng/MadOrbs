@@ -116,6 +116,15 @@ export const CARDS: CardDef[] = [
  * instead at STAT_CHANCE; once every other card is at its top, the offers are these three. Two picks every ten waves
  * (wave 5's commons, then the boss) give x1.25 damage, the boss's own growth a boss (bossGuard).
  */
+/** The first wave a card can come on in the Waves (null: never there, a Horde card). */
+export function firstWave(c: CardDef): number | null {
+  if (c.horde && c.waves === undefined) return null;
+  return Math.max(c.from ?? 1, c.waves ?? 1);
+}
+
+/** The Waves' cards (not the stat ones, not the Horde's own). */
+export const WAVES_CARDS = CARDS.filter((c) => !c.stat && !c.test && firstWave(c) !== null);
+
 export const STAT_CARDS: Record<StatCardID, number> = { xdamage: 1.12, xfire: 1.1, xarmor: 0.94 };
 export const STAT_CHANCE = 0.2;
 

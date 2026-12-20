@@ -3,7 +3,7 @@
 // break and now and then), the power-ups they drop and their effects, the lives and the end.
 import { DEMO, DEMO_LAST_WAVE } from './demo';
 import { wavesPower } from './wavesPower';
-import { achieve, achieveKills, achieveWaves, addWavesKills } from './achievements';
+import { achieve, achieveCard, achieveKills, achieveMod, achieveProgress, achieveWaves, addWavesKills } from './achievements';
 import { steamPresence } from './steam';
 import { desktopApi } from './desktop';
 import * as THREE from 'three';
@@ -484,12 +484,15 @@ export class WavesRun {
         },
         announce: (key, params) => {
           if (key === 'goal.done' || key === 'goal.fail') track('wave_goal', { wave: this.wave, done: key === 'goal.done' });
+          if (key === 'goal.done' && this.counts) achieve('FIRST_CHALLENGE');
           ctx.onWaveEvent?.(key, params);
         },
         onLaunch: (at) => ctx.onBossLaunch?.(at),
       });
     }
     this.tested = this.script;
+    // (the save's: every type bought, every style won by the record, the Workshop's; a run of the Waves begins)
+    if (!ctx.horde && !ctx.tutorial) achieveProgress();
     // The Horde: its own Essence and best (not the Waves' record, Cores, checkpoints nor report); the enemies smaller
     this.size = ctx.horde ? HORDE.enemyScale : 1;
     this.enemyHit = ctx.horde ? HORDE.enemyHit : 1;
@@ -1072,6 +1075,7 @@ export class WavesRun {
     // Its modifier (before its numbers: the Elite one brings fewer, the Snipers' their weapons)
     const mod = this.events?.rollMod(this.wave) ?? null;
     if (mod) track('wave_mod', { wave: this.wave, mod });
+    if (mod && this.counts) achieveMod(mod);
     this.spec = this.specOf(this.wave);
     this.phase = 'fight';
     this.deathsBefore = this.ctx.me.deaths;
@@ -1910,6 +1914,7 @@ export class WavesRun {
     if (tier === 4) {
       // The metal crate: a boss's choice of cards (after the one on screen, if any)
       what = 'cards';
+      if (this.counts) achieve('METAL_CRATE');
       if (this.offer) this.metalOwed++;
       else this.offerCards(undefined, 0, 'metal');
     } else if (tier === 2) {
@@ -2093,6 +2098,7 @@ export class WavesRun {
       this.ctx.onCardPicked?.({ wave: this.wave, kind, offered: offer.map((c) => c.id), picked: id, level: this.picked[id]!, up: o.up });
     }
     if (cardDef(id).rarity === 'mythic' && this.counts) achieve('MYTHIC_CARD');
+    if (this.counts) achieveCard(id);
     if (id === 'shadow') this.reviveAllies();
     // (the Starting Card's level 3: a second choice)
     if (wasStart && this.startCardsOwed > 0) {

@@ -4,22 +4,13 @@
 // show a locked card.
 import { DEMO, DEMO_LAST_WAVE } from '../client/demo';
 import { cardIcon } from '../client/hud/hudLayer';
-import { CARDS, cardValue, type CardDef, type CardID } from '../client/wavesCards';
+import { WAVES_CARDS, cardValue, firstWave, type CardDef, type CardID } from '../client/wavesCards';
 import { t } from '../i18n';
 import { icon } from './icons';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
 const RARITIES = ['common', 'epic', 'legendary', 'mythic'] as const;
-
-/** The first wave a card can come on in the Waves (null: never there, a Horde card). */
-function firstWave(c: CardDef): number | null {
-  if (c.horde && c.waves === undefined) return null;
-  return Math.max(c.from ?? 1, c.waves ?? 1);
-}
-
-/** The Waves' cards (not the stat ones, not the Horde's own). */
-export const WAVES_CARDS = CARDS.filter((c) => !c.stat && !c.test && firstWave(c) !== null);
 
 /** The demo never offers it. */
 export const demoLockedCard = (c: CardDef): boolean => DEMO && (c.rarity === 'legendary' || c.rarity === 'mythic' || (firstWave(c) ?? 1) > DEMO_LAST_WAVE);
