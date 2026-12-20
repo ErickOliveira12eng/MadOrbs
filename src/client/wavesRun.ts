@@ -21,6 +21,7 @@ import { HORDE, energyToNext } from './horde';
 import { hordeIsBest, loadHorde, runEssence, saveHordeRun, type HordeProgress, type RunEssence } from './hordeProgress';
 import { EnergyRenderer, type FloorEnergy } from './render/energyRenderer';
 import { HordeArms } from './hordeArms';
+import { ascensionWon, type Ascension } from './ascension';
 import { FOES, FOE_SKIN, FOE_TINT, WaveFoes, foePower, planFoes, rollFoe, type FoePlan } from './wavesFoes';
 import { HordeArmsRenderer } from './render/hordeArmsRenderer';
 import type { CrateTier } from '../sim/crate';
@@ -282,6 +283,8 @@ export interface WavesContext {
   tutorial?: boolean;
   /** The Horde (src/client/horde.ts): smaller Orbs, the energy on the floor and the levels; in test, it counts for nothing. */
   horde?: boolean;
+  /** The Ascension's pacts taken (src/client/ascension.ts): the full game's Waves only. */
+  ascension?: Ascension;
   /** Without the energy and levels: the Waves as before 18/11/2026, the common cards of waves 5, 15, 25... (tools/waves-sim.ts --old-cards, to compare). */
   noLevels?: boolean;
   /** The Horde: a level up (the banner, the sound; its cards come with onCards). */
@@ -1118,7 +1121,7 @@ export class WavesRun {
       this.miniSlot = slot;
     }
     // Its special enemies (wavesFoes.ts), maybe: which, how many, how strong; its Nests among its first half of bots
-    this.foePlan = this.foes && !this.finalWave ? planFoes(this.wave, this.spec.boss) : null;
+    this.foePlan = this.foes && !this.finalWave ? planFoes(this.wave + (this.ctx.ascension?.foesAhead ?? 0), this.spec.boss) : null;
     this.nestSlots.clear();
     for (let i = 0; i < (this.foePlan?.nests ?? 0); i++) {
       let slot = Math.min(this.spec.total - 1, 2 + Math.floor(Math.random() * Math.max(1, this.spec.total * 0.5)));
@@ -1373,7 +1376,7 @@ export class WavesRun {
       // A special enemy (wavesFoes.ts): its colours, its mark (no icon: its gear says it), its numbers
       p.foe = foe;
       // (stronger as the waves go on, much more from 80: foePower)
-      const power = foePower(this.wave);
+      const power = foePower(this.wave + (this.ctx.ascension?.foesAhead ?? 0));
       p.skin = { ...p.skin, skin: FOE_SKIN[foe] };
       p.teamTint = FOE_TINT[foe];
       if (foe === 'guard') {
@@ -1447,7 +1450,12 @@ export class WavesRun {
     // The nuke bot: no gun at all, only the nuke on its Orb (Erick, 01/11/2026: its chain gun's recoil pushed it back;
     // its one aim is to follow the player and blow up)
     if (nuke || kami || foe === 'nest' || foe === 'leech') p.weapon = null;
-    if (foe) this.foes!.join(p, foe, foePower(this.wave));
+    if (foe) this.foes!.join(p, foe, foePower(this.wave + (this.ctx.ascension?.foesAhead ?? 0)));
+    // The Ascension: quicker enemies, and none of them leaves a life pack
+    if (this.ctx.ascension && !this.ctx.horde && !this.script) {
+      p.speedBoost *= this.ctx.ascension.speed;
+      if (this.ctx.ascension.noHeal) p.lifePackChance = 0;
+    }
     return p;
   }
 
@@ -1636,7 +1644,7 @@ export class WavesRun {
   private bossBar(): { damageScale: number; lifeMax: number; damageBoost: number } {
     const strength = bossStrength(this.wave);
     const tough = WAVES.boss.damageScale * strength.tough;
-    return { damageScale: WAVES.boss.defence * this.spec.toughness, lifeMax: (WAVES.boss.life * WAVES.boss.defence) / tough, damageBoost: this.spec.hitBoost * strength.hit * this.enemyHit };
+    return { damageScale: WAVES.boss.defence * this.spec.toughness, lifeMax: ((WAVES.boss.life * WAVES.boss.defence) / tough) * (this.ctx.ascension?.bossLife ?? 1), damageBoost: this.spec.hitBoost * strength.hit * this.enemyHit };
   }
 
   private bossHost(): BossHost {
@@ -1776,6 +1784,8 @@ export class WavesRun {
   /** The Core fell: the Waves won. The finale (the enemies blown up, VICTORY), then the end. */
   private victory(core: Player): void {
     this.won = true;
+    // The Ascension: the highest level won (src/client/ascension.ts)
+    if (this.counts && this.ctx.ascension?.heat) ascensionWon(this.ctx.ascension.heat);
     track('waves_final', { phase: 'won', left: Math.round(this.final?.left ?? 0) });
     // Wave 100 is the last checkpoint: the build it began with, saved now that its Core is down (a run goes on from 101 with no
     // other wave to save it)
@@ -1869,10 +1879,11 @@ export class WavesRun {
     // down), and its damage numbers read in points of that bar (Player.pointScale)
     const tough = WAVES.boss.damageScale * strength.tough;
     p.damageScale = WAVES.boss.defence * this.spec.toughness;
-    p.lifeMax = (WAVES.boss.life * WAVES.boss.defence) / tough;
+    p.lifeMax = ((WAVES.boss.life * WAVES.boss.defence) / tough) * (this.ctx.ascension?.bossLife ?? 1);
     p.pointScale = p.lifeMax;
     p.damageBoost = this.spec.hitBoost * strength.hit * this.enemyHit;
-    p.speedBoost = WAVES.botSpeed;
+    p.speedBoost = WAVES.botSpeed * (this.ctx.ascension?.speed ?? 1);
+    if (this.ctx.ascension?.noHeal) p.lifePackChance = 0;
     // Its weapon, and the best shot of the wave (WAVES.boss); no recoil (Erick, 01/11/2026: the chain gun pushed it
     // back at every burst, it seemed to run away from the player)
     p.spreadScale = this.wave <= WAVES.boss.early.until ? WAVES.boss.early.spread : WAVES.boss.spread;
@@ -1958,6 +1969,14 @@ export class WavesRun {
 
   /** Wave `n`'s numbers (waves.ts waveSpec); the Horde's: a swarm, HORDE.swarm.count times the enemies. */
   private specOf(n: number): WaveSpec {
+    const spec = this.baseSpec(n);
+    // The Ascension's pacts (src/client/ascension.ts): the enemies tougher, harder hitting, more of them
+    const A = this.ctx.ascension;
+    if (!A || this.ctx.horde || this.script) return spec;
+    return { ...spec, toughness: spec.toughness / A.life, hitBoost: spec.hitBoost * A.hit, total: Math.max(1, Math.round(spec.total * A.crowd)) };
+  }
+
+  private baseSpec(n: number): WaveSpec {
     const spec = waveSpec(n);
     // (the Horde has its own swarm: the waves' crowd, CROWD, taken back out)
     if (this.ctx.horde) return { ...spec, total: Math.round((spec.total / spec.crowd) * HORDE.swarm.count), crowd: 1 };
@@ -2034,6 +2053,9 @@ export class WavesRun {
     const hurt = me.isAlive && me.life < below ? 1 - Math.max(0, me.life) / below : 0;
     // (the tutorial's crates drop what its script says)
     let kind = this.scriptDrops.get(crateID) ?? rollPower(this.full, 1 + (most - 1) * hurt, this.livesFull || this.livesCount >= WAVES.extraLifeBelow, this.leveling && !this.ctx.horde && this.wave >= MAGNET_FROM);
+    // (the Ascension's "no healing": a crate never gives life)
+    if (this.ctx.ascension?.noHeal && !this.script) for (let k = 0; k < 8 && kind === 'life'; k++) kind = rollPower(this.full, 1, true, false);
+    if (this.ctx.ascension?.noHeal && kind === 'life') kind = 'ammo';
     // The Workshop's crate luck: a better chance of a permanent one (not one at its limit; not the life a hurt player got)
     if (!this.script && !POWERS[kind].perm && !(kind === 'life' && hurt > 0) && Math.random() < UPGRADE_STEP.luck * this.ctx.levels.luck) kind = rollPerm(this.full) ?? kind;
     if (kind === 'weapon') {
@@ -2110,6 +2132,8 @@ export class WavesRun {
 
   /** The lives at WAVES.maxLives (the one being played counted): no extra life from the crates. */
   get livesFull(): boolean {
+    // (the Ascension's "one life": never another one)
+    if (this.ctx.ascension?.oneLife && !this.ctx.horde) return true;
     return this.livesCount >= WAVES.maxLives;
   }
 
@@ -2454,7 +2478,7 @@ export class WavesRun {
   private dropEnergy(victim: Player, at: Vec3): void {
     const E = this.ctx.horde ? HORDE.energy : LEVELS.energy;
     const elite = !!victim.foe || victim.badges.some((b) => b !== 'nuke' && b !== 'mini');
-    const value = this.isBoss(victim) ? E.boss : !this.ctx.horde && (victim.badges.includes('mini') || victim.foe === 'nest') ? LEVELS.energy.mini : elite ? E.elite : E.plain;
+    const value = (this.isBoss(victim) ? E.boss : !this.ctx.horde && (victim.badges.includes('mini') || victim.foe === 'nest') ? LEVELS.energy.mini : elite ? E.elite : E.plain) * (this.ctx.horde ? 1 : (this.ctx.ascension?.energy ?? 1));
     if (this.energyFloor.length >= HORDE.floor.most) {
       let near = this.energyFloor[0];
       let best = Infinity;
@@ -2993,8 +3017,8 @@ export class WavesRun {
     for (const [n, sec] of Object.entries(this.splits)) if (Number(n) <= wave + 1) splits[Number(n)] = sec;
     const isBest = !test && wave >= this.ctx.startWave && saveWavesRun(wave, kills, time, splits);
     const cores = test
-      ? { waves: 0, waveCores: 0, kills, killCores: 0, bosses: this.bosses, bossCores: 0, recordCores: 0, challengeCores: 0, bonusCores: 0, total: 0 }
-      : runCores(this.ctx.startWave, reached, kills, this.bosses, isBest, (this.events?.cores ?? 0) + (this.won ? FINAL.cores : 0), this.ctx.levels.coreBonus ?? 0);
+      ? { waves: 0, waveCores: 0, kills, killCores: 0, bosses: this.bosses, bossCores: 0, recordCores: 0, challengeCores: 0, bonusCores: 0, ascendCores: 0, total: 0 }
+      : runCores(this.ctx.startWave, reached, kills, this.bosses, isBest, (this.events?.cores ?? 0) + (this.won ? FINAL.cores : 0), this.ctx.levels.coreBonus ?? 0, this.ctx.ascension?.heat ?? 0);
     const before = this.record?.wave ?? 0;
     const startTime = this.ctx.startWave === 1 ? 0 : (this.record?.splits[this.ctx.startWave] ?? 0);
     const playTime = time === null ? 0 : Math.max(0, time - startTime - WAVES.deathPenalty * this.deathsBefore);
@@ -3043,7 +3067,7 @@ export class WavesRun {
       best: null,
       startWave: 1,
       recordBefore: 0,
-      cores: { waves: 0, waveCores: 0, kills, killCores: 0, bosses: this.bosses, bossCores: 0, recordCores: 0, challengeCores: 0, bonusCores: 0, total: 0 },
+      cores: { waves: 0, waveCores: 0, kills, killCores: 0, bosses: this.bosses, bossCores: 0, recordCores: 0, challengeCores: 0, bonusCores: 0, ascendCores: 0, total: 0 },
       progress: loadProgress(),
       unlocked: [],
       cards: this.cardList(),
@@ -3105,7 +3129,7 @@ export class WavesRun {
       horde: this.leveling
         ? { level: this.level, energy: this.energy, need: this.need(this.level), essence: this.tested || !this.ctx.horde ? 0 : runEssence(Math.max(1, this.wave), me.kills, this.bosses, this.level, false).total }
         : null,
-      cores: this.script || this.ctx.horde ? 0 : runCores(this.ctx.startWave, Math.max(this.ctx.startWave, this.wave), me.kills, this.bosses, false, this.events?.cores ?? 0, this.ctx.levels.coreBonus ?? 0).total,
+      cores: this.script || this.ctx.horde ? 0 : runCores(this.ctx.startWave, Math.max(this.ctx.startWave, this.wave), me.kills, this.bosses, false, this.events?.cores ?? 0, this.ctx.levels.coreBonus ?? 0, this.ctx.ascension?.heat ?? 0).total,
       events: this.events?.hud ?? null,
       final: this.final ? { left: Math.max(0, this.final.left), towers: this.final.towers.filter((t) => t.p.isAlive).length } : null,
       over: this.over,

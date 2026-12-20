@@ -4,6 +4,7 @@
 // the wave and PLAY on the right. The skin, the colours and the crown stay in the Collection. Only on the next screens
 // (src/menu/nextUi.ts).
 import { achieveProgress } from '../client/achievements';
+import { ascensionOpen, heatOf, loadAscension } from '../client/ascension';
 import { DEMO, DEMO_LAST_WAVE } from '../client/demo';
 import { FINAL, bossKind, coreBossWave, loadWavesRecord, WAVES } from '../client/waves';
 import { wavesPower } from '../client/wavesPower';
@@ -14,7 +15,8 @@ import { bigNum, num, t } from '../i18n';
 import { ORB_TYPES, ORB_TYPE_PRICE, type OrbType } from '../sim/orbTypes';
 import { icon } from './icons';
 import { crownSway, frontFor, turning, type OrbStudio } from './orbStudio';
-import { saveSettings, skinInfo, typeOpen, wornCrown, type Settings } from './settings';
+import { AscensionModal } from './ascensionModal';
+import { saveSettings, skinInfo, testUnlocked, typeOpen, wornCrown, type Settings } from './settings';
 import { WavesModal, coreIcon } from './wavesModal';
 
 
@@ -27,6 +29,8 @@ export class PrepareModal {
   private raf = 0;
   private spin = 0;
   private last = 0;
+
+  private readonly asc = new AscensionModal();
 
   constructor(
     private readonly studio: OrbStudio,
@@ -52,6 +56,7 @@ export class PrepareModal {
       `<section class="prep-col right"><h3>${t('workshop.weapon')}</h3><div class="prep-weapons"></div>` +
       `<h3>${t('workshop.startWave')}</h3><div class="prep-wave"><button type="button" class="prep-arrow" data-step="-1" aria-label="${t('workshop.prevWave')}">${icon('chevron_left', 22)}</button>` +
       `<div><b></b><small></small></div><button type="button" class="prep-arrow" data-step="1" aria-label="${t('workshop.nextWave')}">${icon('chevron_right', 22)}</button></div>` +
+      (DEMO ? '' : `<button type="button" class="prep-asc"></button>`) +
       `<button type="button" class="prep-play">${icon('play', 30)}<span><b>${t('steam.play')}</b><small></small></span></button>` +
       `<p class="prep-hint">${t('prep.enter')}</p></section>` +
       `</div></div>`;
@@ -69,6 +74,11 @@ export class PrepareModal {
       const step = el.closest<HTMLElement>('[data-step]')?.dataset.step;
       if (step) return this.step(Number(step));
       if (el.closest('.prep-buy')) return this.buy();
+      if (el.closest('.prep-asc')) {
+        if (!ascensionOpen(this.record(), testUnlocked())) return uiSound('deny');
+        uiSound('select');
+        return this.asc.open(() => this.render());
+      }
       if (el.closest('.prep-play')) this.play();
       if (el.closest('.prep-custom')) {
         this.close();
@@ -76,7 +86,7 @@ export class PrepareModal {
       }
     });
     window.addEventListener('keydown', (e) => {
-      if (this.root.hidden || e.repeat) return;
+      if (this.root.hidden || e.repeat || this.asc.isOpen) return;
       if (e.key === 'Escape') {
         e.preventDefault();
         this.close();
@@ -251,7 +261,18 @@ export class PrepareModal {
     // PLAY only with a type the player has (Erick: a locked one looked at mustn't seem playable)
     const mine = typeOpen(type);
     q<HTMLButtonElement>('.prep-play').disabled = !mine;
-    q('.prep-play small').textContent = [`${t('workshop.waveLabel')} ${num(this.wave)}`, weaponLook(this.weapon).name, ...(type !== 'default' ? [t(`orb.type.${type}`)] : [])].join(' · ');
+    // The Ascension (src/client/ascension.ts): open past wave 100, its level on the button and on PLAY
+    const ascOpen = ascensionOpen(record, testUnlocked());
+    const heat = ascOpen ? heatOf(loadAscension().pacts) : 0;
+    const asc = this.root.querySelector<HTMLButtonElement>('.prep-asc');
+    if (asc) {
+      asc.classList.toggle('locked', !ascOpen);
+      asc.classList.toggle('on', heat > 0);
+      asc.innerHTML = ascOpen
+        ? `${icon('flame', 22)}<span><b>${heat ? t('asc.level', { n: num(heat) }) : t('asc.title')}</b><small>${heat ? t('asc.cores', { n: num(heat * 10) }) : t('asc.none')}</small></span>${icon('chevron_right', 20)}`
+        : `${icon('lock', 20)}<span><b>${t('asc.title')}</b><small>${t('asc.locked')}</small></span>`;
+    }
+    q('.prep-play small').textContent = [`${t('workshop.waveLabel')} ${num(this.wave)}`, weaponLook(this.weapon).name, ...(type !== 'default' ? [t(`orb.type.${type}`)] : []), ...(heat ? [t('asc.level', { n: num(heat) })] : [])].join(' · ');
     const hint = q('.prep-hint');
     hint.textContent = mine ? t('prep.enter') : t('prep.typeLocked');
     hint.classList.toggle('warn', !mine);

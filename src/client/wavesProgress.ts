@@ -317,13 +317,18 @@ export interface RunCores {
   challengeCores: number;
   /** The Workshop's Core Bonus on all the rest (the full game's). */
   bonusCores: number;
+  /** The Ascension's level on all the rest (src/client/ascension.ts: ASCEND.cores a level). */
+  ascendCores: number;
   total: number;
 }
 
 /**
  * What a run earns: it began on `startWave`, ended on `wave` (the one being fought). `challenge`: the Cores of the challenges done and the modifiers' waves gone by (src/client/wavesEvents.ts).
  */
-export function runCores(startWave: number, wave: number, kills: number, bosses: number, isBest: boolean, challenge = 0, bonusLevel = 0): RunCores {
+/** The Ascension's Cores, a level (src/client/ascension.ts ASCEND.cores; here to keep this file's imports light). */
+export const ASCEND_CORES = 0.1;
+
+export function runCores(startWave: number, wave: number, kills: number, bosses: number, isBest: boolean, challenge = 0, bonusLevel = 0, heat = 0): RunCores {
   let wc = 0;
   for (let n = startWave; n < wave; n++) wc += waveCores(n);
   const killCores = Math.floor(Math.max(0, kills) / KILLS_PER_CORE);
@@ -339,7 +344,8 @@ export function runCores(startWave: number, wave: number, kills: number, bosses:
     recordCores,
     challengeCores: challenge,
     bonusCores: Math.round((wc + killCores + bossCores + recordCores + challenge) * CORE_BONUS * bonusLevel),
-    total: Math.round((wc + killCores + bossCores + recordCores + challenge) * (1 + CORE_BONUS * bonusLevel)),
+    ascendCores: Math.round((wc + killCores + bossCores + recordCores + challenge) * ASCEND_CORES * heat),
+    total: Math.round((wc + killCores + bossCores + recordCores + challenge) * (1 + CORE_BONUS * bonusLevel + ASCEND_CORES * heat)),
   };
 }
 

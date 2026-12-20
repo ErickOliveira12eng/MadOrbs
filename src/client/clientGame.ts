@@ -104,6 +104,7 @@ import { WavesRun, type DemoFinale, type WavesEnd } from './wavesRun';
 import { cardDef, type CardID } from './wavesCards';
 import { FINAL, POWERS, WAVES, bossKind, coreBossWave, type PermKind, type PowerKind } from './waves';
 import type { CheckpointBuild, Levels, UpgradeID } from './wavesProgress';
+import type { Ascension } from './ascension';
 import { wavesPower } from './wavesPower';
 import { VES, VesuviusRun, type VesuviusEnd } from './vesuviusRun';
 import { VESUVIUS_LIVES, type ForgeLevels } from './vesuviusProgress';
@@ -175,7 +176,7 @@ export interface ClientGameOptions {
    * the weapon to spawn with, the Workshop's levels (src/client/wavesProgress.ts).
    */
   /** `horde`: the Horde (src/client/horde.ts), the waves with smaller enemies, energy and levels, its own Workshop's `levels`. */
-  waves?: { startWave: number; startWeapon: number; levels: Levels; horde?: boolean };
+  waves?: { startWave: number; startWeapon: number; levels: Levels; horde?: boolean; ascension?: Ascension };
   /** The end of a waves run: what the player chose (again, the Workshop, or back to the menu). */
   onWavesAction?: (action: 'retry' | 'shop' | 'menu' | 'signin') => void;
   /** A waves run ended (or was left): the account keeps the best one and the Cores. */
@@ -443,7 +444,8 @@ export class ClientGame {
     this.me.crown = this.opts.crown ?? null;
     this.me.orbType = this.opts.orbType ?? null;
     this.me.teamID = PLAYER_TEAM_BLUE;
-    this.me.lives = WAVES.lives + setup.levels.lives;
+    // (the Ascension's "one life": died, it's over)
+    this.me.lives = setup.ascension?.oneLife && !setup.horde ? 1 : WAVES.lives + setup.levels.lives;
     // (nothing hurts the player in the tutorial)
     this.me.damageScale = this.opts.tutorial ? 0 : WAVES.playerDamage;
     this.me.nextSpawnWeapon = setup.startWeapon;
@@ -1492,7 +1494,7 @@ export class ClientGame {
     else if (this.waves && this.opts.waves?.horde) track('horde_start', { map: this.game.map.name });
     else if (this.waves && this.opts.waves) {
       const w = this.opts.waves;
-      track('waves_start', { map: this.game.map.name, start_wave: w.startWave, weapon: w.startWeapon });
+      track('waves_start', { map: this.game.map.name, start_wave: w.startWave, weapon: w.startWeapon, heat: w.ascension?.heat ?? 0 });
       this.wavesRunId = newRunId();
       reportWavesRun(
         {

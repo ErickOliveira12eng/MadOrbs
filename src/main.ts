@@ -36,6 +36,7 @@ import { StartScreen, type PlayMode } from './menu/menu';
 import { touchOnly } from './menu/pcOnly';
 import { matchesPlayed } from './menu/adblockModal';
 import { setTestCards } from './client/wavesCards';
+import { runAscension } from './client/ascension';
 import { debugClassicMoveOn, debugNewCardsOn, debugNewSoundsOn, debugNextSimOn, debugUnlockOn, debugZoomOn } from './menu/accountModal';
 import type { NextSim } from './sim/hooks';
 import nextSimCode from './next/index';
@@ -279,7 +280,7 @@ async function startGame(mode: PlayMode, level?: CampaignLevel, waves = false, r
           mode: 'tdm',
           mapName: WAVES_MAP,
           // The Workshop's choices (a checkpoint, a weapon) and levels (src/client/wavesProgress.ts)
-          waves: { ...WavesModal.startChoice(account.debugTools.zoom), levels: loadWavesProgress().levels },
+          waves: { ...WavesModal.startChoice(account.debugTools.zoom), levels: loadWavesProgress().levels, ascension: runAscension(debugUnlockOn(account.debugTools.zoom)) },
           // The testers' tools on the Esc screen (the accounts the server allows)
           testTools: account.debugTools.zoom,
           // The run's report says whose it is (src/client/wavesReport.ts)

@@ -28,6 +28,7 @@ let testUnlock = false;
 export function setTestUnlock(on: boolean): void {
   testUnlock = on;
 }
+export const testUnlocked = (): boolean => testUnlock;
 
 /** A testers' account (DEBUG_USER_IDS): it sees what is still being tried, like the Orb types. */
 let tester = false;
