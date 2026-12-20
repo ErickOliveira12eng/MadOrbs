@@ -21,7 +21,7 @@ import { HORDE, energyToNext } from './horde';
 import { hordeIsBest, loadHorde, runEssence, saveHordeRun, type HordeProgress, type RunEssence } from './hordeProgress';
 import { EnergyRenderer, type FloorEnergy } from './render/energyRenderer';
 import { HordeArms } from './hordeArms';
-import { FOES, FOE_SKIN, FOE_TINT, WaveFoes, rollFoe, rollNest } from './wavesFoes';
+import { FOES, FOE_SKIN, FOE_TINT, WaveFoes, foePower, planFoes, rollFoe, type FoePlan } from './wavesFoes';
 import { HordeArmsRenderer } from './render/hordeArmsRenderer';
 import type { CrateTier } from '../sim/crate';
 
@@ -408,8 +408,9 @@ export class WavesRun {
   private readonly foes: WaveFoes | null = null;
   /** A test's (tools/debug/foeshots.mjs): the next bot is this one. */
   private forcedFoe: FoeKind | null = null;
-  /** This wave's Nest: the bot number that is one (-1, none). */
-  private nestSlot = -1;
+  /** This wave's special enemies (wavesFoes.ts planFoes), and its Nests: the bot numbers that are one. */
+  private foePlan: FoePlan | null = null;
+  private readonly nestSlots = new Set<number>();
   /** The mini-bosses standing (MINI), each with its wave and its one attack; the slot of the wave's bots that is one. */
   private minis: { p: Player; wave: number; moves: BossMoves; marks: VesuviusRenderer }[] = [];
   private miniSlot = -1;
@@ -1116,12 +1117,13 @@ export class WavesRun {
       while (this.nukeSlots.has(slot)) slot++;
       this.miniSlot = slot;
     }
-    // Its Nest (wavesFoes.ts), maybe: one of its first bots
-    this.nestSlot = -1;
-    if (this.foes && !this.finalWave && rollNest(this.wave, this.spec.boss)) {
-      let slot = Math.min(this.spec.total - 1, 2 + Math.floor(Math.random() * Math.max(1, this.spec.total * 0.3)));
-      while (this.nukeSlots.has(slot) || slot === this.miniSlot) slot++;
-      this.nestSlot = slot;
+    // Its special enemies (wavesFoes.ts), maybe: which, how many, how strong; its Nests among its first half of bots
+    this.foePlan = this.foes && !this.finalWave ? planFoes(this.wave, this.spec.boss) : null;
+    this.nestSlots.clear();
+    for (let i = 0; i < (this.foePlan?.nests ?? 0); i++) {
+      let slot = Math.min(this.spec.total - 1, 2 + Math.floor(Math.random() * Math.max(1, this.spec.total * 0.5)));
+      while (this.nukeSlots.has(slot) || slot === this.miniSlot || this.nestSlots.has(slot)) slot++;
+      this.nestSlots.add(slot);
     }
     this.spawnWait = 0.5;
     this.bossPending = this.spec.boss || bossLate;
@@ -1217,7 +1219,7 @@ export class WavesRun {
     const kami = !escort && !at && !nuke && !mini && this.events?.mod === 'kamikaze' && Math.random() < WAVE_MODS.kamikaze.share;
     // One of the special enemies (wavesFoes.ts): never in a Swarm's nor a Giants' wave (their forms)
     const plain = !escort && !at && !nuke && !mini && !kami && split === undefined && this.events?.mod !== 'swarm' && this.events?.mod !== 'giant';
-    const foe = !this.foes || !plain ? null : (this.forcedFoe ?? (this.waveSpawns === this.nestSlot ? 'nest' : rollFoe(this.wave, (k) => this.foes!.up(k))));
+    const foe = !this.foes || !plain ? null : (this.forcedFoe ?? (this.nestSlots.has(this.waveSpawns) ? 'nest' : rollFoe(this.foePlan, (k) => this.foes!.up(k))));
     const loadout = { primary: this.spec.weapons[Math.floor(Math.random() * this.spec.weapons.length)], secondary: nuke ? WEAPON_NUCLEAR : WEAPON_KNIVES };
     // A fallen enemy's Orb (never a Shadow ally's nor a risen one's: they kept their name and side and took a new skin)
     let i = bots.findIndex((b) => !this.isBoss(b.player) && !b.player.isAlive && b.player.lives <= 0 && !this.allies.includes(b.player) && !this.risen.some((r) => r.p === b.player));
@@ -1236,6 +1238,8 @@ export class WavesRun {
       this.forms.delete(p.playerID);
       if (stale > 0) for (let k = 0; k < WAVE_MODS.giant.split; k++) this.pieces.push({ at: p.currentCF.position.clone(), form: stale - 1 });
     }
+    // (one of a Nest's bots no more: its Orb is another bot now)
+    this.foes?.dropBrood(p);
     // (a Summoner's: no energy when it falls)
     if (at && split === undefined) this.summoned.add(p.playerID);
     else this.summoned.delete(p.playerID);
@@ -1368,29 +1372,31 @@ export class WavesRun {
     if (foe) {
       // A special enemy (wavesFoes.ts): its colours, its mark (no icon: its gear says it), its numbers
       p.foe = foe;
+      // (stronger as the waves go on, much more from 80: foePower)
+      const power = foePower(this.wave);
       p.skin = { ...p.skin, skin: FOE_SKIN[foe] };
       p.teamTint = FOE_TINT[foe];
       if (foe === 'guard') {
-        p.lifeMax = FOES.guard.life;
-        p.guardBlock = FOES.guard.block;
+        p.lifeMax = FOES.guard.life * power;
+        p.guardBlock = Math.min(FOES.guard.blockTop, FOES.guard.block + 0.05 * (power - 1));
         p.speedBoost *= FOES.guard.speed;
         p.radius = 0.27;
         bots[i].rush = true;
       } else if (foe === 'leech') {
         // Fast, fragile, no gun, straight at the player (and his speed bonus followed, as the kamikazes')
-        p.lifeMax = FOES.leech.life;
+        p.lifeMax = FOES.leech.life * power ** 0.5;
         p.radius = FOES.leech.radius;
-        p.speedBoost = FOES.leech.speed * (1 + CHASE_FOLLOW * Math.max(0, this.ctx.me.speedBoost - 1));
+        p.speedBoost = FOES.leech.speed * (1 + 0.1 * (power - 1)) * (1 + CHASE_FOLLOW * Math.max(0, this.ctx.me.speedBoost - 1));
         p.lifePackChance = 0;
         p.weaponDropChance = 0;
         bots[i].rush = true;
         bots[i].charge = this.ctx.me;
         bots[i].huntBias = Infinity;
       } else if (foe === 'healer') {
-        p.lifeMax = FOES.healer.life;
+        p.lifeMax = FOES.healer.life * power;
         bots[i].rush = false;
       } else {
-        p.lifeMax = FOES.nest.life;
+        p.lifeMax = FOES.nest.life * power;
         p.pointScale = p.lifeMax;
         p.radius = FOES.nest.radius;
         p.wallRadius = 0.3;
@@ -1441,7 +1447,7 @@ export class WavesRun {
     // The nuke bot: no gun at all, only the nuke on its Orb (Erick, 01/11/2026: its chain gun's recoil pushed it back;
     // its one aim is to follow the player and blow up)
     if (nuke || kami || foe === 'nest' || foe === 'leech') p.weapon = null;
-    if (foe) this.foes!.join(p, foe);
+    if (foe) this.foes!.join(p, foe, foePower(this.wave));
     return p;
   }
 
@@ -1551,7 +1557,7 @@ export class WavesRun {
     const L = FOES.leech;
     const at = p.currentCF.position.clone();
     game.explosion(at.clone(), new Vec3(0, 0, 1), L.blast, p.playerID);
-    if (me.isAlive && me.currentCF.position.sub(at).length() < L.blast + me.radius) me.blastSV(WEAPON_GRENADE, p, L.bite);
+    if (me.isAlive && me.currentCF.position.sub(at).length() < L.blast + me.radius) me.blastSV(WEAPON_GRENADE, p, this.foes?.bite(p) ?? L.bite);
     this.remove(p);
   }
 
@@ -2407,6 +2413,8 @@ export class WavesRun {
     const { game, me } = this.ctx;
     // Whoever brought it down, an enemy leaves its energy there (not one a Summoner called)
     const fallen = game.players[victimID];
+    // A Nest's bot: no kill for the player (no Cores from them, Erick 20/12/2026: else standing by a Nest paid forever)
+    if (fallen && this.foes?.dropBrood(fallen) && fromID === me.playerID) me.kills = Math.max(0, me.kills - 1);
     // (the Swarm's smallest: a third of them, there are three times as many)
     // (its Orb up again already as another one: its pieces went then, spawnBot)
     const form = fallen?.isAlive ? undefined : this.forms.get(victimID);
