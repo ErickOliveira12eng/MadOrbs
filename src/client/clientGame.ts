@@ -1505,6 +1505,7 @@ export class ClientGame {
           power: wavesPower(w.levels, w.startWeapon).power,
           levels: { ...w.levels },
           type: this.opts.orbType ?? 'default',
+          heat: w.ascension?.heat ?? 0,
         },
         this.opts.authToken,
       );

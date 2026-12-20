@@ -80,6 +80,36 @@ export function saveAscension(save: AscensionSave): void {
   } catch {
     /* (a private window: for this visit only) */
   }
+  // (the account keeps them too: src/menu/account.ts saveAscension)
+  try {
+    window.dispatchEvent(new Event('madorbs:ascension'));
+  } catch {
+    /* (no window: the tests) */
+  }
+}
+
+/**
+ * Signing in: the account's row (waves_ascension) and this browser's joined. The pacts: this browser's when it has any,
+ * else the account's; the best: the most of the two (and the server's checked one). `upload`: the account lacks some.
+ */
+export function mergeAscension(row: { pacts: unknown; best: number; checked_heat?: number } | null): { upload: boolean } {
+  const local = loadAscension();
+  if (!row) return { upload: heatOf(local.pacts) > 0 || local.best > 0 };
+  const theirs: Pacts = {};
+  if (row.pacts && typeof row.pacts === 'object') {
+    for (const p of PACTS) {
+      const r = Math.floor(Number((row.pacts as Record<string, unknown>)[p.id] ?? 0));
+      if (r > 0) theirs[p.id] = Math.min(p.heat.length, r);
+    }
+  }
+  const pacts = heatOf(local.pacts) > 0 ? local.pacts : theirs;
+  const best = Math.max(local.best, Number(row.best) || 0, Number(row.checked_heat) || 0);
+  try {
+    localStorage.setItem(KEY, JSON.stringify({ pacts, best }));
+  } catch {
+    /* private window */
+  }
+  return { upload: best > (Number(row.best) || 0) || JSON.stringify(pacts) !== JSON.stringify(theirs) };
 }
 
 /** The Ascension level of `pacts`: each pact's rank's heat, summed. */

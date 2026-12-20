@@ -9130,7 +9130,20 @@ button.prep-gun:hover { border-color: #3a4270; }
 }
 .prep-arrow:disabled { opacity: 0.35; cursor: default; }
 .prep-arrow:not(:disabled):hover { border-color: var(--gold-1); }
+.prep-ascbox { position: relative; }
+.prep-asctip {
+  position: absolute; left: 0; right: 0; bottom: calc(100% + 10px); z-index: 5; padding: 12px 14px; border-radius: 14px;
+  background: #1d1024; border: 2px solid #ff7a3a; box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55); color: #eef0ff;
+  opacity: 0; transform: translateY(6px); pointer-events: none; transition: opacity 0.15s, transform 0.15s;
+}
+.prep-asctip::after {
+  content: ""; position: absolute; left: 32px; top: 100%; border: 8px solid transparent; border-top-color: #ff7a3a;
+}
+.prep-asctip b { display: flex; align-items: center; gap: 6px; font-family: var(--font-display); font-weight: 400; font-size: 20px; color: #ffb37a; }
+.prep-asctip p { margin: 6px 0 0; font-size: 13.5px; font-weight: 700; line-height: 1.4; color: #e0d0d8; }
+.prep-ascbox:hover .prep-asctip, .prep-asc:focus-visible + .prep-asctip { opacity: 1; transform: none; }
 .prep-asc {
+  width: 100%; box-sizing: border-box;
   display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 16px; cursor: pointer; text-align: left;
   border: 2px solid #3a2a40; background: linear-gradient(90deg, #2a1730, #1a2040); color: #eef0ff; font: inherit;
 }

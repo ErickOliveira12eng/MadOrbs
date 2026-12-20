@@ -7,6 +7,7 @@ import { track } from '../client/analytics';
 import type { Session, SupabaseClient } from '@supabase/supabase-js';
 import { lang } from '../i18n';
 import type { RoomMode } from '../net/protocol';
+import { loadAscension, mergeAscension } from '../client/ascension';
 import { mergeProgress } from '../client/campaign';
 import { cleanSplits, mergeWavesRecord, type WavesRecord } from '../client/waves';
 import { visitor } from '../client/wavesReport';
@@ -34,7 +35,7 @@ const STORAGE_KEY = 'madorbs.auth';
  */
 const OWNER_KEY = 'madorbs.progressOwner';
 /** This browser's progress kept for the account (the waves, their Workshop, the Vesuvius, the campaign, the records). */
-const PROGRESS_KEYS = ['madorbs.waves', 'madorbs.wavesProgress', 'madorbs.vesuvius', 'madorbs.campaign', 'madorbs.records', 'madorbs.wavesKills'];
+const PROGRESS_KEYS = ['madorbs.waves', 'madorbs.wavesProgress', 'madorbs.vesuvius', 'madorbs.campaign', 'madorbs.records', 'madorbs.wavesKills', 'madorbs.ascension'];
 /**
  * The Horde's progress (madorbs.horde) goes with them once the account can keep it (horde_progress read: the SQL
  * 20261115120000_horde_progress.sql ran); until then it stays in this browser, or signing out would lose it.
@@ -213,7 +214,7 @@ export class Account {
     // into this one, the account's own comes instead
     const owner = progressOwner();
     if (owner && owner !== id) clearLocalProgress();
-    const [profile, stats, campaign, waves, wavesProgress, vesuvius, horde] = await Promise.all([
+    const [profile, stats, campaign, waves, wavesProgress, vesuvius, horde, ascension] = await Promise.all([
       client.from('profiles').select(PROFILE_COLUMNS).eq('id', id).maybeSingle(),
       client.from('player_stats').select(STATS_COLUMNS).eq('user_id', id),
       client.from('campaign_progress').select('level, best_seconds').eq('user_id', id),
@@ -225,7 +226,12 @@ export class Account {
       client.from('vesuvius_progress').select('*').eq('user_id', id).maybeSingle(),
       // (only once 20261115120000_horde_progress.sql ran: until then a warning, and the browser keeps it)
       client.from('horde_progress').select('*').eq('user_id', id).maybeSingle(),
+      // (the Ascension: 20261220120000_waves_ascension.sql)
+      client.from('waves_ascension').select('pacts, best, checked_heat').eq('user_id', id).maybeSingle(),
     ]);
+    // The Ascension's pacts and best: this browser's pacts when it has any, the most of the bests
+    if (ascension.error) console.warn('[account] cannot read the Ascension', ascension.error.message);
+    else if (mergeAscension(ascension.data as { pacts: unknown; best: number; checked_heat?: number } | null).upload) void this.saveAscension();
     // The Horde's Essence, Workshop, best and runs: the account's and this browser's, the most of each in both
     if (horde.error) console.warn('[account] cannot read the Horde progress', horde.error.message);
     else {
@@ -569,6 +575,37 @@ export class Account {
       rows = (await res.json()) as (RankingRow & { total?: number })[];
     }
     return { rows, total: rows[0]?.total ?? 0 };
+  }
+
+  /**
+   * The Ascension's ranking (supabase/migrations/20261220120000_waves_ascension.sql): the highest level checked won at
+   * wave 100, then the time; the top `top` and the player's own row, and how many are ranked.
+   */
+  async rankingAscension(top: number): Promise<{ rows: RankingRow[]; total: number }> {
+    const args = { p_top: top, p_span: 0 };
+    let rows: (RankingRow & { total?: number })[];
+    if (this.client) {
+      const { data, error } = await this.client.rpc('leaderboard_ascension', args);
+      if (error) throw new Error(error.message);
+      rows = data ?? [];
+    } else {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/leaderboard_ascension`, {
+        method: 'POST',
+        headers: { apikey: SUPABASE_PUBLISHABLE_KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify(args),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status} ${(await res.text().catch(() => '')).slice(0, 200)}`);
+      rows = (await res.json()) as (RankingRow & { total?: number })[];
+    }
+    return { rows, total: rows[0]?.total ?? 0 };
+  }
+
+  /** The Ascension's pacts and best (src/client/ascension.ts) to the account (waves_ascension). */
+  async saveAscension(): Promise<void> {
+    if (!this.client || !this.session) return;
+    const a = loadAscension();
+    const { error } = await this.client.rpc('record_ascension', { p_pacts: a.pacts, p_best: a.best });
+    if (error) console.warn('[account] cannot save the Ascension', error.message);
   }
 
   async saveCampaign(level: string, seconds: number): Promise<void> {

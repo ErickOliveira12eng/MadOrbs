@@ -260,6 +260,8 @@ export class StartScreen {
       const prepare = new PrepareModal(studio, settings, runWaves, (back) => this.picker.open(back));
       // (a type bought goes to the account too: supabase/migrations/20261206120000_waves_orb_types.sql)
       window.addEventListener('madorbs:typebought', () => void this.account.saveWavesProgress());
+      // (the Ascension's pacts and best to the account too: src/client/ascension.ts)
+      window.addEventListener('madorbs:ascension', () => void this.account.saveAscension());
       const shop = new ShopNext(account, settings, () => this.renderProgress());
       this.shopNext = shop;
       this.steamMenu = new SteamMenu({

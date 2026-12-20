@@ -56,7 +56,8 @@ export class PrepareModal {
       `<section class="prep-col right"><h3>${t('workshop.weapon')}</h3><div class="prep-weapons"></div>` +
       `<h3>${t('workshop.startWave')}</h3><div class="prep-wave"><button type="button" class="prep-arrow" data-step="-1" aria-label="${t('workshop.prevWave')}">${icon('chevron_left', 22)}</button>` +
       `<div><b></b><small></small></div><button type="button" class="prep-arrow" data-step="1" aria-label="${t('workshop.nextWave')}">${icon('chevron_right', 22)}</button></div>` +
-      (DEMO ? '' : `<button type="button" class="prep-asc"></button>`) +
+      `<div class="prep-ascbox"><button type="button" class="prep-asc" aria-describedby="prepAscTip"></button>` +
+      `<div class="prep-asctip" id="prepAscTip" role="tooltip"><b>${icon('flame', 16)}${t('asc.title')}</b><p>${t('asc.tip')}</p></div></div>` +
       `<button type="button" class="prep-play">${icon('play', 30)}<span><b>${t('steam.play')}</b><small></small></span></button>` +
       `<p class="prep-hint">${t('prep.enter')}</p></section>` +
       `</div></div>`;
@@ -75,7 +76,7 @@ export class PrepareModal {
       if (step) return this.step(Number(step));
       if (el.closest('.prep-buy')) return this.buy();
       if (el.closest('.prep-asc')) {
-        if (!ascensionOpen(this.record(), testUnlocked())) return uiSound('deny');
+        if (DEMO || !ascensionOpen(this.record(), testUnlocked())) return uiSound('deny');
         uiSound('select');
         return this.asc.open(() => this.render());
       }
@@ -270,7 +271,7 @@ export class PrepareModal {
       asc.classList.toggle('on', heat > 0);
       asc.innerHTML = ascOpen
         ? `${icon('flame', 22)}<span><b>${heat ? t('asc.level', { n: num(heat) }) : t('asc.title')}</b><small>${heat ? t('asc.cores', { n: num(heat * 10) }) : t('asc.none')}</small></span>${icon('chevron_right', 20)}`
-        : `${icon('lock', 20)}<span><b>${t('asc.title')}</b><small>${t('asc.locked')}</small></span>`;
+        : `${icon('lock', 20)}<span><b>${t('asc.title')}</b><small>${t(DEMO ? 'asc.lockedDemo' : 'asc.locked')}</small></span>`;
     }
     q('.prep-play small').textContent = [`${t('workshop.waveLabel')} ${num(this.wave)}`, weaponLook(this.weapon).name, ...(type !== 'default' ? [t(`orb.type.${type}`)] : []), ...(heat ? [t('asc.level', { n: num(heat) })] : [])].join(' · ');
     const hint = q('.prep-hint');

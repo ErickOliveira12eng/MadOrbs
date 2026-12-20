@@ -123,8 +123,13 @@ export async function drawOrbPics(root: HTMLElement, studio: OrbStudio): Promise
  */
 export function rankWaves(): number[] {
   if (DEMO) return Array.from({ length: DEMO_LAST_WAVE / 10 }, (_, i) => (i + 1) * 10);
-  return [10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 150, 200];
+  return [10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 150, 200, ASC_RANK];
 }
+/**
+ * The Ascension's list in the same dropdown (Erick, 20/12/2026: a ranking by its level; src/client/ascension.ts): the
+ * highest level with which wave 100's Core fell (checked by the server), then the time. Not in the demo.
+ */
+export const ASC_RANK = -1;
 /**
  * The site's demo has no overall list (Erick, 10/12/2026: up to wave 20 only): the account's record there holds the full
  * game's runs too, waves 100 and 200. Its lists are the time to waves 10 and 20, the 20 first. (The desktop demo keeps it:
@@ -151,14 +156,24 @@ export function saveRankWave(n: number): void {
 }
 /** The dropdown's options: overall, then each wave. */
 export function rankWaveOptions(chosen: number): string {
-  return [...(NO_OVERALL ? [] : [0]), ...rankWaves()].map((n) => `<option value="${n}"${n === chosen ? ' selected' : ''}>${n ? t('ranking.atWave', { n }) : t('ranking.overall')}</option>`).join('');
+  return [...(NO_OVERALL ? [] : [0]), ...rankWaves()].map((n) => `<option value="${n}"${n === chosen ? ' selected' : ''}>${n === ASC_RANK ? t('asc.title') : n ? t('ranking.atWave', { n }) : t('ranking.overall')}</option>`).join('');
 }
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s) % 60).padStart(2, '0')}`;
 /** A wave's list: the time to reach it, the one column. */
 export const WAVE_TIME_COLUMN = { head: 'ranking.reachTime' as Key, cell: (r: RankingRow) => (typeof r.stats.time === 'number' ? mmss(r.stats.time) : '—') };
+/** The Ascension's list: the level, and the time beside it. */
+export const ASC_COLUMN = {
+  head: 'asc.title' as Key,
+  cell: (r: RankingRow) => `${bigNum(r.stats.heat ?? 0)}${typeof r.stats.time === 'number' ? ` <small class="asc-t">${clock(r.stats.time)}</small>` : ''}`,
+};
+/** The one column of a list chosen in the dropdown (a wave's or the Ascension's). */
+export const rankColumn = (wave: number) => (wave === ASC_RANK ? ASC_COLUMN : WAVE_TIME_COLUMN);
+/** The line under the tabs for a list chosen in the dropdown. */
+export const rankByText = (wave: number) => (wave === ASC_RANK ? t('lobby.rankBy.asc') : t('lobby.rankBy.wavesAt', { n: wave }));
 
 export async function steamRankingRows(scope: 'global' | 'friends', top: 10 | 50 = 10, wave = 0): Promise<{ rows: RankingRow[]; total: number }> {
-  const r = await fetch(`/api/steam/ranking?scope=${scope}&top=${top}${wave ? `&wave=${wave}` : ''}${DEMO ? '&demo=1' : ''}`, { headers: { 'x-steam': steamToken() ?? '' }, cache: 'no-store' });
+  const asc = wave === ASC_RANK;
+  const r = await fetch(`/api/steam/ranking?scope=${scope}&top=${top}${asc ? '&asc=1' : wave ? `&wave=${wave}` : ''}${DEMO ? '&demo=1' : ''}`, { headers: { 'x-steam': steamToken() ?? '' }, cache: 'no-store' });
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
   const got = (await r.json()) as { total: number; rows: { rank: number; name: string; avatar: string; wave: number; time: number | null; is_me: boolean }[] };
   const rows: RankingRow[] = got.rows.map((x) => ({
@@ -169,7 +184,8 @@ export async function steamRankingRows(scope: 'global' | 'friends', top: 10 | 50
     red: '',
     green: '',
     blue: '',
-    stats: (x.time === null ? { wave: x.wave } : { wave: x.wave, time: x.time }) as Record<string, number>,
+    // (the Ascension's board: its "wave" is the level)
+    stats: (asc ? (x.time === null ? { heat: x.wave } : { heat: x.wave, time: x.time }) : x.time === null ? { wave: x.wave } : { wave: x.wave, time: x.time }) as Record<string, number>,
     is_me: x.is_me,
     avatar: x.avatar || undefined,
   }));
@@ -318,7 +334,7 @@ export class RankingModal {
       try {
         cached = {
           at: performance.now(),
-          rows: steam ? (await steamRankingRows('global', 50, wave)).rows : wave ? (await this.account.rankingWave(wave, 50)).rows : await this.account.ranking(mode),
+          rows: steam ? (await steamRankingRows('global', 50, wave)).rows : wave === ASC_RANK ? (await this.account.rankingAscension(50)).rows : wave ? (await this.account.rankingWave(wave, 50)).rows : await this.account.ranking(mode),
         };
         this.cache.set(cacheKey, cached);
       } catch (e) {
@@ -339,7 +355,7 @@ export class RankingModal {
     }
     // (Steam's list: the wave and the time, no Power nor runs)
     // (a wave's list: the time to it, nothing else)
-    const cols = wave ? [WAVE_TIME_COLUMN] : steam ? COLUMNS.waves.slice(0, 2) : COLUMNS[mode];
+    const cols = wave ? [rankColumn(wave)] : steam ? COLUMNS.waves.slice(0, 2) : COLUMNS[mode];
     const by = cols[0];
     const name = (r: RankingRow) => esc(r.name || 'Orb');
     const you = (r: RankingRow) => (r.is_me ? `<em>${t('ranking.you')}</em>` : '');
@@ -383,7 +399,7 @@ export class RankingModal {
     }
     // The waves' time: a record from before 23/10/2026 has none (until that wave is reached again)
     const noTime = mode === 'waves' && !wave && rows.some((r) => typeof r.stats.time !== 'number') ? `<p class="ranking-note small">${t('ranking.noTime')}</p>` : '';
-    const note = wave ? t('lobby.rankBy.wavesAt', { n: wave }) : t(steam ? 'ranking.note.steam' : (`ranking.note.${mode}` as Key));
+    const note = wave ? rankByText(wave) : t(steam ? 'ranking.note.steam' : (`ranking.note.${mode}` as Key));
     this.setBody(`${podium}${list}<p class="ranking-note small">${note}</p>${steam ? '' : noTime}`);
   }
 }

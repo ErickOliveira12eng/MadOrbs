@@ -20,6 +20,8 @@ export type WavesRunReport =
       levels: Record<string, number>;
       /** The Orb type worn (src/sim/orbTypes.ts; 'default' with none) */
       type?: string;
+      /** The Ascension's level (src/client/ascension.ts; 0 without) */
+      heat?: number;
     }
   | { phase: 'wave'; id: string; wave: number }
   /** A card taken (the admin page's card table): WavesRun's CardPick. */
