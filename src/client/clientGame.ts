@@ -2352,6 +2352,11 @@ export class ClientGame {
         if (target === me) this.hud.dodge(me);
         break;
       }
+      case 'guarded': {
+        // A Shield-bearer's shield stopped our bullets: a clang of metal (the damage numbers show how little got through)
+        if (e.fromID === me.playerID && audio.ready('guarded', 1 / 8)) audio.play3D(this.effects.sfx_ric[Math.floor(Math.random() * 5)], 4, e.position, 220, false, 'sfx', 0.08);
+        break;
+      }
       case 'immune': {
         // A tutorial's target that our weapon can't hurt (only a grenade, a molotov, the Bomb...)
         const target = game.players[e.playerID];

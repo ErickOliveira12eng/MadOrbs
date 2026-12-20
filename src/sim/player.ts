@@ -123,6 +123,11 @@ const CHILL_SECONDS = 1.5;
 const BURN_SECONDS = 3;
 
 /** The weapons whose hits carry the waves' poison and ice (the bullets: not fire, blasts or knives). */
+/** The Waves' special enemies (Player.foe). */
+export type FoeKind = 'guard' | 'healer' | 'nest';
+/** The Shield-bearer's shield: bullets from within this many degrees of where it faces are blocked (Player.guardBlock). */
+export const GUARD_ARC = 65;
+
 const AILING_WEAPONS = new Set([WEAPON_SMG, WEAPON_SHOTGUN, WEAPON_SNIPER, WEAPON_DUAL_MACHINE_GUN, WEAPON_CHAIN_GUN, WEAPON_PHOTON_RIFLE]);
 
 /** The waves' Reaper card on a boss below its share of the life: times the damage (it never falls to it at once). */
@@ -306,6 +311,14 @@ export class Player {
   crown: CrownTier | null = null;
   /** The Orb type (src/sim/orbTypes.ts): its gear and, for the Soldier, its bonus; the testers' for now, offline. */
   orbType: OrbType | null = null;
+  /**
+   * The Waves' special enemies (Erick, 20/12/2026; src/client/wavesFoes.ts): what it is (its gear), offline only. The
+   * Shield-bearer's shield faces `guardAngle` (degrees, as the aim; it turns slower than the aim) and stops `guardBlock`
+   * of the bullets that hit it from within `GUARD_ARC` of it.
+   */
+  foe: FoeKind | null = null;
+  guardAngle = 0;
+  guardBlock = 0;
   /** The bonus of the main weapon's own hits: the shot cards' (weaponBoost) and the Soldier's. */
   get mainBoost(): number {
     return this.weaponBoost * (this.orbType === 'soldier' ? SOLDIER_DAMAGE : 1);
@@ -1333,6 +1346,15 @@ export class Player {
       cdamage = (1 - distance / sv.sv_ftMaxRange) * cdamage;
     }
 
+    // The Shield-bearer (Player.foe 'guard'): the bullets that hit its shield, from the front, mostly stop there
+    if (this.guardBlock > 0 && from !== this && from.teamID !== this.teamID && AILING_WEAPONS.has(fromWeaponID)) {
+      const to = angleFromDir(from.currentCF.position.sub(this.currentCF.position));
+      const off = Math.abs(((to - this.guardAngle + 540) % 360) - 180);
+      if (off < GUARD_ARC) {
+        cdamage *= 1 - this.guardBlock;
+        if (this.status === PLAYER_STATUS_ALIVE) game.events.push({ type: 'guarded', playerID: this.playerID, fromID: from.playerID, position: this.currentCF.position.clone() });
+      }
+    }
     let crit = false;
     if (game.usesNext) {
       // The installed simulation's damage (src/sim/hooks.ts): what of the blow lands

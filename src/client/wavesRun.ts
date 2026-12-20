@@ -12,7 +12,7 @@ import { PLAYER_STATUS_DEAD, PLAYER_TEAM_BLUE, PLAYER_TEAM_RED, PROJECTILE_DROPE
 import { COLLECTOR_ENERGY } from '../sim/orbTypes';
 import type { Game } from '../sim/game';
 import { weaponDefs } from '../sim/gameVar';
-import type { Player, SkinInfo } from '../sim/player';
+import type { FoeKind, Player, SkinInfo } from '../sim/player';
 import { Vec3 } from '../sim/vec';
 import { track } from './analytics';
 import { WavesRenderer, type FloorPower } from './render/wavesRenderer';
@@ -21,6 +21,7 @@ import { HORDE, energyToNext } from './horde';
 import { hordeIsBest, loadHorde, runEssence, saveHordeRun, type HordeProgress, type RunEssence } from './hordeProgress';
 import { EnergyRenderer, type FloorEnergy } from './render/energyRenderer';
 import { HordeArms } from './hordeArms';
+import { FOES, FOE_SKIN, FOE_TINT, WaveFoes, rollFoe, rollNest } from './wavesFoes';
 import { HordeArmsRenderer } from './render/hordeArmsRenderer';
 import type { CrateTier } from '../sim/crate';
 
@@ -403,6 +404,12 @@ export class WavesRun {
   private readonly nukers: { p: Player; fuse: number; beep: number; kami?: boolean }[] = [];
   /** The waves between the bosses (not the Horde nor a tutorial): modifiers and challenges. */
   private readonly events: WaveEvents | null = null;
+  /** The special enemies past the demo's waves (wavesFoes.ts): the Shield-bearer, the Healer, the Nest; null in the Horde and the tutorial. */
+  private readonly foes: WaveFoes | null = null;
+  /** A test's (tools/debug/foeshots.mjs): the next bot is this one. */
+  private forcedFoe: FoeKind | null = null;
+  /** This wave's Nest: the bot number that is one (-1, none). */
+  private nestSlot = -1;
   /** The mini-bosses standing (MINI), each with its wave and its one attack; the slot of the wave's bots that is one. */
   private minis: { p: Player; wave: number; moves: BossMoves; marks: VesuviusRenderer }[] = [];
   private miniSlot = -1;
@@ -469,6 +476,7 @@ export class WavesRun {
     this.renderer = new WavesRenderer(ctx.scene);
     this.script = !!ctx.tutorial;
     if (!ctx.horde && !ctx.tutorial) {
+      this.foes = new WaveFoes({ game: ctx.game, me: ctx.me, spawn: (at) => this.spawnBot(undefined, at) });
       this.events = new WaveEvents({
         game: ctx.game,
         me: ctx.me,
@@ -796,6 +804,8 @@ export class WavesRun {
       if (this.offer) this.miniOwed++;
       else this.offerCards(undefined, 0, 'mini');
     }
+    // The special enemies: the shields turning, the healers healing, the Nests letting bots out
+    this.foes?.update(this.phase === 'fight' && !this.over);
     // The modifiers' and challenges'
     this.events?.update(this.phase === 'fight' && !this.over);
     // Phoenix: one rebirth a wave; it saved him, a blast of fire around
@@ -1106,6 +1116,13 @@ export class WavesRun {
       while (this.nukeSlots.has(slot)) slot++;
       this.miniSlot = slot;
     }
+    // Its Nest (wavesFoes.ts), maybe: one of its first bots
+    this.nestSlot = -1;
+    if (this.foes && !this.finalWave && rollNest(this.wave, this.spec.boss)) {
+      let slot = Math.min(this.spec.total - 1, 2 + Math.floor(Math.random() * Math.max(1, this.spec.total * 0.3)));
+      while (this.nukeSlots.has(slot) || slot === this.miniSlot) slot++;
+      this.nestSlot = slot;
+    }
     this.spawnWait = 0.5;
     this.bossPending = this.spec.boss || bossLate;
     if (this.spec.boss) this.bossesUp.push(this.wave);
@@ -1198,6 +1215,9 @@ export class WavesRun {
     // The wave's mini-boss (MINI), a kamikaze (the Kamikazes modifier)
     const mini = !escort && !at && !nuke && this.waveSpawns === this.miniSlot;
     const kami = !escort && !at && !nuke && !mini && this.events?.mod === 'kamikaze' && Math.random() < WAVE_MODS.kamikaze.share;
+    // One of the special enemies (wavesFoes.ts): never in a Swarm's nor a Giants' wave (their forms)
+    const plain = !escort && !at && !nuke && !mini && !kami && split === undefined && this.events?.mod !== 'swarm' && this.events?.mod !== 'giant';
+    const foe = !this.foes || !plain ? null : (this.forcedFoe ?? (this.waveSpawns === this.nestSlot ? 'nest' : rollFoe(this.wave, this.foes.up('healer'))));
     const loadout = { primary: this.spec.weapons[Math.floor(Math.random() * this.spec.weapons.length)], secondary: nuke ? WEAPON_NUCLEAR : WEAPON_KNIVES };
     // A fallen enemy's Orb (never a Shadow ally's nor a risen one's: they kept their name and side and took a new skin)
     let i = bots.findIndex((b) => !this.isBoss(b.player) && !b.player.isAlive && b.player.lives <= 0 && !this.allies.includes(b.player) && !this.risen.some((r) => r.p === b.player));
@@ -1221,7 +1241,7 @@ export class WavesRun {
     else this.summoned.delete(p.playerID);
     // The Swarm's and the Giants' (WAVE_MODS): its form, the smallest 0 (a Giants' wave's start as giants)
     const mod = this.events?.mod;
-    const form = split ?? (!escort && !at && !nuke && !mini && !kami ? (mod === 'swarm' ? 0 : mod === 'giant' ? WAVE_MODS.giant.forms.length - 1 : -1) : -1);
+    const form = split ?? (!escort && !at && !nuke && !mini && !kami && !foe ? (mod === 'swarm' ? 0 : mod === 'giant' ? WAVE_MODS.giant.forms.length - 1 : -1) : -1);
     // Hurt the moment it spawns (Erick, 26/10/2026; also a reused Orb)
     p.spawnImmune = false;
     p.skin = this.ctx.randomSkin();
@@ -1238,7 +1258,7 @@ export class WavesRun {
     }
     // The crowd (waves.ts CROWD): crowd times as many, each with 1/crowd of the life and the damage, and of the chance to
     // leave a life pack or its weapon (as many on the floor as before); never the mini-boss, the nuke bot nor the boss's escorts
-    const crowd = nuke || mini || escort ? 1 : this.spec.crowd;
+    const crowd = nuke || mini || escort || foe ? 1 : this.spec.crowd;
     p.damageScale *= crowd;
     p.damageBoost /= crowd;
     p.speedBoost = WAVES.botSpeed;
@@ -1253,7 +1273,7 @@ export class WavesRun {
     p.edgeSpawn = true;
     // An elite, maybe (waves.ts): its traits on top of the wave's numbers (the nuke bot: none, its own mark)
     // (the Elite modifier: every one of them)
-    const traits = nuke || at || mini || kami || form >= 0 ? [] : rollElite(this.wave, this.events?.mod === 'elite');
+    const traits = nuke || at || mini || kami || foe || form >= 0 ? [] : rollElite(this.wave, this.events?.mod === 'elite');
     const strength = eliteStrength(this.wave);
     p.badges = nuke ? ['nuke'] : traits;
     p.radius = 0.25;
@@ -1264,6 +1284,8 @@ export class WavesRun {
     p.knockScale = 1;
     p.executable = true;
     p.teamTint = null;
+    p.foe = null;
+    p.guardBlock = 0;
     // Every elite: twice the life, a little more damage and defense, a little bigger, darker red (ELITE)
     if (traits.length) {
       p.lifeMax = ELITE.life;
@@ -1340,6 +1362,33 @@ export class WavesRun {
       bots[i].huntBias = Infinity;
       this.nukers.push({ p, fuse: -1, beep: 0, kami: true });
     }
+    if (foe) {
+      // A special enemy (wavesFoes.ts): its colours, its mark (no icon: its gear says it), its numbers
+      p.foe = foe;
+      p.skin = { ...p.skin, skin: FOE_SKIN[foe] };
+      p.teamTint = FOE_TINT[foe];
+      if (foe === 'guard') {
+        p.lifeMax = FOES.guard.life;
+        p.guardBlock = FOES.guard.block;
+        p.speedBoost *= FOES.guard.speed;
+        p.radius = 0.27;
+        bots[i].rush = true;
+      } else if (foe === 'healer') {
+        p.lifeMax = FOES.healer.life;
+        bots[i].rush = false;
+      } else {
+        p.lifeMax = FOES.nest.life;
+        p.pointScale = p.lifeMax;
+        p.radius = FOES.nest.radius;
+        p.wallRadius = 0.3;
+        p.speedBoost = 0;
+        p.knockScale = 0;
+        p.executable = false;
+        p.lifePackChance = 1;
+        bots[i].rush = false;
+        bots[i].huntBias = Infinity;
+      }
+    }
     if (mini) {
       // The mini-boss (MINI): big, much more life, harder hitting, one of the bosses' attacks
       this.miniSlot = -1;
@@ -1378,7 +1427,8 @@ export class WavesRun {
     }
     // The nuke bot: no gun at all, only the nuke on its Orb (Erick, 01/11/2026: its chain gun's recoil pushed it back;
     // its one aim is to follow the player and blow up)
-    if (nuke || kami) p.weapon = null;
+    if (nuke || kami || foe === 'nest') p.weapon = null;
+    if (foe) this.foes!.join(p, foe);
     return p;
   }
 
@@ -2282,6 +2332,19 @@ export class WavesRun {
    * The testers' tools: wave `n` begins as soon as the game goes on (its bots, its boss), the enemies
    * standing gone first when `clear`. The run then counts for nothing.
    */
+  /** A test's: one of the special enemies now (wavesFoes.ts), at `at` if given; the run becomes a test one. */
+  testFoe(kind: FoeKind, at?: { x: number; y: number }): Player | null {
+    this.tested = true;
+    this.forcedFoe = kind;
+    const p = this.spawnBot();
+    this.forcedFoe = null;
+    if (p && at && p.isAlive) {
+      p.currentCF.position.set(at.x, at.y, 0.25);
+      p.lastCF.position.copy(p.currentCF.position);
+    }
+    return p;
+  }
+
   goToWave(n: number, clear: boolean): void {
     this.tested = true;
     // (out of the last wave: its towers and alert go, FINAL)
@@ -2359,8 +2422,8 @@ export class WavesRun {
   /** A fallen enemy's energy (HORDE.energy, LEVELS.energy) on the floor; with too much there already, into the nearest one. */
   private dropEnergy(victim: Player, at: Vec3): void {
     const E = this.ctx.horde ? HORDE.energy : LEVELS.energy;
-    const elite = victim.badges.some((b) => b !== 'nuke' && b !== 'mini');
-    const value = this.isBoss(victim) ? E.boss : !this.ctx.horde && victim.badges.includes('mini') ? LEVELS.energy.mini : elite ? E.elite : E.plain;
+    const elite = !!victim.foe || victim.badges.some((b) => b !== 'nuke' && b !== 'mini');
+    const value = this.isBoss(victim) ? E.boss : !this.ctx.horde && (victim.badges.includes('mini') || victim.foe === 'nest') ? LEVELS.energy.mini : elite ? E.elite : E.plain;
     if (this.energyFloor.length >= HORDE.floor.most) {
       let near = this.energyFloor[0];
       let best = Infinity;
@@ -3053,6 +3116,11 @@ export class WavesRun {
     const core = this.final?.core;
     if (this.corePulse > 0 && core?.isAlive) zones.push({ x: core.currentCF.position.x, y: core.currentCF.position.y, radius: core.radius * 2.2, k: 0.35 + 0.4 * this.corePulse });
     this.renderer.nukeZones(zones, time);
+    // The healers' beams
+    this.renderer.healBeams(
+      (this.foes?.beams ?? []).filter((b) => b.to.isAlive).map((b) => ({ x1: b.from.currentCF.position.x, y1: b.from.currentCF.position.y, x2: b.to.currentCF.position.x, y2: b.to.currentCF.position.y, fade: Math.min(1, b.left / 0.15) })),
+      time,
+    );
     // The bosses' attacks: their warnings on the floor
     for (const b of this.bossOrbs) b.moves?.render(time);
     for (const t of this.final?.towers ?? []) t.moves.render(time);

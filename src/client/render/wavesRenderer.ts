@@ -231,6 +231,7 @@ export class WavesRenderer {
   private readonly nukeViews: BlastView[] = [];
   /** The Orbital card's beams (orbitalBeams): a strip of length 1 from its origin, a bright core and a glow. */
   private readonly beamStrip = new THREE.PlaneGeometry(1, 1).translate(0.5, 0, 0);
+  private readonly healViews: { core: THREE.Mesh; glow: THREE.Mesh; coreMaterial: THREE.MeshBasicMaterial; glowMaterial: THREE.MeshBasicMaterial }[] = [];
   private readonly beamViews: { core: THREE.Mesh; glow: THREE.Mesh; coreMaterial: THREE.MeshBasicMaterial; glowMaterial: THREE.MeshBasicMaterial }[] = [];
   private spareBlasts: BlastView[] = [];
   /** The waves' challenge zone (goalZone): its edge, its floor, how much of it is held. */
@@ -498,6 +499,36 @@ export class WavesRenderer {
     });
   }
 
+  /** The Healers' beams (wavesFoes.ts): a green line from the healer to whom it heals, flickering. */
+  healBeams(beams: readonly { x1: number; y1: number; x2: number; y2: number; fade: number }[], time: number): void {
+    while (this.healViews.length < beams.length) {
+      const coreMaterial = new THREE.MeshBasicMaterial({ color: 0xd8ffe0, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+      const glowMaterial = new THREE.MeshBasicMaterial({ color: 0x2cff6a, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+      const core = new THREE.Mesh(this.beamStrip, coreMaterial);
+      const glow = new THREE.Mesh(this.beamStrip, glowMaterial);
+      core.renderOrder = glow.renderOrder = ABOVE_FLOOR;
+      core.frustumCulled = glow.frustumCulled = false;
+      this.root.add(glow, core);
+      this.healViews.push({ core, glow, coreMaterial, glowMaterial });
+    }
+    this.healViews.forEach((v, i) => {
+      const b = beams[i];
+      v.core.visible = v.glow.visible = !!b;
+      if (!b) return;
+      const flicker = 0.8 + 0.2 * Math.sin(time * 39 + i * 2);
+      const angle = Math.atan2(b.y2 - b.y1, b.x2 - b.x1);
+      const length = Math.hypot(b.x2 - b.x1, b.y2 - b.y1);
+      for (const m of [v.core, v.glow]) {
+        m.position.set(b.x1, b.y1, m === v.core ? 0.32 : 0.31);
+        m.rotation.set(0, 0, angle);
+      }
+      v.core.scale.set(length, 0.05 * flicker, 1);
+      v.glow.scale.set(length, 0.2 * flicker, 1);
+      v.coreMaterial.opacity = 0.9 * b.fade;
+      v.glowMaterial.opacity = 0.45 * b.fade;
+    });
+  }
+
   /** The blast rings grow out fast and fade. */
   private renderBlasts(dt: number): void {
     this.blasts = this.blasts.filter((b) => {
@@ -668,6 +699,10 @@ export class WavesRenderer {
 
   dispose(): void {
     this.root.removeFromParent();
+    for (const v of this.healViews) {
+      v.coreMaterial.dispose();
+      v.glowMaterial.dispose();
+    }
     if (this.holeView) {
       this.holeView.edge.geometry.dispose();
       this.holeView.rings[0].geometry.dispose();

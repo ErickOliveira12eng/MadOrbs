@@ -8,6 +8,7 @@
 // turbines at the back, their flames longer the faster she goes; the collector's red U magnet on the back.
 import * as THREE from 'three';
 import type { OrbType } from '../../sim/orbTypes';
+import type { FoeKind } from '../../sim/player';
 
 /** The Orb's radius, and how far above its surface the cloth sits. */
 const R = 0.25;
@@ -29,9 +30,15 @@ export interface Gear {
   dispose(): void;
 }
 
-/** What an Orb of `type` wears, or null for those not drawn yet. */
-export function makeGear(type: OrbType): Gear | null {
+/** What an Orb of `type` wears (an Orb type's, or one of the Waves' special enemies'), or null for those not drawn yet. */
+export function makeGear(type: OrbType | FoeKind): Gear | null {
   switch (type) {
+    case 'guard':
+      return makeShield();
+    case 'healer':
+      return makeHealCross();
+    case 'nest':
+      return makeNestShell();
     case 'soldier':
       return makeHeadband();
     case 'bomber':
@@ -376,4 +383,115 @@ export function makeHeadband(): Gear {
       dark.dispose();
     },
   };
+}
+
+/**
+ * The Shield-bearer's (a Waves enemy, Erick 20/12/2026): a tall curved steel shield in front, a rim, a boss in the middle
+ * and rivets. Turned by the shield's own facing (Player.guardAngle), slower than the aim, so the player can go round it.
+ */
+export function makeShield(): Gear {
+  const k = kit();
+  const steel = k.lambert(0x9aa4b1);
+  const light = k.lambert(0xc9d1db);
+  const rim = k.lambert(0x3a414c);
+  const wide = 1.5;
+  // (a piece of a cylinder standing on the ground plane, its middle on +Y, its axis up)
+  const arc = (r: number, w: number, low: number, high: number, m: THREE.Material) =>
+    k.mesh(new THREE.CylinderGeometry(r, r, high - low, 28, 1, true, Math.PI - w / 2, w).rotateX(Math.PI / 2).translate(0, 0, (low + high) / 2), m);
+  arc(0.352, wide + 0.1, -0.2, 0.32, rim);
+  arc(0.36, wide, -0.18, 0.3, steel);
+  // (a lighter band across, and its boss)
+  arc(0.364, wide - 0.05, 0.04, 0.09, light);
+  const boss = k.mesh(new THREE.SphereGeometry(1, 16, 12), light);
+  boss.scale.set(0.06, 0.03, 0.06);
+  boss.position.set(0, 0.37, 0.065);
+  const ball = k.geo(new THREE.SphereGeometry(1, 8, 6));
+  for (const at of [-0.62, -0.31, 0.31, 0.62]) {
+    for (const z of [-0.14, 0.26]) {
+      const rivet = new THREE.Mesh(ball, rim);
+      rivet.scale.setScalar(0.012);
+      const a = Math.PI / 2 + at;
+      rivet.position.set(Math.cos(a) * 0.366, Math.sin(a) * 0.366, z);
+      k.group.add(rivet);
+    }
+  }
+  return k.done();
+}
+
+/** The Healer's (a Waves enemy): a green cross floating over it, turning, in a soft green glow. */
+export function makeHealCross(): Gear {
+  const k = kit();
+  const green = k.glow(0x4dff7a);
+  const white = k.lambert(0xf2fff4);
+  const halo = k.glow(0x3cff6e, 0.5) as THREE.MeshBasicMaterial;
+  const cross = new THREE.Group();
+  cross.position.z = R + 0.15;
+  k.group.add(cross);
+  const box = k.geo(new THREE.BoxGeometry(1, 1, 1));
+  for (const [w, h] of [[0.2, 0.065], [0.065, 0.2]] as const) {
+    const edge = new THREE.Mesh(box, white);
+    edge.scale.set(w + 0.028, h + 0.028, 0.03);
+    cross.add(edge);
+    const bar = new THREE.Mesh(box, green);
+    bar.scale.set(w, h, 0.045);
+    cross.add(bar);
+  }
+  const glowBall = k.mesh(new THREE.SphereGeometry(1, 14, 10), halo, cross);
+  glowBall.scale.set(0.16, 0.16, 0.05);
+  // (a thin green ring around the middle of the Orb)
+  k.patch(R * 1.04, 0, Math.PI * 2, 1.5, 1.64, green);
+  return k.done((time) => {
+    cross.rotation.z = time * 1.6;
+    cross.position.z = R + 0.15 + 0.02 * Math.sin(time * 2.4);
+    halo.opacity = 0.3 + 0.2 * Math.sin(time * 4);
+  });
+}
+
+/**
+ * The Nest's (a Waves enemy that stays put and lets out bots): a dark shell of spikes over its top half, and glowing pods
+ * between them that pulse, faster as the next bot nears (no clock here: an even pulse).
+ */
+export function makeNestShell(): Gear {
+  const k = kit();
+  const shell = k.lambert(0x2a1630);
+  const tip = k.lambert(0x55305e);
+  const pod = k.glow(0xff4fd8) as THREE.MeshBasicMaterial;
+  const podGlow = k.glow(0xff3cc8, 0.55) as THREE.MeshBasicMaterial;
+  // (a crust over the top, broken at the rim)
+  k.patch(R * 1.04, 0, Math.PI * 2, 0, 0.95, shell);
+  const cone = k.geo(new THREE.ConeGeometry(1, 1, 7).translate(0, 0.5, 0));
+  const up = new THREE.Vector3(0, 1, 0);
+  const spikes: [number, number, number][] = [];
+  for (let ring = 0; ring < 3; ring++) {
+    const down = 0.3 + ring * 0.32;
+    const n = 5 + ring * 3;
+    for (let i = 0; i < n; i++) spikes.push([(i / n) * Math.PI * 2 + ring * 0.4, down, 0.07 + 0.03 * ((i + ring) % 2)]);
+  }
+  spikes.push([0, 0, 0.1]);
+  for (const [at, down, len] of spikes) {
+    const dir = onSphere(1, at, down);
+    const s = new THREE.Mesh(cone, (Math.round(at * 10) + Math.round(down * 10)) % 3 === 0 ? tip : shell);
+    s.scale.set(0.022, len, 0.022);
+    s.position.copy(dir.clone().multiplyScalar(R * 1.02));
+    s.quaternion.setFromUnitVectors(up, dir);
+    k.group.add(s);
+  }
+  const ball = k.geo(new THREE.SphereGeometry(1, 10, 8));
+  const pods: THREE.Mesh[] = [];
+  for (let i = 0; i < 6; i++) {
+    const at = (i / 6) * Math.PI * 2 + 0.25;
+    const g = new THREE.Mesh(ball, pod);
+    g.scale.setScalar(0.022);
+    g.position.copy(onSphere(R * 1.06, at, 1.08));
+    k.group.add(g);
+    const h = new THREE.Mesh(ball, podGlow);
+    h.position.copy(g.position);
+    k.group.add(h);
+    pods.push(h);
+  }
+  return k.done((time) => {
+    const p = 0.5 + 0.5 * Math.sin(time * 3.5);
+    for (const h of pods) h.scale.setScalar(0.035 + 0.025 * p);
+    podGlow.opacity = 0.3 + 0.4 * p;
+  });
 }

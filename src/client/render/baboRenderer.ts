@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { PI, WEAPON_KNIVES, WEAPON_NUCLEAR, WEAPON_SHIELD, WEAPON_FLAME_THROWER } from '../../sim/constants';
 import { weaponDefs } from '../../sim/gameVar';
-import type { Player, SkinInfo } from '../../sim/player';
+import type { FoeKind, Player, SkinInfo } from '../../sim/player';
 import { Vec3 } from '../../sim/vec';
 import { weaponDummies } from '../../sim/weaponDummies';
 import { createDkoObject3D, setDkoFrame } from '../engine/dko';
@@ -381,7 +381,10 @@ export class BaboVisual {
   private crownTier: CrownTier | null = null;
   /** The Orb type's gear (Player.orbType), on the Orb and turned with the aim like the crown; its tails' pace. */
   private gear: Gear | null = null;
-  private gearType: OrbType | null = null;
+  private gearType: OrbType | FoeKind | null = null;
+  /** The Shield-bearer's shield as drawn (degrees), eased toward Player.guardAngle (it moves at 30 Hz). */
+  private guardShown: number | null = null;
+  private guardTarget: number | null = null;
   private gearSpeed = 0;
   private roll = new THREE.Quaternion();
   /** The roll at the previous tick: frames in between interpolate, like the position. */
@@ -439,7 +442,7 @@ export class BaboVisual {
     this.root.add(this.crown);
   }
 
-  private setGear(type: OrbType | null): void {
+  private setGear(type: OrbType | FoeKind | null): void {
     this.gearType = type;
     if (this.gear) {
       this.gear.group.removeFromParent();
@@ -473,7 +476,9 @@ export class BaboVisual {
   tick(player: Player, delay: number): void {
     this.setSkin(player.displaySkin);
     if (player.crown !== this.crownTier) this.setCrown(player.crown);
-    if (player.orbType !== this.gearType) this.setGear(player.orbType);
+    const gearType = player.foe ?? player.orbType;
+    if (gearType !== this.gearType) this.setGear(gearType);
+    this.guardTarget = player.foe === 'guard' ? player.guardAngle : null;
     this.gearSpeed = Math.min(1, Math.hypot(player.currentCF.vel.x, player.currentCF.vel.y) / 3.25);
     const alive = player.isAlive;
     const pos = player.currentCF.position;
@@ -598,7 +603,15 @@ export class BaboVisual {
     if (this.gear) {
       this.gear.group.position.copy(this.sphere.position);
       this.gear.group.scale.setScalar(k);
-      this.gear.group.rotation.z = this.weaponHolder.rotation.z;
+      // (the Shield-bearer's shield: its own facing, eased between the ticks)
+      if (this.guardTarget !== null) {
+        if (this.guardShown === null) this.guardShown = this.guardTarget;
+        this.guardShown += (((this.guardTarget - this.guardShown + 540) % 360) - 180) * 0.35;
+        this.gear.group.rotation.z = (this.guardShown * Math.PI) / 180;
+      } else {
+        this.guardShown = null;
+        this.gear.group.rotation.z = this.weaponHolder.rotation.z;
+      }
       this.gear.animate(performance.now() / 1000, this.gearSpeed);
     }
     this.weapon?.render(player.weapon?.modelAnim ?? 0);
