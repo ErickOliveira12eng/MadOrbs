@@ -39,6 +39,8 @@ export function makeGear(type: OrbType | FoeKind): Gear | null {
       return makeHealCross();
     case 'nest':
       return makeNestShell();
+    case 'leech':
+      return makeLeechClaws();
     case 'soldier':
       return makeHeadband();
     case 'bomber':
@@ -493,5 +495,51 @@ export function makeNestShell(): Gear {
     const p = 0.5 + 0.5 * Math.sin(time * 3.5);
     for (const h of pods) h.scale.setScalar(0.035 + 0.025 * p);
     podGlow.opacity = 0.3 + 0.4 * p;
+  });
+}
+
+/**
+ * The Leech's (a Waves enemy that runs at the player, sticks to him and goes off): four black claws reaching forward
+ * from its sides, a red light on top blinking fast, and a short antenna.
+ */
+export function makeLeechClaws(): Gear {
+  const k = kit();
+  const black = k.lambert(0x17140f);
+  const steel = k.lambert(0x6c6f75);
+  const red = k.glow(0xff2a1a) as THREE.MeshBasicMaterial;
+  const halo = k.glow(0xff3020, 0.6) as THREE.MeshBasicMaterial;
+  // (the claws: bent cones, two on each side, pointing forward and in)
+  const claw = k.geo(new THREE.ConeGeometry(1, 1, 6).translate(0, 0.5, 0));
+  const up = new THREE.Vector3(0, 1, 0);
+  for (const side of [-1, 1]) {
+    for (const [at, down] of [[0.55, 1.25], [0.95, 1.75]] as const) {
+      const a = Math.PI / 2 - side * at;
+      const base = onSphere(R * 0.98, a, down);
+      const dir = new THREE.Vector3(Math.cos(a) * 0.55 - side * 0.35 * Math.sin(a), Math.sin(a) * 0.55 + 0.8, -0.15).normalize();
+      const c = new THREE.Mesh(claw, black);
+      c.scale.set(0.022, 0.13, 0.022);
+      c.position.copy(base);
+      c.quaternion.setFromUnitVectors(up, dir);
+      k.group.add(c);
+    }
+  }
+  // (the light on top and its antenna)
+  const cap = k.mesh(new THREE.CylinderGeometry(1, 1.1, 1, 14).rotateX(Math.PI / 2), steel);
+  cap.scale.set(0.05, 0.05, 0.03);
+  cap.position.z = R + 0.005;
+  const bulb = k.mesh(new THREE.SphereGeometry(1, 14, 10), red);
+  bulb.scale.setScalar(0.04);
+  bulb.position.z = R + 0.035;
+  const glowBall = k.mesh(new THREE.SphereGeometry(1, 14, 10), halo);
+  glowBall.position.z = R + 0.035;
+  const rod = k.mesh(new THREE.CylinderGeometry(0.006, 0.006, 1, 6).rotateX(Math.PI / 2), black);
+  rod.scale.z = 0.1;
+  rod.position.set(-0.04, -0.05, R + 0.06);
+  rod.rotation.x = -0.4;
+  return k.done((time) => {
+    const on = Math.sin(time * 18) > 0;
+    red.color.setHex(on ? 0xff2a1a : 0x5a0a06);
+    halo.opacity = on ? 0.6 : 0;
+    glowBall.scale.setScalar(on ? 0.075 : 0.04);
   });
 }

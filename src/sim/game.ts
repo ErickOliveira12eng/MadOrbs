@@ -709,6 +709,8 @@ export class Game {
       if (p.isBot && other.isBot) continue;
       // The waves' allies don't get in their side's way
       if (this.passesThrough(p, other)) continue;
+      // (a Leech stuck on the player: it rides along)
+      if (p.clinging || other.clinging) continue;
       // Must have been on the field for more than 3 seconds
       if (other.timeAlive > 3 && p.timeAlive > 3) {
         if (this.usesNext) {

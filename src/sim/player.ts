@@ -124,7 +124,7 @@ const BURN_SECONDS = 3;
 
 /** The weapons whose hits carry the waves' poison and ice (the bullets: not fire, blasts or knives). */
 /** The Waves' special enemies (Player.foe). */
-export type FoeKind = 'guard' | 'healer' | 'nest';
+export type FoeKind = 'guard' | 'healer' | 'nest' | 'leech';
 /** The Shield-bearer's shield: bullets from within this many degrees of where it faces are blocked (Player.guardBlock). */
 export const GUARD_ARC = 65;
 
@@ -319,6 +319,8 @@ export class Player {
   foe: FoeKind | null = null;
   guardAngle = 0;
   guardBlock = 0;
+  /** The Leech stuck on its prey (src/client/wavesFoes.ts): nothing bumps it, and it bumps nothing. */
+  clinging = false;
   /** The bonus of the main weapon's own hits: the shot cards' (weaponBoost) and the Soldier's. */
   get mainBoost(): number {
     return this.weaponBoost * (this.orbType === 'soldier' ? SOLDIER_DAMAGE : 1);

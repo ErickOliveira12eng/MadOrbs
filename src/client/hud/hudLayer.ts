@@ -1859,6 +1859,17 @@ ${arrowSvg()}
           ctx.stroke();
           continue;
         }
+        // The Waves' Nest (wavesFoes.ts): always, a purple dot a little bigger (Erick, 20/12/2026)
+        if (p.foe === 'nest') {
+          ctx.fillStyle = '#b44dff';
+          ctx.strokeStyle = 'rgba(30, 6, 40, 0.95)';
+          ctx.lineWidth = 1.2 * s;
+          ctx.beginPath();
+          ctx.arc(X(pos.x), Y(pos.y), 4.2 * s, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          continue;
+        }
         // Enemies only show while they shoot (Player::firedShowDelay), fading out
         if (p.firedShowDelay <= 0) continue;
         const a = Math.min(1, p.firedShowDelay * 0.5);

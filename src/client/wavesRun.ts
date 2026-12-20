@@ -476,7 +476,7 @@ export class WavesRun {
     this.renderer = new WavesRenderer(ctx.scene);
     this.script = !!ctx.tutorial;
     if (!ctx.horde && !ctx.tutorial) {
-      this.foes = new WaveFoes({ game: ctx.game, me: ctx.me, spawn: (at) => this.spawnBot(undefined, at) });
+      this.foes = new WaveFoes({ game: ctx.game, me: ctx.me, spawn: (at) => this.spawnBot(undefined, at), burst: (p) => this.leechBurst(p), healWave: (at, r) => this.renderer.blastRing(at.x, at.y, r, 'heal') });
       this.events = new WaveEvents({
         game: ctx.game,
         me: ctx.me,
@@ -1217,7 +1217,7 @@ export class WavesRun {
     const kami = !escort && !at && !nuke && !mini && this.events?.mod === 'kamikaze' && Math.random() < WAVE_MODS.kamikaze.share;
     // One of the special enemies (wavesFoes.ts): never in a Swarm's nor a Giants' wave (their forms)
     const plain = !escort && !at && !nuke && !mini && !kami && split === undefined && this.events?.mod !== 'swarm' && this.events?.mod !== 'giant';
-    const foe = !this.foes || !plain ? null : (this.forcedFoe ?? (this.waveSpawns === this.nestSlot ? 'nest' : rollFoe(this.wave, this.foes.up('healer'))));
+    const foe = !this.foes || !plain ? null : (this.forcedFoe ?? (this.waveSpawns === this.nestSlot ? 'nest' : rollFoe(this.wave, (k) => this.foes!.up(k))));
     const loadout = { primary: this.spec.weapons[Math.floor(Math.random() * this.spec.weapons.length)], secondary: nuke ? WEAPON_NUCLEAR : WEAPON_KNIVES };
     // A fallen enemy's Orb (never a Shadow ally's nor a risen one's: they kept their name and side and took a new skin)
     let i = bots.findIndex((b) => !this.isBoss(b.player) && !b.player.isAlive && b.player.lives <= 0 && !this.allies.includes(b.player) && !this.risen.some((r) => r.p === b.player));
@@ -1284,8 +1284,11 @@ export class WavesRun {
     p.knockScale = 1;
     p.executable = true;
     p.teamTint = null;
+    // (a Leech's Orb taken again: hurt as any)
+    if (p.foe === 'leech') p.hurtOnlyBy = null;
     p.foe = null;
     p.guardBlock = 0;
+    p.clinging = false;
     // Every elite: twice the life, a little more damage and defense, a little bigger, darker red (ELITE)
     if (traits.length) {
       p.lifeMax = ELITE.life;
@@ -1373,6 +1376,16 @@ export class WavesRun {
         p.speedBoost *= FOES.guard.speed;
         p.radius = 0.27;
         bots[i].rush = true;
+      } else if (foe === 'leech') {
+        // Fast, fragile, no gun, straight at the player (and his speed bonus followed, as the kamikazes')
+        p.lifeMax = FOES.leech.life;
+        p.radius = FOES.leech.radius;
+        p.speedBoost = FOES.leech.speed * (1 + CHASE_FOLLOW * Math.max(0, this.ctx.me.speedBoost - 1));
+        p.lifePackChance = 0;
+        p.weaponDropChance = 0;
+        bots[i].rush = true;
+        bots[i].charge = this.ctx.me;
+        bots[i].huntBias = Infinity;
       } else if (foe === 'healer') {
         p.lifeMax = FOES.healer.life;
         bots[i].rush = false;
@@ -1427,7 +1440,7 @@ export class WavesRun {
     }
     // The nuke bot: no gun at all, only the nuke on its Orb (Erick, 01/11/2026: its chain gun's recoil pushed it back;
     // its one aim is to follow the player and blow up)
-    if (nuke || kami || foe === 'nest') p.weapon = null;
+    if (nuke || kami || foe === 'nest' || foe === 'leech') p.weapon = null;
     if (foe) this.foes!.join(p, foe);
     return p;
   }
@@ -1530,6 +1543,16 @@ export class WavesRun {
       game.radiusHit(at, N.radius, p.playerID, WEAPON_NUCLEAR, true, [p.playerID, me.playerID], share);
       this.remove(p);
     }
+  }
+
+  /** A Leech goes off (wavesFoes.ts): a small blast, `bite` of the player's whole health whatever his defence, its Orb gone. */
+  private leechBurst(p: Player): void {
+    const { game, me } = this.ctx;
+    const L = FOES.leech;
+    const at = p.currentCF.position.clone();
+    game.explosion(at.clone(), new Vec3(0, 0, 1), L.blast, p.playerID);
+    if (me.isAlive && me.currentCF.position.sub(at).length() < L.blast + me.radius) me.blastSV(WEAPON_GRENADE, p, L.bite);
+    this.remove(p);
   }
 
   /** A kamikaze of the nuke bots' list (its index `k`): armed close to the player in sight, it goes off a moment later. */
@@ -3116,11 +3139,6 @@ export class WavesRun {
     const core = this.final?.core;
     if (this.corePulse > 0 && core?.isAlive) zones.push({ x: core.currentCF.position.x, y: core.currentCF.position.y, radius: core.radius * 2.2, k: 0.35 + 0.4 * this.corePulse });
     this.renderer.nukeZones(zones, time);
-    // The healers' beams
-    this.renderer.healBeams(
-      (this.foes?.beams ?? []).filter((b) => b.to.isAlive).map((b) => ({ x1: b.from.currentCF.position.x, y1: b.from.currentCF.position.y, x2: b.to.currentCF.position.x, y2: b.to.currentCF.position.y, fade: Math.min(1, b.left / 0.15) })),
-      time,
-    );
     // The bosses' attacks: their warnings on the floor
     for (const b of this.bossOrbs) b.moves?.render(time);
     for (const t of this.final?.towers ?? []) t.moves.render(time);
