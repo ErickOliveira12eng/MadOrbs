@@ -372,6 +372,15 @@ export const WAVE_MODS = {
   giant: {
     share: 0.25,
     split: 2,
+    /**
+     * The pieces (Erick, 21/12/2026: too easy, they came up where it fell and one burst took them all): thrown out at
+     * `fly` cells a second, each its own way, `immune` seconds untouchable (a glow); a giant's or a medium one's fall
+     * pushes the player within `shove` cells (by its form) out at `push`.
+     */
+    fly: 7,
+    immune: 0.5,
+    shove: [0, 1.8, 2.6],
+    push: [0, 4, 6.5],
     forms: [
       { life: 0.5, hit: 0.5, scale: 0.75, speed: 1.25 },
       { life: 1.5, hit: 1, scale: 1.4, speed: 1 },

@@ -479,6 +479,7 @@ export class BaboVisual {
     const gearType = player.foe ?? player.orbType;
     if (gearType !== this.gearType) this.setGear(gearType);
     this.guardTarget = player.foe === 'guard' ? player.guardAngle : null;
+    this.gear?.level?.(player.barrierMax > 0 ? player.barrier / player.barrierMax : 0);
     this.gearSpeed = Math.min(1, Math.hypot(player.currentCF.vel.x, player.currentCF.vel.y) / 3.25);
     const alive = player.isAlive;
     const pos = player.currentCF.position;

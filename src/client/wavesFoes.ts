@@ -12,7 +12,14 @@
 //   him, can't be hurt any more ("Immune") and goes off after a short fuse, taking a share of his whole health.
 // - The Nest (`nest`): a dark purple Orb in a shell of spikes, big, tough and standing still, no gun; while the player
 //   is near it lets out a bot every few seconds (no energy from them, as a Summoner's). One per wave at most.
-import { PLAYER_TEAM_RED, TICK } from '../sim/constants';
+// The bots with a skill (Erick, 21/12/2026: "os bots com drone e avanço e escudo de energia"):
+// - The Dasher (`dasher`): an orange Orb with fins; now and then it stops, a red line shows its way and it dashes along
+//   it, hurting and pushing the player it runs into. Step off the line.
+// - The Drone-bearer (`drone`): a little red quadcopter hovers over its shoulder and shoots the player now and then
+//   (a bullet that can miss: it aims a little off); it falls with its Orb.
+// - The Bubble (`bubble`): a cyan bubble around it takes the blows first (Player.barrier); broken, it pops, and comes
+//   back a while later if the Orb still stands.
+import { PLAYER_TEAM_RED, TICK, WEAPON_KNIVES, WEAPON_SMG } from '../sim/constants';
 import type { Game } from '../sim/game';
 import { angleFromDir } from '../sim/helpers';
 import type { FoeKind, Player, SkinInfo } from '../sim/player';
@@ -30,6 +37,15 @@ export const FOES = {
   leech: { from: 33, speed: 1.8, life: 0.45, radius: 0.22, reach: 0.12, fuse: 1.6, bite: 0.22, blast: 1.2 },
   /** From `from`: `life` ordinary enemies, a bot every `every` s while the player is within `range`, `most` of them up (no end to them: kill it). */
   nest: { from: 27, life: 25, radius: 0.45, every: 3.2, first: 1.5, most: 4, range: 15 },
+  /** From `from`: its drone shoots the player every `every` s within `range` in sight, `damage` a bullet (the bot's own bonuses), up to `spread` degrees off. */
+  drone: { from: 30, life: 1.2, every: 1.3, first: 1.5, range: 8, damage: 0.1, spread: 5, at: { x: 0.27, y: -0.14, z: 0.58 } },
+  /**
+   * From `from`: every `every` s, with the player in sight between `least` and `range`, it stops `windup` seconds (the
+   * line), dashes up to `length` at `speed` and rests `rest`; touched, `damage` and a push of `push`.
+   */
+  dasher: { from: 36, life: 1.5, speed: 1.1, every: 4.5, first: 2, least: 2, range: 7, length: 5.5, windup: 0.7, run: 13, rest: 0.5, damage: 0.35, push: 5 },
+  /** From `from`: a bubble taking `shield` of an ordinary enemy's life first (times its power), back `back` s after it pops. */
+  bubble: { from: 40, life: 1, shield: 1.6, back: 7 },
 } as const;
 
 /**
@@ -73,7 +89,7 @@ export function planFoes(n: number, boss: boolean): FoePlan | null {
   const { k, late } = progress(n);
   const C = FOE_PLAN.chance;
   if (Math.random() >= (C.base + C.grow * k + C.late * late) * (boss ? C.boss : 1)) return null;
-  const open = (['guard', 'healer', 'leech', 'nest'] as const).filter((f) => n >= FOES[f].from);
+  const open = (['guard', 'healer', 'leech', 'nest', 'drone', 'dasher', 'bubble'] as const).filter((f) => n >= FOES[f].from);
   // One kind, a second more often as it goes on, a third from wave 80
   let count = 1 + (Math.random() < 0.25 + 0.55 * k ? 1 : 0) + (Math.random() < late ? 1 : 0);
   const kinds: FoeKind[] = [];
@@ -96,10 +112,13 @@ export const FOE_TINT: Record<FoeKind, Omit<SkinInfo, 'skin'>> = {
   healer: { redDecal: [0.93, 0.97, 0.93], greenDecal: [0.18, 0.62, 0.3], blueDecal: [0.08, 0.32, 0.14] },
   leech: { redDecal: [1, 0.84, 0.05], greenDecal: [0.08, 0.07, 0.05], blueDecal: [1, 0.35, 0.05] },
   nest: { redDecal: [0.38, 0.1, 0.44], greenDecal: [0.17, 0.04, 0.21], blueDecal: [0.9, 0.3, 0.85] },
+  dasher: { redDecal: [1, 0.52, 0.1], greenDecal: [0.55, 0.16, 0.05], blueDecal: [0.22, 0.06, 0.03] },
+  drone: { redDecal: [0.72, 0.12, 0.12], greenDecal: [0.2, 0.2, 0.22], blueDecal: [0.95, 0.85, 0.2] },
+  bubble: { redDecal: [0.3, 0.85, 1], greenDecal: [0.1, 0.32, 0.55], blueDecal: [0.85, 0.97, 1] },
 };
 
 /** Their Orbs (one each, so they read the same every time). */
-export const FOE_SKIN: Record<FoeKind, string> = { guard: 'skin21', healer: 'skin02', nest: 'skin09', leech: 'skin02' };
+export const FOE_SKIN: Record<FoeKind, string> = { guard: 'skin21', healer: 'skin02', nest: 'skin09', leech: 'skin02', dasher: 'skin03', drone: 'skin08', bubble: 'skin22' };
 
 /** An ordinary bot of a wave with `plan` turned into one of its kinds, maybe (the Nests have their own slots). */
 export function rollFoe(plan: FoePlan | null, up: (kind: FoeKind) => number): FoeKind | null {
@@ -119,6 +138,23 @@ export interface FoesHost {
   burst(p: Player): void;
   /** A Healer's wave (its green ring on the floor). */
   healWave(at: Vec3, radius: number): void;
+  /** `p`'s bot (the Dasher stops it while it aims and runs). */
+  bot(p: Player): { still: boolean } | undefined;
+  /** A Bubble's bubble broke. */
+  pop(at: Vec3): void;
+}
+
+/** A Dasher's run: aiming (the line), running, resting. */
+interface Dash {
+  from: number;
+  at: number;
+  angle: number;
+  length: number;
+  gone: number;
+  x: number;
+  y: number;
+  hit: boolean;
+  restUntil: number;
 }
 
 
@@ -132,17 +168,51 @@ export class WaveFoes {
   private readonly brood = new Set<Player>();
   /** The Leeches stuck on the player: where on him, the fuse left. */
   private readonly stuck = new Map<Player, { dx: number; dy: number; fuse: number }>();
+  /** The Dashers' runs. */
+  private readonly dashes = new Map<Player, Dash>();
+  /** The Bubbles whose bubble is broken (until it is full again). */
+  private readonly popped = new Set<Player>();
+  /** This run's clock (the Dashers' lines). */
+  private clock = 0;
 
   constructor(private readonly host: FoesHost) {}
 
   /** `p` just spawned as `kind` (its look and numbers set by the run). */
   join(p: Player, kind: FoeKind, power: number): void {
     this.power.set(p, power);
-    this.clocks.set(p, kind === 'nest' ? FOES.nest.first : FOES.healer.every * Math.random());
+    this.clocks.set(
+      p,
+      kind === 'nest' ? FOES.nest.first : kind === 'drone' ? FOES.drone.first : kind === 'dasher' ? FOES.dasher.first * (0.6 + 0.8 * Math.random()) : FOES.healer.every * Math.random(),
+    );
     this.homes.delete(p);
     this.broods.set(p, []);
     this.stuck.delete(p);
+    this.dashes.delete(p);
+    this.popped.delete(p);
     if (kind === 'guard') p.guardAngle = p.currentCF.angle;
+    if (kind === 'bubble') {
+      p.barrierMax = FOES.bubble.shield * power ** 0.5;
+      p.barrier = p.barrierMax;
+    }
+  }
+
+  /** Where a Drone-bearer's drone is (its shots come from there; drawn over its shoulder by its gear, src/client/render/gear.ts). */
+  static droneAt(p: Player): Vec3 {
+    const a = (p.currentCF.angle * Math.PI) / 180;
+    const { x, y, z } = FOES.drone.at;
+    const k = p.radius / 0.25;
+    const pos = p.currentCF.position;
+    return new Vec3(pos.x + (x * Math.cos(a) - y * Math.sin(a)) * k, pos.y + (x * Math.sin(a) + y * Math.cos(a)) * k, z * k);
+  }
+
+  /** The Dashers' lines on the floor (src/client/render/vesuviusRenderer.ts). */
+  lines(): { x: number; y: number; angle: number; length: number; width: number; k: number }[] {
+    const out: { x: number; y: number; angle: number; length: number; width: number; k: number }[] = [];
+    for (const [p, d] of this.dashes) {
+      if (!p.isAlive || this.clock >= d.at) continue;
+      out.push({ x: d.x, y: d.y, angle: d.angle, length: d.length + p.radius, width: (p.radius + 0.08) * 2, k: Math.min(1, (this.clock - d.from) / (d.at - d.from)) });
+    }
+    return out;
   }
 
   /** `p` was one of a Nest's bots (it fell, or its Orb is taken by another bot): forgotten, and whether it was. */
@@ -169,6 +239,7 @@ export class WaveFoes {
 
   update(fight: boolean): void {
     const { game, me } = this.host;
+    this.clock += TICK;
     for (const [p, clock] of [...this.clocks]) {
       // (gone, or its Orb taken by another enemy since)
       if (!p.foe || !p.isAlive) {
@@ -178,12 +249,45 @@ export class WaveFoes {
           this.broods.delete(p);
           this.power.delete(p);
           this.stuck.delete(p);
+          if (this.dashes.delete(p)) {
+            const b = this.host.bot(p);
+            if (b) b.still = false;
+          }
+          this.popped.delete(p);
           p.clinging = false;
           p.countdown = 0;
         }
         continue;
       }
       const pos = p.currentCF.position;
+      if (p.foe === 'bubble') {
+        // Broken: it pops, and waits longer than the player's shield before it comes back
+        if (!this.popped.has(p) && p.barrier <= 1e-4) {
+          this.popped.add(p);
+          p.barrierWait = FOES.bubble.back;
+          this.host.pop(pos.clone());
+        } else if (this.popped.has(p) && p.barrier >= p.barrierMax - 1e-4) this.popped.delete(p);
+        continue;
+      }
+      if (p.foe === 'dasher') {
+        this.dasher(p, clock, fight);
+        continue;
+      }
+      if (p.foe === 'drone') {
+        const left = clock - TICK;
+        if (left > 0 || !fight || !me.isAlive || p.frozenLeft > 0) {
+          this.clocks.set(p, Math.max(0, left));
+          continue;
+        }
+        this.clocks.set(p, 0.2);
+        const from = WaveFoes.droneAt(p);
+        const to = me.currentCF.position;
+        if (Math.hypot(to.x - from.x, to.y - from.y) > FOES.drone.range) continue;
+        if (game.map.rayTest(new Vec3(from.x, from.y, 0.3), new Vec3(to.x, to.y, 0.3), new Vec3())) continue;
+        this.clocks.set(p, FOES.drone.every / (this.power.get(p) ?? 1) ** 0.3);
+        this.droneShot(p, from);
+        continue;
+      }
       if (p.foe === 'guard') {
         // The shield turns toward the player, slower than the aim
         if (!me.isAlive) continue;
@@ -244,6 +348,81 @@ export class WaveFoes {
     }
   }
 
+  /** A drone's bullet at the player: a little off, maybe a miss; stopped by the walls. */
+  private droneShot(p: Player, from: Vec3): void {
+    const { game, me } = this.host;
+    const to = me.currentCF.position;
+    const off = ((Math.random() * 2 - 1) * FOES.drone.spread * Math.PI) / 180;
+    const a = Math.atan2(to.y - from.y, to.x - from.x) + off;
+    const reach = FOES.drone.range + 2;
+    const start = new Vec3(from.x, from.y, 0.3);
+    const end = new Vec3(from.x + Math.cos(a) * reach, from.y + Math.sin(a) * reach, 0.3);
+    game.map.rayTest(start.clone(), end, new Vec3());
+    // (the player on the way: where the bullet passes nearest him)
+    const dx = end.x - start.x;
+    const dy = end.y - start.y;
+    const len2 = dx * dx + dy * dy || 1;
+    const t = Math.max(0, Math.min(1, ((to.x - start.x) * dx + (to.y - start.y) * dy) / len2));
+    const hit = Math.hypot(start.x + dx * t - to.x, start.y + dy * t - to.y) <= me.radius;
+    const stop = hit ? new Vec3(start.x + dx * t, start.y + dy * t, 0.3) : end;
+    game.events.push({ type: 'shoot', playerID: p.playerID, weaponID: WEAPON_SMG, nuzzleID: 0, p1: new Vec3(from.x, from.y, from.z), p2: stop, normal: new Vec3(-Math.cos(a), -Math.sin(a), 0), hitPlayerID: hit ? me.playerID : -1 });
+    if (hit) me.hitSV(WEAPON_SMG, p, FOES.drone.damage);
+  }
+
+  /** A Dasher: now and then it stops, shows its way, dashes along it and rests a moment. */
+  private dasher(p: Player, clock: number, fight: boolean): void {
+    const { game, me } = this.host;
+    const D = FOES.dasher;
+    const pos = p.currentCF.position;
+    const d = this.dashes.get(p);
+    const bot = this.host.bot(p);
+    if (!d) {
+      const left = clock - TICK;
+      if (left > 0 || !fight || !me.isAlive || p.frozenLeft > 0) {
+        this.clocks.set(p, Math.max(0, left));
+        return;
+      }
+      this.clocks.set(p, 0.25);
+      const to = me.currentCF.position;
+      const gap = Math.hypot(to.x - pos.x, to.y - pos.y);
+      if (gap < D.least || gap > D.range) return;
+      if (game.map.rayTest(new Vec3(pos.x, pos.y, 0.3), new Vec3(to.x, to.y, 0.3), new Vec3())) return;
+      const angle = Math.atan2(to.y - pos.y, to.x - pos.x);
+      const end = new Vec3(pos.x + Math.cos(angle) * D.length, pos.y + Math.sin(angle) * D.length, 0.3);
+      game.map.rayTest(new Vec3(pos.x, pos.y, 0.3), end, new Vec3());
+      const length = Math.hypot(end.x - pos.x, end.y - pos.y) - p.radius - 0.05;
+      if (length < D.least) return;
+      this.dashes.set(p, { from: this.clock, at: this.clock + D.windup, angle, length, gone: 0, x: pos.x, y: pos.y, hit: false, restUntil: 0 });
+      if (bot) bot.still = true;
+      return;
+    }
+    const hold = () => {
+      pos.x = d.x + Math.cos(d.angle) * d.gone;
+      pos.y = d.y + Math.sin(d.angle) * d.gone;
+      p.currentCF.vel.set(0, 0, 0);
+    };
+    hold();
+    if (d.restUntil) {
+      if (this.clock < d.restUntil) return;
+      this.dashes.delete(p);
+      if (bot) bot.still = false;
+      this.clocks.set(p, D.every / (this.power.get(p) ?? 1) ** 0.3);
+      return;
+    }
+    // (frozen: the run waits)
+    if (this.clock < d.at || p.frozenLeft > 0) return;
+    d.gone = Math.min(d.length, d.gone + D.run * TICK);
+    hold();
+    const at = me.currentCF.position;
+    if (!d.hit && me.isAlive && Math.hypot(at.x - pos.x, at.y - pos.y) < p.radius + me.radius + 0.05) {
+      d.hit = true;
+      me.currentCF.vel.x += Math.cos(d.angle) * D.push;
+      me.currentCF.vel.y += Math.sin(d.angle) * D.push;
+      me.hitSV(WEAPON_KNIVES, p, D.damage);
+    }
+    if (d.gone >= d.length) d.restUntil = this.clock + D.rest;
+  }
+
   /** A Leech: running at the player; touching him, stuck there (immune), and off when its fuse runs out. */
   private leech(p: Player): void {
     const { me } = this.host;
@@ -289,5 +468,11 @@ export class WaveFoes {
     this.brood.clear();
     for (const p of this.stuck.keys()) p.clinging = false;
     this.stuck.clear();
+    for (const p of this.dashes.keys()) {
+      const b = this.host.bot(p);
+      if (b) b.still = false;
+    }
+    this.dashes.clear();
+    this.popped.clear();
   }
 }

@@ -298,6 +298,8 @@ const FAR_WEAPONS = new Set([WEAPON_SNIPER, WEAPON_PHOTON_RIFLE, WEAPON_BAZOOKA]
 
 /** The nuke bot's fiery tint in place of the red team's (WAVES.nuke): it must read as a kamikaze at a glance. */
 const NUKE_TINT: Omit<SkinInfo, 'skin'> = { redDecal: [1, 0.82, 0.15], greenDecal: [1, 0.42, 0.05], blueDecal: [0.4, 0.08, 0.02] };
+/** A giant's piece just up and untouchable (WAVE_MODS.giant.immune): a white-hot glow. */
+const PIECE_GLOW: Omit<SkinInfo, 'skin'> = { redDecal: [1, 0.95, 0.85], greenDecal: [1, 0.75, 0.6], blueDecal: [1, 0.55, 0.4] };
 
 /** The most bots that come in a tick (WAVES.spawnWithin): a long queue comes fast, not all at once. */
 const SPAWN_BURST = 4;
@@ -458,7 +460,11 @@ export class WavesRun {
   /** The Swarm's and the Giants' enemies standing: their form (WAVE_MODS.giant.forms, the smallest 0). */
   private readonly forms = new Map<number, number>();
   /** A giant or a medium one fallen: its pieces, up on the next tick (WAVE_MODS.giant). */
-  private pieces: { at: Vec3; form: number }[] = [];
+  private pieces: { at: Vec3; form: number; angle: number }[] = [];
+  /** The pieces just up, untouchable a moment, glowing (WAVE_MODS.giant.immune): ticks left, its colours before. */
+  private fresh: { p: Player; ticks: number; tint: Player['teamTint'] }[] = [];
+  /** The Dashers' lines on the floor (wavesFoes.ts). */
+  private foeMarks: VesuviusRenderer | null = null;
   /** The Horde: the enemies' damage (HORDE.enemyHit; 1 elsewhere). */
   private readonly enemyHit: number;
   private energyFloor: FloorEnergy[] = [];
@@ -482,7 +488,18 @@ export class WavesRun {
     this.renderer = new WavesRenderer(ctx.scene);
     this.script = !!ctx.tutorial;
     if (!ctx.horde && !ctx.tutorial) {
-      this.foes = new WaveFoes({ game: ctx.game, me: ctx.me, spawn: (at) => this.spawnBot(undefined, at), burst: (p) => this.leechBurst(p), healWave: (at, r) => this.renderer.blastRing(at.x, at.y, r, 'heal') });
+      this.foes = new WaveFoes({
+        game: ctx.game,
+        me: ctx.me,
+        spawn: (at) => this.spawnBot(undefined, at),
+        burst: (p) => this.leechBurst(p),
+        healWave: (at, r) => this.renderer.blastRing(at.x, at.y, r, 'heal'),
+        bot: (p) => this.ctx.bots.find((b) => b.player === p),
+        pop: (at) => {
+          this.renderer.blastRing(at.x, at.y, 0.8, 'ice');
+          this.ctx.onRise(at, true);
+        },
+      });
       this.events = new WaveEvents({
         game: ctx.game,
         me: ctx.me,
@@ -1150,6 +1167,13 @@ export class WavesRun {
    * Whether `p` holds the wave back (in it: inWave). Never a Nest nor its bots (Erick, 20/12/2026: a Nest left standing,
    * or its bots, must not keep the next wave from coming; they stay into it).
    */
+  /** A giant or a medium one fell at `at`: its pieces of the next form, each its own way (up on the next tick). */
+  private split(at: Vec3, form: number): void {
+    const n = WAVE_MODS.giant.split;
+    const turn = Math.random() * Math.PI * 2;
+    for (let k = 0; k < n; k++) this.pieces.push({ at: at.clone(), form: form - 1, angle: turn + (k * Math.PI * 2) / n + (Math.random() - 0.5) * 0.6 });
+  }
+
   private holding(p: Player): boolean {
     return inWave(p) && p.foe !== 'nest' && !this.foes?.isBrood(p);
   }
@@ -1159,13 +1183,26 @@ export class WavesRun {
     // In the wave: standing, or with a life left to spawn. A fallen bot with no life left keeps
     // "pressing" to respawn (spawnRequested stays on, the game refuses): it must not count, else
     // the fallen ones filled the wave's limit and nobody came any more (the wave 3 that never began)
-    // The pieces of the giants fallen (WAVE_MODS.giant), a little apart where it fell
+    // The pieces of the giants fallen (WAVE_MODS.giant): thrown out each its own way, untouchable a moment, glowing
+    const G = WAVE_MODS.giant;
+    for (const f of this.fresh) {
+      if (--f.ticks > 0) continue;
+      if (f.p.isAlive && this.forms.has(f.p.playerID)) {
+        f.p.hurtOnlyBy = null;
+        f.p.teamTint = f.tint;
+      }
+    }
+    this.fresh = this.fresh.filter((f) => f.ticks > 0);
     for (const s of this.pieces.splice(0)) {
-      const a = Math.random() * Math.PI * 2;
-      const x = s.at.x + Math.cos(a) * 0.35;
-      const y = s.at.y + Math.sin(a) * 0.35;
+      const x = s.at.x + Math.cos(s.angle) * 0.3;
+      const y = s.at.y + Math.sin(s.angle) * 0.3;
       const open = this.ctx.game.map.cellAt(Math.floor(x), Math.floor(y))?.passable;
-      this.spawnBot(undefined, open ? new Vec3(x, y, 0) : s.at, s.form);
+      const p = this.spawnBot(undefined, open ? new Vec3(x, y, 0) : s.at, s.form);
+      if (!p?.isAlive) continue;
+      p.currentCF.vel.set(Math.cos(s.angle) * G.fly, Math.sin(s.angle) * G.fly, 0);
+      this.fresh.push({ p, ticks: Math.round(G.immune / TICK), tint: p.teamTint });
+      p.hurtOnlyBy = [];
+      p.teamTint = PIECE_GLOW;
     }
     const standing = reds.filter((p) => this.holding(p)).length;
     // Bots join a few each second, all of them (only the game's player slots can hold some back); faster when many are
@@ -1249,7 +1286,7 @@ export class WavesRun {
     const stale = this.forms.get(p.playerID);
     if (stale !== undefined && !p.isAlive) {
       this.forms.delete(p.playerID);
-      if (stale > 0) for (let k = 0; k < WAVE_MODS.giant.split; k++) this.pieces.push({ at: p.currentCF.position.clone(), form: stale - 1 });
+      if (stale > 0) this.split(p.currentCF.position, stale);
     }
     // (one of a Nest's bots no more: its Orb is another bot now)
     this.foes?.dropBrood(p);
@@ -1306,6 +1343,8 @@ export class WavesRun {
     p.foe = null;
     p.guardBlock = 0;
     p.clinging = false;
+    p.barrierMax = 0;
+    p.barrier = 0;
     // Every elite: twice the life, a little more damage and defense, a little bigger, darker red (ELITE)
     if (traits.length) {
       p.lifeMax = ELITE.life;
@@ -1346,7 +1385,7 @@ export class WavesRun {
     // Some come right at the player, the snipers keep their distance (WAVES.rushShare)
     const keeps = traits.includes('sniper') || loadout.primary === WEAPON_SNIPER;
     bots[i].rush = !keeps && (traits.includes('brute') || traits.includes('fast') || Math.random() < (this.ctx.horde ? HORDE.swarm.rush : WAVES.rushShare));
-    bots[i].holdGround = traits.includes('tank');
+    bots[i].holdGround = traits.includes('tank') || foe === 'guard';
     if (escort) {
       bots[i].escort = escort.of;
       bots[i].escortSide = escort.side;
@@ -1409,6 +1448,16 @@ export class WavesRun {
       } else if (foe === 'healer') {
         p.lifeMax = FOES.healer.life * power;
         bots[i].rush = false;
+      } else if (foe === 'drone') {
+        p.lifeMax = FOES.drone.life * power;
+      } else if (foe === 'dasher') {
+        p.lifeMax = FOES.dasher.life * power;
+        p.speedBoost *= FOES.dasher.speed;
+        p.radius = 0.26;
+        bots[i].rush = true;
+      } else if (foe === 'bubble') {
+        p.lifeMax = FOES.bubble.life * power;
+        bots[i].rush = true;
       } else {
         p.lifeMax = FOES.nest.life * power;
         p.pointScale = p.lifeMax;
@@ -2464,7 +2513,20 @@ export class WavesRun {
     if (fromID === me.playerID && fallen?.teamID === PLAYER_TEAM_RED) this.vampireDue += form === undefined ? 1 : Math.min(1, WAVE_MODS.giant.forms[form].life);
     if (form !== undefined) {
       this.forms.delete(victimID);
-      if (form > 0 && !this.over) for (let k = 0; k < WAVE_MODS.giant.split; k++) this.pieces.push({ at: position.clone(), form: form - 1 });
+      if (form > 0 && !this.over) {
+        this.split(position, form);
+        // Its fall shoves the player near it out (a wall between protects)
+        const G = WAVE_MODS.giant;
+        const at = me.currentCF.position;
+        const d = Math.hypot(at.x - position.x, at.y - position.y);
+        if (me.isAlive && d < G.shove[form] + me.radius && !game.map.rayTest(new Vec3(position.x, position.y, 0.3), new Vec3(at.x, at.y, 0.3), new Vec3())) {
+          const a = d > 0.01 ? Math.atan2(at.y - position.y, at.x - position.x) : Math.random() * Math.PI * 2;
+          const k = G.push[form] * (1 - 0.5 * Math.min(1, d / G.shove[form]));
+          me.currentCF.vel.x += Math.cos(a) * k;
+          me.currentCF.vel.y += Math.sin(a) * k;
+        }
+        this.renderer.blastRing(position.x, position.y, G.shove[form]);
+      }
     }
     if (this.over || fromID !== me.playerID) return;
     const victim = game.players[victimID];
@@ -3203,6 +3265,11 @@ export class WavesRun {
     for (const b of this.bossOrbs) b.moves?.render(time);
     for (const t of this.final?.towers ?? []) t.moves.render(time);
     for (const m of this.minis) m.moves.render(time);
+    const dashes = this.foes?.lines() ?? [];
+    if (dashes.length || this.foeMarks) {
+      this.foeMarks ??= new VesuviusRenderer(this.ctx.scene);
+      this.foeMarks.render({ lines: dashes, circles: [], ring: null, beam: null, lava: null }, time);
+    }
     this.events?.render(time);
     this.renderer.goalZone(this.events?.zone ?? null, time);
     this.renderer.blackHole(this.hole ? { x: this.hole.x, y: this.hole.y, radius: this.hole.radius, k: this.hole.left / NEW_CARDS.hole.time } : null, time);
@@ -3223,6 +3290,7 @@ export class WavesRun {
     for (const b of this.bossOrbs) b.marks?.dispose();
     for (const t of this.final?.towers ?? []) t.marks.dispose();
     for (const m of this.minis) m.marks.dispose();
+    this.foeMarks?.dispose();
     this.events?.dispose();
   }
 

@@ -124,7 +124,7 @@ const BURN_SECONDS = 3;
 
 /** The weapons whose hits carry the waves' poison and ice (the bullets: not fire, blasts or knives). */
 /** The Waves' special enemies (Player.foe). */
-export type FoeKind = 'guard' | 'healer' | 'nest' | 'leech';
+export type FoeKind = 'guard' | 'healer' | 'nest' | 'leech' | 'dasher' | 'drone' | 'bubble';
 /** The Shield-bearer's shield: bullets from within this many degrees of where it faces are blocked (Player.guardBlock). */
 export const GUARD_ARC = 65;
 

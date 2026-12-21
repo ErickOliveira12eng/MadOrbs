@@ -27,6 +27,8 @@ export interface Gear {
   group: THREE.Group;
   /** `time` in seconds; `speed` 0..1, how fast the Orb goes (the tails fly straighter and flap faster). */
   animate(time: number, speed: number): void;
+  /** How full what it wears is, 0..1 (the Bubble's bubble: Player.barrier over barrierMax). */
+  level?(k: number): void;
   dispose(): void;
 }
 
@@ -41,6 +43,12 @@ export function makeGear(type: OrbType | FoeKind): Gear | null {
       return makeNestShell();
     case 'leech':
       return makeLeechClaws();
+    case 'dasher':
+      return makeDashFins();
+    case 'drone':
+      return makeDroneRig();
+    case 'bubble':
+      return makeBubble();
     case 'soldier':
       return makeHeadband();
     case 'bomber':
@@ -542,4 +550,134 @@ export function makeLeechClaws(): Gear {
     halo.opacity = on ? 0.6 : 0;
     glowBall.scale.setScalar(on ? 0.075 : 0.04);
   });
+}
+
+/**
+ * The Dasher's (a Waves enemy that dashes along a red line, Erick 21/12/2026): two swept black fins at its back and a
+ * glowing orange chevron on its top pointing where it goes.
+ */
+export function makeDashFins(): Gear {
+  const k = kit();
+  const dark = k.lambert(0x1c1410);
+  const edge = k.lambert(0x5a3020);
+  const hot = k.glow(0xff8a1a) as THREE.MeshBasicMaterial;
+  const halo = k.glow(0xff6a10, 0.5) as THREE.MeshBasicMaterial;
+  // (the fins: flat swept wedges out of the back sides)
+  const fin = new THREE.Shape();
+  fin.moveTo(0, 0);
+  fin.lineTo(0.08, -0.1);
+  fin.lineTo(0.065, -0.13);
+  fin.lineTo(0, -0.07);
+  const finGeo = k.geo(new THREE.ExtrudeGeometry(fin, { depth: 0.018, bevelEnabled: false }).translate(0, 0, -0.009));
+  for (const side of [-1, 1]) {
+    const f = new THREE.Mesh(finGeo, side < 0 ? dark : dark);
+    f.scale.x = side;
+    f.position.set(side * R * 0.8, -R * 0.5, 0.06);
+    f.rotation.y = side * 0.35;
+    k.group.add(f);
+    const lip = new THREE.Mesh(finGeo, edge);
+    lip.scale.set(side * 0.6, 0.6, 1.3);
+    lip.position.set(side * R * 0.82, -R * 0.52, 0.06);
+    lip.rotation.y = side * 0.35;
+    k.group.add(lip);
+  }
+  // (the chevron: two bars in a V on its top, the point forward)
+  const bar = k.geo(new THREE.BoxGeometry(1, 1, 1));
+  const chevron = new THREE.Group();
+  chevron.position.set(0, 0.02, R + 0.012);
+  k.group.add(chevron);
+  for (const side of [-1, 1]) {
+    const b = new THREE.Mesh(bar, hot);
+    b.scale.set(0.13, 0.035, 0.02);
+    b.position.set(side * 0.042, -0.03, 0);
+    b.rotation.z = side * 0.75;
+    chevron.add(b);
+  }
+  const glowBall = k.mesh(new THREE.SphereGeometry(1, 12, 8), halo, chevron);
+  glowBall.scale.set(0.12, 0.09, 0.03);
+  return k.done((time, speed) => {
+    halo.opacity = 0.3 + 0.25 * Math.sin(time * 6) + 0.2 * speed;
+  });
+}
+
+/**
+ * The Drone-bearer's: a little red quadcopter hovering over its right shoulder, its rotors turning and a light blinking
+ * (its shots come from there: FOES.drone.at in src/client/wavesFoes.ts, the same place).
+ */
+export function makeDroneRig(): Gear {
+  const k = kit();
+  const body = k.lambert(0x26262a);
+  const red = k.lambert(0xc4241e);
+  const rotorMat = k.glow(0xff5a4a, 0.55) as THREE.MeshBasicMaterial;
+  const light = k.glow(0xffd23a) as THREE.MeshBasicMaterial;
+  const ship = new THREE.Group();
+  // (FOES.drone.at: 0.27 right, 0.14 back, 0.58 high; the gear's middle is the Orb's, R up)
+  ship.position.set(0.27, -0.14, 0.58 - R);
+  ship.scale.setScalar(1.8);
+  k.group.add(ship);
+  const arm = k.geo(new THREE.BoxGeometry(1, 1, 1));
+  for (const a of [Math.PI / 4, -Math.PI / 4]) {
+    const m = new THREE.Mesh(arm, body);
+    m.scale.set(0.15, 0.018, 0.014);
+    m.rotation.z = a;
+    ship.add(m);
+  }
+  const hub = k.mesh(new THREE.CylinderGeometry(1, 1, 1, 12).rotateX(Math.PI / 2), red, ship);
+  hub.scale.set(0.035, 0.035, 0.022);
+  const motor = k.geo(new THREE.CylinderGeometry(1, 1, 1, 10).rotateX(Math.PI / 2));
+  const ring = k.geo(new THREE.RingGeometry(0.62, 1, 18, 1, 0, Math.PI * 1.5));
+  const rotors: THREE.Mesh[] = [];
+  for (let i = 0; i < 4; i++) {
+    const a = Math.PI / 4 + (i * Math.PI) / 2;
+    const x = Math.cos(a) * 0.053;
+    const y = Math.sin(a) * 0.053;
+    const m = new THREE.Mesh(motor, red);
+    m.scale.set(0.014, 0.014, 0.02);
+    m.position.set(x, y, 0.004);
+    ship.add(m);
+    const r = new THREE.Mesh(ring, rotorMat);
+    r.scale.setScalar(0.03);
+    r.position.set(x, y, 0.017);
+    ship.add(r);
+    rotors.push(r);
+  }
+  const bulb = k.mesh(new THREE.SphereGeometry(1, 10, 8), light, ship);
+  bulb.scale.setScalar(0.012);
+  bulb.position.z = 0.016;
+  return k.done((time) => {
+    rotors.forEach((r, i) => (r.rotation.z = time * (i % 2 ? -28 : 28)));
+    ship.position.z = 0.58 - R + 0.025 * Math.sin(time * 3.2);
+    ship.rotation.z = 0.15 * Math.sin(time * 1.3);
+    light.color.setHex(Math.sin(time * 9) > 0 ? 0xffd23a : 0x6a4a10);
+  });
+}
+
+/** The Bubble's: a cyan bubble around it, as full as what it still takes (Gear.level); gone when broken. */
+export function makeBubble(): Gear {
+  const k = kit();
+  const skin = k.glow(0x5ad8ff, 0.22) as THREE.MeshBasicMaterial;
+  const rim = k.glow(0xbff2ff, 0.4) as THREE.MeshBasicMaterial;
+  const bubble = k.mesh(new THREE.SphereGeometry(R * 1.55, 28, 18), skin);
+  const band = k.mesh(new THREE.TorusGeometry(R * 1.55, 0.008, 6, 48), rim);
+  const band2 = k.mesh(new THREE.TorusGeometry(R * 1.55, 0.006, 6, 48), rim);
+  band2.rotation.x = Math.PI / 2;
+  let full = 1;
+  return {
+    ...k.done((time) => {
+      const on = full > 0.02;
+      bubble.visible = band.visible = band2.visible = on;
+      if (!on) return;
+      const wobble = 1 + 0.025 * Math.sin(time * 5);
+      bubble.scale.setScalar((0.82 + 0.18 * full) * wobble);
+      band.scale.copy(bubble.scale);
+      band2.scale.copy(bubble.scale);
+      band.rotation.z = time * 0.8;
+      band2.rotation.y = time * 1.1;
+      skin.opacity = 0.1 + 0.16 * full + 0.04 * Math.sin(time * 7);
+      rim.opacity = 0.2 + 0.35 * full;
+    }),
+    level(v: number) {
+      full = v;
+    },
+  };
 }
