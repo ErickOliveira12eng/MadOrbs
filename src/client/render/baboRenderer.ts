@@ -286,7 +286,13 @@ class WeaponVisual {
     const def = weaponDefs[weaponID];
     const model = getModel(def.model);
     if (weaponID === WEAPON_KNIVES) {
-      this.model = createDkoObject3D(model, 0, { alphaTest: 0.3 });
+      // (the picture's soft edge blended in, not cut at 0.3 as the original's GL_ALPHA_TEST: the cut edge was jagged,
+      // Erick 21/12/2026; drawn after the Orb, which still hides what is behind it)
+      this.model = createDkoObject3D(model, 0, { alphaTest: 0.04, depthWrite: false });
+      this.model.traverse((o) => {
+        const m = (o as THREE.Mesh).material as THREE.Material | undefined;
+        if (m && 'map' in m) m.transparent = true;
+      });
       this.group.add(this.model);
     } else if (weaponID === WEAPON_SHIELD) {
       this.magnet = createDkoObject3D(getModel(MODEL_SHIELD_MAGNET), 0);
