@@ -11,16 +11,66 @@ import { makeLightning, makeMine, makeTurret } from './cardProps';
 
 const ABOVE_FLOOR = FX_RENDER_ORDER.floorMarks + 2;
 
+/** The blades' trail: this many radians of their way round, behind them. */
+const TRAIL = 0.9;
+
+/**
+ * A saw of three curved points around its middle (cells: ~0.25 out to the points), lying on the floor plane, extruded
+ * with a bevel so its edge catches the light; `scale` and `depth` make the gold edge behind it.
+ */
+function bladeSaw(scale: number, depth = 0.016): THREE.ExtrudeGeometry {
+  const shape = new THREE.Shape();
+  const at = (r: number, a: number) => [Math.cos(a) * r * scale, Math.sin(a) * r * scale] as const;
+  for (let k = 0; k < 3; k++) {
+    const f = (k * Math.PI * 2) / 3;
+    const [ax, ay] = at(0.07, f + 0.55);
+    const [cx, cy] = at(0.25, f + 0.4);
+    const [tx, ty] = at(0.26, f - 0.42);
+    const [dx, dy] = at(0.12, f - 0.12);
+    const [bx, by] = at(0.07, f - 0.5);
+    if (k === 0) shape.moveTo(ax, ay);
+    else shape.lineTo(ax, ay);
+    shape.quadraticCurveTo(cx, cy, tx, ty);
+    shape.quadraticCurveTo(dx, dy, bx, by);
+  }
+  shape.closePath();
+  return new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.006, bevelSegments: 2, curveSegments: 20 }).translate(0, 0, -depth / 2);
+}
+
+/** A blade's trail: an arc of radius `r` from 0 (its tail, faded out) to TRAIL (the blade, brightest); added light. */
+function trailArc(r: number): THREE.BufferGeometry {
+  const g = new THREE.RingGeometry(r - 0.06, r + 0.06, 40, 1, 0, TRAIL);
+  const pos = g.getAttribute('position');
+  const colors = new Float32Array(pos.count * 3);
+  for (let i = 0; i < pos.count; i++) {
+    const k = Math.max(0, Math.min(1, Math.atan2(pos.getY(i), pos.getX(i)) / TRAIL)) ** 1.6;
+    colors.set([k, k, k], i * 3);
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  return g;
+}
+
 /** The drone's size: the arm tips this far from its middle, diagonally (cells; an Orb is 0.25 across its radius). */
 const DRONE_ARM = 0.11;
 
 export class HordeArmsRenderer {
   private readonly root = new THREE.Group();
-  private readonly bladeGeometry = new THREE.BoxGeometry(0.52, 0.11, 0.04);
-  private readonly bladeMaterial = new THREE.MeshBasicMaterial({ color: 0xfff6d8 });
-  private readonly glowGeometry = new THREE.CircleGeometry(0.2, 24);
+  // The blade (Erick, 21/12/2026: up close the flat white bar looked bad): a saw of three curved points in steel, its
+  // edge in gold, a dark hub with a gold cap, its shadow on the floor and a gold trail along its way round
+  private readonly bladeGeometry = bladeSaw(1);
+  private readonly edgeGeometry = bladeSaw(1.1, 0.008);
+  private readonly hubGeometry2 = new THREE.CylinderGeometry(0.05, 0.05, 0.05, 24).rotateX(Math.PI / 2);
+  private readonly capGeometry = new THREE.CylinderGeometry(0.024, 0.024, 0.06, 18).rotateX(Math.PI / 2);
+  private readonly bladeMaterial = new THREE.MeshLambertMaterial({ color: 0xdfe5ee, emissive: 0x2a3140 });
+  private readonly edgeMaterial = new THREE.MeshBasicMaterial({ color: 0xffc24a });
+  private readonly hubMaterial = new THREE.MeshLambertMaterial({ color: 0x2a2f38 });
+  private readonly glowGeometry = new THREE.CircleGeometry(0.2, 32);
   // (blended, not added: added on the light sand it went white)
-  private readonly bladeGlow = new THREE.MeshBasicMaterial({ color: 0xffb428, transparent: true, opacity: 0.3, depthWrite: false });
+  private readonly bladeGlow = new THREE.MeshBasicMaterial({ color: 0xffb428, transparent: true, opacity: 0.22, depthWrite: false });
+  private readonly bladeShadow = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.22, depthWrite: false });
+  private readonly trailMaterial = new THREE.MeshBasicMaterial({ color: 0xffd36a, vertexColors: true, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+  /** The trails: one per orbit radius (an arc behind the blade, `TRAIL` radians long). */
+  private readonly trailGeometries = new Map<number, THREE.BufferGeometry>();
   // The drone: two crossed arms, a hub, a motor at each tip, a rotor (an open ring, so its turning shows) over each motor
   private readonly armGeometry = new THREE.BoxGeometry(DRONE_ARM * 2 * Math.SQRT2, 0.032, 0.02);
   private readonly hubGeometry = new THREE.CylinderGeometry(0.048, 0.048, 0.03, 18).rotateX(Math.PI / 2);
@@ -40,7 +90,7 @@ export class HordeArmsRenderer {
   private readonly auraRing: THREE.Mesh;
   private readonly auraDiscMaterial = new THREE.MeshBasicMaterial({ color: 0x9a5cff, transparent: true, opacity: 0.16, depthWrite: false });
   private readonly auraRingMaterial = new THREE.MeshBasicMaterial({ color: 0xa66bff, transparent: true, opacity: 0.75, depthWrite: false });
-  private readonly blades: { blade: THREE.Mesh; glow: THREE.Mesh }[] = [];
+  private readonly blades: { blade: THREE.Group; glow: THREE.Mesh; shadow: THREE.Mesh; trail: THREE.Mesh }[] = [];
   private readonly drones: { ship: THREE.Group; rotors: THREE.Mesh[]; light: THREE.Mesh; shadow: THREE.Mesh }[] = [];
   // The test cards' (src/client/render/cardProps.ts)
   private readonly turrets: ReturnType<typeof makeTurret>[] = [];
@@ -94,23 +144,40 @@ export class HordeArmsRenderer {
   render(view: ArmsView, at: { x: number; y: number }, lead: number, time: number): void {
     // Blades
     while (this.blades.length < view.blades.length) {
-      const blade = new THREE.Mesh(this.bladeGeometry, this.bladeMaterial);
+      const blade = new THREE.Group();
+      const edge = new THREE.Mesh(this.edgeGeometry, this.edgeMaterial);
+      edge.position.z = -0.006;
+      const steel = new THREE.Mesh(this.bladeGeometry, this.bladeMaterial);
+      const hub = new THREE.Mesh(this.hubGeometry2, this.hubMaterial);
+      const cap = new THREE.Mesh(this.capGeometry, this.edgeMaterial);
+      blade.add(edge, steel, hub, cap);
       const glow = new THREE.Mesh(this.glowGeometry, this.bladeGlow);
-      glow.renderOrder = ABOVE_FLOOR;
-      this.root.add(glow, blade);
-      this.blades.push({ blade, glow });
+      const shadow = new THREE.Mesh(this.glowGeometry, this.bladeShadow);
+      const trail = new THREE.Mesh(this.glowGeometry, this.trailMaterial);
+      for (const m of [glow, shadow, trail]) m.renderOrder = ABOVE_FLOOR;
+      this.root.add(shadow, glow, trail, blade);
+      this.blades.push({ blade, glow, shadow, trail });
     }
     this.blades.forEach((v, i) => {
       const b = view.blades[i];
-      v.blade.visible = v.glow.visible = !!b;
+      v.blade.visible = v.glow.visible = v.shadow.visible = v.trail.visible = !!b;
       if (!b) return;
       const a = b.a + b.w * lead;
       const x = at.x + Math.cos(a) * b.r;
       const y = at.y + Math.sin(a) * b.r;
       v.blade.position.set(x, y, 0.32);
-      // (spinning on itself as it goes round)
-      v.blade.rotation.set(0, 0, a * 3 + time * 9);
+      // (spinning on itself as it goes round, its points leading)
+      v.blade.rotation.set(0, 0, -(a * 3 + time * 9) * Math.sign(b.w || 1));
       v.glow.position.set(x, y, 0.04);
+      v.shadow.position.set(x + 0.07, y - 0.07, 0.035);
+      v.shadow.scale.setScalar(1.05);
+      // (the trail: an arc behind it, on its way round)
+      let g = this.trailGeometries.get(b.r);
+      if (!g) this.trailGeometries.set(b.r, (g = trailArc(b.r)));
+      v.trail.geometry = g;
+      v.trail.position.set(at.x, at.y, 0.3);
+      v.trail.scale.set(1, Math.sign(b.w || 1), 1);
+      v.trail.rotation.set(0, 0, b.w >= 0 ? a - TRAIL : a + TRAIL);
     });
     // Drones
     while (this.drones.length < view.drones.length) {
@@ -212,9 +279,10 @@ export class HordeArmsRenderer {
       });
     }
     this.scene.remove(this.root);
-    const geometries = [this.bladeGeometry, this.glowGeometry, this.armGeometry, this.hubGeometry, this.motorGeometry, this.rimGeometry, this.rotorGeometry, this.blurGeometry, this.lightGeometry, this.shadowGeometry];
+    for (const g of this.trailGeometries.values()) g.dispose();
+    const geometries = [this.bladeGeometry, this.edgeGeometry, this.hubGeometry2, this.capGeometry, this.glowGeometry, this.armGeometry, this.hubGeometry, this.motorGeometry, this.rimGeometry, this.rotorGeometry, this.blurGeometry, this.lightGeometry, this.shadowGeometry];
     for (const g of [...geometries, this.auraDisc.geometry, this.auraRing.geometry]) g.dispose();
-    const materials = [this.bladeMaterial, this.bladeGlow, this.bodyMaterial, this.rimMaterial, this.rotorMaterial, this.blurMaterial, this.lightMaterial, this.shadowMaterial];
+    const materials = [this.bladeMaterial, this.edgeMaterial, this.hubMaterial, this.bladeShadow, this.trailMaterial, this.bladeGlow, this.bodyMaterial, this.rimMaterial, this.rotorMaterial, this.blurMaterial, this.lightMaterial, this.shadowMaterial];
     for (const m of [...materials, this.auraDiscMaterial, this.auraRingMaterial]) m.dispose();
   }
 }

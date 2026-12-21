@@ -8,7 +8,7 @@ import { steamPresence } from './steam';
 import { desktopApi } from './desktop';
 import * as THREE from 'three';
 import { BotController } from '../sim/bot';
-import { PLAYER_STATUS_DEAD, PLAYER_TEAM_BLUE, PLAYER_TEAM_RED, PROJECTILE_DROPED_WEAPON, PROJECTILE_ROCKET, TICK, WEAPON_BAZOOKA, WEAPON_COCKTAIL_MOLOTOV, WEAPON_GRENADE, WEAPON_KNIVES, WEAPON_NUCLEAR, WEAPON_PHOTON_RIFLE, WEAPON_SNIPER } from '../sim/constants';
+import { PLAYER_STATUS_DEAD, PLAYER_TEAM_BLUE, PLAYER_TEAM_RED, PROJECTILE_DROPED_WEAPON, PROJECTILE_ROCKET, TICK, WEAPON_BAZOOKA, WEAPON_COCKTAIL_MOLOTOV, WEAPON_DUAL_MACHINE_GUN, WEAPON_GRENADE, WEAPON_KNIVES, WEAPON_NUCLEAR, WEAPON_PHOTON_RIFLE, WEAPON_SHOTGUN, WEAPON_SMG, WEAPON_SNIPER } from '../sim/constants';
 import { COLLECTOR_ENERGY } from '../sim/orbTypes';
 import type { Game } from '../sim/game';
 import { weaponDefs } from '../sim/gameVar';
@@ -298,6 +298,8 @@ const FAR_WEAPONS = new Set([WEAPON_SNIPER, WEAPON_PHOTON_RIFLE, WEAPON_BAZOOKA]
 
 /** The nuke bot's fiery tint in place of the red team's (WAVES.nuke): it must read as a kamikaze at a glance. */
 const NUKE_TINT: Omit<SkinInfo, 'skin'> = { redDecal: [1, 0.82, 0.15], greenDecal: [1, 0.42, 0.05], blueDecal: [0.4, 0.08, 0.02] };
+/** The Dasher's guns (it dashes in close). */
+const DASHER_GUNS = [WEAPON_SMG, WEAPON_DUAL_MACHINE_GUN, WEAPON_SHOTGUN];
 /** A giant's piece just up and untouchable (WAVE_MODS.giant.immune): a white-hot glow. */
 const PIECE_GLOW: Omit<SkinInfo, 'skin'> = { redDecal: [1, 0.95, 0.85], greenDecal: [1, 0.75, 0.6], blueDecal: [1, 0.55, 0.4] };
 
@@ -1270,7 +1272,9 @@ export class WavesRun {
     // One of the special enemies (wavesFoes.ts): never in a Swarm's nor a Giants' wave (their forms)
     const plain = !escort && !at && !nuke && !mini && !kami && split === undefined && this.events?.mod !== 'swarm' && this.events?.mod !== 'giant';
     const foe = !this.foes || !plain ? null : (this.forcedFoe ?? (this.nestSlots.has(this.waveSpawns) ? 'nest' : rollFoe(this.foePlan, (k) => this.foes!.up(k))));
-    const loadout = { primary: this.spec.weapons[Math.floor(Math.random() * this.spec.weapons.length)], secondary: nuke ? WEAPON_NUCLEAR : WEAPON_KNIVES };
+    // (the Dasher comes in close: a gun for close up, never a sniper's, a photon rifle nor fire; Erick, 21/12/2026)
+    const pool = foe === 'dasher' ? DASHER_GUNS : this.spec.weapons;
+    const loadout = { primary: pool[Math.floor(Math.random() * pool.length)], secondary: nuke ? WEAPON_NUCLEAR : WEAPON_KNIVES };
     // A fallen enemy's Orb (never a Shadow ally's nor a risen one's: they kept their name and side and took a new skin)
     let i = bots.findIndex((b) => !this.isBoss(b.player) && !b.player.isAlive && b.player.lives <= 0 && !this.allies.includes(b.player) && !this.risen.some((r) => r.p === b.player));
     let p: Player | null = i >= 0 ? bots[i].player : null;
