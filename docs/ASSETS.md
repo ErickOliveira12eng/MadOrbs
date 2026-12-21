@@ -72,9 +72,9 @@ and is never distributed, so it is not part of that repository.
 - `models/LifePack.DKO`: the cross is green (material "02 - Default", ambient and diffuse colour)
   instead of red. A red cross on white is the Red Cross emblem, protected by the Geneva Conventions
   and national laws; the Red Cross asks games not to use it.
-- `models/Knife.tga` (the popup knives' picture): enlarged 8 times, from 64x64 to 512x512, the same drawing, by
-  `tools/upscale-knife.py` on 21/12/2026 (smooth enlarging of the colour and the alpha, the colour a little sharpened):
-  up close the knives' edges were jagged.
+- `models/Knife.tga` (the popup knives' picture): redrawn at 512x512 (it was 64x64) keeping the original drawing, by
+  `tools/redraw-knife.py` on 21/12/2026: the same two blades, the shape traced from the original and smoothed, the steel
+  shaded where the original was light and dark, a bright cutting edge, the blood stains where the original had them.
 - `skins/skin16.tga`: the original company's name ("RndLabs") replaced with "MAD ORBS", in the
   same pixel lettering (2 px strokes, 18 rows, blue on red, between the same green octagons). Redrawn by
   `tools/make-exclusive-skins.mjs` on 31/10/2026, 256x128 (Mad Orbs' own work, GPL v3): smaller letters drawn in code,
