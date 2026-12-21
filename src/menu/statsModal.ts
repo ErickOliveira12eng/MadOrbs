@@ -220,7 +220,7 @@ export class StatsModal {
       });
     // (the Orb drawn at twice its size and scaled down smoothly, and its skin upscaled twice as much as the menu's, Erick:
     // its edge and its pattern came out jagged)
-    const [orb, logo] = await Promise.all([this.orbPicture(880, 16).then(load), load('/brand/logo-wide-hd.webp?v=2').catch(() => null)]);
+    const [orb, logo] = await Promise.all([this.orbPicture(880, 16).then(load), load('/brand/logo-wide-hd.webp?v=3').catch(() => null)]);
     g.imageSmoothingEnabled = true;
     g.imageSmoothingQuality = 'high';
     g.drawImage(orb, 110, 140, 440, 440);
