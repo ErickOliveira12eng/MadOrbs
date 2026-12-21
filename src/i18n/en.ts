@@ -1115,7 +1115,7 @@ export const en = {
   'card.chronos': 'Chronos',
   'card.chronos.desc': 'Every 30 s, time stops for the enemies: frozen in place, their shots hanging in the air (bosses slow down). Seconds: {v}',
   'card.avatar': 'Avatar',
-  'card.avatar.desc': 'Every 40 s, you grow bigger and darker, untouchable, crushing and knocking back every enemy you touch. Seconds: {v}',
+  'card.avatar.desc': "Every 40 s, you grow bigger and darker, untouchable, and every enemy you touch is crushed and explodes, hurting the enemies around it. Seconds: {v}",
   'card.ascend': 'Ascension',
   'card.ascend.desc': 'All your other cards count as higher levels, even past their maximum. Levels: {v}',
   'card.blades': 'Orbiting Blades',

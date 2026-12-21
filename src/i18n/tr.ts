@@ -691,7 +691,7 @@ export const tr: Partial<Record<Key, string>> = {
   'card.chronos': "Kronos",
   'card.chronos.desc': "Her 30 sn’de zaman düşmanlar için durur: yerlerinde donarlar, atışları havada asılı kalır (patronlar yavaşlar). Saniye: {v}",
   'card.avatar': "Avatar",
-  'card.avatar.desc': "Her 40 sn’de daha büyük ve koyu olursun, dokunulmazsın; dokunduğun her düşmanı ezip geri itersin. Saniye: {v}",
+  'card.avatar.desc': "Her 40 sn’de daha büyük ve koyu olursun, dokunulmazsın; dokunduğun her düşman ezilir ve patlayarak etrafındaki düşmanlara hasar verir. Saniye: {v}",
   'card.ascend': "Yükseliş",
   'card.ascend.desc': "Diğer tüm kartların, maksimumu aşsa bile daha yüksek seviye sayılır. Seviye: {v}",
   'card.blades': "Dönen Bıçaklar",

@@ -691,7 +691,7 @@ export const ko: Partial<Record<Key, string>> = {
   'card.chronos': "크로노스",
   'card.chronos.desc': "30초마다 적의 시간이 멈춰요. 제자리에 얼어붙고 총알도 공중에 멈춰요(보스는 느려져요). 초: {v}",
   'card.avatar': "아바타",
-  'card.avatar.desc': "40초마다 더 크고 어두워지고 무적이 되어, 닿는 적을 모두 짓누르고 밀쳐내요. 초: {v}",
+  'card.avatar.desc': "40초마다 더 크고 어두워지고 무적이 되어요. 닿는 적은 짓눌려 폭발하고, 주변 적에게도 피해를 줘요. 초: {v}",
   'card.ascend': "승천",
   'card.ascend.desc': "다른 모든 카드가 최대치를 넘어서도 더 높은 레벨로 계산돼요. 레벨: {v}",
   'card.blades': "회전 칼날",

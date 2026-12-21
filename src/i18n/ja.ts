@@ -691,7 +691,7 @@ export const ja: Partial<Record<Key, string>> = {
   'card.chronos': "クロノス",
   'card.chronos.desc': "30秒ごとに敵の時間が止まる。その場で凍りつき、弾も空中で止まる（ボスは遅くなる）。秒数: {v}",
   'card.avatar': "アバター",
-  'card.avatar.desc': "40秒ごとに大きく暗い姿になり、無敵になって触れた敵を押しつぶして弾き飛ばす。秒数: {v}",
+  'card.avatar.desc': "40秒ごとに大きく暗い姿になり無敵に。触れた敵は押しつぶされて爆発し、周りの敵にもダメージを与える。秒数: {v}",
   'card.ascend': "アセンション",
   'card.ascend.desc': "ほかのすべてのカードが、最大を超えても高いレベルとして扱われる。レベル: {v}",
   'card.blades': "回転ブレード",

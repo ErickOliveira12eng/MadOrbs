@@ -1105,7 +1105,7 @@ export const pt: Record<Key, string> = {
   'card.chronos': 'Cronos',
   'card.chronos.desc': 'A cada 30 s, o tempo para para os inimigos: congelados no lugar, com os tiros parados no ar (chefões ficam lentos). Segundos: {v}',
   'card.avatar': 'Avatar',
-  'card.avatar.desc': 'A cada 40 s, você fica maior e mais escuro, intocável, esmagando e empurrando todo inimigo que encostar em você. Segundos: {v}',
+  'card.avatar.desc': "A cada 40 s, você fica maior e mais escuro, intocável, e todo inimigo que encostar em você é esmagado e explode, ferindo os inimigos em volta. Segundos: {v}",
   'card.ascend': 'Ascensão',
   'card.ascend.desc': 'Todas as suas outras cartas contam como níveis acima, mesmo passando do máximo. Níveis: {v}',
   'card.blades': 'Lâminas Orbitais',

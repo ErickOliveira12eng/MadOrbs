@@ -691,7 +691,7 @@ export const zh: Partial<Record<Key, string>> = {
   'card.chronos': "克洛诺斯",
   'card.chronos.desc': "每 30 秒，敌人的时间停止：原地冻结，子弹停在空中（首领变慢）。秒数：{v}",
   'card.avatar': "化身",
-  'card.avatar.desc': "每 40 秒，你变得更大更暗、无敌，碾压并击退接触到的每个敌人。秒数：{v}",
+  'card.avatar.desc': "每 40 秒，你变得更大更暗、无敌；接触到的敌人会被碾压并爆炸，波及周围的敌人。秒数：{v}",
   'card.ascend': "飞升",
   'card.ascend.desc': "你的其他所有卡牌都按更高等级计算，即使超过上限。等级：{v}",
   'card.blades': "环绕刀刃",

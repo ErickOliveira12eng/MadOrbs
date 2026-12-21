@@ -146,6 +146,8 @@ export class BotController {
    * that distance and in and out of sight round the corners).
    */
   rush = false;
+  /** Never backs off from the target it fights (the waves' bosses and tanks, Erick 20/12/2026: they went back as they shot). */
+  holdGround = false;
   /** Stands where it is, aiming and shooting as usual (the waves' bosses, while an attack of theirs winds up). */
   still = false;
   /**
@@ -333,7 +335,7 @@ export class BotController {
       const dir = toT.clone().normalizeIn();
       const side = new Vec3(-dir.y, dir.x, 0).mul(this.strafeDir * (this.rush ? 0.45 : 1));
       // Within a cell of the distance it keeps it only strafes; closer, it backs off (a rusher never does)
-      const radial = dir.mul(d > ideal + (this.rush ? 0.3 : 1) ? 1 : !this.rush && d < ideal - 1 ? -1 : 0);
+      const radial = dir.mul(d > ideal + (this.rush ? 0.3 : 1) ? 1 : !this.rush && !this.holdGround && d < ideal - 1 ? -1 : 0);
       moveTo = pos.add(side.add(radial));
       this.path = [];
     } else if (goal) {

@@ -333,7 +333,7 @@ ${arrowSvg()}
   <div class="h-panel h-slot" data-r="molo"><img data-r="moloImg" alt="Molotov"><div class="cnt"><span data-r="moloN"></span>${slotKey(bindings.throwMolotov)}</div><i class="h-cool" data-r="moloCool" hidden></i></div>
   <div class="h-panel h-slot h-abil" data-r="dash" hidden title="${t('up.dash')}">${ABILITY_ICON.dash}<span class="h-key">${keyLabel(bindings.dash)}</span><i class="h-cool" data-r="dashCool" hidden></i></div>
   <div class="h-panel h-slot h-abil" data-r="shock" hidden title="${t('up.shock')}">${ABILITY_ICON.shock}<span class="h-key">${keyLabel(bindings.shock)}</span><i class="h-cool" data-r="shockCool" hidden></i></div>
-  <div class="h-panel h-slot h-abil" data-r="overload" hidden title="${t('up.overload')}">${ABILITY_ICON.overload}<span class="h-key">${keyLabel(bindings.overload)}</span><i class="h-cool" data-r="overloadCool" hidden></i></div>
+  <div class="h-panel h-slot h-abil" data-r="overload" hidden title="${t('up.overload')}">${ABILITY_ICON.overload}<span class="h-key">${keyLabel(bindings.overload)}</span><i class="h-cool" data-r="overloadCool" hidden></i><i class="h-act" data-r="overloadAct" hidden><b data-r="overloadActFill"></b></i></div>
   <div class="h-panel h-slot h-abil" data-r="turret" hidden title="${t('up.turret')}">${ABILITY_ICON.turret}<span class="h-key">${keyLabel(bindings.turret)}</span><i class="h-cool" data-r="turretCool" hidden></i></div>
   <div class="h-myths" data-r="myths"></div>
   <div class="h-panel h-slot h-abil h-refl" data-r="refl" hidden title="${t('card.reflect')}">${cardIcon('reflect', 'h-abico')}<span class="h-key" data-r="reflLeft"></span><i class="h-cool" data-r="reflCool" hidden></i></div>
@@ -1947,8 +1947,14 @@ ${arrowSvg()}
       r[kind].classList.toggle('ready', ready);
       r[kind].classList.toggle('on', !!a.on);
       const cool = r[`${kind}Cool`];
-      show(cool, !ready);
-      if (!ready) setStyle(cool, '--p', `${Math.round(a.ready * 100)}%`);
+      // (while on, its time left in a bar instead of the cooldown: the Overload, Erick 20/12/2026)
+      const on = !!a.on && a.left !== undefined;
+      show(cool, !ready && !on);
+      if (!ready && !on) setStyle(cool, '--p', `${Math.round(a.ready * 100)}%`);
+      if (kind === 'overload') {
+        show(r.overloadAct, on);
+        if (on) setStyle(r.overloadActFill, 'width', `${((a.left ?? 0) * 100).toFixed(1)}%`);
+      }
     }
     // The Reflector card: the seconds before its shield comes up, or (lit) before it goes down
     const rf = live ? w?.reflector : null;

@@ -691,7 +691,7 @@ export const ptPt: Partial<Record<Key, string>> = {
   'card.chronos': "Cronos",
   'card.chronos.desc': "A cada 30 s, o tempo para para os inimigos: congelados no lugar, com os tiros parados no ar (os chefes ficam lentos). Segundos: {v}",
   'card.avatar': "Avatar",
-  'card.avatar.desc': "A cada 40 s, ficas maior e mais escuro, intocável, a esmagar e a empurrar todos os inimigos em que tocas. Segundos: {v}",
+  'card.avatar.desc': "A cada 40 s, ficas maior e mais escuro, intocável, e cada inimigo em que tocas é esmagado e explode, ferindo os inimigos à volta. Segundos: {v}",
   'card.ascend': "Ascensão",
   'card.ascend.desc': "Todas as tuas outras cartas contam como níveis acima, mesmo além do máximo. Níveis: {v}",
   'card.blades': "Lâminas Orbitais",

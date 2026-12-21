@@ -113,7 +113,7 @@ export const WAVES = {
   bossWave: { share: 0.6, fullFrom: 30 },
   // (`early`: the bosses up to wave 20, 10 and 20, aim a little worse and spread more, Erick 04/11/2026: a new player got
   // stuck on them; the weapon of each one: BOSSES)
-  boss: { radius: 0.45, damageScale: 0.22, aim: 0.3, spread: 0.35, life: 1.6, defence: 0.5, guard: { at30: 1.5, at40: 2, at50: 4, grow: 1.25 }, early: { until: 20, aim: 0.5, spread: 0.6 } },
+  boss: { radius: 0.45, damageScale: 0.22, aim: 0.3, spread: 0.35, life: 2.4, lifeEarly: 1.6, defence: 0.5, guard: { at30: 1.5, at40: 2, at50: 4, grow: 1.25 }, early: { until: 20, aim: 0.5, spread: 0.6 } },
   /** Bots that come with the boss and walk beside it. */
   escorts: 2,
   /**
@@ -208,6 +208,18 @@ export const START = { full: 6, until: 9, scale: 0.9 };
 
 /** START's factor on wave n. */
 const startScale = (n: number): number => 1 - (1 - START.scale) * Math.max(0, Math.min(1, (START.until - n) / (START.until - START.full)));
+
+/**
+ * From wave 30 the enemies much tougher and somewhat stronger (Erick, 20/12/2026: "depois da onda 30 acho que tá muito
+ * fraco, pode aumentar a def e vida deles; nas ondas avançadas quero deixar mais difícil no geral"): each wave past `from`
+ * `life` more toughness (and `late` more again past `lateFrom`), and `hit` more damage. Wave 50 ×1.4 and ×1.12, wave 70
+ * ×1.8 and ×1.24, wave 100 ×2.8 and ×1.42. The Waves only (the rhythm), not the Vesuvius's reinforcements.
+ */
+export const DEEP = { from: 30, life: 0.02, lateFrom: 70, late: 0.02, hit: 0.006 };
+
+/** DEEP's toughness and damage factors on wave n. */
+export const deepLife = (n: number): number => 1 + DEEP.life * Math.max(0, n - DEEP.from) + DEEP.late * Math.max(0, n - DEEP.lateFrom);
+const deepHit = (n: number): number => 1 + DEEP.hit * Math.max(0, n - DEEP.from);
 
 /** LATER's factor on wave n. */
 const laterScale = (n: number): number => 1 + (LATER.scale - 1) * Math.max(0, Math.min(1, (n - LATER.from) / (LATER.full - LATER.from)));
@@ -309,8 +321,8 @@ export function waveSpec(n: number, rhythm = true): WaveSpec {
     crowd,
     seconds: rhythm ? Math.min(S.max, Math.round(S.base + S.step * n)) : Math.min(60, 30 + n),
     skill: 0.92 - 0.77 * Math.exp(-(n - 1) / 18),
-    toughness: ((1 / (1 + 0.07 * (n - 1))) * (1 + (EASE.take - 1) * ease)) / (EASIER * earlyScale(n) * laterScale(n) * startScale(n)),
-    hitBoost: (1 + 0.04 * (n - 1)) * (1 - (1 - EASE.hit) * ease) * EASIER * earlyScale(n) * laterScale(n) * startScale(n),
+    toughness: ((1 / (1 + 0.07 * (n - 1))) * (1 + (EASE.take - 1) * ease)) / (EASIER * earlyScale(n) * laterScale(n) * startScale(n) * (rhythm ? deepLife(n) : 1)),
+    hitBoost: (1 + 0.04 * (n - 1)) * (1 - (1 - EASE.hit) * ease) * EASIER * earlyScale(n) * laterScale(n) * startScale(n) * (rhythm ? deepHit(n) : 1),
     weapons,
   };
 }
@@ -564,23 +576,31 @@ export const FINAL = {
     { x: 4.2, y: 14 },
     { x: 35, y: 9.5 },
   ],
-  tower: { radius: 0.85, life: 0.6, weapon: WEAPON_DUAL_MACHINE_GUN, moves: ['missiles', 'fire'] as BossMove[], cycle: 1, skin: 'skin21', tint: { redDecal: [0.55, 0.58, 0.62], greenDecal: [0.95, 0.2, 0.1], blueDecal: [0.12, 0.12, 0.14] } as Omit<SkinInfo, 'skin'> },
-  core: { x: 24.8, y: 10.4, radius: 1.35, life: 1.8, moves: ['missiles', 'pulse', 'fire', 'orbital'] as BossMove[], cycle: 2, skin: 'skin25', tint: { redDecal: [1, 0.5, 0.06], greenDecal: [0.32, 0.03, 0.01], blueDecal: [1, 0.86, 0.25] } as Omit<SkinInfo, 'skin'> },
+  tower: { radius: 0.85, life: 0.4, weapon: WEAPON_DUAL_MACHINE_GUN, moves: ['missiles', 'fire'] as BossMove[], cycle: 1, skin: 'skin21', tint: { redDecal: [0.55, 0.58, 0.62], greenDecal: [0.95, 0.2, 0.1], blueDecal: [0.12, 0.12, 0.14] } as Omit<SkinInfo, 'skin'> },
+  core: { x: 24.8, y: 10.4, radius: 1.35, life: 1.2, moves: ['missiles', 'pulse', 'fire', 'orbital'] as BossMove[], cycle: 2, skin: 'skin25', tint: { redDecal: [1, 0.5, 0.06], greenDecal: [0.32, 0.03, 0.01], blueDecal: [1, 0.86, 0.25] } as Omit<SkinInfo, 'skin'> },
   cores: 400,
   /**
    * Wave 50 (Erick, 13/12/2026): the Core alone, no towers, but the same NUCLEAR ALERT: down before the clock runs out,
    * the bomb stops, an epic card (CrateCards 'core') and the run goes on; the clock out, the bomb drops and ends the run
    * there. Its bar `life` bars of wave 50's boss, `defence` times the damage it takes, its moves with `cycle`, its clock
    * `seconds`. (13/12/2026, the same evening, Erick: "passed it too easily", more life, more defence, less time: it was
-   * 1.8 bars and the 3:00 of wave 100.)
+   * 1.8 bars and the 3:00 of wave 100.) 20/12/2026, Erick: three times as hard to bring down (`life`, was 2.4), a little
+   * more damage (`damage` times the boss's) and its shock wave and orbital beams reaching further (`reach`); with the
+   * bosses' bigger bar (WAVES.boss.life 2.4, was 1.6) and DEEP's ×1.4 on wave 50, 3.4 of it is three times the 2.4 before.
    */
-  mid: { wave: 50, life: 2.4, defence: 0.7, cycle: 2, seconds: 120 },
+  mid: { wave: 50, life: 3.4, defence: 0.7, cycle: 2, seconds: 120, damage: 1.2, reach: 1.4 },
   /**
    * The Core shoots back (Erick, 13/12/2026: "with an ordinary Orb's damage, not a boss's, just to scare more"): a dual
    * machine gun whose bullets hit as an ordinary enemy of the wave (its attacks keep the boss's damage).
    */
   gun: WEAPON_DUAL_MACHINE_GUN,
 };
+
+/**
+ * A boss's life (WAVES.boss): `life` (2.4 since 20/12/2026, Erick: "tá muito fácil matar chefão"; was 1.6) past the
+ * demo's waves, `lifeEarly` up to wave 20 (the demo's two bosses as they were tuned).
+ */
+export const bossLife = (n: number): number => (n <= WAVES.boss.early.until ? WAVES.boss.lifeEarly : WAVES.boss.life);
 
 /** The Core is this wave's boss (FINAL.mid; never in the demo, which ends on 20). */
 export function coreBossWave(n: number): boolean {

@@ -20,7 +20,7 @@ import { Vec3 } from '../sim/vec';
 
 export const FOES = {
   /** From this wave (past the demo's 20); `block` of the front bullets stopped (more with the wave's power, to `blockTop`); this many degrees a second. */
-  guard: { from: 21, block: 0.85, blockTop: 0.93, turn: 95, speed: 0.85, life: 1.8 },
+  guard: { from: 21, block: 0.95, blockTop: 0.98, turn: 40, speed: 0.85, life: 2.6 },
   /** Every `every` seconds (one of them hurt near it), a wave: `heal` of an ordinary enemy's life to each within `range` in sight. */
   healer: { from: 24, every: 2.4, heal: 0.4, range: 4.5, life: 1.3 },
   /**
@@ -29,7 +29,7 @@ export const FOES = {
    */
   leech: { from: 33, speed: 1.8, life: 0.45, radius: 0.22, reach: 0.12, fuse: 1.6, bite: 0.22, blast: 1.2 },
   /** From `from`: `life` ordinary enemies, a bot every `every` s while the player is within `range`, `most` of them up (no end to them: kill it). */
-  nest: { from: 27, life: 9, radius: 0.45, every: 3.2, first: 1.5, most: 4, range: 15 },
+  nest: { from: 27, life: 25, radius: 0.45, every: 3.2, first: 1.5, most: 4, range: 15 },
 } as const;
 
 /**
@@ -148,6 +148,11 @@ export class WaveFoes {
   /** `p` was one of a Nest's bots (it fell, or its Orb is taken by another bot): forgotten, and whether it was. */
   dropBrood(p: Player): boolean {
     return this.brood.delete(p);
+  }
+
+  /** Whether `p` is one of a Nest's bots up (they never hold the wave back: WavesRun.holding). */
+  isBrood(p: Player): boolean {
+    return this.brood.has(p);
   }
 
   /** A Leech's bite on the player: its share of his whole health, with its wave's power. */

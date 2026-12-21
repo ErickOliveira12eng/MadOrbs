@@ -691,7 +691,7 @@ export const pl: Partial<Record<Key, string>> = {
   'card.chronos': "Chronos",
   'card.chronos.desc': "Co 30 s czas zatrzymuje się dla wrogów: zamarzają w miejscu, a ich strzały wiszą w powietrzu (bossowie zwalniają). Sekundy: {v}",
   'card.avatar': "Awatar",
-  'card.avatar.desc': "Co 40 s stajesz się większy i ciemniejszy, nietykalny, miażdżąc i odpychając każdego wroga, którego dotkniesz. Sekundy: {v}",
+  'card.avatar.desc': "Co 40 s stajesz się większy i ciemniejszy, nietykalny, a każdy wróg, którego dotkniesz, zostaje zmiażdżony i wybucha, raniąc wrogów wokół. Sekundy: {v}",
   'card.ascend': "Wniebowstąpienie",
   'card.ascend.desc': "Wszystkie twoje inne karty liczą się jako wyższe poziomy, nawet ponad maksimum. Poziomy: {v}",
   'card.blades': "Krążące ostrza",

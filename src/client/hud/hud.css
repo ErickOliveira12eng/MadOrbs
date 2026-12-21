@@ -4311,6 +4311,29 @@
   margin-top: 3px;
 }
 
+/* The Overload while on (HudLayer.updateAbilities): lit, and its time left in a bar along the bottom */
+.h-abil.on {
+  color: #fff;
+  background: rgba(255, 196, 40, 0.28);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 214, 90, 0.95), 0 0 16px rgba(255, 190, 40, 0.55);
+}
+.h-act {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  bottom: 5px;
+  height: 5px;
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.55);
+  overflow: hidden;
+}
+.h-act b {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #ffe066, #ff9f1c);
+}
+
 /* The Reflector card's shield: its countdown, lit while it is up */
 .h-refl.on {
   color: #fff;

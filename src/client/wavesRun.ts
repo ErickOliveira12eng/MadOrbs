@@ -60,7 +60,7 @@ export interface DemoFinale {
 }
 import { VesuviusRenderer } from './render/vesuviusRenderer';
 import { WaveEvents, type EventKey, type EventsHud } from './wavesEvents';
-import { CHASE_FOLLOW, FINAL, GOALS, MAGNET_FROM, BOMB, BOOSTS, ICE_MAX, ICE_SLOW, MINI, PERM_KINDS, PERM_SPEED_STEP, PERM_STEP, POISON_DPS, POWERS, POWER_WEAPONS, BOSSES, ELITE, LEVELS, WAVES, WAVE_MODS, breakAfter, expectedLevel, wavesEnergyToNext, isMiniWave, miniMove, bossCycle, bossKind, bossMoves, bossStrength, eliteStrength, loadWavesRecord, rollElite, rollPerm, rollPower, nukeBots, recordWave, saveWavesRun, waveSpec, molotovRate, type BossKind, type PermKind, type PowerKind, type WaveSpec, type WavesRecord } from './waves';
+import { CHASE_FOLLOW, FINAL, GOALS, MAGNET_FROM, BOMB, BOOSTS, ICE_MAX, ICE_SLOW, MINI, PERM_KINDS, PERM_SPEED_STEP, PERM_STEP, POISON_DPS, POWERS, POWER_WEAPONS, BOSSES, ELITE, LEVELS, WAVES, WAVE_MODS, breakAfter, expectedLevel, wavesEnergyToNext, isMiniWave, miniMove, bossCycle, bossKind, bossLife, bossMoves, bossStrength, eliteStrength, loadWavesRecord, rollElite, rollPerm, rollPower, nukeBots, recordWave, saveWavesRun, waveSpec, molotovRate, type BossKind, type PermKind, type PowerKind, type WaveSpec, type WavesRecord } from './waves';
 import { BLAST_RADIUS, CARDS, CARD_LEVELS, MISSILE_EVERY, MISSILE_GAP, MISSILE_RANGE, NECRO_GAP, NECRO_MAX, NECRO_TIME, REFLECT_EVERY, REFLECT_TIME, ORBITAL, PHOENIX, SUPERNOVA, CHRONOS, AVATAR, SHADOW_ALLY, SHADOW_TINT, SILVER_LIFE, UNDEAD_TINT, COMMON_CARDS_EVERY, BERSERK_BELOW, CARD_GAP, NEW_CARDS, SHOT_CARDS, cardDef, statFactor, offerCards as dealCards, type CardID, type CardLevels, type CardOffer } from './wavesCards';
 import { CRIT_DAMAGE_STEP, CRIT_STEP, DODGE_MAX, DODGE_STEP, EXECUTE_STEP, OVERLOAD, TURRET, REBIRTH, REGEN, REGEN_AFTER, VAMPIRE, BARRIER_SIZE, BREATHER, CHECKPOINT, DASH_COOLDOWN, MILESTONES, PERM_CAP_BASE, PERM_CAP_STEP, SHOCK, SHOCK_COOLDOWN, MAGNET, MAGNET_BASE, UPGRADES, UPGRADE_STEP, addCores, buildCards, headStartPowers, workshopFactor, loadProgress, runCores, saveBuild, waveCores, type CheckpointBuild, type UpgradeID, type Levels, type Milestone, type RunCores, type WavesProgress } from './wavesProgress';
 
@@ -87,7 +87,7 @@ export interface WavesHud {
   /** The permanent ones taken, with their levels; `full`: at the limit the Workshop allows. */
   perms: { kind: PermKind; level: number; full: boolean }[];
   /** The Workshop's abilities bought: their key, and how ready they are (1: ready). */
-  abilities: { kind: 'dash' | 'shock' | 'overload' | 'turret'; ready: number; on?: boolean }[];
+  abilities: { kind: 'dash' | 'shock' | 'overload' | 'turret'; ready: number; on?: boolean; /** While on, the share of its time left (the Overload's bar). */ left?: number }[];
   /** The Workshop's recharging shield (share of a life), or null without it. */
   barrier: { now: number; max: number } | null;
   /**
@@ -374,6 +374,8 @@ export class WavesRun {
   private grenadeClock = 0;
   /** The Blast card: enemies a blast killed (their own death makes no blast: no chain); the Missiles card's clock. */
   private readonly blastKills = new Set<number>();
+  /** The Avatar's next crush blast, no sooner (AVATAR.boomGap). */
+  private avatarBoomAt = 0;
   private missileClock = 0;
   /** The Shadow card's allies (blue bots walking beside the player), and on which side the next one goes. */
   private readonly allies: Player[] = [];
@@ -1144,6 +1146,14 @@ export class WavesRun {
     this.reviveAllies();
   }
 
+  /**
+   * Whether `p` holds the wave back (in it: inWave). Never a Nest nor its bots (Erick, 20/12/2026: a Nest left standing,
+   * or its bots, must not keep the next wave from coming; they stay into it).
+   */
+  private holding(p: Player): boolean {
+    return inWave(p) && p.foe !== 'nest' && !this.foes?.isBrood(p);
+  }
+
   private updateFight(): void {
     const reds = this.reds();
     // In the wave: standing, or with a life left to spawn. A fallen bot with no life left keeps
@@ -1157,7 +1167,7 @@ export class WavesRun {
       const open = this.ctx.game.map.cellAt(Math.floor(x), Math.floor(y))?.passable;
       this.spawnBot(undefined, open ? new Vec3(x, y, 0) : s.at, s.form);
     }
-    const standing = reds.filter(inWave).length;
+    const standing = reds.filter((p) => this.holding(p)).length;
     // Bots join a few each second, all of them (only the game's player slots can hold some back); faster when many are
     // left: all of them in by WAVES.spawnWithin of the wave's time, up to SPAWN_BURST in a tick
     this.spawnWait -= TICK;
@@ -1336,6 +1346,7 @@ export class WavesRun {
     // Some come right at the player, the snipers keep their distance (WAVES.rushShare)
     const keeps = traits.includes('sniper') || loadout.primary === WEAPON_SNIPER;
     bots[i].rush = !keeps && (traits.includes('brute') || traits.includes('fast') || Math.random() < (this.ctx.horde ? HORDE.swarm.rush : WAVES.rushShare));
+    bots[i].holdGround = traits.includes('tank');
     if (escort) {
       bots[i].escort = escort.of;
       bots[i].escortSide = escort.side;
@@ -1353,7 +1364,7 @@ export class WavesRun {
       p.teamTint = NUKE_TINT;
       const tough = WAVES.boss.damageScale * bossStrength(this.wave).tough;
       p.damageScale = WAVES.boss.defence * this.spec.toughness;
-      p.lifeMax = (WAVES.nuke.life * WAVES.boss.life * WAVES.boss.defence) / tough;
+      p.lifeMax = (WAVES.nuke.life * WAVES.boss.lifeEarly * WAVES.boss.defence) / tough;
       p.pointScale = p.lifeMax;
       bots[i].rush = true;
       bots[i].charge = this.ctx.me;
@@ -1644,7 +1655,7 @@ export class WavesRun {
   private bossBar(): { damageScale: number; lifeMax: number; damageBoost: number } {
     const strength = bossStrength(this.wave);
     const tough = WAVES.boss.damageScale * strength.tough;
-    return { damageScale: WAVES.boss.defence * this.spec.toughness, lifeMax: ((WAVES.boss.life * WAVES.boss.defence) / tough) * (this.ctx.ascension?.bossLife ?? 1), damageBoost: this.spec.hitBoost * strength.hit * this.enemyHit };
+    return { damageScale: WAVES.boss.defence * this.spec.toughness, lifeMax: ((bossLife(this.wave) * WAVES.boss.defence) / tough) * (this.ctx.ascension?.bossLife ?? 1), damageBoost: this.spec.hitBoost * strength.hit * this.enemyHit };
   }
 
   private bossHost(): BossHost {
@@ -1763,7 +1774,10 @@ export class WavesRun {
     const p = this.standing(this.ctx.bossName('core'), FINAL.core, FINAL.core, F.mid ? FINAL.mid.life : FINAL.core.life, FINAL.gun);
     if (!p) return;
     F.core = p;
-    if (F.mid) p.damageScale *= FINAL.mid.defence;
+    if (F.mid) {
+      p.damageScale *= FINAL.mid.defence;
+      p.damageBoost *= FINAL.mid.damage;
+    }
     p.meleeWeapon = null;
     // It shoots back (FINAL.gun), still on its spot
     const bot = new BotController(p, 1, { primary: FINAL.gun, secondary: WEAPON_KNIVES });
@@ -1775,7 +1789,7 @@ export class WavesRun {
     bot.huntBias = WAVES.huntBiasFar;
     this.ctx.bots.push(bot);
     const marks = new VesuviusRenderer(this.ctx.scene);
-    this.bossOrbs.push({ p, wave: this.wave, up: true, moves: new BossMoves(this.bossHost(), p, bot, FINAL.core.moves, F.mid ? FINAL.mid.cycle : FINAL.core.cycle, marks), marks });
+    this.bossOrbs.push({ p, wave: this.wave, up: true, moves: new BossMoves(this.bossHost(), p, bot, FINAL.core.moves, F.mid ? FINAL.mid.cycle : FINAL.core.cycle, marks, F.mid ? FINAL.mid.reach : 1), marks });
     if (!F.mid) track('waves_final', { phase: 'core' });
     // (the same scene on wave 50 and on wave 100, once its towers fell: Erick, 13/12/2026)
     this.ctx.onFinal?.('intro', p.currentCF.position.clone());
@@ -1879,7 +1893,7 @@ export class WavesRun {
     // down), and its damage numbers read in points of that bar (Player.pointScale)
     const tough = WAVES.boss.damageScale * strength.tough;
     p.damageScale = WAVES.boss.defence * this.spec.toughness;
-    p.lifeMax = ((WAVES.boss.life * WAVES.boss.defence) / tough) * (this.ctx.ascension?.bossLife ?? 1);
+    p.lifeMax = ((bossLife(this.wave) * WAVES.boss.defence) / tough) * (this.ctx.ascension?.bossLife ?? 1);
     p.pointScale = p.lifeMax;
     p.damageBoost = this.spec.hitBoost * strength.hit * this.enemyHit;
     p.speedBoost = WAVES.botSpeed * (this.ctx.ascension?.speed ?? 1);
@@ -1893,6 +1907,7 @@ export class WavesRun {
     const bot = new BotController(p, 1, { primary: def.weapon, secondary: WEAPON_KNIVES });
     p.fireTaken = WAVES.fire.enemy;
     bot.rush = def.rush;
+    bot.holdGround = true;
     const early = this.wave <= WAVES.boss.early.until;
     bot.aimScale = early ? WAVES.boss.early.aim : WAVES.boss.aim;
     bot.lead = 0;
@@ -2924,6 +2939,19 @@ export class WavesRun {
         if (d > me.radius + p.radius + 0.08) continue;
         this.crushed.set(p, now + AVATAR.gap);
         p.hitSV(WEAPON_NUCLEAR, me, AVATAR.lives / this.lifeUnit, WAVES.grenadeBonus, false);
+        // It explodes there: the others round the touch hurt too (AVATAR.blast, .splash), a blast at most every boomGap
+        if (now >= this.avatarBoomAt) {
+          this.avatarBoomAt = now + AVATAR.boomGap;
+          const hit = new Vec3(at.x + (dx / Math.max(d, 1e-4)) * me.radius, at.y + (dy / Math.max(d, 1e-4)) * me.radius, 0.25);
+          for (const q of this.reds()) {
+            if (q === p || !q.isAlive) continue;
+            const e = Math.hypot(q.currentCF.position.x - hit.x, q.currentCF.position.y - hit.y);
+            if (e >= AVATAR.blast + q.radius) continue;
+            q.hitSV(WEAPON_NUCLEAR, me, (AVATAR.splash / this.lifeUnit) * Math.max(0.3, 1 - e / (AVATAR.blast * 1.5)), WAVES.grenadeBonus, false);
+          }
+          this.renderer.blastRing(hit.x, hit.y, AVATAR.blast);
+          this.ctx.onKillBlast(hit, AVATAR.blast);
+        }
         if (p.isAlive && !this.isBoss(p) && d > 1e-4) {
           p.currentCF.vel.x += (dx / d) * AVATAR.push;
           p.currentCF.vel.y += (dy / d) * AVATAR.push;
@@ -3085,7 +3113,7 @@ export class WavesRun {
   hud(): WavesHud {
     const me = this.ctx.me;
     const reds = this.reds();
-    const standing = reds.filter(inWave).length;
+    const standing = reds.filter((p) => this.holding(p)).length;
     const left = this.phase === 'fight' ? this.pending + standing + (this.bossPending ? 1 : 0) : 0;
     return {
       wave: Math.max(this.ctx.startWave, this.wave),
@@ -3105,7 +3133,7 @@ export class WavesRun {
       abilities: [
         ...(this.ctx.levels.dash > 0 ? [{ kind: 'dash' as const, ready: 1 - this.dashWait / DASH_COOLDOWN[this.ctx.levels.dash] }] : []),
         ...(this.ctx.levels.shock > 0 ? [{ kind: 'shock' as const, ready: 1 - this.shockWait / SHOCK_COOLDOWN[this.ctx.levels.shock] }] : []),
-        ...(this.ctx.levels.overload > 0 ? [{ kind: 'overload' as const, ready: 1 - this.overloadWait / OVERLOAD.cooldown[this.ctx.levels.overload], on: this.overloadLeft > 0 }] : []),
+        ...(this.ctx.levels.overload > 0 ? [{ kind: 'overload' as const, ready: 1 - this.overloadWait / OVERLOAD.cooldown[this.ctx.levels.overload], on: this.overloadLeft > 0, left: this.overloadLeft / OVERLOAD.seconds }] : []),
         ...((this.ctx.levels.turret ?? 0) > 0 && this.arms ? [{ kind: 'turret' as const, ready: 1 - this.turretWait / TURRET.cooldown[this.ctx.levels.turret] }] : []),
       ],
       barrier: me.barrierMax > 0 ? { now: me.barrier, max: me.barrierMax } : null,

@@ -322,7 +322,11 @@ export const CHRONOS = { every: 30, boss: 0.7 };
  * touches him is crushed: `lives` of an ordinary enemy of the wave (half the bonuses) and pushed away at `push`, again
  * every `gap` seconds.
  */
-export const AVATAR = { every: 40, radius: 0.36, shade: 0.55, lives: 1, gap: 0.4, push: 5 };
+/**
+ * (Erick, 20/12/2026: each crush explodes: `blast` blocks round where it touched, `splash` of an enemy's life to the
+ * others in it, a fire ring and a blast every `boomGap` s at most.)
+ */
+export const AVATAR = { every: 40, radius: 0.36, shade: 0.55, lives: 1, gap: 0.4, push: 5, blast: 1.4, splash: 0.6, boomGap: 0.15 };
 
 export type CardLevels = Partial<Record<CardID, number>>;
 
