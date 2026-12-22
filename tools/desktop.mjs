@@ -26,8 +26,8 @@ if (process.argv.includes('--demo')) {
   run('npx', [
     'electron-builder', '--win', '--x64', '--publish', 'never',
     '-c.directories.output=release-demo',
-    // (in quotes: the command goes through the Windows shell, which splits it at the spaces)
-    '"-c.productName=Mad Orbs Demo"',
+    // (in quotes on Windows: the command goes through its shell, which splits it at the spaces)
+    process.platform === 'win32' ? '"-c.productName=Mad Orbs Demo"' : '-c.productName=Mad Orbs Demo',
     '-c.extraMetadata.madorbsSteamApp=5769910',
   ]);
 } else if (pack) run('npx', ['electron-builder', '--win', '--x64', '--publish', 'never']);
