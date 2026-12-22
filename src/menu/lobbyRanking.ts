@@ -216,6 +216,10 @@ export class LobbyRanking {
     if (list.clientHeight === 0) return;
     const me = rows.find((r) => r.classList.contains('me'));
     const hideable = rows.filter((r) => r !== me && Number(r.dataset.rank) > MIN_TOP);
+    // Exactly TOP rows, the player's own among them (Erick, 21/12/2026: ten, never nine or eleven)
+    const keep = rows.filter((r) => r !== me).slice(0, me ? TOP - 1 : TOP);
+    for (const r of rows) if (r !== me && !keep.includes(r)) r.hidden = true;
+    for (let i = hideable.length - 1; i >= 0; i--) if (hideable[i].hidden) hideable.splice(i, 1);
     const over = () => list.scrollHeight > list.clientHeight + 1;
     while (hideable.length && over()) hideable.pop()!.hidden = true;
     // The player's row among the top, rows hidden above it: the gap before it (and one more row hidden if it no longer fits)
