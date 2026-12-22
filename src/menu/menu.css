@@ -9619,3 +9619,9 @@ html.intro-pending .modal.intro-screen.noting { opacity: 1; transition: none; }
 html.itch .sm-wish { display: none !important; }
 html.demo:not(.itch) #start .lobby-side > .demo-card { display: none; }
 html.demo:not(.itch).next-ui #start.steam .lobby-side { grid-row: 1 / 3; }
+/* (the Steam program's "Top N%" and the one to pass took the tenth row: Erick, 21/12/2026, ten showing) */
+#start.steam .ranking-card .perf-body { margin-top: 4px; }
+#start.steam .ranking-card .perf-text { margin-bottom: 4px; }
+#start.steam .perf-line b { font-size: 22px; }
+#start.steam .lr-rival { margin-top: 6px; padding: 7px 12px; font-size: 13.5px; }
+#start.steam .lr-list > .lr-row:not(.head) { min-height: 28px; }
