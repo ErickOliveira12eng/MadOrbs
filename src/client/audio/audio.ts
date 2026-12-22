@@ -34,13 +34,13 @@ export type SoundBus = 'sfx' | 'ambient' | 'clear';
  * 1 on wave 1, with dips on its loudest moments; on wave 30 with the shot cards the effects sound ~5 dB louder
  * than on wave 1 and peak under -2 dB).
  */
-const MAX_SAME_SOUND = 8;
-const MAX_SFX = 48; // (64 until 30/11/2026, Erick: blown out with a crowd)
+const MAX_SAME_SOUND = 6; // (8 until 22/12/2026)
+const MAX_SFX = 32; // (64 until 30/11/2026, Erick: blown out with a crowd; 48 until 22/12/2026, Erick: still too much on the late waves)
 const STEAL_FADE = 0.05;
 const CROWD_TICK = 0.05;
 const CROWD_RISE = 0.15;
 const CROWD_FALL = 0.6;
-const CROWD_RMS = 10 ** (-20 / 20); // (-18 dB until 30/11/2026)
+const CROWD_RMS = 10 ** (-22 / 20); // (-18 dB until 30/11/2026, -20 until 22/12/2026)
 const CROWD_EXP = 0.7;
 /**
  * How often a sound of a kind may start, at most (seconds between two; Erick, 01/11/2026: with the Waves' shot cards
@@ -53,9 +53,11 @@ const CROWD_EXP = 0.7;
  *  - `hitMarker`: the 2D hit confirmation, loud and sharp (it reached 126 a second);
  *  - `hit`: the blood sound of a hit Orb, `impact`: a bullet's ricochet (the cards' extra bullets have none: the
  *    shot they come with has its own), `shell`: an empty shell landing.
- * Below them (a few orbs fighting, any weapon without cards) nothing changes.
+ *  - `crowdFire`: the other Orbs' guns, all together (each still under its own `fire`).
+ * Below them (a few orbs fighting, any weapon without cards) nothing changes. 22/12/2026, Erick ("em levels mais
+ * avançados tá foda"): fewer again (were hitMarker 12, hit 15, impact 20, shell 15 a second), and crowdFire new.
  */
-export const SOUND_GAP = { fire: 1 / 20, hitMarker: 1 / 12, hit: 1 / 15, impact: 1 / 20, shell: 1 / 15 };
+export const SOUND_GAP = { fire: 1 / 20, crowdFire: 1 / 18, hitMarker: 1 / 10, hit: 1 / 10, impact: 1 / 12, shell: 1 / 8 };
 /** A little pitch of its own for each repeat of a sound (+-this share of the speed): the same recording over and over sounds less mechanical. */
 export const SOUND_VARY = { fire: 0.03, hit: 0.05, impact: 0.05, shell: 0.05 };
 

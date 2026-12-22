@@ -2212,7 +2212,9 @@ export class ClientGame {
         if (!p) break;
         this.babos.get(p.playerID)?.fire(e.weaponID, e.nuzzleID);
         // Each Orb's gun at most SOUND_GAP.fire apart (the Waves' attack speed and Double shot went far past it)
-        if (audio.ready(`fire${p.playerID}`, SOUND_GAP.fire)) audio.play3D(S.weapon[e.weaponID], 5, p.currentCF.position, 255, false, 'sfx', SOUND_VARY.fire);
+        // and the others' guns, all of them together, at most SOUND_GAP.crowdFire apart (a hundred bots of a late wave
+        // each under its own limit still made a wall of shots: Erick, 22/12/2026); the player's own gun never waits on them
+        if (audio.ready(`fire${p.playerID}`, SOUND_GAP.fire) && (p === me || audio.ready('crowdFire', SOUND_GAP.crowdFire))) audio.play3D(S.weapon[e.weaponID], 5, p.currentCF.position, 255, false, 'sfx', SOUND_VARY.fire);
         // The waves' Silver bullet card loads with the player's firing (not the Double shot's second volley)
         if (this.waves && !online && p === me && !e.extra) this.waves.onFire(e.weaponID, e.origin, e.direction);
         if (e.weaponID === WEAPON_GRENADE || e.weaponID === 9) {

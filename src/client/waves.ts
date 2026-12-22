@@ -135,6 +135,12 @@ export const WAVES = {
    */
   fire: { player: 0.5, enemy: 0.75 },
   /**
+   * How much a bullet's hit pushes the enemies back (Player.knockScale; 1 the original's push): Erick, 22/12/2026, with the
+   * tougher enemies taking more bullets each, the push of every hit added up and threw them back too much. The
+   * Shield-bearer and the bosses none (they never back off).
+   */
+  knock: 0.6,
+  /**
    * How often the bots throw their molotov, times the original's chance: `least` at wave 1, back to all of it at
    * wave `full` (Erick, 17/12/2026: much less in the first waves; BotController.molotovRate, molotovRate below).
    */

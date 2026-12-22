@@ -1339,7 +1339,7 @@ export class WavesRun {
     p.lifeMax = 1;
     p.pointScale = 1;
     p.countdown = 0;
-    p.knockScale = 1;
+    p.knockScale = WAVES.knock;
     p.executable = true;
     p.teamTint = null;
     // (a Leech's Orb taken again: hurt as any)
@@ -1439,6 +1439,8 @@ export class WavesRun {
         p.speedBoost *= FOES.guard.speed;
         p.radius = 0.27;
         bots[i].rush = true;
+        // (never pushed back either: it walks in behind its shield, Erick, 22/12/2026)
+        p.knockScale = 0;
       } else if (foe === 'leech') {
         // Fast, fragile, no gun, straight at the player (and his speed bonus followed, as the kamikazes')
         p.lifeMax = FOES.leech.life * power ** 0.5;
