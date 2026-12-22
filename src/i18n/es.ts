@@ -1248,6 +1248,8 @@ export const es: Record<Key, string> = {
   'up.critDamage.desc': 'Los golpes críticos hacen más daño',
   'up.execute': 'Ejecución',
   'up.execute.desc': 'Tus disparos hacen daño extra a enemigos con menos del 25% de vida',
+  'up.explosives': 'Explosivos',
+  'up.explosives.desc': 'Tus granadas y molotovs hacen más daño',
   'up.regen': 'Regeneración',
   'up.regen.desc': 'Tras 3 s sin recibir daño, tu vida se recupera cada segundo',
   'up.dodge': 'Esquiva',

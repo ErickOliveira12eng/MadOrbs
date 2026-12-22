@@ -827,6 +827,8 @@ export const pl: Partial<Record<Key, string>> = {
   'up.critDamage.desc': "Trafienia krytyczne zadają więcej obrażeń",
   'up.execute': "Egzekucja",
   'up.execute.desc': "Twoje strzały zadają dodatkowe obrażenia wrogom poniżej 25% życia",
+  'up.explosives': 'Materiały wybuchowe',
+  'up.explosives.desc': 'Twoje granaty i koktajle Mołotowa zadają więcej obrażeń',
   'up.regen': "Regeneracja",
   'up.regen.desc': "Po 3 s bez obrażeń twoje życie odnawia się co sekundę",
   'up.dodge': "Unik",

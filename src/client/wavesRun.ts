@@ -62,7 +62,7 @@ import { VesuviusRenderer } from './render/vesuviusRenderer';
 import { WaveEvents, type EventKey, type EventsHud } from './wavesEvents';
 import { CHASE_FOLLOW, FINAL, GOALS, MAGNET_FROM, BOMB, BOOSTS, ICE_MAX, ICE_SLOW, MINI, PERM_KINDS, PERM_SPEED_STEP, PERM_STEP, POISON_DPS, POWERS, POWER_WEAPONS, BOSSES, ELITE, LEVELS, WAVES, WAVE_MODS, breakAfter, expectedLevel, wavesEnergyToNext, isMiniWave, miniMove, bossCycle, bossKind, bossLife, bossMoves, bossStrength, eliteStrength, loadWavesRecord, rollElite, rollPerm, rollPower, nukeBots, recordWave, saveWavesRun, waveSpec, molotovRate, type BossKind, type PermKind, type PowerKind, type WaveSpec, type WavesRecord } from './waves';
 import { BLAST_RADIUS, CARDS, CARD_LEVELS, MISSILE_EVERY, MISSILE_GAP, MISSILE_RANGE, NECRO_GAP, NECRO_MAX, NECRO_TIME, REFLECT_EVERY, REFLECT_TIME, ORBITAL, PHOENIX, SUPERNOVA, CHRONOS, AVATAR, SHADOW_ALLY, SHADOW_TINT, SILVER_LIFE, UNDEAD_TINT, COMMON_CARDS_EVERY, BERSERK_BELOW, CARD_GAP, NEW_CARDS, SHOT_CARDS, cardDef, statFactor, offerCards as dealCards, type CardID, type CardLevels, type CardOffer } from './wavesCards';
-import { CRIT_DAMAGE_STEP, CRIT_STEP, DODGE_MAX, DODGE_STEP, EXECUTE_STEP, OVERLOAD, TURRET, REBIRTH, REGEN, REGEN_AFTER, VAMPIRE, BARRIER_SIZE, BREATHER, CHECKPOINT, DASH_COOLDOWN, MILESTONES, PERM_CAP_BASE, PERM_CAP_STEP, SHOCK, SHOCK_COOLDOWN, MAGNET, MAGNET_BASE, UPGRADES, UPGRADE_STEP, addCores, buildCards, headStartPowers, workshopFactor, loadProgress, runCores, saveBuild, waveCores, type CheckpointBuild, type UpgradeID, type Levels, type Milestone, type RunCores, type WavesProgress } from './wavesProgress';
+import { CRIT_DAMAGE_STEP, CRIT_STEP, DODGE_MAX, DODGE_STEP, EXECUTE_STEP, EXPLOSIVES_STEP, OVERLOAD, TURRET, REBIRTH, REGEN, REGEN_AFTER, VAMPIRE, BARRIER_SIZE, BREATHER, CHECKPOINT, DASH_COOLDOWN, MILESTONES, PERM_CAP_BASE, PERM_CAP_STEP, SHOCK, SHOCK_COOLDOWN, MAGNET, MAGNET_BASE, UPGRADES, UPGRADE_STEP, addCores, buildCards, headStartPowers, workshopFactor, loadProgress, runCores, saveBuild, waveCores, type CheckpointBuild, type UpgradeID, type Levels, type Milestone, type RunCores, type WavesProgress } from './wavesProgress';
 
 /** What the HUD shows of a run (HudLayer). */
 export interface WavesHud {
@@ -2351,6 +2351,7 @@ export class WavesRun {
     me.dodgeChance = Math.min(DODGE_MAX, card('dodge') + DODGE_STEP * lv.dodge);
     me.critMult = 2 + CRIT_DAMAGE_STEP * lv.critDamage;
     me.executeBonus = EXECUTE_STEP * lv.execute;
+    me.explosiveBoost = 1 + EXPLOSIVES_STEP * (lv.explosives ?? 0);
     if (this.overloadLeft > 0) me.fireBoost *= OVERLOAD.rate;
     me.reflectBlock = card('reflect');
     me.reaper = card('reaper');

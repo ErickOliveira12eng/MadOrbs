@@ -827,6 +827,8 @@ export const ko: Partial<Record<Key, string>> = {
   'up.critDamage.desc': "치명타의 피해가 늘어나요",
   'up.execute': "처형",
   'up.execute.desc': "체력이 25% 미만인 적에게 추가 피해를 줘요",
+  'up.explosives': '폭발물',
+  'up.explosives.desc': '수류탄과 화염병의 피해가 늘어나요',
   'up.regen': "재생",
   'up.regen.desc': "3초 동안 피해를 받지 않으면 매초 체력이 회복돼요",
   'up.dodge': "회피",

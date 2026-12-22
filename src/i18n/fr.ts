@@ -827,6 +827,8 @@ export const fr: Partial<Record<Key, string>> = {
   'up.critDamage.desc': "Les coups critiques infligent plus de dégâts",
   'up.execute': "Exécution",
   'up.execute.desc': "Tes tirs infligent des dégâts bonus aux ennemis sous 25 % de vie",
+  'up.explosives': 'Explosifs',
+  'up.explosives.desc': 'Tes grenades et cocktails Molotov font plus de dégâts',
   'up.regen': "Régénération",
   'up.regen.desc': "Après 3 s sans subir de dégâts, ta vie revient chaque seconde",
   'up.dodge': "Esquive",

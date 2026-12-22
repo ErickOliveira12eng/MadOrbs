@@ -55,6 +55,7 @@ import {
   CRIT_STEP,
   DODGE_STEP,
   EXECUTE_STEP,
+  EXPLOSIVES_STEP,
   OVERLOAD,
   CORE_BONUS,
   TURRET,
@@ -113,6 +114,7 @@ export const UPGRADE_ICON: Record<UpgradeID, IconName> = {
   turret: 'turret',
   startCard: 'cards',
   coreBonus: 'core',
+  explosives: 'flame',
 };
 
 /** The list's kinds, in order, each in its tab. */
@@ -202,6 +204,8 @@ export function upgradeValue(id: UpgradeID, level: number): string {
       return String(WAVES.lives + level);
     case 'grenades':
       return String(2 + level);
+    case 'explosives':
+      return `+${num(EXPLOSIVES_STEP * level * 100)}%`;
     case 'breather':
       return `${Math.round(BREATHER[level] * 100)}%`;
     case 'secondWind':

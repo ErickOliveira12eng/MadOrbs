@@ -827,6 +827,8 @@ export const ptPt: Partial<Record<Key, string>> = {
   'up.critDamage.desc': "Os acertos críticos causam mais dano",
   'up.execute': "Execução",
   'up.execute.desc': "Os teus tiros causam dano extra a inimigos abaixo de 25% da vida",
+  'up.explosives': 'Explosivos',
+  'up.explosives.desc': 'As tuas granadas e molotovs causam mais dano',
   'up.regen': "Regeneração",
   'up.regen.desc': "Depois de 3 s sem sofrer dano, a tua vida volta a cada segundo",
   'up.dodge': "Esquiva",

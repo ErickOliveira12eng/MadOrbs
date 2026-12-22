@@ -328,8 +328,11 @@ export class Player {
   /** The bonus of its own blows with `weaponID`: the main weapon's (mainBoost), the Bomber's grenades and molotovs. */
   boostFor(weaponID: number): number {
     if (this.weapon && weaponID === this.weapon.weaponID) return this.mainBoost;
-    return this.orbType === 'bomber' && (weaponID === WEAPON_GRENADE || weaponID === WEAPON_COCKTAIL_MOLOTOV) ? BOMBER_DAMAGE : 1;
+    if (weaponID !== WEAPON_GRENADE && weaponID !== WEAPON_COCKTAIL_MOLOTOV) return 1;
+    return this.explosiveBoost * (this.orbType === 'bomber' ? BOMBER_DAMAGE : 1);
   }
+  /** The Waves' Workshop's Explosives: its grenades' and molotovs' damage (1 elsewhere). */
+  explosiveBoost = 1;
   /** Its chance of a critical hit: the cards' and the Glass's. */
   get critOdds(): number {
     return this.critChance + (this.orbType === 'glass' ? GLASS_CRIT : 0);

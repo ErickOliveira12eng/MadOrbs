@@ -9625,3 +9625,10 @@ html.demo:not(.itch).next-ui #start.steam .lobby-side { grid-row: 1 / 3; }
 #start.steam .perf-line b { font-size: 22px; }
 #start.steam .lr-rival { margin-top: 6px; padding: 7px 12px; font-size: 13.5px; }
 #start.steam .lr-list > .lr-row:not(.head) { min-height: 28px; }
+/* (Attack has seven since Explosives, 22/12/2026: on short screens the tiles tighter, so the column fits unscrolled) */
+@media (max-height: 760px) {
+  .shopn-col { gap: 6px; }
+  .shopn-tile { padding: 6px 8px; row-gap: 2px; grid-template-rows: auto 20px; }
+  .shopn-tile > b { min-height: 2.2em; font-size: 13px; }
+  .shopn-tile .shopn-ico { width: 30px; height: 30px; }
+}

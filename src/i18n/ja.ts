@@ -827,6 +827,8 @@ export const ja: Partial<Record<Key, string>> = {
   'up.critDamage.desc': "クリティカルヒットのダメージが増える",
   'up.execute': "処刑",
   'up.execute.desc': "体力25%未満の敵への射撃ダメージが増える",
+  'up.explosives': '爆発物',
+  'up.explosives.desc': 'グレネードと火炎瓶のダメージが上がる',
   'up.regen': "再生",
   'up.regen.desc': "3秒間ダメージを受けないと、毎秒体力が回復する",
   'up.dodge': "回避",

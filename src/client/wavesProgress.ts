@@ -12,7 +12,7 @@ import { CARDS, type CardID, type CardLevels } from './wavesCards';
 export type UpgradeID =
   | 'life' | 'armor' | 'damage' | 'fire' | 'speed' | 'lives' | 'grenades' | 'luck' | 'drops' | 'breather' | 'secondWind' | 'cap' | 'dash' | 'barrier' | 'shock' | 'reroll' | 'magnet'
   // (the full game's, 13/12/2026: Upgrade.full)
-  | 'crit' | 'critDamage' | 'execute' | 'regen' | 'dodge' | 'vampire' | 'rebirth' | 'overload' | 'turret' | 'startCard' | 'coreBonus';
+  | 'crit' | 'critDamage' | 'execute' | 'regen' | 'dodge' | 'vampire' | 'rebirth' | 'overload' | 'turret' | 'startCard' | 'coreBonus' | 'explosives';
 
 /** The Workshop's kinds of upgrade (its list, src/menu/wavesModal.ts): the last three are in the other tab. */
 export type UpgradeGroup = 'attack' | 'defense' | 'survival' | 'abilities' | 'cards' | 'limits';
@@ -37,6 +37,8 @@ export const UPGRADES: Upgrade[] = [
   { id: 'damage', costs: [80, 150, 250, 400, 600], group: 'attack' },
   { id: 'fire', costs: [80, 150, 250, 400, 600], group: 'attack' },
   { id: 'grenades', costs: [100, 220, 400], group: 'attack' },
+  // The grenades' and molotovs' damage (Erick, 22/12/2026): EXPLOSIVES_STEP a level, whole (not halved as the other bonuses)
+  { id: 'explosives', costs: [100, 200, 340, 520, 750], group: 'attack' },
   { id: 'life', costs: [60, 120, 200, 320, 500], group: 'defense' },
   { id: 'armor', costs: [80, 150, 250, 400, 600], group: 'defense' },
   { id: 'lives', costs: [300, 600], group: 'defense' },
@@ -87,6 +89,11 @@ export const UPGRADES: Upgrade[] = [
 export const CRIT_STEP = 0.04;
 export const CRIT_DAMAGE_STEP = 0.15;
 export const EXECUTE_STEP = 0.05;
+/**
+ * Explosives: +10% a level on the player's grenades and molotovs (their blast, their fire, the Cluster's bomblets;
+ * Player.explosiveBoost), the whole of it, where the other damage bonuses reach them only by half (WAVES.grenadeBonus).
+ */
+export const EXPLOSIVES_STEP = 0.1;
 export const EXECUTE_BELOW = 0.25;
 export const REGEN = [0, 0.01, 0.015, 0.02, 0.025, 0.03];
 export const REGEN_AFTER = 3;
@@ -174,7 +181,7 @@ export const SECOND_WIND_LIFE = 0.5;
 
 export type Levels = Record<UpgradeID, number>;
 
-export const NO_LEVELS: Levels = { life: 0, armor: 0, damage: 0, fire: 0, speed: 0, lives: 0, grenades: 0, luck: 0, drops: 0, breather: 0, secondWind: 0, cap: 0, dash: 0, barrier: 0, shock: 0, reroll: 0, magnet: 0, crit: 0, critDamage: 0, execute: 0, regen: 0, dodge: 0, vampire: 0, rebirth: 0, overload: 0, turret: 0, startCard: 0, coreBonus: 0 };
+export const NO_LEVELS: Levels = { life: 0, armor: 0, damage: 0, fire: 0, speed: 0, lives: 0, grenades: 0, luck: 0, drops: 0, breather: 0, secondWind: 0, cap: 0, dash: 0, barrier: 0, shock: 0, reroll: 0, magnet: 0, crit: 0, critDamage: 0, execute: 0, regen: 0, dodge: 0, vampire: 0, rebirth: 0, overload: 0, turret: 0, startCard: 0, coreBonus: 0, explosives: 0 };
 
 /**
  * What only the Workshop gives. The run's limits: each permanent power-up of a run stops at

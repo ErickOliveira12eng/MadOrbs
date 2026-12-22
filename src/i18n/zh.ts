@@ -827,6 +827,8 @@ export const zh: Partial<Record<Key, string>> = {
   'up.critDamage.desc': "暴击造成更多伤害",
   'up.execute': "处决",
   'up.execute.desc': "对生命低于25%的敌人造成额外伤害",
+  'up.explosives': '爆炸物',
+  'up.explosives.desc': '你的手雷和燃烧瓶造成更多伤害',
   'up.regen': "再生",
   'up.regen.desc': "3秒未受伤后，每秒恢复生命",
   'up.dodge': "闪避",

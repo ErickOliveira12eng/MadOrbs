@@ -1258,6 +1258,8 @@ export const en = {
   'up.critDamage.desc': 'Critical hits do more damage',
   'up.execute': 'Execution',
   'up.execute.desc': 'Your shots do extra damage to enemies below 25% of their life',
+  'up.explosives': 'Explosives',
+  'up.explosives.desc': 'Your grenades and molotovs do more damage',
   'up.regen': 'Regeneration',
   'up.regen.desc': 'After 3 s without taking damage, your life comes back every second',
   'up.dodge': 'Dodge',

@@ -827,6 +827,8 @@ export const tr: Partial<Record<Key, string>> = {
   'up.critDamage.desc': "Kritik vuruşlar daha fazla hasar verir",
   'up.execute': "İnfaz",
   'up.execute.desc': "Atışların, canı %25’in altındaki düşmanlara ek hasar verir",
+  'up.explosives': 'Patlayıcılar',
+  'up.explosives.desc': 'Bombaların ve molotofların daha fazla hasar verir',
   'up.regen': "Yenilenme",
   'up.regen.desc': "3 sn hasar almadan geçince canın her saniye yenilenir",
   'up.dodge': "Kaçınma",
