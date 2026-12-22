@@ -99,6 +99,7 @@ if (DEMO) {
   $('smFeedback').addEventListener('click', () => openFeedback('menu'));
   $('demoFeedback').addEventListener('click', () => openFeedback('menu'));
   $('demoWish').addEventListener('click', () => wishlistClick('menu'));
+  $('smWish').addEventListener('click', () => wishlistClick('menu'));
   // (the admin page's Demo screen: who opened it, also who never played)
   demoOpened();
 }

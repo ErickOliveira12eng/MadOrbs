@@ -9602,3 +9602,20 @@ html.intro-pending .modal.intro-screen.noting { opacity: 1; transition: none; }
   text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
   pointer-events: none;
 }
+
+/* The demo's wishlist over PLAY, and the ranking up beside the logo in the card's place (Erick, 21/12/2026: ten rows or
+   so of the ranking showing); itch keeps its card, in the ranking's place */
+.sm-wish {
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  height: 50px; margin-bottom: 12px; border-radius: 14px; cursor: pointer;
+  border: 1px solid #8fd3ff; background: linear-gradient(180deg, #66c0f4 0%, #2a75bb 100%);
+  color: #0b1a2b; font: 800 17px var(--font-ui);
+  box-shadow: 0 6px 18px rgba(42, 117, 187, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  transition: filter 0.15s, transform 0.15s;
+}
+.sm-wish:hover { filter: brightness(1.08); transform: translateY(-1px); }
+.sm-wish:active { transform: translateY(1px); }
+.sm-wish .icon { width: 20px; height: 20px; }
+html.itch .sm-wish { display: none !important; }
+html.demo:not(.itch) #start .lobby-side > .demo-card { display: none; }
+html.demo:not(.itch).next-ui #start.steam .lobby-side { grid-row: 1 / 3; }
