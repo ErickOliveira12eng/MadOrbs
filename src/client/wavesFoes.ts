@@ -27,7 +27,7 @@ import { Vec3 } from '../sim/vec';
 
 export const FOES = {
   /** From this wave (past the demo's 20); `block` of the front bullets stopped (more with the wave's power, to `blockTop`); this many degrees a second. */
-  guard: { from: 21, block: 0.92, blockTop: 0.96, turn: 50, speed: 0.85, life: 2.3 },
+  guard: { from: 21, block: 0.95, blockTop: 0.98, turn: 40, speed: 0.85, life: 2.6 },
   /** Every `every` seconds (one of them hurt near it), a wave: `heal` of an ordinary enemy's life to each within `range` in sight. */
   healer: { from: 24, every: 2.4, heal: 0.4, range: 4.5, life: 1.3 },
   /**

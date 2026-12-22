@@ -597,9 +597,9 @@ export const FINAL = {
    * 1.8 bars and the 3:00 of wave 100.) 20/12/2026, Erick: three times as hard to bring down (`life`, was 2.4), a little
    * more damage (`damage` times the boss's) and its shock wave and orbital beams reaching further (`reach`); with the
    * bosses' bigger bar (WAVES.boss.life 2.4, was 1.6) and DEEP's ×1.4 on wave 50, 3.4 of it is three times the 2.4 before.
-   * 22/12/2026, Erick, a little easier: 3.0 (with the boss's 2.1 and DEEP's ×1.3 on wave 50).
+   * (22/12/2026: 3.0 for a moment with the rest eased, and back to 3.4 the same day, Erick: it stays as it was.)
    */
-  mid: { wave: 50, life: 3.0, defence: 0.7, cycle: 2, seconds: 120, damage: 1.2, reach: 1.4 },
+  mid: { wave: 50, life: 3.4, defence: 0.7, cycle: 2, seconds: 120, damage: 1.2, reach: 1.4 },
   /**
    * The Core shoots back (Erick, 13/12/2026: "with an ordinary Orb's damage, not a boss's, just to scare more"): a dual
    * machine gun whose bullets hit as an ordinary enemy of the wave (its attacks keep the boss's damage).
