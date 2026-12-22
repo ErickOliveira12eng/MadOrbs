@@ -1040,7 +1040,7 @@ export class WavesRun {
       const dy = h.y - p.currentCF.position.y;
       const d = Math.hypot(dx, dy);
       if (d >= h.radius + p.radius || d < 0.15) continue;
-      const pull = H.pull * TICK * (this.isBoss(p) ? H.boss : 1) * p.knockScale;
+      const pull = H.pull * TICK * (p !== this.final?.core && this.bossOrbs.some((b) => b.p === p) ? H.boss : p.knockScale);
       p.currentCF.vel.x += (dx / d) * pull;
       p.currentCF.vel.y += (dy / d) * pull;
     }
@@ -1955,6 +1955,9 @@ export class WavesRun {
     // back at every burst, it seemed to run away from the player)
     p.spreadScale = this.wave <= WAVES.boss.early.until ? WAVES.boss.early.spread : WAVES.boss.spread;
     p.recoilScale = 0;
+    // Nor pushed by the player's bullets (Erick, 22/12/2026: on wave 70 the volleys of the shot cards and the fire rate
+    // shoved it back almost off the screen, as if it fled); the Black Hole still pulls it (its own share, H.boss)
+    p.knockScale = 0;
     // (the Reaper card doesn't take it down at once: more damage below its share)
     p.executable = false;
     const bot = new BotController(p, 1, { primary: def.weapon, secondary: WEAPON_KNIVES });

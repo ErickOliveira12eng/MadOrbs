@@ -1678,7 +1678,7 @@ export class Game {
       if (!other || other === player || !other.isAlive) continue;
       if (this.isTeamGame && other.teamID === player.teamID) continue;
       if (!segmentToSphere(p1, p2.clone(), other.currentCF.position, other.radius)) continue;
-      other.currentCF.vel.addIn(dir.mul(1.5));
+      other.currentCF.vel.addIn(dir.mul(1.5 * other.knockScale));
       other.hitSV(WEAPON_SNIPER, player, damage, bonus, canCrit);
     }
     for (const crate of [...this.crates]) {

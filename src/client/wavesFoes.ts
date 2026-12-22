@@ -27,7 +27,7 @@ import { Vec3 } from '../sim/vec';
 
 export const FOES = {
   /** From this wave (past the demo's 20); `block` of the front bullets stopped (more with the wave's power, to `blockTop`); this many degrees a second. */
-  guard: { from: 21, block: 0.95, blockTop: 0.98, turn: 40, speed: 0.85, life: 2.6 },
+  guard: { from: 21, block: 0.92, blockTop: 0.96, turn: 50, speed: 0.85, life: 2.3 },
   /** Every `every` seconds (one of them hurt near it), a wave: `heal` of an ordinary enemy's life to each within `range` in sight. */
   healer: { from: 24, every: 2.4, heal: 0.4, range: 4.5, life: 1.3 },
   /**
@@ -36,7 +36,7 @@ export const FOES = {
    */
   leech: { from: 33, speed: 1.8, life: 0.45, radius: 0.22, reach: 0.12, fuse: 1.6, bite: 0.22, blast: 1.2 },
   /** From `from`: `life` ordinary enemies, a bot every `every` s while the player is within `range`, `most` of them up (no end to them: kill it). */
-  nest: { from: 27, life: 25, radius: 0.45, every: 3.2, first: 1.5, most: 4, range: 15 },
+  nest: { from: 27, life: 20, radius: 0.45, every: 3.2, first: 1.5, most: 4, range: 15 },
   /** From `from`: its drone shoots the player every `every` s within `range` in sight, `damage` a bullet (the bot's own bonuses), up to `spread` degrees off. */
   drone: { from: 30, life: 1.2, every: 1.3, first: 1.5, range: 8, damage: 0.1, spread: 5, at: { x: 0.27, y: -0.14, z: 0.58 } },
   /**

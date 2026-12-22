@@ -113,7 +113,7 @@ export const WAVES = {
   bossWave: { share: 0.6, fullFrom: 30 },
   // (`early`: the bosses up to wave 20, 10 and 20, aim a little worse and spread more, Erick 04/11/2026: a new player got
   // stuck on them; the weapon of each one: BOSSES)
-  boss: { radius: 0.45, damageScale: 0.22, aim: 0.3, spread: 0.35, life: 2.4, lifeEarly: 1.6, defence: 0.5, guard: { at30: 1.5, at40: 2, at50: 4, grow: 1.25 }, early: { until: 20, aim: 0.5, spread: 0.6 } },
+  boss: { radius: 0.45, damageScale: 0.22, aim: 0.3, spread: 0.35, life: 2.1, lifeEarly: 1.6, defence: 0.5, guard: { at30: 1.5, at40: 2, at50: 4, grow: 1.25 }, early: { until: 20, aim: 0.5, spread: 0.6 } },
   /** Bots that come with the boss and walk beside it. */
   escorts: 2,
   /**
@@ -212,10 +212,11 @@ const startScale = (n: number): number => 1 - (1 - START.scale) * Math.max(0, Ma
 /**
  * From wave 30 the enemies much tougher and somewhat stronger (Erick, 20/12/2026: "depois da onda 30 acho que tá muito
  * fraco, pode aumentar a def e vida deles; nas ondas avançadas quero deixar mais difícil no geral"): each wave past `from`
- * `life` more toughness (and `late` more again past `lateFrom`), and `hit` more damage. Wave 50 ×1.4 and ×1.12, wave 70
- * ×1.8 and ×1.24, wave 100 ×2.8 and ×1.42. The Waves only (the rhythm), not the Vesuvius's reinforcements.
+ * `life` more toughness (and `late` more again past `lateFrom`), and `hit` more damage. 22/12/2026, Erick: "um pouco mais
+ * fácil, não volta": from 2%, 2% and 0.6%. Wave 50 ×1.3 and ×1.1, wave 70 ×1.6 and ×1.2, wave 100 ×2.5 and ×1.35 (were
+ * ×1.4/×1.12, ×1.8/×1.24, ×2.8/×1.42). The Waves only (the rhythm), not the Vesuvius's reinforcements.
  */
-export const DEEP = { from: 30, life: 0.02, lateFrom: 70, late: 0.02, hit: 0.006 };
+export const DEEP = { from: 30, life: 0.015, lateFrom: 70, late: 0.015, hit: 0.005 };
 
 /** DEEP's toughness and damage factors on wave n. */
 export const deepLife = (n: number): number => 1 + DEEP.life * Math.max(0, n - DEEP.from) + DEEP.late * Math.max(0, n - DEEP.lateFrom);
@@ -596,8 +597,9 @@ export const FINAL = {
    * 1.8 bars and the 3:00 of wave 100.) 20/12/2026, Erick: three times as hard to bring down (`life`, was 2.4), a little
    * more damage (`damage` times the boss's) and its shock wave and orbital beams reaching further (`reach`); with the
    * bosses' bigger bar (WAVES.boss.life 2.4, was 1.6) and DEEP's ×1.4 on wave 50, 3.4 of it is three times the 2.4 before.
+   * 22/12/2026, Erick, a little easier: 3.0 (with the boss's 2.1 and DEEP's ×1.3 on wave 50).
    */
-  mid: { wave: 50, life: 3.4, defence: 0.7, cycle: 2, seconds: 120, damage: 1.2, reach: 1.4 },
+  mid: { wave: 50, life: 3.0, defence: 0.7, cycle: 2, seconds: 120, damage: 1.2, reach: 1.4 },
   /**
    * The Core shoots back (Erick, 13/12/2026: "with an ordinary Orb's damage, not a boss's, just to scare more"): a dual
    * machine gun whose bullets hit as an ordinary enemy of the wave (its attacks keep the boss's damage).
@@ -606,7 +608,7 @@ export const FINAL = {
 };
 
 /**
- * A boss's life (WAVES.boss): `life` (2.4 since 20/12/2026, Erick: "tá muito fácil matar chefão"; was 1.6) past the
+ * A boss's life (WAVES.boss): `life` (2.1 since 22/12/2026, a little easier; 2.4 from 20/12/2026, Erick: "tá muito fácil matar chefão"; was 1.6) past the
  * demo's waves, `lifeEarly` up to wave 20 (the demo's two bosses as they were tuned).
  */
 export const bossLife = (n: number): number => (n <= WAVES.boss.early.until ? WAVES.boss.lifeEarly : WAVES.boss.life);
