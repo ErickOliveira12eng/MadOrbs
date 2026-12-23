@@ -1386,10 +1386,12 @@ export class WavesRun {
     if (traits.includes('sniper')) bots[i].aimScale = strength.aim;
     // The Horde: they shoot only once near the player (HORDE.fireRange)
     if (this.ctx.horde) bots[i].fireRange = HORDE.fireRange;
-    // Some come right at the player, the snipers keep their distance (WAVES.rushShare)
-    const keeps = traits.includes('sniper') || loadout.primary === WEAPON_SNIPER;
-    bots[i].rush = !keeps && (traits.includes('brute') || traits.includes('fast') || Math.random() < (this.ctx.horde ? HORDE.swarm.rush : WAVES.rushShare));
-    bots[i].holdGround = traits.includes('tank') || foe === 'guard';
+    // They come at the player and never back off; only the marksmen keep their distance (WAVES.rushShare)
+    const keeps = traits.includes('sniper') || loadout.primary === WEAPON_SNIPER || loadout.primary === WEAPON_PHOTON_RIFLE;
+    bots[i].rush = !keeps && (!this.ctx.horde || traits.includes('brute') || traits.includes('fast') || Math.random() < HORDE.swarm.rush);
+    // (not all of them on top of him: some stop a little farther)
+    if (bots[i].rush && !this.ctx.horde && !traits.includes('brute') && !traits.includes('fast') && Math.random() >= WAVES.rushShare) bots[i].rushGap = Math.random() * WAVES.rushGap;
+    bots[i].holdGround = !keeps;
     if (escort) {
       bots[i].escort = escort.of;
       bots[i].escortSide = escort.side;

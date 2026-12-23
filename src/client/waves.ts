@@ -126,6 +126,12 @@ export const WAVES = {
    */
   rushShare: 0.4,
   /**
+   * The others come too, since 23/12/2026 (Erick: "they back off when I shoot, they have to come at me"; only the marksmen,
+   * the sniper and the photon rifle and the sharpshooter elites, keep their distance): each stops up to this many cells
+   * farther than those, and none of them ever backs off.
+   */
+  rushGap: 1.7,
+  /**
    * Picking whom to shoot, the player's Shadow and risen ones count this many times farther than they are
    * (BotController.huntBias; Erick, 01/11/2026: a little more on the player, not ignoring them).
    */

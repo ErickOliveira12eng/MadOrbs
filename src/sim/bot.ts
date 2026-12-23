@@ -16,7 +16,7 @@ import {
 } from './constants';
 import { RETIRED_SKINS } from './constants';
 import { isWeaponEnabled } from './gameVar';
-import { emptyInput } from './input';
+import { emptyInput, type PlayerInput } from './input';
 
 /**
  * The bots' aim error with the testers' new simulation (src/sim/hooks.ts; Erick, 27/11/2026: a worse aim and less
@@ -24,6 +24,13 @@ import { emptyInput } from './input';
  * pilot (tools/waves-sim.ts, TAKEN), today 37 blows a minute of 2.7 points, the new guns with today's aim 43 of 2.4.
  */
 const NEXT_AIM = 1.2;
+/**
+ * How a bot's aim turns (Erick, 23/12/2026: it snapped to a new target within a tick, as an aimbot; "a person who aims very
+ * fast"): it follows the target's own movement and closes what is left at `gain` of it a second, never past `top` radians a
+ * second (`slow` for a bot with no skill at all, `top` for the best), getting there at `accel`. Half a turn takes the best
+ * about 0.3 s. It shoots only once within `fire` of where it aims, and lets a grenade go within `toss`.
+ */
+export const BOT_AIM = { slow: 9, top: 14, gain: 16, accel: 170, fire: 0.3, toss: 0.12, tossWait: 0.6, memory: 0.8 };
 import { CRATE_RADIUS } from './crate';
 import type { Game } from './game';
 import type { Player, SkinInfo } from './player';
@@ -103,6 +110,9 @@ export function findPath(game: Game, from: Vec3, to: Vec3): Vec3[] {
 /** How far a pouncing bot shoots, whatever its weapon (cells: about what the player's screen shows). */
 const POUNCE_REACH = 9;
 
+/** From angle `b` to angle `a`, the short way round. */
+const angleDiff = (a: number, b: number): number => Math.atan2(Math.sin(a - b), Math.cos(a - b));
+
 export class BotController {
   readonly player: Player;
   private path: Vec3[] = [];
@@ -151,16 +161,24 @@ export class BotController {
   rush = false;
   /** Never backs off from the target it fights (the waves' bosses and tanks, Erick 20/12/2026: they went back as they shot). */
   holdGround = false;
+  /** A rusher stops this much farther from its target than its weapon asks (the waves: not all of them on top of him). */
+  rushGap = 0;
   /** Stands where it is, aiming and shooting as usual (the waves' bosses, while an attack of theirs winds up). */
   still = false;
   /** Seconds left of a pounce (see `pounce`). */
   private eager = 0;
   /**
-   * Turns its aim at most this fast (radians a second) instead of snapping to the target (the standing Orbs of the waves,
-   * the towers and the Core: Erick, 15/12/2026). 0: as before.
+   * Turns its aim at most this fast (radians a second), slower than an ordinary bot (BOT_AIM): the standing Orbs of the
+   * waves, the towers and the Core (Erick, 15/12/2026). 0: as BOT_AIM says.
    */
   aimTurn = 0;
   private aimAngle: number | null = null;
+  private aimSpeed = 0;
+  /** Where it last saw its target, and for how long it goes on aiming there (BOT_AIM.memory). */
+  private lastSeen = new Vec3();
+  private lastSeenTime = 0;
+  /** A grenade or a molotov about to be thrown at this one, once the aim is there. */
+  private toss: { kind: 'grenade' | 'molotov'; at: Player; left: number } | null = null;
   /** Keeps its secondary in hand and never uses it (the waves' nuke bot: the run sets its nuke off itself). */
   holdMelee = false;
   /**
@@ -256,6 +274,10 @@ export class BotController {
         }
       }
       this.path = [];
+      this.aimAngle = null;
+      this.aimSpeed = 0;
+      this.lastSeenTime = 0;
+      this.toss = null;
       return;
     }
 
@@ -268,7 +290,8 @@ export class BotController {
       if (!o || o === p || !o.isAlive) continue;
       if (game.isTeamGame && o.teamID === p.teamID) continue;
       const d = distance(pos, o.currentCF.position);
-      const score = o === this.hunt ? d : d * this.huntBias;
+      // (the one it is on counts a little closer: two about as far, it went from one to the other and back)
+      const score = (o === this.hunt ? d : d * this.huntBias) * (o === this.lastTarget ? 0.85 : 1);
       if (d > 14 || score >= bestScore) continue;
       const n = new Vec3();
       if (game.map.rayTest(pos.clone(), o.currentCF.position.clone(), n)) continue;
@@ -336,7 +359,7 @@ export class BotController {
             ? 3.5
             : weapon === WEAPON_SNIPER
               ? 4
-              : 1.8
+              : 1.8 + this.rushGap
         : close
           ? 2.5
           : weapon === WEAPON_SNIPER
@@ -443,21 +466,23 @@ export class BotController {
       const weapon = p.weapon?.weaponID ?? 0;
       const reach = !this.fireRange ? Infinity : weapon === WEAPON_PHOTON_RIFLE || weapon === WEAPON_SNIPER || weapon === WEAPON_BAZOOKA ? this.fireRange.far : this.fireRange.near;
       const inRange = best < reach && (weapon === WEAPON_SHOTGUN ? best < 5 : weapon === WEAPON_FLAME_THROWER ? best < 4.5 : true);
-      if (this.reaction <= 0 && (inRange || eager)) {
+      this.lastSeen.copy(target.currentCF.position);
+      this.lastSeenTime = BOT_AIM.memory;
+      if (this.reaction <= 0 && (inRange || eager) && this.offAim(pos, input.mousePosOnMap) < BOT_AIM.fire) {
         this.shootHold = 0.3;
       }
       // Occasional grenade / molotov / secondary
-      if (best > 3 && best < 7 && Math.random() < 0.004) input.throwGrenadePressed = true;
-      if (best > 2 && best < 6 && Math.random() < 0.002 * this.molotovRate) input.throwMolotovPressed = true;
-      // The waves (huntBias): the thrown ones at the one it hunts whenever he is in sight and in reach, whoever it shoots
-      // (Erick, 01/11/2026: what hits from afar must keep the player on the move)
-      const prey = this.hunt;
-      if ((input.throwGrenadePressed || input.throwMolotovPressed) && this.huntBias > 1 && prey?.isAlive && prey !== target) {
-        const dp = distance(pos, prey.currentCF.position);
-        if (dp > 2 && dp < 7 && !game.map.rayTest(pos.clone(), prey.currentCF.position.clone(), new Vec3())) {
-          input.mousePosOnMap = prey.currentCF.position.add(this.aimError);
-          input.mousePosOnMap.z = 0;
+      const kind = best > 3 && best < 7 && Math.random() < 0.004 ? 'grenade' : best > 2 && best < 6 && Math.random() < 0.002 * this.molotovRate ? 'molotov' : null;
+      if (kind && !this.toss) {
+        // The waves (huntBias): the thrown ones at the one it hunts whenever he is in sight and in reach, whoever it shoots
+        // (Erick, 01/11/2026: what hits from afar must keep the player on the move)
+        const prey = this.hunt;
+        let at = target;
+        if (this.huntBias > 1 && prey?.isAlive && prey !== target) {
+          const dp = distance(pos, prey.currentCF.position);
+          if (dp > 2 && dp < 7 && !game.map.rayTest(pos.clone(), prey.currentCF.position.clone(), new Vec3())) at = prey;
         }
+        this.toss = { kind, at, left: BOT_AIM.tossWait };
       }
       const melee = this.holdMelee ? undefined : p.meleeWeapon?.weaponID;
       if (melee === WEAPON_KNIVES && best < 1.1) input.melee = true;
@@ -466,26 +491,31 @@ export class BotController {
     } else if (this.aimTurn > 0 && this.hunt?.isAlive) {
       // A standing Orb with nobody in sight: it keeps turning to the one it hunts
       input.mousePosOnMap = new Vec3(this.hunt.currentCF.position.x, this.hunt.currentCF.position.y, 0);
+    } else if (this.lastSeenTime > 0) {
+      // Just out of sight (a corner): still aiming where it was
+      this.lastSeenTime -= delay;
+      input.mousePosOnMap = new Vec3(this.lastSeen.x, this.lastSeen.y, 0);
     } else {
       // Look where we go
       const look = moveTo ? moveTo.sub(pos).normalizeIn().mul(3).add(pos) : pos.add(new Vec3(0, 3, 0));
       input.mousePosOnMap = new Vec3(look.x, look.y, 0);
     }
-    if (this.aimTurn > 0) {
-      const dx = input.mousePosOnMap.x - pos.x;
-      const dy = input.mousePosOnMap.y - pos.y;
-      const want = Math.atan2(dy, dx);
-      const dist = Math.max(1, Math.hypot(dx, dy));
-      if (this.aimAngle === null) this.aimAngle = want;
+    // About to throw: the aim goes to that one first, and the throw leaves once it is there
+    if (this.toss) {
+      const t = this.toss;
+      t.left -= delay;
+      if (t.left <= 0 || !t.at.isAlive) this.toss = null;
       else {
-        let diff = want - this.aimAngle;
-        while (diff > Math.PI) diff -= 2 * Math.PI;
-        while (diff < -Math.PI) diff += 2 * Math.PI;
-        const step = this.aimTurn * delay;
-        this.aimAngle += Math.max(-step, Math.min(step, diff));
+        input.mousePosOnMap = t.at.currentCF.position.add(this.aimError);
+        input.mousePosOnMap.z = 0;
+        if (this.offAim(pos, input.mousePosOnMap) < BOT_AIM.toss) {
+          if (t.kind === 'grenade') input.throwGrenadePressed = true;
+          else input.throwMolotovPressed = true;
+          this.toss = null;
+        }
       }
-      input.mousePosOnMap = new Vec3(pos.x + Math.cos(this.aimAngle) * dist, pos.y + Math.sin(this.aimAngle) * dist, 0);
     }
+    this.turnAim(input, target, delay);
     if (this.shootHold > 0) {
       this.shootHold -= delay;
       input.shoot = true;
@@ -493,6 +523,47 @@ export class BotController {
     }
     this.wasShooting = input.shoot;
     input.camPosZ = p.weapon?.weaponID === WEAPON_SNIPER ? 10 : 7;
+  }
+
+  /** How far its aim is from pointing at `at`, in radians (none when it hasn't aimed yet). */
+  private offAim(pos: Vec3, at: Vec3): number {
+    return this.aimAngle === null ? 0 : Math.abs(angleDiff(Math.atan2(at.y - pos.y, at.x - pos.x), this.aimAngle));
+  }
+
+  /** The aim turned towards where `input` points, at a person's speed (BOT_AIM), and `input` pointing there. */
+  private turnAim(input: PlayerInput, target: Player | null, delay: number): void {
+    const { position: pos, vel } = this.player.currentCF;
+    const dx = input.mousePosOnMap.x - pos.x;
+    const dy = input.mousePosOnMap.y - pos.y;
+    const want = Math.atan2(dy, dx);
+    // (never right on the Orb itself: it would roll past the point and look the other way)
+    const dist = Math.max(1, Math.hypot(dx, dy));
+    if (this.aimAngle === null) this.aimAngle = want;
+    else {
+      const diff = angleDiff(want, this.aimAngle);
+      if (this.aimTurn > 0) {
+        const step = this.aimTurn * delay;
+        this.aimAngle += Math.max(-step, Math.min(step, diff));
+      } else {
+        // How fast the target goes round it: the hand goes along with it, on it and not ahead (`diff` already has this
+        // tick's part)
+        let round = 0;
+        if (target) {
+          const rx = target.currentCF.position.x - pos.x;
+          const ry = target.currentCF.position.y - pos.y;
+          const v = target.currentCF.vel;
+          round = (rx * (v.y - vel.y) - ry * (v.x - vel.x)) / Math.max(0.5, rx * rx + ry * ry);
+        }
+        const top = BOT_AIM.slow + (BOT_AIM.top - BOT_AIM.slow) * Math.min(1, this.skill);
+        const speed = Math.max(-top, Math.min(top, round + (diff - round * delay) * BOT_AIM.gain));
+        const change = BOT_AIM.accel * delay;
+        // (slowing down into the target is free: it never swings past it)
+        const braking = Math.sign(speed) === Math.sign(this.aimSpeed) && Math.abs(speed) < Math.abs(this.aimSpeed);
+        this.aimSpeed = braking ? speed : this.aimSpeed + Math.max(-change, Math.min(change, speed - this.aimSpeed));
+        this.aimAngle += this.aimSpeed * delay;
+      }
+    }
+    input.mousePosOnMap = new Vec3(pos.x + Math.cos(this.aimAngle) * dist, pos.y + Math.sin(this.aimAngle) * dist, 0);
   }
 
   /** The most open of eight directions (free cells along it), a little at random; length 1. */
