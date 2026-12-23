@@ -42,6 +42,21 @@ export function powerIcon(kind: PowerKind): HTMLCanvasElement {
   return c;
 }
 
+/** Only the white symbol of `kind`, dark-edged, no disc (128 x 128): painted on the lid of the Thief's crate. */
+export function powerSymbol(kind: PowerKind): HTMLCanvasElement {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d', { willReadFrequently: true })!;
+  g.fillStyle = '#fff';
+  g.strokeStyle = '#fff';
+  g.lineCap = 'round';
+  g.lineJoin = 'round';
+  g.shadowColor = 'rgba(0,0,0,0.85)';
+  g.shadowBlur = 7;
+  symbol(g, kind);
+  return c;
+}
+
 /** The icon as an image address, for the HUD. */
 export function powerIconUrl(kind: PowerKind): string {
   let url = urls.get(kind);

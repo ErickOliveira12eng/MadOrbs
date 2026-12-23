@@ -9,7 +9,7 @@
 import * as THREE from 'three';
 import type { OrbType } from '../../sim/orbTypes';
 import type { FoeKind } from '../../sim/player';
-import { powerIcon } from '../powerIcons';
+import { powerSymbol } from '../powerIcons';
 import { POWERS, type PowerKind } from '../waves';
 
 /** The Orb's radius, and how far above its surface the cloth sits. */
@@ -658,7 +658,7 @@ export function makeDroneRig(): Gear {
 
 /**
  * The Thief's (a Waves enemy that runs away with a crate): a black mask with two white eyes in front, and on its back a
- * crate held by two straps, in the colour of the power-up it holds (`kind`), whose icon is on its lid, always upright.
+ * crate held by two straps, in the colour of the power-up it holds (`kind`), whose symbol is painted on its lid.
  */
 export function makeLoot(kind: PowerKind): Gear {
   const k = kit();
@@ -699,12 +699,12 @@ export function makeLoot(kind: PowerKind): Gear {
     part(plank, S * 1.03, S * 0.25, S * 0.62, 0, i * S * 0.29, 0);
   }
   for (const x of [-1, 1]) for (const y of [-1, 1]) part(bright, S * 0.2, S * 0.2, S * 0.88, x * S * 0.43, y * S * 0.43, 0);
-  const icon = new THREE.CanvasTexture(powerIcon(kind));
-  const label = new THREE.SpriteMaterial({ map: icon, transparent: true, depthWrite: false });
-  const lid = new THREE.Sprite(label);
-  lid.scale.setScalar(S * 1.12);
-  lid.position.set(0, 0, S * 0.62);
-  crate.add(lid);
+  // (painted flat on the lid, between the corners: Erick didn't like an icon floating over it)
+  const icon = new THREE.CanvasTexture(powerSymbol(kind));
+  icon.anisotropy = 4;
+  const paint = new THREE.MeshBasicMaterial({ map: icon, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  const lid = k.mesh(new THREE.PlaneGeometry(S * 1.02, S * 1.02), paint, crate);
+  lid.position.z = S * 0.425;
   const glow = k.mesh(new THREE.CircleGeometry(S * 1.15, 24), halo);
   glow.position.set(0, -R * 0.72, -R * 0.6);
   const done = k.done((time, speed) => {
@@ -718,7 +718,7 @@ export function makeLoot(kind: PowerKind): Gear {
     dispose() {
       done.dispose();
       icon.dispose();
-      label.dispose();
+      paint.dispose();
     },
   };
 }
