@@ -521,7 +521,11 @@ export class WavesRenderer {
   crateHit(crateID: number, x: number, y: number, broken: boolean): void {
     const view = this.crates.get(crateID);
     if (view) view.shake = 0.18;
-    if (!broken) return;
+    if (broken) this.crateBurst(x, y);
+  }
+
+  /** A crate's splinters flying apart. */
+  crateBurst(x: number, y: number): void {
     for (let i = 0; i < 14; i++) {
       const mesh = new THREE.Mesh(this.splinterGeometry, this.splinterMaterial);
       mesh.position.set(x + (Math.random() - 0.5) * 0.4, y + (Math.random() - 0.5) * 0.4, 0.1 + Math.random() * 0.4);

@@ -4944,6 +4944,11 @@
   animation: h-fuse 0.5s ease-in-out infinite alternate;
 }
 
+/* (the Thief's seconds before it is gone: its crate's blue) */
+.h-fuse.loot {
+  color: #7cc4ff;
+  text-shadow: 0 0 10px rgba(63, 155, 255, 0.8), 0 2px 0 rgba(0, 0, 0, 0.8);
+}
 @keyframes h-fuse {
   to {
     transform: translateX(-50%) scale(1.18);

@@ -22,7 +22,7 @@ import { hordeIsBest, loadHorde, runEssence, saveHordeRun, type HordeProgress, t
 import { EnergyRenderer, type FloorEnergy } from './render/energyRenderer';
 import { HordeArms } from './hordeArms';
 import { ascensionWon, type Ascension } from './ascension';
-import { FOES, FOE_SKIN, FOE_TINT, WaveFoes, foePower, planFoes, rollFoe, type FoePlan } from './wavesFoes';
+import { FOES, FOE_SKIN, FOE_TINT, WaveFoes, foePower, planFoes, rollFoe, rollThief, type FoePlan } from './wavesFoes';
 import { HordeArmsRenderer } from './render/hordeArmsRenderer';
 import type { CrateTier } from '../sim/crate';
 
@@ -420,6 +420,8 @@ export class WavesRun {
   /** This wave's special enemies (wavesFoes.ts planFoes), and its Nests: the bot numbers that are one. */
   private foePlan: FoePlan | null = null;
   private readonly nestSlots = new Set<number>();
+  /** The bot number that is this wave's Thief (-1: none). */
+  private thiefSlot = -1;
   /** The mini-bosses standing (MINI), each with its wave and its one attack; the slot of the wave's bots that is one. */
   private minis: { p: Player; wave: number; moves: BossMoves; marks: VesuviusRenderer }[] = [];
   private miniSlot = -1;
@@ -500,6 +502,14 @@ export class WavesRun {
         pop: (at) => {
           this.renderer.blastRing(at.x, at.y, 0.8, 'ice');
           this.ctx.onRise(at, true);
+        },
+        onScreen: (at) => ctx.onScreen(at),
+        thiefSeen: (seconds) => ctx.onWaveEvent?.('thief', { s: seconds }),
+        thiefGone: (p) => {
+          ctx.onRise(p.currentCF.position.clone(), true);
+          this.remove(p);
+          track('wave_thief', { wave: this.wave, caught: false });
+          ctx.onWaveEvent?.('thief.gone');
         },
       });
       this.events = new WaveEvents({
@@ -1149,6 +1159,13 @@ export class WavesRun {
       while (this.nukeSlots.has(slot) || slot === this.miniSlot || this.nestSlots.has(slot)) slot++;
       this.nestSlots.add(slot);
     }
+    // Its Thief, maybe: one of its bots, neither its first ones nor its last
+    this.thiefSlot = -1;
+    if (this.foes && this.leveling && !this.finalWave && rollThief(this.wave, this.spec.boss)) {
+      let slot = Math.floor(this.spec.total * (0.2 + 0.4 * Math.random()));
+      while (this.nukeSlots.has(slot) || slot === this.miniSlot || this.nestSlots.has(slot)) slot++;
+      this.thiefSlot = slot;
+    }
     this.spawnWait = 0.5;
     this.bossPending = this.spec.boss || bossLate;
     if (this.spec.boss) this.bossesUp.push(this.wave);
@@ -1167,7 +1184,7 @@ export class WavesRun {
 
   /**
    * Whether `p` holds the wave back (in it: inWave). Never a Nest nor its bots (Erick, 20/12/2026: a Nest left standing,
-   * or its bots, must not keep the next wave from coming; they stay into it).
+   * or its bots, must not keep the next wave from coming; they stay into it), nor a Thief (it runs from him).
    */
   /** A giant or a medium one fell at `at`: its pieces of the next form, each its own way (up on the next tick). */
   private split(at: Vec3, form: number): void {
@@ -1177,7 +1194,7 @@ export class WavesRun {
   }
 
   private holding(p: Player): boolean {
-    return inWave(p) && p.foe !== 'nest' && !this.foes?.isBrood(p);
+    return inWave(p) && p.foe !== 'nest' && p.foe !== 'thief' && !this.foes?.isBrood(p);
   }
 
   private updateFight(): void {
@@ -1271,7 +1288,7 @@ export class WavesRun {
     const kami = !escort && !at && !nuke && !mini && this.events?.mod === 'kamikaze' && Math.random() < WAVE_MODS.kamikaze.share;
     // One of the special enemies (wavesFoes.ts): never in a Swarm's nor a Giants' wave (their forms)
     const plain = !escort && !at && !nuke && !mini && !kami && split === undefined && this.events?.mod !== 'swarm' && this.events?.mod !== 'giant';
-    const foe = !this.foes || !plain ? null : (this.forcedFoe ?? (this.nestSlots.has(this.waveSpawns) ? 'nest' : rollFoe(this.foePlan, (k) => this.foes!.up(k))));
+    const foe = !this.foes || !plain ? null : (this.forcedFoe ?? (this.waveSpawns === this.thiefSlot ? 'thief' : this.nestSlots.has(this.waveSpawns) ? 'nest' : rollFoe(this.foePlan, (k) => this.foes!.up(k))));
     // (the Dasher comes in close: a gun for close up, never a sniper's, a photon rifle nor fire; Erick, 21/12/2026)
     const pool = foe === 'dasher' ? DASHER_GUNS : this.spec.weapons;
     const loadout = { primary: pool[Math.floor(Math.random() * pool.length)], secondary: nuke ? WEAPON_NUCLEAR : WEAPON_KNIVES };
@@ -1294,6 +1311,8 @@ export class WavesRun {
     }
     // (one of a Nest's bots no more: its Orb is another bot now)
     this.foes?.dropBrood(p);
+    // (a fallen Thief's Orb taken again before its fall was counted: its crate all the same)
+    if (this.foes?.dropThief(p) && !p.isAlive && p.currentCF.position.x > -900) this.thiefCaught(p.currentCF.position.clone());
     // (a Summoner's: no energy when it falls)
     if (at && split === undefined) this.summoned.add(p.playerID);
     else this.summoned.delete(p.playerID);
@@ -1470,6 +1489,15 @@ export class WavesRun {
       } else if (foe === 'bubble') {
         p.lifeMax = FOES.bubble.life * power;
         bots[i].rush = true;
+      } else if (foe === 'thief') {
+        // No gun; a little faster than the player, and a share of his speed bonus (as the Leech)
+        p.lifeMax = FOES.thief.life * power;
+        p.speedBoost = FOES.thief.speed * (1 + CHASE_FOLLOW * Math.max(0, this.ctx.me.speedBoost - 1));
+        p.lifePackChance = 0;
+        p.weaponDropChance = 0;
+        bots[i].rush = true;
+        bots[i].holdMelee = true;
+        bots[i].huntBias = Infinity;
       } else {
         p.lifeMax = FOES.nest.life * power;
         p.pointScale = p.lifeMax;
@@ -1523,7 +1551,7 @@ export class WavesRun {
     }
     // The nuke bot: no gun at all, only the nuke on its Orb (Erick, 01/11/2026: its chain gun's recoil pushed it back;
     // its one aim is to follow the player and blow up)
-    if (nuke || kami || foe === 'nest' || foe === 'leech') p.weapon = null;
+    if (nuke || kami || foe === 'nest' || foe === 'leech' || foe === 'thief') p.weapon = null;
     if (foe) this.foes!.join(p, foe, foePower(this.wave + (this.ctx.ascension?.foesAhead ?? 0)));
     // The Ascension: quicker enemies, and none of them leaves a life pack
     if (this.ctx.ascension && !this.ctx.horde && !this.script) {
@@ -2112,6 +2140,13 @@ export class WavesRun {
     this.ctx.onCrateReward?.(tier, what);
   }
 
+  /** The Thief fell at `at`: its crate breaks there, a rare one's reward. */
+  private thiefCaught(at: Vec3): void {
+    track('wave_thief', { wave: this.wave, caught: true });
+    this.renderer.crateBurst(at.x, at.y);
+    this.crateReward(1, at);
+  }
+
   /** A crate was hit (the game's 'crate' event): it shakes; broken, it drops a power-up. */
   onCrate(crateID: number, position: Vec3, broken: boolean): void {
     this.renderer.crateHit(crateID, position.x, position.y, broken);
@@ -2521,6 +2556,7 @@ export class WavesRun {
     const fallen = game.players[victimID];
     // A Nest's bot: no kill for the player (no Cores from them, Erick 20/12/2026: else standing by a Nest paid forever)
     if (fallen && this.foes?.dropBrood(fallen) && fromID === me.playerID) me.kills = Math.max(0, me.kills - 1);
+    if (fallen && this.foes?.dropThief(fallen) && !this.over) this.thiefCaught(position);
     // (the Swarm's smallest: a third of them, there are three times as many)
     // (its Orb up again already as another one: its pieces went then, spawnBot)
     const form = fallen?.isAlive ? undefined : this.forms.get(victimID);

@@ -49,6 +49,8 @@ export function makeGear(type: OrbType | FoeKind): Gear | null {
       return makeDroneRig();
     case 'bubble':
       return makeBubble();
+    case 'thief':
+      return makeLoot();
     case 'soldier':
       return makeHeadband();
     case 'bomber':
@@ -649,6 +651,58 @@ export function makeDroneRig(): Gear {
     ship.position.z = 0.58 - R + 0.025 * Math.sin(time * 3.2);
     ship.rotation.z = 0.15 * Math.sin(time * 1.3);
     light.color.setHex(Math.sin(time * 9) > 0 ? 0xffd23a : 0x6a4a10);
+  });
+}
+
+/**
+ * The Thief's (a Waves enemy that runs away with a crate): a black mask with two white eyes in front, and on its back a
+ * rare crate, blue planks and bright corners as the ones on the floor (wavesRenderer.ts CRATE_LOOK), held by two straps.
+ */
+export function makeLoot(): Gear {
+  const k = kit();
+  const black = k.lambert(0x0c0c10);
+  const eye = k.glow(0xffffff);
+  const plank = k.lambert(0x3b74bd);
+  const dark = k.lambert(0x173055);
+  const bright = k.lambert(0xbfe4ff);
+  const strap = k.lambert(0x5b3b22);
+  const halo = k.glow(0x3f9bff, 0.3) as THREE.MeshBasicMaterial;
+  // (the mask: a band around the front, the knot's two ends behind the sides)
+  k.patch(R * 1.03, Math.PI / 2, 2.5, 0.62, 1.12, black);
+  const ball = k.geo(new THREE.SphereGeometry(1, 12, 8));
+  for (const side of [-1, 1]) {
+    const e = new THREE.Mesh(ball, eye);
+    e.scale.set(0.04, 0.026, 0.026);
+    e.position.copy(onSphere(R * 1.03, Math.PI / 2 - side * 0.36, 0.86));
+    e.rotation.z = side * -0.3;
+    k.group.add(e);
+    k.patch(R * 1.04, -Math.PI / 2 + side * 1.15, 0.18, 0.1, 1.5, strap);
+  }
+  // (the crate, a little over the top and out at the back)
+  const box = k.geo(new THREE.BoxGeometry(1, 1, 1));
+  const crate = new THREE.Group();
+  crate.position.set(0, -R * 0.72, R * 0.78);
+  k.group.add(crate);
+  const S = 0.27;
+  const part = (m: THREE.Material, w: number, d: number, h: number, x: number, y: number, z: number) => {
+    const b = new THREE.Mesh(box, m);
+    b.scale.set(w, d, h);
+    b.position.set(x, y, z);
+    crate.add(b);
+  };
+  part(dark, S, S, S * 0.8, 0, 0, 0);
+  for (const i of [-1, 0, 1]) {
+    part(plank, S * 0.86, S * 0.25, S * 0.84, 0, i * S * 0.29, 0);
+    part(plank, S * 1.03, S * 0.25, S * 0.62, 0, i * S * 0.29, 0);
+  }
+  for (const x of [-1, 1]) for (const y of [-1, 1]) part(bright, S * 0.2, S * 0.2, S * 0.88, x * S * 0.43, y * S * 0.43, 0);
+  const glow = k.mesh(new THREE.CircleGeometry(S * 1.15, 24), halo);
+  glow.position.set(0, -R * 0.72, -R * 0.6);
+  return k.done((time, speed) => {
+    // (it bounces on its back as it runs)
+    crate.rotation.z = 0.1 * speed * Math.sin(time * 14);
+    crate.position.z = R * 0.78 + 0.012 * speed * Math.abs(Math.sin(time * 14));
+    halo.opacity = 0.25 + 0.15 * Math.sin(time * 5);
   });
 }
 

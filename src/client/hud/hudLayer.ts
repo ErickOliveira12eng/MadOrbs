@@ -1871,6 +1871,18 @@ ${arrowSvg()}
           ctx.stroke();
           continue;
         }
+        // The Waves' Thief: always too, blinking in its crate's blue (the player goes after it round the corners)
+        if (p.foe === 'thief') {
+          const on = Math.sin(performance.now() / 90) > 0;
+          ctx.fillStyle = on ? '#5fb4ff' : '#ffffff';
+          ctx.strokeStyle = 'rgba(6, 20, 44, 0.95)';
+          ctx.lineWidth = 1.4 * s;
+          ctx.beginPath();
+          ctx.arc(X(pos.x), Y(pos.y), 4.6 * s, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          continue;
+        }
         // Enemies only show while they shoot (Player::firedShowDelay), fading out
         if (p.firedShowDelay <= 0) continue;
         const a = Math.min(1, p.firedShowDelay * 0.5);
@@ -2084,13 +2096,13 @@ ${arrowSvg()}
       const hurt = life < 0.995 || trail.life > life + 0.005;
       const big = p.radius > 0.3;
       // (nothing over it but the bar: no pill around an empty name)
-      const bare = swarm && !p.badges.length && p.countdown <= 0;
+      const bare = swarm && !p.badges.length && (p.countdown <= 0 || p.foe === 'thief');
       const cls = `h-tag ${teamClass(f.game, p.teamID)}${hurt ? ' hurt' : ''}${big ? ' big' : ''}${bare ? ' bare' : ''}`.replace(/\s+/g, ' ').trim();
       if (el.className !== cls) el.className = cls;
       // ping > 12 network frames: the original's *LAGGER* tag; online, the bots filling the room say so
       const mark = f.online && p.isBot ? `<span class="bot">${t('table.bot')}</span>` : p.pingFrames > 12 ? '<span class="lag">LAG</span>' : '';
-      // The waves' nuke bot armed: the seconds left over its head
-      const fuse = p.countdown > 0 ? `<b class="h-fuse">${Math.ceil(p.countdown)}</b>` : '';
+      // The waves' nuke bot armed: the seconds left over its head (the Thief's, before it is gone: blue, no bomb)
+      const fuse = p.countdown > 0 ? `<b class="h-fuse${p.foe === 'thief' ? ' loot' : ''}">${Math.ceil(p.countdown)}</b>` : '';
       setHTML(el.firstElementChild as HTMLElement, fuse + p.badges.map((b) => BADGE_ICON[b] ?? '').join('') + (swarm ? '' : esc(p.name) + mark));
       if (hurt) {
         const bar = el.lastElementChild as HTMLElement;

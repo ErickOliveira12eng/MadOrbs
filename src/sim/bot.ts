@@ -41,6 +41,27 @@ interface Node {
   y: number;
 }
 
+/** How many cells of way (straight steps) each of the map's cells is from `at`; Infinity: no way there. The crates block. */
+function floodFrom(game: Game, at: Vec3): Float32Array {
+  const [w, h] = game.map.size;
+  const out = new Float32Array(w * h).fill(Infinity);
+  const start = Math.floor(at.y) * w + Math.floor(at.x);
+  if (!(start >= 0 && start < out.length)) return out;
+  const crated = new Set(game.crates.map((c) => Math.floor(c.position.y) * w + Math.floor(c.position.x)));
+  const queue = [start];
+  out[start] = 0;
+  for (let k = 0; k < queue.length; k++) {
+    const i = queue[k];
+    const x = i % w;
+    for (const n of [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w]) {
+      if (n < 0 || n >= out.length || out[n] !== Infinity || !game.map.cells[n].passable || crated.has(n)) continue;
+      out[n] = out[i] + 1;
+      queue.push(n);
+    }
+  }
+  return out;
+}
+
 /** A* on the map grid (8-connected, no corner cutting). Returns cell centres. */
 export function findPath(game: Game, from: Vec3, to: Vec3): Vec3[] {
   const map = game.map;
@@ -112,6 +133,13 @@ const POUNCE_REACH = 9;
 
 /** The stand-off (BotController.standOff) of the guns that only hurt from close, the shotgun and the flamethrower, at most. */
 const CLOSE_STAND = 2.2;
+
+/**
+ * Running away (BotController.flee), in cells of the map's way between the two: it stops to rest at `rest` and runs again
+ * at `run`, picks a new way out every `every` seconds among the places within `reach` it gets to before him, and one out
+ * of his sight counts `hidden` cells farther.
+ */
+const FLEE = { rest: 10, run: 7.5, every: 0.35, reach: 14, hidden: 2 } as const;
 
 /** From angle `b` to angle `a`, the short way round. */
 const angleDiff = (a: number, b: number): number => Math.atan2(Math.sin(a - b), Math.cos(a - b));
@@ -206,6 +234,13 @@ export class BotController {
    * waves' nuke bot: it strafed off and blew up 4 cells away or round a corner). It still shoots whoever it sees.
    */
   charge: Player | null = null;
+  /**
+   * Runs away from this one, round the corners and out of his sight (the waves' Thief), and catches its breath once he is
+   * far (FLEE); it never shoots, throws nor knifes meanwhile.
+   */
+  flee: Player | null = null;
+  private fleeTimer = 0;
+  private resting = false;
   /** Seconds a charging bot goes by the map's way though it sees him: a corner caught it on the straight line. */
   private chargeRoute = 0;
 
@@ -325,7 +360,10 @@ export class BotController {
     const charge = this.charge?.isAlive ? this.charge.currentCF.position : null;
     const chargeInSight = !!charge && !game.map.rayTest(pos.clone(), charge.clone(), new Vec3());
     if (this.chargeRoute > 0) this.chargeRoute -= delay;
-    if (charge && chargeInSight && this.chargeRoute <= 0) {
+    const fleeing = !!this.flee?.isAlive;
+    if (fleeing) {
+      moveTo = this.wayOut(pos, this.flee!.currentCF.position, delay);
+    } else if (charge && chargeInSight && this.chargeRoute <= 0) {
       moveTo = new Vec3(charge.x, charge.y, 0);
       this.path = [];
     } else if (charge) {
@@ -471,7 +509,11 @@ export class BotController {
       const e = ((1 - this.skill) * 1.2 + 0.1) * this.aimScale * (game.usesNext ? NEXT_AIM : 1);
       this.aimError.set(randRange(-e, e), randRange(-e, e), 0);
     }
-    if (target) {
+    if (fleeing) {
+      // It looks where it runs, and at him while it rests
+      const at = moveTo ? moveTo.sub(pos).normalizeIn().mul(3).add(pos) : this.flee!.currentCF.position;
+      input.mousePosOnMap = new Vec3(at.x, at.y, 0);
+    } else if (target) {
       // Lead the target a bit
       const lead = target.currentCF.vel.mul(Math.min(0.4, best / 20) * this.lead);
       input.mousePosOnMap = target.currentCF.position.add(lead).add(this.aimError);
@@ -528,7 +570,7 @@ export class BotController {
         }
       }
     }
-    this.turnAim(input, target, delay);
+    this.turnAim(input, fleeing ? null : target, delay);
     if (this.shootHold > 0) {
       this.shootHold -= delay;
       input.shoot = true;
@@ -577,6 +619,42 @@ export class BotController {
       }
     }
     input.mousePosOnMap = new Vec3(pos.x + Math.cos(this.aimAngle) * dist, pos.y + Math.sin(this.aimAngle) * dist, 0);
+  }
+
+  /** Where one running away goes next (FLEE); null: far enough, it rests. */
+  private wayOut(pos: Vec3, from: Vec3, delay: number): Vec3 | null {
+    const game = this.player.game;
+    this.fleeTimer -= delay;
+    if (this.fleeTimer <= 0) {
+      this.fleeTimer = FLEE.every;
+      const [w, h] = game.map.size;
+      const his = floodFrom(game, from);
+      const mine = floodFrom(game, pos);
+      const gap = his[Math.floor(pos.y) * w + Math.floor(pos.x)];
+      this.resting = gap >= (this.resting ? FLEE.run : FLEE.rest);
+      this.path = [];
+      if (!this.resting) {
+        let best = -Infinity;
+        let to: Vec3 | null = null;
+        for (let y = 0; y < h; y++)
+          for (let x = 0; x < w; x++) {
+            const i = y * w + x;
+            if (mine[i] < 1 || mine[i] > FLEE.reach || his[i] === Infinity) continue;
+            const at = new Vec3(x + 0.5, y + 0.5, 0);
+            // (one he gets to first only when cornered)
+            const score = Math.min(his[i], FLEE.reach + 4) - mine[i] * 0.25 - (his[i] <= mine[i] + 1 ? 20 + mine[i] - his[i] : 0);
+            if (score + FLEE.hidden <= best) continue;
+            const hidden = game.map.rayTest(new Vec3(from.x, from.y, 0.3), new Vec3(at.x, at.y, 0.3), new Vec3());
+            if (score + (hidden ? FLEE.hidden : 0) <= best) continue;
+            best = score + (hidden ? FLEE.hidden : 0);
+            to = at;
+          }
+        if (to) this.path = findPath(game, pos, to);
+      }
+    }
+    if (this.resting) return null;
+    while (this.path.length && distance(this.path[0], new Vec3(pos.x, pos.y, 0)) < 0.35) this.path.shift();
+    return this.path[0] ?? null;
   }
 
   /** The most open of eight directions (free cells along it), a little at random; length 1. */

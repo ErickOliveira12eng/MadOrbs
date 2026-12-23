@@ -31,7 +31,7 @@ export interface EventsHost {
   onLaunch(position: Vec3): void;
 }
 
-export type EventKey = `mod.${WaveMod}` | `goal.${GoalKind}` | 'goal.done' | 'goal.fail' | 'mini';
+export type EventKey = `mod.${WaveMod}` | `goal.${GoalKind}` | 'goal.done' | 'goal.fail' | 'mini' | 'thief' | 'thief.gone';
 
 /** A challenge going on: what it asks, how far it is, its seconds left. */
 export interface Goal {

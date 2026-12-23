@@ -19,6 +19,10 @@
 //   (a bullet that can miss: it aims a little off); it falls with its Orb.
 // - The Bubble (`bubble`): a cyan bubble around it takes the blows first (Player.barrier); broken, it pops, and comes
 //   back a while later if the Orb still stands.
+// - The Thief (`thief`, Erick 23/12/2026: the one enemy to go after): a black and white Orb with a mask and a rare crate
+//   strapped on its back, no gun. It comes until the player sees it, then runs away from him round the corners and
+//   vanishes with the crate after a while (the seconds left over it); brought down, the crate is his. One a wave at
+//   most, on its own roll (THIEF_WAVES), never in the way of the wave's end.
 import { PLAYER_TEAM_RED, TICK, WEAPON_KNIVES, WEAPON_SMG } from '../sim/constants';
 import type { Game } from '../sim/game';
 import { angleFromDir } from '../sim/helpers';
@@ -46,6 +50,11 @@ export const FOES = {
   dasher: { from: 36, life: 1.5, speed: 1.1, every: 4.5, first: 2, least: 2, range: 7, length: 5.5, windup: 0.7, run: 13, rest: 0.5, damage: 0.35, push: 5 },
   /** From `from`: a bubble taking `shield` of an ordinary enemy's life first (times its power), back `back` s after it pops. */
   bubble: { from: 40, life: 1, shield: 1.6, back: 7 },
+  /**
+   * From `from`, in `chance` of the waves (never a boss's): `life` ordinary enemies, `speed` (the player's 1: he can't just outrun it, he shoots it and cuts it off); seen by
+   * the player within `seen` cells (or `late` seconds after it came, seen or not), it runs, and is gone `stay` s later.
+   */
+  thief: { from: 21, chance: 0.3, life: 3, speed: 1.15, seen: 9, late: 15, stay: 14 },
 } as const;
 
 /**
@@ -106,6 +115,11 @@ export function planFoes(n: number, boss: boolean): FoePlan | null {
   };
 }
 
+/** Whether a Thief comes on wave `n` (rolled as it starts). */
+export function rollThief(n: number, boss: boolean): boolean {
+  return !boss && n >= FOES.thief.from && Math.random() < FOES.thief.chance;
+}
+
 /** Their colours, in place of the red team's (Player.teamTint): the Shield-bearer a steel grey (Erick: "lembrando metal"). */
 export const FOE_TINT: Record<FoeKind, Omit<SkinInfo, 'skin'>> = {
   guard: { redDecal: [0.66, 0.69, 0.74], greenDecal: [0.36, 0.38, 0.42], blueDecal: [0.16, 0.17, 0.2] },
@@ -115,10 +129,11 @@ export const FOE_TINT: Record<FoeKind, Omit<SkinInfo, 'skin'>> = {
   dasher: { redDecal: [1, 0.52, 0.1], greenDecal: [0.55, 0.16, 0.05], blueDecal: [0.22, 0.06, 0.03] },
   drone: { redDecal: [0.72, 0.12, 0.12], greenDecal: [0.2, 0.2, 0.22], blueDecal: [0.95, 0.85, 0.2] },
   bubble: { redDecal: [0.3, 0.85, 1], greenDecal: [0.1, 0.32, 0.55], blueDecal: [0.85, 0.97, 1] },
+  thief: { redDecal: [0.1, 0.1, 0.12], greenDecal: [0.92, 0.92, 0.95], blueDecal: [0.25, 0.25, 0.3] },
 };
 
 /** Their Orbs (one each, so they read the same every time). */
-export const FOE_SKIN: Record<FoeKind, string> = { guard: 'skin21', healer: 'skin02', nest: 'skin09', leech: 'skin02', dasher: 'skin03', drone: 'skin08', bubble: 'skin22' };
+export const FOE_SKIN: Record<FoeKind, string> = { guard: 'skin21', healer: 'skin02', nest: 'skin09', leech: 'skin02', dasher: 'skin03', drone: 'skin08', bubble: 'skin22', thief: 'skin08' };
 
 /** An ordinary bot of a wave with `plan` turned into one of its kinds, maybe (the Nests have their own slots). */
 export function rollFoe(plan: FoePlan | null, up: (kind: FoeKind) => number): FoeKind | null {
@@ -139,9 +154,14 @@ export interface FoesHost {
   /** A Healer's wave (its green ring on the floor). */
   healWave(at: Vec3, radius: number): void;
   /** `p`'s bot (the Dasher stops it while it aims and runs). */
-  bot(p: Player): { still: boolean } | undefined;
+  bot(p: Player): { still: boolean; flee: Player | null } | undefined;
   /** A Bubble's bubble broke. */
   pop(at: Vec3): void;
+  /** Whether `at` is on the player's screen. */
+  onScreen(at: Vec3): boolean;
+  /** The player just saw a Thief: it runs, and has this many seconds; it got away with its crate (its Orb gone). */
+  thiefSeen(seconds: number): void;
+  thiefGone(p: Player): void;
 }
 
 /** A Dasher's run: aiming (the line), running, resting. */
@@ -172,6 +192,8 @@ export class WaveFoes {
   private readonly dashes = new Map<Player, Dash>();
   /** The Bubbles whose bubble is broken (until it is full again). */
   private readonly popped = new Set<Player>();
+  /** The Thieves up (and those just fallen, until dropThief): the seconds left, less than 0 while not seen yet. */
+  private readonly thieves = new Map<Player, number>();
   /** This run's clock (the Dashers' lines). */
   private clock = 0;
 
@@ -190,6 +212,7 @@ export class WaveFoes {
     this.dashes.delete(p);
     this.popped.delete(p);
     if (kind === 'guard') p.guardAngle = p.currentCF.angle;
+    if (kind === 'thief') this.thieves.set(p, -FOES.thief.late);
     if (kind === 'bubble') {
       p.barrierMax = FOES.bubble.shield * power ** 0.5;
       p.barrier = p.barrierMax;
@@ -218,6 +241,11 @@ export class WaveFoes {
   /** `p` was one of a Nest's bots (it fell, or its Orb is taken by another bot): forgotten, and whether it was. */
   dropBrood(p: Player): boolean {
     return this.brood.delete(p);
+  }
+
+  /** `p` was a Thief (it fell, or its Orb is taken by another bot): forgotten, and whether it was. */
+  dropThief(p: Player): boolean {
+    return this.thieves.delete(p);
   }
 
   /** Whether `p` is one of a Nest's bots up (they never hold the wave back: WavesRun.holding). */
@@ -286,6 +314,10 @@ export class WaveFoes {
         if (game.map.rayTest(new Vec3(from.x, from.y, 0.3), new Vec3(to.x, to.y, 0.3), new Vec3())) continue;
         this.clocks.set(p, FOES.drone.every / (this.power.get(p) ?? 1) ** 0.3);
         this.droneShot(p, from);
+        continue;
+      }
+      if (p.foe === 'thief') {
+        this.thief(p);
         continue;
       }
       if (p.foe === 'guard') {
@@ -423,6 +455,37 @@ export class WaveFoes {
     if (d.gone >= d.length) d.restUntil = this.clock + D.rest;
   }
 
+  /** A Thief: it comes until the player sees it, runs from him, and is gone with its crate when its time is up. */
+  private thief(p: Player): void {
+    const { game, me } = this.host;
+    const T = FOES.thief;
+    let left = this.thieves.get(p);
+    // (its time waits while the player is down)
+    if (left === undefined || !me.isAlive) return;
+    if (left < 0) {
+      left = Math.min(0, left + TICK);
+      const at = p.currentCF.position;
+      const to = me.currentCF.position;
+      const seen =
+        Math.hypot(to.x - at.x, to.y - at.y) <= T.seen && this.host.onScreen(at) && !game.map.rayTest(new Vec3(at.x, at.y, 0.3), new Vec3(to.x, to.y, 0.3), new Vec3());
+      if (seen || left >= 0) {
+        left = T.stay;
+        const bot = this.host.bot(p);
+        if (bot) bot.flee = me;
+        this.host.thiefSeen(T.stay);
+      }
+      this.thieves.set(p, left);
+      return;
+    }
+    left -= TICK;
+    this.thieves.set(p, left);
+    p.countdown = Math.max(0.01, left);
+    if (left > 0) return;
+    p.countdown = 0;
+    this.thieves.delete(p);
+    this.host.thiefGone(p);
+  }
+
   /** A Leech: running at the player; touching him, stuck there (immune), and off when its fuse runs out. */
   private leech(p: Player): void {
     const { me } = this.host;
@@ -474,5 +537,7 @@ export class WaveFoes {
     }
     this.dashes.clear();
     this.popped.clear();
+    for (const p of this.thieves.keys()) p.countdown = 0;
+    this.thieves.clear();
   }
 }
