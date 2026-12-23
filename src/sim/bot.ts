@@ -110,6 +110,9 @@ export function findPath(game: Game, from: Vec3, to: Vec3): Vec3[] {
 /** How far a pouncing bot shoots, whatever its weapon (cells: about what the player's screen shows). */
 const POUNCE_REACH = 9;
 
+/** The stand-off (BotController.standOff) of the guns that only hurt from close, the shotgun and the flamethrower, at most. */
+const CLOSE_STAND = 2.2;
+
 /** From angle `b` to angle `a`, the short way round. */
 const angleDiff = (a: number, b: number): number => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 
@@ -161,8 +164,12 @@ export class BotController {
   rush = false;
   /** Never backs off from the target it fights (the waves' bosses and tanks, Erick 20/12/2026: they went back as they shot). */
   holdGround = false;
-  /** A rusher stops this much farther from its target than its weapon asks (the waves: not all of them on top of him). */
-  rushGap = 0;
+  /**
+   * A rusher that comes to this far from its target and shoots from there (the waves' ordinary bots: out of the knives'
+   * reach, Erick, 23/12/2026), stepping back only while he is closer than `backOff`. 0: right up to him, never back.
+   */
+  standOff = 0;
+  backOff = 0;
   /** Stands where it is, aiming and shooting as usual (the waves' bosses, while an attack of theirs winds up). */
   still = false;
   /** Seconds left of a pounce (see `pounce`). */
@@ -352,14 +359,18 @@ export class BotController {
       const d = toT.length();
       const weapon = p.weapon?.weaponID ?? 0;
       const close = weapon === WEAPON_SHOTGUN || weapon === WEAPON_FLAME_THROWER;
-      const ideal = this.rush
+      const ideal = this.rush && this.standOff > 0
+        ? close
+          ? Math.min(this.standOff, CLOSE_STAND)
+          : Math.max(this.standOff, weapon === WEAPON_BAZOOKA ? 3.5 : 0)
+        : this.rush
         ? close
           ? 1.2
           : weapon === WEAPON_BAZOOKA
             ? 3.5
             : weapon === WEAPON_SNIPER
               ? 4
-              : 1.8 + this.rushGap
+              : 1.8
         : close
           ? 2.5
           : weapon === WEAPON_SNIPER
@@ -375,7 +386,9 @@ export class BotController {
       const dir = toT.clone().normalizeIn();
       const side = new Vec3(-dir.y, dir.x, 0).mul(this.strafeDir * (this.rush ? 0.45 : 1));
       // Within a cell of the distance it keeps it only strafes; closer, it backs off (a rusher never does)
-      const radial = dir.mul(d > ideal + (this.rush ? 0.3 : 1) ? 1 : !this.rush && !this.holdGround && d < ideal - 1 ? -1 : 0);
+      // (one with a stand-off steps back when he walks right into it)
+      const back = this.rush ? d < this.backOff : !this.holdGround && d < ideal - 1;
+      const radial = dir.mul(d > ideal + (this.rush ? 0.3 : 1) ? 1 : back ? -1 : 0);
       moveTo = pos.add(side.add(radial));
       this.path = [];
     } else if (goal) {

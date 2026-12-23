@@ -120,17 +120,17 @@ export const WAVES = {
   /** Bots that come with the boss and walk beside it. */
   escorts: 2,
   /**
-   * The share of a wave's ordinary bots that rush the player (BotController.rush) instead of keeping their weapon's
-   * distance; the brutes and the fast elites always do, the sharpshooters and the sniper rifles never (Erick,
-   * 24/10/2026: some should come at you, the snipers keep away).
+   * The share of a wave's ordinary bots that come the nearest to the player (`stand`), the others stop a little farther
+   * (Erick, 24/10/2026: some should come at you, the snipers keep away; until 23/12/2026 the others kept 5 cells off).
    */
   rushShare: 0.4,
   /**
-   * The others come too, since 23/12/2026 (Erick: "they back off when I shoot, they have to come at me"; only the marksmen,
-   * the sniper and the photon rifle and the sharpshooter elites, keep their distance): each stops up to this many cells
-   * farther than those, and none of them ever backs off.
+   * How near the ordinary bots come (Erick, 23/12/2026: "they back off when I shoot, they have to come at me", and then
+   * "until they can shoot me, not touching me or they'll all use the knife"): `rushShare` of them to `least` cells, the
+   * others up to `more` farther; they shoot from there, and step back only while the player is within `back`. The
+   * marksmen (the sniper, the photon rifle, the sharpshooter elites) keep their weapon's distance.
    */
-  rushGap: 1.7,
+  stand: { least: 2.4, more: 1.6, back: 1.8 },
   /**
    * Picking whom to shoot, the player's Shadow and risen ones count this many times farther than they are
    * (BotController.huntBias; Erick, 01/11/2026: a little more on the player, not ignoring them).

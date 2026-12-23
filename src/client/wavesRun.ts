@@ -1386,12 +1386,16 @@ export class WavesRun {
     if (traits.includes('sniper')) bots[i].aimScale = strength.aim;
     // The Horde: they shoot only once near the player (HORDE.fireRange)
     if (this.ctx.horde) bots[i].fireRange = HORDE.fireRange;
-    // They come at the player and never back off; only the marksmen keep their distance (WAVES.rushShare)
+    // They come at the player until they can shoot him well; only the marksmen keep their distance (WAVES.stand)
     const keeps = traits.includes('sniper') || loadout.primary === WEAPON_SNIPER || loadout.primary === WEAPON_PHOTON_RIFLE;
     bots[i].rush = !keeps && (!this.ctx.horde || traits.includes('brute') || traits.includes('fast') || Math.random() < HORDE.swarm.rush);
-    // (not all of them on top of him: some stop a little farther)
-    if (bots[i].rush && !this.ctx.horde && !traits.includes('brute') && !traits.includes('fast') && Math.random() >= WAVES.rushShare) bots[i].rushGap = Math.random() * WAVES.rushGap;
-    bots[i].holdGround = !keeps;
+    bots[i].holdGround = traits.includes('tank') || foe === 'guard';
+    // (the mini-boss, the Shield-bearer and the Dasher go on right up to him, as the bosses that charge)
+    if (bots[i].rush && !this.ctx.horde && !mini && foe !== 'guard' && foe !== 'dasher') {
+      const S = WAVES.stand;
+      bots[i].standOff = S.least + (Math.random() < WAVES.rushShare ? 0 : Math.random() * S.more);
+      bots[i].backOff = bots[i].holdGround ? 0 : S.back;
+    }
     if (escort) {
       bots[i].escort = escort.of;
       bots[i].escortSide = escort.side;
@@ -1479,6 +1483,8 @@ export class WavesRun {
         bots[i].huntBias = Infinity;
       }
     }
+    // (the nuke bots, the kamikazes and the Leeches go all the way to him: no stopping to shoot)
+    if (bots[i].charge) bots[i].standOff = bots[i].backOff = 0;
     if (mini) {
       // The mini-boss (MINI): big, much more life, harder hitting, one of the bosses' attacks
       this.miniSlot = -1;
