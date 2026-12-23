@@ -265,7 +265,9 @@ export interface WaveSpec {
  */
 // (the breaks 7 and 12 s until 06/12/2026, Erick: less waiting, the most of it early: `early` up to wave RHYTHM.early; 5 and
 // 9, 4 and 7 early, until 12/12/2026, Erick: still too much breathing between waves)
-export const RHYTHM = { every: 3, light: 0.9, peak: 1.4, peakEarly: 1.15, early: 10, seconds: { base: 30, step: 0.8, max: 54 }, rest: { light: 3, peak: 5, early: { light: 2, peak: 4 } } };
+// (`calm`: wave 15, the first peak with a mini-boss too, keeps an ordinary wave's crowd and its longer break; Erick,
+// 23/12/2026: the real players died twice as often on it as on 14)
+export const RHYTHM = { every: 3, light: 0.9, peak: 1.4, peakEarly: 1.15, early: 10, calm: 15, seconds: { base: 30, step: 0.8, max: 54 }, rest: { light: 3, peak: 5, early: { light: 2, peak: 4 } } };
 
 /**
  * The crowd (Erick, 06/12/2026, after reading on the genre: "the progression and the feeling of power have to come fast,
@@ -317,7 +319,7 @@ export function waveSpec(n: number, rhythm = true): WaveSpec {
   const peak = rhythm && !boss && n % RHYTHM.every === 0;
   const curve = 2 + 0.9 * n + (n * n) / 80;
   const crowd = rhythm ? crowdOf(n) : 1;
-  const total = Math.round(curve * crowd * crowdMore(n, rhythm) * (!rhythm || boss ? 1 : peak ? (n < RHYTHM.early ? RHYTHM.peakEarly : RHYTHM.peak) : RHYTHM.light));
+  const total = Math.round(curve * crowd * crowdMore(n, rhythm) * (!rhythm || boss ? 1 : peak && n !== RHYTHM.calm ? (n < RHYTHM.early ? RHYTHM.peakEarly : RHYTHM.peak) : RHYTHM.light));
   const S = RHYTHM.seconds;
   return {
     n,
