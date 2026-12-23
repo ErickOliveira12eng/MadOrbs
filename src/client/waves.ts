@@ -113,10 +113,10 @@ export const WAVES = {
   bossWave: { share: 0.6, fullFrom: 30 },
   // (`early`: the bosses up to wave 20, 10 and 20, aim a little worse and spread more, Erick 04/11/2026: a new player got
   // stuck on them; the weapon of each one: BOSSES)
-  // (`each`: some bosses' life and damage, times theirs; Erick, 23/12/2026. The demo's two, from the real
-  // runs: new players, the
+  // (`each`: some bosses' life and damage, times theirs; Erick, 23/12/2026. 40, the Bull: its charge is easy to step out
+  // of and the player goes on hitting it, so more life, no more damage. The demo's two, from the real runs: new players, the
   // Workshop nearly empty, beat wave 10's in 6 of 19; wave 20's took fewer lives than the waves before it)
-  boss: { radius: 0.45, damageScale: 0.22, aim: 0.3, spread: 0.35, life: 2.1, lifeEarly: 1.6, defence: 0.5, guard: { at30: 1.5, at40: 2, at50: 4, grow: 1.25 }, early: { until: 20, aim: 0.5, spread: 0.6 }, each: { 10: { life: 0.78, hit: 0.82 }, 20: { life: 1.2, hit: 1.05 } } as Record<number, { life: number; hit: number }> },
+  boss: { radius: 0.45, damageScale: 0.22, aim: 0.3, spread: 0.35, life: 2.1, lifeEarly: 1.6, defence: 0.5, guard: { at30: 1.5, at40: 2, at50: 4, grow: 1.25 }, early: { until: 20, aim: 0.5, spread: 0.6 }, each: { 10: { life: 0.78, hit: 0.82 }, 20: { life: 1.2, hit: 1.05 }, 40: { life: 1.5, hit: 1 } } as Record<number, { life: number; hit: number }> },
   /** Bots that come with the boss and walk beside it. */
   escorts: 2,
   /**
