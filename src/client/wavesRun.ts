@@ -1500,7 +1500,7 @@ export class WavesRun {
         onLaunch: (to) => this.ctx.onBossLaunch?.(to),
         onBeam: (to) => this.ctx.onBossBeam?.(to),
       };
-      this.minis.push({ p, wave: this.wave, moves: new BossMoves(host, p, bots[i], [miniMove(this.wave)], 0, marks, 1, true), marks });
+      this.minis.push({ p, wave: this.wave, moves: new BossMoves(host, p, bots[i], [miniMove(this.wave)], 0, marks), marks });
       track('wave_mini', { wave: this.wave, move: miniMove(this.wave) });
       this.ctx.onWaveEvent?.('mini');
     }

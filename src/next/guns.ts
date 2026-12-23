@@ -238,7 +238,7 @@ export class Gun {
     return { shots, recoil: shots.length * s.recoil };
   }
 
-  /** Ready to fire at once: loaded and cool (the waves' mini-boss at the end of its charge). */
+  /** Ready to fire at once: loaded and cool (the waves' Bull and mini-boss at the end of their charge). */
   ready(): void {
     this.wait = 0;
     this.reloadSpan = 0;

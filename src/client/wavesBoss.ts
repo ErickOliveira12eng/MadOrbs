@@ -58,8 +58,6 @@ export class BossMoves {
     private readonly renderer: VesuviusRenderer,
     /** Its area attacks' reach (the shock wave's radius, the orbital beams' length), times BOSS_MOVE's (FINAL.mid.reach). */
     reach = 1,
-    /** Shoots the moment its charge ends (the mini-boss; Erick, 23/12/2026: it came close and then took seconds to fire). */
-    private readonly pounces = false,
   ) {
     this.M = reach === 1 ? M : { ...M, pulse: { ...M.pulse, radius: M.pulse.radius * reach }, orbital: { ...M.orbital, length: M.orbital.length * reach } };
   }
@@ -353,7 +351,7 @@ export class BossMoves {
       boss.currentCF.position.y = s.y + Math.sin(s.angle) * s.gone;
       boss.currentCF.vel.set(0, 0, 0);
     };
-    // Winded at the end of its run: a moment to hit it back
+    // Winded at the end of its run: it stands there a moment, shooting
     if (s.restUntil) {
       hold();
       if (this.clock >= s.restUntil) {
@@ -380,7 +378,8 @@ export class BossMoves {
     }
     if (s.gone >= s.length) {
       s.restUntil = this.clock + c.rest;
-      if (this.pounces) this.bot.pounce(c.rest);
+      // (Erick, 23/12/2026: it came close and then took seconds to fire)
+      this.bot.pounce(c.rest);
     }
   }
 

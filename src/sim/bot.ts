@@ -232,7 +232,7 @@ export class BotController {
 
   /**
    * It shoots at once, for `seconds`, whoever it sees within POUNCE_REACH: its weapon loaded, no reaction time, and its
-   * weapon's own range left aside (the waves' mini-boss at the end of its charge: BossMoves).
+   * weapon's own range left aside (the waves' Bull and mini-boss at the end of their charge: BossMoves).
    */
   pounce(seconds: number): void {
     this.eager = seconds;
