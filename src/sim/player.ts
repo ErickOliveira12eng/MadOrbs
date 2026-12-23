@@ -795,6 +795,17 @@ export class Player {
     cf.vel.y = b.vy;
   }
 
+  /** The weapon in hand ready to fire at once: loaded, cool, no wait (BotController.pounce). */
+  readyWeapon(): void {
+    const w = this.weapon;
+    if (!w) return;
+    w.currentFireDelay = 0;
+    w.shotInc = 0;
+    w.overHeated = false;
+    w.chainOverHeat = 1;
+    if (this.nextGunFor === w) this.nextGun?.ready();
+  }
+
   /** Its circle where it is now (the installed simulation's fires). */
   syncCircle(): void {
     this.circle.x = this.currentCF.position.x;

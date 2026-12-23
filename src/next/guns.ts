@@ -238,6 +238,15 @@ export class Gun {
     return { shots, recoil: shots.length * s.recoil };
   }
 
+  /** Ready to fire at once: loaded and cool (the waves' mini-boss at the end of its charge). */
+  ready(): void {
+    this.wait = 0;
+    this.reloadSpan = 0;
+    this.shells = this.spec.magazine?.size ?? Infinity;
+    this.heat = 0;
+    this.overheated = false;
+  }
+
   private reloadIfOut(): void {
     const m = this.spec.magazine;
     if (m && this.shells <= 0) {

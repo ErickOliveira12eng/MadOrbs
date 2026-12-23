@@ -61,6 +61,8 @@ export interface NextGun {
   charged: number;
   /** `rate`: the waves' attack speed (dt runs that much faster than the real time). */
   step(dt: number, held: boolean, speed: number, rate?: number): { shots: NextBullet[][]; recoil: number };
+  /** Ready to fire at once: loaded and cool. */
+  ready(): void;
   /** The shells to show (the shotgun's HUD pips; Infinity without a magazine). */
   loaded(): number;
 }

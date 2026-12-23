@@ -100,6 +100,9 @@ export function findPath(game: Game, from: Vec3, to: Vec3): Vec3[] {
   return path.reverse();
 }
 
+/** How far a pouncing bot shoots, whatever its weapon (cells: about what the player's screen shows). */
+const POUNCE_REACH = 9;
+
 export class BotController {
   readonly player: Player;
   private path: Vec3[] = [];
@@ -150,6 +153,8 @@ export class BotController {
   holdGround = false;
   /** Stands where it is, aiming and shooting as usual (the waves' bosses, while an attack of theirs winds up). */
   still = false;
+  /** Seconds left of a pounce (see `pounce`). */
+  private eager = 0;
   /**
    * Turns its aim at most this fast (radians a second) instead of snapping to the target (the standing Orbs of the waves,
    * the towers and the Core: Erick, 15/12/2026). 0: as before.
@@ -225,6 +230,15 @@ export class BotController {
     this.player.nextMeleeWeapon = secondaries[Math.floor(Math.random() * secondaries.length)] ?? WEAPON_KNIVES;
   }
 
+  /**
+   * It shoots at once, for `seconds`, whoever it sees within POUNCE_REACH: its weapon loaded, no reaction time, and its
+   * weapon's own range left aside (the waves' mini-boss at the end of its charge: BossMoves).
+   */
+  pounce(seconds: number): void {
+    this.eager = seconds;
+    this.player.readyWeapon();
+  }
+
   /** Fills player.input for the next tick. */
   think(delay: number): void {
     const p = this.player;
@@ -267,6 +281,9 @@ export class BotController {
       this.lastTarget = target;
     }
     if (this.reaction > 0) this.reaction -= delay;
+    const eager = this.eager > 0 && best < POUNCE_REACH;
+    if (this.eager > 0) this.eager -= delay;
+    if (eager) this.reaction = 0;
 
     // --- Movement: duel the target, or go where the objective (CTF) or the wandering leads
     this.repathTimer -= delay;
@@ -426,7 +443,7 @@ export class BotController {
       const weapon = p.weapon?.weaponID ?? 0;
       const reach = !this.fireRange ? Infinity : weapon === WEAPON_PHOTON_RIFLE || weapon === WEAPON_SNIPER || weapon === WEAPON_BAZOOKA ? this.fireRange.far : this.fireRange.near;
       const inRange = best < reach && (weapon === WEAPON_SHOTGUN ? best < 5 : weapon === WEAPON_FLAME_THROWER ? best < 4.5 : true);
-      if (this.reaction <= 0 && inRange) {
+      if (this.reaction <= 0 && (inRange || eager)) {
         this.shootHold = 0.3;
       }
       // Occasional grenade / molotov / secondary

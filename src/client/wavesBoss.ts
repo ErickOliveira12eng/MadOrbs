@@ -58,6 +58,8 @@ export class BossMoves {
     private readonly renderer: VesuviusRenderer,
     /** Its area attacks' reach (the shock wave's radius, the orbital beams' length), times BOSS_MOVE's (FINAL.mid.reach). */
     reach = 1,
+    /** Shoots the moment its charge ends (the mini-boss; Erick, 23/12/2026: it came close and then took seconds to fire). */
+    private readonly pounces = false,
   ) {
     this.M = reach === 1 ? M : { ...M, pulse: { ...M.pulse, radius: M.pulse.radius * reach }, orbital: { ...M.orbital, length: M.orbital.length * reach } };
   }
@@ -376,7 +378,10 @@ export class BossMoves {
     for (const crate of [...game.crates]) {
       if (Math.hypot(crate.position.x - pos.x, crate.position.y - pos.y) < boss.radius + 0.35) game.hitCrate(crate, 99, boss);
     }
-    if (s.gone >= s.length) s.restUntil = this.clock + c.rest;
+    if (s.gone >= s.length) {
+      s.restUntil = this.clock + c.rest;
+      if (this.pounces) this.bot.pounce(c.rest);
+    }
   }
 
   /** The Core's shock wave: a circle around it fills, then whoever is still inside (a wall between protects) is hit and pushed out. */
