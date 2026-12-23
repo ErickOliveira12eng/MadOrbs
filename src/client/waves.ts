@@ -113,9 +113,10 @@ export const WAVES = {
   bossWave: { share: 0.6, fullFrom: 30 },
   // (`early`: the bosses up to wave 20, 10 and 20, aim a little worse and spread more, Erick 04/11/2026: a new player got
   // stuck on them; the weapon of each one: BOSSES)
-  // (`demo`: the demo's two bosses' life and damage, times theirs; Erick, 23/12/2026, from the real runs: new players, the
+  // (`each`: some bosses' life and damage, times theirs; Erick, 23/12/2026. The demo's two, from the real
+  // runs: new players, the
   // Workshop nearly empty, beat wave 10's in 6 of 19; wave 20's took fewer lives than the waves before it)
-  boss: { radius: 0.45, damageScale: 0.22, aim: 0.3, spread: 0.35, life: 2.1, lifeEarly: 1.6, defence: 0.5, guard: { at30: 1.5, at40: 2, at50: 4, grow: 1.25 }, early: { until: 20, aim: 0.5, spread: 0.6 }, demo: { 10: { life: 0.78, hit: 0.82 }, 20: { life: 1.2, hit: 1.05 } } as Record<number, { life: number; hit: number }> },
+  boss: { radius: 0.45, damageScale: 0.22, aim: 0.3, spread: 0.35, life: 2.1, lifeEarly: 1.6, defence: 0.5, guard: { at30: 1.5, at40: 2, at50: 4, grow: 1.25 }, early: { until: 20, aim: 0.5, spread: 0.6 }, each: { 10: { life: 0.78, hit: 0.82 }, 20: { life: 1.2, hit: 1.05 } } as Record<number, { life: number; hit: number }> },
   /** Bots that come with the boss and walk beside it. */
   escorts: 2,
   /**
@@ -619,9 +620,9 @@ export const FINAL = {
 
 /**
  * A boss's life (WAVES.boss): `life` (2.1 since 22/12/2026, a little easier; 2.4 from 20/12/2026, Erick: "tá muito fácil matar chefão"; was 1.6) past the
- * demo's waves, `lifeEarly` up to wave 20 (the demo's two bosses, each by WAVES.boss.demo).
+ * demo's waves, `lifeEarly` up to wave 20 (some of them on top by WAVES.boss.each).
  */
-export const bossLife = (n: number): number => (n <= WAVES.boss.early.until ? WAVES.boss.lifeEarly : WAVES.boss.life) * (WAVES.boss.demo[n]?.life ?? 1);
+export const bossLife = (n: number): number => (n <= WAVES.boss.early.until ? WAVES.boss.lifeEarly : WAVES.boss.life) * (WAVES.boss.each[n]?.life ?? 1);
 
 /** The Core is this wave's boss (FINAL.mid; never in the demo, which ends on 20). */
 export function coreBossWave(n: number): boolean {
@@ -697,7 +698,7 @@ const TANK_GROWTH = 0.03;
  */
 export function bossStrength(n: number): { radius: number; hit: number; tough: number } {
   const k = Math.max(0, Math.floor(n / WAVES.bossEvery) - 1);
-  return { radius: Math.min(1.1, 0.6 + 0.1 * k), hit: (2.5 + k) * (WAVES.boss.demo[n]?.hit ?? 1), tough: 1 / (1 + 0.2 * k) / bossGuard(n) };
+  return { radius: Math.min(1.1, 0.6 + 0.1 * k), hit: (2.5 + k) * (WAVES.boss.each[n]?.hit ?? 1), tough: 1 / (1 + 0.2 * k) / bossGuard(n) };
 }
 
 /**
