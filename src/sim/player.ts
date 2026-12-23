@@ -317,6 +317,8 @@ export class Player {
    * of the bullets that hit it from within `GUARD_ARC` of it.
    */
   foe: FoeKind | null = null;
+  /** What the crate the waves' Thief runs away with holds (a power-up's name, src/client/waves.ts), drawn on it; null: none. */
+  loot: string | null = null;
   guardAngle = 0;
   guardBlock = 0;
   /** The Leech stuck on its prey (src/client/wavesFoes.ts): nothing bumps it, and it bumps nothing. */

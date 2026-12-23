@@ -9,6 +9,8 @@
 import * as THREE from 'three';
 import type { OrbType } from '../../sim/orbTypes';
 import type { FoeKind } from '../../sim/player';
+import { powerIcon } from '../powerIcons';
+import { POWERS, type PowerKind } from '../waves';
 
 /** The Orb's radius, and how far above its surface the cloth sits. */
 const R = 0.25;
@@ -32,8 +34,8 @@ export interface Gear {
   dispose(): void;
 }
 
-/** What an Orb of `type` wears (an Orb type's, or one of the Waves' special enemies'), or null for those not drawn yet. */
-export function makeGear(type: OrbType | FoeKind): Gear | null {
+/** What an Orb of `type` wears (`loot`: what the Thief's crate holds) (an Orb type's, or one of the Waves' special enemies'), or null for those not drawn yet. */
+export function makeGear(type: OrbType | FoeKind, loot: string | null = null): Gear | null {
   switch (type) {
     case 'guard':
       return makeShield();
@@ -50,7 +52,7 @@ export function makeGear(type: OrbType | FoeKind): Gear | null {
     case 'bubble':
       return makeBubble();
     case 'thief':
-      return makeLoot();
+      return makeLoot((loot ?? 'permDamage') as PowerKind);
     case 'soldier':
       return makeHeadband();
     case 'bomber':
@@ -656,17 +658,18 @@ export function makeDroneRig(): Gear {
 
 /**
  * The Thief's (a Waves enemy that runs away with a crate): a black mask with two white eyes in front, and on its back a
- * rare crate, blue planks and bright corners as the ones on the floor (wavesRenderer.ts CRATE_LOOK), held by two straps.
+ * crate held by two straps, in the colour of the power-up it holds (`kind`), whose icon is on its lid, always upright.
  */
-export function makeLoot(): Gear {
+export function makeLoot(kind: PowerKind): Gear {
   const k = kit();
   const black = k.lambert(0x0c0c10);
   const eye = k.glow(0xffffff);
-  const plank = k.lambert(0x3b74bd);
-  const dark = k.lambert(0x173055);
-  const bright = k.lambert(0xbfe4ff);
+  const tint = new THREE.Color(POWERS[kind].color);
+  const plank = k.lambert(tint.getHex());
+  const dark = k.lambert(tint.clone().multiplyScalar(0.4).getHex());
+  const bright = k.lambert(tint.clone().lerp(new THREE.Color(0xffffff), 0.75).getHex());
   const strap = k.lambert(0x5b3b22);
-  const halo = k.glow(0x3f9bff, 0.3) as THREE.MeshBasicMaterial;
+  const halo = k.glow(tint.getHex(), 0.3) as THREE.MeshBasicMaterial;
   // (the mask: a band around the front, the knot's two ends behind the sides)
   k.patch(R * 1.03, Math.PI / 2, 2.5, 0.62, 1.12, black);
   const ball = k.geo(new THREE.SphereGeometry(1, 12, 8));
@@ -683,7 +686,7 @@ export function makeLoot(): Gear {
   const crate = new THREE.Group();
   crate.position.set(0, -R * 0.72, R * 0.78);
   k.group.add(crate);
-  const S = 0.27;
+  const S = 0.32;
   const part = (m: THREE.Material, w: number, d: number, h: number, x: number, y: number, z: number) => {
     const b = new THREE.Mesh(box, m);
     b.scale.set(w, d, h);
@@ -696,14 +699,28 @@ export function makeLoot(): Gear {
     part(plank, S * 1.03, S * 0.25, S * 0.62, 0, i * S * 0.29, 0);
   }
   for (const x of [-1, 1]) for (const y of [-1, 1]) part(bright, S * 0.2, S * 0.2, S * 0.88, x * S * 0.43, y * S * 0.43, 0);
+  const icon = new THREE.CanvasTexture(powerIcon(kind));
+  const label = new THREE.SpriteMaterial({ map: icon, transparent: true, depthWrite: false });
+  const lid = new THREE.Sprite(label);
+  lid.scale.setScalar(S * 1.12);
+  lid.position.set(0, 0, S * 0.62);
+  crate.add(lid);
   const glow = k.mesh(new THREE.CircleGeometry(S * 1.15, 24), halo);
   glow.position.set(0, -R * 0.72, -R * 0.6);
-  return k.done((time, speed) => {
+  const done = k.done((time, speed) => {
     // (it bounces on its back as it runs)
     crate.rotation.z = 0.1 * speed * Math.sin(time * 14);
     crate.position.z = R * 0.78 + 0.012 * speed * Math.abs(Math.sin(time * 14));
     halo.opacity = 0.25 + 0.15 * Math.sin(time * 5);
   });
+  return {
+    ...done,
+    dispose() {
+      done.dispose();
+      icon.dispose();
+      label.dispose();
+    },
+  };
 }
 
 /** The Bubble's: a cyan bubble around it, as full as what it still takes (Gear.level); gone when broken. */

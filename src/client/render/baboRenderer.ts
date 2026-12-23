@@ -388,6 +388,7 @@ export class BaboVisual {
   /** The Orb type's gear (Player.orbType), on the Orb and turned with the aim like the crown; its tails' pace. */
   private gear: Gear | null = null;
   private gearType: OrbType | FoeKind | null = null;
+  private gearLoot: string | null = null;
   /** The Shield-bearer's shield as drawn (degrees), eased toward Player.guardAngle (it moves at 30 Hz). */
   private guardShown: number | null = null;
   private guardTarget: number | null = null;
@@ -448,15 +449,16 @@ export class BaboVisual {
     this.root.add(this.crown);
   }
 
-  private setGear(type: OrbType | FoeKind | null): void {
+  private setGear(type: OrbType | FoeKind | null, loot: string | null = null): void {
     this.gearType = type;
+    this.gearLoot = loot;
     if (this.gear) {
       this.gear.group.removeFromParent();
       this.gear.dispose();
       this.gear = null;
     }
     if (!type) return;
-    this.gear = makeGear(type);
+    this.gear = makeGear(type, loot);
     if (this.gear) this.root.add(this.gear.group);
   }
 
@@ -483,7 +485,7 @@ export class BaboVisual {
     this.setSkin(player.displaySkin);
     if (player.crown !== this.crownTier) this.setCrown(player.crown);
     const gearType = player.foe ?? player.orbType;
-    if (gearType !== this.gearType) this.setGear(gearType);
+    if (gearType !== this.gearType || player.loot !== this.gearLoot) this.setGear(gearType, player.loot);
     this.guardTarget = player.foe === 'guard' ? player.guardAngle : null;
     this.gear?.level?.(player.barrierMax > 0 ? player.barrier / player.barrierMax : 0);
     this.gearSpeed = Math.min(1, Math.hypot(player.currentCF.vel.x, player.currentCF.vel.y) / 3.25);

@@ -23,6 +23,7 @@
 //   strapped on its back, no gun. It comes until the player sees it, then runs away from him round the corners and
 //   vanishes with the crate after a while (the seconds left over it); brought down, the crate is his. One a wave at
 //   most, on its own roll (THIEF_WAVES), never in the way of the wave's end.
+import { rollPerm, type PermKind, type PowerKind } from './waves';
 import { PLAYER_TEAM_RED, TICK, WEAPON_KNIVES, WEAPON_SMG } from '../sim/constants';
 import type { Game } from '../sim/game';
 import { angleFromDir } from '../sim/helpers';
@@ -115,6 +116,20 @@ export function planFoes(n: number, boss: boolean): FoePlan | null {
   };
 }
 
+/**
+ * What a Thief's crate holds, shown on it (Erick, 23/12/2026: seeing what it drops makes one go after it): most often a
+ * permanent upgrade (`perms` of the times; two levels, WavesRun.thiefCaught), else life, a bomb or a magnet. `hurt`: the
+ * player is low on life (life comes more often), `noHeal`: never life.
+ */
+export const LOOT = { perms: 0.6, hurtLife: 3 };
+export function rollLoot(full: (k: PermKind) => boolean, hurt: boolean, noHeal: boolean): PowerKind {
+  const perm = Math.random() < LOOT.perms ? rollPerm(full) : null;
+  if (perm) return perm;
+  const kinds: PowerKind[] = ['bomb', 'magnet'];
+  if (!noHeal) for (let i = 0; i < (hurt ? LOOT.hurtLife : 1); i++) kinds.push('life');
+  return kinds[Math.floor(Math.random() * kinds.length)];
+}
+
 /** Whether a Thief comes on wave `n` (rolled as it starts). */
 export function rollThief(n: number, boss: boolean): boolean {
   return !boss && n >= FOES.thief.from && Math.random() < FOES.thief.chance;
@@ -160,7 +175,7 @@ export interface FoesHost {
   /** Whether `at` is on the player's screen. */
   onScreen(at: Vec3): boolean;
   /** The player just saw a Thief: it runs, and has this many seconds; it got away with its crate (its Orb gone). */
-  thiefSeen(seconds: number): void;
+  thiefSeen(p: Player, seconds: number): void;
   thiefGone(p: Player): void;
 }
 
@@ -472,7 +487,7 @@ export class WaveFoes {
         left = T.stay;
         const bot = this.host.bot(p);
         if (bot) bot.flee = me;
-        this.host.thiefSeen(T.stay);
+        this.host.thiefSeen(p, T.stay);
       }
       this.thieves.set(p, left);
       return;

@@ -22,7 +22,7 @@ import { hordeIsBest, loadHorde, runEssence, saveHordeRun, type HordeProgress, t
 import { EnergyRenderer, type FloorEnergy } from './render/energyRenderer';
 import { HordeArms } from './hordeArms';
 import { ascensionWon, type Ascension } from './ascension';
-import { FOES, FOE_SKIN, FOE_TINT, WaveFoes, foePower, planFoes, rollFoe, rollThief, type FoePlan } from './wavesFoes';
+import { FOES, FOE_SKIN, FOE_TINT, WaveFoes, foePower, planFoes, rollFoe, rollLoot, rollThief, type FoePlan } from './wavesFoes';
 import { HordeArmsRenderer } from './render/hordeArmsRenderer';
 import type { CrateTier } from '../sim/crate';
 
@@ -251,7 +251,7 @@ export interface WavesContext {
   /** The Horde: a better crate broke (its banner): what it gave. */
   onCrateReward?: (tier: CrateTier, what: 'energy' | 'perms' | 'cards') => void;
   /** The waves between the bosses: a modifier, a mini-boss, a challenge begins, is done or lost (their banners). */
-  onWaveEvent?: (key: EventKey, params?: Record<string, number>) => void;
+  onWaveEvent?: (key: EventKey, params?: Record<string, string | number>) => void;
   /** The Blast card: a kill's blast went off there, this far (drawn light, a few a second at most). */
   onKillBlast: (position: Vec3, radius: number) => void;
   /** The Shadow card's allies' name, the Necromancer's risen enemies' one. */
@@ -504,11 +504,11 @@ export class WavesRun {
           this.ctx.onRise(at, true);
         },
         onScreen: (at) => ctx.onScreen(at),
-        thiefSeen: (seconds) => ctx.onWaveEvent?.('thief', { s: seconds }),
+        thiefSeen: (p, seconds) => ctx.onWaveEvent?.('thief', { s: seconds, loot: p.loot ?? '' }),
         thiefGone: (p) => {
           ctx.onRise(p.currentCF.position.clone(), true);
           this.remove(p);
-          track('wave_thief', { wave: this.wave, caught: false });
+          track('wave_thief', { wave: this.wave, caught: false, loot: p.loot ?? '' });
           ctx.onWaveEvent?.('thief.gone');
         },
       });
@@ -1312,7 +1312,7 @@ export class WavesRun {
     // (one of a Nest's bots no more: its Orb is another bot now)
     this.foes?.dropBrood(p);
     // (a fallen Thief's Orb taken again before its fall was counted: its crate all the same)
-    if (this.foes?.dropThief(p) && !p.isAlive && p.currentCF.position.x > -900) this.thiefCaught(p.currentCF.position.clone());
+    if (this.foes?.dropThief(p) && !p.isAlive && p.currentCF.position.x > -900) this.thiefCaught(p, p.currentCF.position.clone());
     // (a Summoner's: no energy when it falls)
     if (at && split === undefined) this.summoned.add(p.playerID);
     else this.summoned.delete(p.playerID);
@@ -1364,6 +1364,7 @@ export class WavesRun {
     // (a Leech's Orb taken again: hurt as any)
     if (p.foe === 'leech') p.hurtOnlyBy = null;
     p.foe = null;
+    p.loot = null;
     p.guardBlock = 0;
     p.clinging = false;
     p.barrierMax = 0;
@@ -1492,6 +1493,7 @@ export class WavesRun {
       } else if (foe === 'thief') {
         // No gun; a little faster than the player, and a share of his speed bonus (as the Leech)
         p.lifeMax = FOES.thief.life * power;
+        p.loot = rollLoot(this.full, this.ctx.me.life < WAVES.lowLife.below, !!this.ctx.ascension?.noHeal);
         p.speedBoost = FOES.thief.speed * (1 + CHASE_FOLLOW * Math.max(0, this.ctx.me.speedBoost - 1));
         p.lifePackChance = 0;
         p.weaponDropChance = 0;
@@ -2140,11 +2142,26 @@ export class WavesRun {
     this.ctx.onCrateReward?.(tier, what);
   }
 
-  /** The Thief fell at `at`: its crate breaks there, a rare one's reward. */
-  private thiefCaught(at: Vec3): void {
-    track('wave_thief', { wave: this.wave, caught: true });
+  /**
+   * The Thief `p` fell at `at`: its crate breaks there and what it showed is on the floor (a permanent upgrade twice; at
+   * its limit by now, another one instead).
+   */
+  private thiefCaught(p: Player, at: Vec3): void {
+    const shown = (p.loot ?? 'magnet') as PowerKind;
+    track('wave_thief', { wave: this.wave, caught: true, loot: shown });
     this.renderer.crateBurst(at.x, at.y);
-    this.crateReward(1, at);
+    const kinds: PowerKind[] = [];
+    if (POWERS[shown].perm) {
+      const perm = shown as PermKind;
+      const room = this.permCap - this.perms[perm];
+      for (let i = 0; i < 2; i++) {
+        const kind = i < room ? perm : rollPerm((k) => k === perm || this.full(k));
+        if (kind) kinds.push(kind);
+      }
+      if (!kinds.length) kinds.push('magnet');
+    } else kinds.push(shown);
+    const wide = kinds.length > 1 ? 0.35 : 0;
+    kinds.forEach((kind, i) => this.powers.push({ id: this.nextPowerID++, kind, x: at.x + (i ? wide : -wide), y: at.y, age: 0, life: WAVES.powerOnFloor }));
   }
 
   /** A crate was hit (the game's 'crate' event): it shakes; broken, it drops a power-up. */
@@ -2556,7 +2573,7 @@ export class WavesRun {
     const fallen = game.players[victimID];
     // A Nest's bot: no kill for the player (no Cores from them, Erick 20/12/2026: else standing by a Nest paid forever)
     if (fallen && this.foes?.dropBrood(fallen) && fromID === me.playerID) me.kills = Math.max(0, me.kills - 1);
-    if (fallen && this.foes?.dropThief(fallen) && !this.over) this.thiefCaught(position);
+    if (fallen && this.foes?.dropThief(fallen) && !this.over) this.thiefCaught(fallen, position);
     // (the Swarm's smallest: a third of them, there are three times as many)
     // (its Orb up again already as another one: its pieces went then, spawnBot)
     const form = fallen?.isAlive ? undefined : this.forms.get(victimID);

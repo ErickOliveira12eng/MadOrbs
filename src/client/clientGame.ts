@@ -622,7 +622,7 @@ export class ClientGame {
       // The waves between the bosses (src/client/wavesEvents.ts): a modifier, a mini-boss, a challenge begins, is done or lost
       onWaveEvent: (key, params) => {
         const look = key === 'thief' ? banner('#e3f2ff', '#3f9bff') : key === 'goal.done' ? banner('#fff4c8', '#ffc21a') : key === 'goal.fail' || key === 'thief.gone' ? banner('#e8e8ee', '#8890a8') : key.startsWith('goal.') ? banner('#fff4c8', '#ffb000') : banner('#ffd8c8', '#ff5a2e');
-        this.hud.announceText(t(`wev.${key}` as Key), t(`wev.${key}.sub` as Key, params), look, key === 'mini' || key.startsWith('mod.') ? 2.6 : 2.2);
+        this.hud.announceText(t(`wev.${key}` as Key), t(`wev.${key}.sub` as Key, params) + (params?.loot ? ` · ${t(`power.${params.loot}` as Key)}` : ''), look, key === 'mini' || key.startsWith('mod.') ? 2.6 : 2.2);
         if (key === 'goal.done') audio.play(this.sounds.lifePack, 220);
       },
       onCrateReward: (tier, what) => {
