@@ -409,6 +409,13 @@ for (const c of CARDS) {
     a.push(Math.min(ASCEND_CAP[c.id] ?? Infinity, Math.round(v * 1000) / 1000));
   }
 }
+// The cards' other tables by level go on as far (until 25/12/2026 they stopped at the top: with Ascension the Kill Blast
+// had no reach, its damage was NaN, and every enemy in sight of a kill was left with a life nothing could take)
+for (const a of [BLAST_RADIUS, NECRO_MAX]) {
+  const last = a[a.length - 1];
+  const step = last - a[a.length - 2];
+  for (let i = 1; i <= ASCEND_ROOM; i++) a.push(last + step * i);
+}
 
 /** The shot cards: more bullets, through and from one enemy to the next (CARD_GAP counts their levels). */
 export const SHOT_CARDS: readonly CardID[] = ['double', 'parallel', 'fan', 'pierce', 'ricochet'];

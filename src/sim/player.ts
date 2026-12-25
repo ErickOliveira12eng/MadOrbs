@@ -1313,6 +1313,11 @@ export class Player {
       if (from !== this && this.status === PLAYER_STATUS_ALIVE) game.events.push({ type: 'immune', playerID: this.playerID, fromID: from.playerID, position: this.currentCF.position.clone() });
       return false;
     }
+    // (a blow that is no number, a mistake somewhere: nothing, rather than a life that nothing can take any more)
+    if (Number.isNaN(damage) || Number.isNaN(bonus)) {
+      console.error(`hitSV: weapon ${fromWeaponID} hit for ${damage} x ${bonus}`);
+      return false;
+    }
     let cdamage = damage;
     const fromDef = weaponDefs[fromWeaponID];
     if (damage === -1) {
