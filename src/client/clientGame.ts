@@ -872,6 +872,7 @@ export class ClientGame {
       phase: 'end',
       id: this.wavesRunId,
       wave: end?.wave ?? run.waveNumber,
+      record: end?.recordWave ?? now.record,
       kills: end?.kills ?? this.me.kills,
       seconds: Math.round(end?.seconds ?? now.seconds),
       cores: end?.cores.total ?? 0,

@@ -3195,11 +3195,11 @@ export class WavesRun {
   }
 
   /** The ranking's time and the checkpoints' as they stand (the end told to the server before it is one). */
-  get soFar(): { time: number | null; splits: Record<number, number>; bosses: number; seconds: number } {
+  get soFar(): { record: number; time: number | null; splits: Record<number, number>; bosses: number; seconds: number } {
     const wave = recordWave(this.ctx.startWave, Math.max(this.ctx.startWave, this.wave), this.bosses);
     const splits: Record<number, number> = {};
     for (const [n, sec] of Object.entries(this.splits)) if (Number(n) <= wave + 1) splits[Number(n)] = sec;
-    return { time: this.tested ? null : (this.reachedTimes.get(wave) ?? null), splits: this.tested ? {} : splits, bosses: this.bosses, seconds: this.elapsed };
+    return { record: wave, time: this.tested ? null : (this.reachedTimes.get(wave) ?? null), splits: this.tested ? {} : splits, bosses: this.bosses, seconds: this.elapsed };
   }
 
   /** The run is over: the record and the Cores are saved (not for a tester's run: it counts for nothing). */

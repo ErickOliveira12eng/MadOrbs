@@ -34,6 +34,8 @@ export type WavesRunReport =
       phase: 'end';
       id: string;
       wave: number;
+      /** The record's wave, by this version's bosses (recordWave): the server never recounts it with its own */
+      record: number;
       kills: number;
       seconds: number;
       cores: number;
