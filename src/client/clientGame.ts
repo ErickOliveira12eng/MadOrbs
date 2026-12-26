@@ -109,7 +109,7 @@ import { wavesPower } from './wavesPower';
 import { VES, VesuviusRun, type VesuviusEnd } from './vesuviusRun';
 import { VESUVIUS_LIVES, type ForgeLevels } from './vesuviusProgress';
 import { reportVesuviusRun } from './vesuviusReport';
-import { newRunId, reportWavesRun } from './wavesReport';
+import { endWavesRun, keepWavesRun, newRunId, reportWavesRun } from './wavesReport';
 import { PvpTutorial, WavesTutorial, type Tutorial, type TutorialCard, type TutorialHost, type TutorialKind } from './tutorial';
 import { ViewOverlay, scopeAlpha } from './ui/viewOverlay';
 import { VIEW_ASPECT, fitView, type ViewRect } from './view';
@@ -481,7 +481,11 @@ export class ClientGame {
       randomSkin,
       onWave: (spec) => {
         // The server notes when each wave starts (its check of the run's end)
-        if (this.wavesRunId) reportWavesRun({ phase: 'wave', id: this.wavesRunId, wave: spec.n });
+        if (this.wavesRunId) {
+          reportWavesRun({ phase: 'wave', id: this.wavesRunId, wave: spec.n });
+          // (and the end so far kept, for a crash or the program closed: next time it goes to the server)
+          keepWavesRun(this.wavesEndReport('closed'));
+        }
         if (this.waves?.finalOn && spec.n !== FINAL.wave) {
           // (wave 50's Core: its own scene, startCoreIntro, when it shows up)
         } else if (this.waves?.finalOn) this.hud.announceText(t('final.alarm'), t('final.startSub'), banner('#ffd0d0', '#d81f3f'), 3.4);
@@ -855,26 +859,32 @@ export class ClientGame {
   private reportWavesEnd(result: 'died' | 'quit' | 'closed', end?: WavesEnd | null): void {
     const run = this.waves;
     if (!this.wavesRunId || !run) return;
-    const id = this.wavesRunId;
+    const report = this.wavesEndReport(result, end);
     this.wavesRunId = '';
     window.removeEventListener('pagehide', this.onPageHide);
-    reportWavesRun({
+    endWavesRun(report);
+  }
+
+  private wavesEndReport(result: 'died' | 'quit' | 'closed', end?: WavesEnd | null): Parameters<typeof endWavesRun>[0] {
+    const run = this.waves!;
+    const now = run.soFar;
+    return {
       phase: 'end',
-      id,
+      id: this.wavesRunId,
       wave: end?.wave ?? run.waveNumber,
       kills: end?.kills ?? this.me.kills,
-      seconds: Math.round(end?.seconds ?? (performance.now() - this.matchAt) / 1000),
+      seconds: Math.round(end?.seconds ?? now.seconds),
       cores: end?.cores.total ?? 0,
-      bosses: end?.cores.bosses ?? 0,
+      bosses: end?.cores.bosses ?? now.bosses,
       cards: end?.cards ?? run.cardLevels().filter((c) => c.level > 0).map((c) => ({ id: c.id, level: c.level })),
       result: end?.demo || end?.won ? 'finished' : result,
       deaths: run.deathWaves.slice(),
       best: end?.isBest ?? false,
       test: end?.test ?? run.tested,
       fps: this.fps(),
-      time: end?.time ?? null,
-      splits: end?.splits ?? {},
-    });
+      time: end ? end.time : now.time,
+      splits: end ? end.splits : now.splits,
+    };
   }
 
   /**

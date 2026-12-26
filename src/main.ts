@@ -17,6 +17,7 @@ import { AudioPanel } from './menu/audioPanel';
 import { SettingsModal } from './menu/settingsModal';
 import { desktop, desktopApi } from './client/desktop';
 import { steamPresence, steamSession, steamStatus } from './client/steam';
+import { watchOutbox } from './client/wavesReport';
 import { DEMO } from './client/demo';
 import { ITCH } from './client/itch';
 import { wishlistClick, demoOpened } from './client/demoEvents';
@@ -75,6 +76,8 @@ if (desktop) {
   $('smSettings').addEventListener('click', () => settingsWindow.open());
   $('smQuit').addEventListener('click', () => desktopApi?.quit());
 }
+// (the Waves' runs whose end the server never got: a lost connection, the program closed on one)
+watchOutbox();
 const studio = new OrbStudio();
 const account = new Account();
 // Analytics: events say whether the visitor is signed in
