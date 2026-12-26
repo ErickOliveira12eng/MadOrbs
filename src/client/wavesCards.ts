@@ -333,7 +333,8 @@ export type CardLevels = Partial<Record<CardID, number>>;
 /**
  * The cards of 29/11/2026 (CARD_LEVELS for what each level gives):
  * - burn: a burning hit takes `share` of its damage a second for `seconds` more (the poison's apart: they add up);
- * - moving / still: faster than `moving` cells a second is moving; under `still` for `standFor` s is standing;
+ * - moving / still: a movement key held and faster than `moving` cells a second is moving; none held for `standFor` s is
+ *   standing (the recoil doesn't count);
  * - bounce: a bullet keeps `keep` of its damage at each bounce; at most `budget` bounces a second (the PC: Erick left
  *   "bounces off the walls" out on 12/10/2026 for its cost), the wall's point nudged out by `nudge`;
  * - trail: a fire every `gap` cells of a dash and its `slide` seconds after, `radius` wide, `damage` every `every` s,
@@ -344,7 +345,6 @@ export type CardLevels = Partial<Record<CardID, number>>;
 export const NEW_CARDS = {
   burn: { share: 0.2, seconds: 3 },
   moving: 0.6,
-  still: 0.25,
   standFor: 1,
   bounce: { keep: 0.8, budget: 40, nudge: 0.02 },
   trail: { gap: 0.35, radius: 0.45, damage: 0.12, every: 0.4, slide: 0.3 },
@@ -430,6 +430,9 @@ export const SHOT_CARDS: readonly CardID[] = ['double', 'parallel', 'fan', 'pier
  */
 export const CARD_GAP: Partial<Record<number, number>> = { [WEAPON_BAZOOKA]: 0.03, [WEAPON_PHOTON_RIFLE]: 0.07 };
 
+/** One decimal at most, in the page's language (a comma in pt and es). */
+const decimal = (v: number): string => v.toLocaleString(typeof document !== 'undefined' ? document.documentElement.lang || 'en' : 'en', { maximumFractionDigits: 1 });
+
 /** A card's number at a level, as its text shows it (a share as a percent, life as points, seconds). */
 export function cardValue(id: CardID, level: number): string {
   if (isStatCard(id)) {
@@ -451,28 +454,22 @@ export function cardValue(id: CardID, level: number): string {
     case 'turret':
     case 'mine':
     case 'storm':
-      return `${v.toLocaleString(typeof document !== 'undefined' ? document.documentElement.lang || 'en' : 'en', { maximumFractionDigits: 1 })} s`;
     case 'trail':
     case 'boom':
     case 'chronos':
     case 'avatar':
-      return `${v} s`;
-    case 'ascend':
-      return `+${v}`;
     case 'frost':
-      return `${v.toLocaleString(typeof document !== 'undefined' ? document.documentElement.lang || 'en' : 'en', { maximumFractionDigits: 1 })} s`;
-    case 'cluster':
-      return String(v);
-    case 'hole':
-      return String(v);
-    case 'aura':
-      // (in the page's language: a comma in pt and es)
-      return v.toLocaleString(typeof document !== 'undefined' ? document.documentElement.lang || 'en' : 'en', { maximumFractionDigits: 1 });
-    case 'vampire':
-      return String(Math.round(v * 100));
     case 'grenadier':
     case 'silver':
-      return `${v} s`;
+      return `${decimal(v)} s`;
+    case 'ascend':
+      return `+${v}`;
+    case 'cluster':
+    case 'hole':
+    case 'aura':
+      return decimal(v);
+    case 'vampire':
+      return String(Math.round(v * 100));
     default:
       return `${Math.round(v * 100)}%`;
   }

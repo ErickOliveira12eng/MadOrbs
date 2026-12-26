@@ -483,6 +483,8 @@ export class WavesRun {
   private metalOwed = 0;
   /** Mini-bosses down while another choice was on screen: their cards after it. */
   private miniOwed = 0;
+  /** Choices that came with another one on screen (the boss down and a crate broken by the same blast): one after the other. */
+  private waiting: { afterWave?: number; levelUp: number; crate: CrateCards }[] = [];
   private level = 1;
   private energy = 0;
   private levelsOwed = 0;
@@ -926,9 +928,12 @@ export class WavesRun {
     const card = (id: CardID) => CARD_LEVELS[id][this.cards[id] ?? 0];
     const v = me.currentCF.vel;
     const speed = Math.hypot(v.x, v.y);
-    // On the Move: faster shots while he moves; Stand and Deliver: more damage once he stood still a moment
-    if (this.cards.moving && me.isAlive && speed > NEW_CARDS.moving) me.fireBoost *= 1 + card('moving');
-    this.stillFor = me.isAlive && speed < NEW_CARDS.still ? this.stillFor + TICK : 0;
+    // On the Move: faster shots while he moves; Stand and Deliver: more damage once he stood still a moment. By his keys,
+    // not the speed alone: a heavy gun's recoil pushes the Orb at every shot, and with the shotgun or the dual machine gun
+    // he never stood still (26/12/2026: +5% and +9% of the +50% at level 5)
+    const walking = me.input.up !== me.input.down || me.input.left !== me.input.right || me.dashLeft > 0;
+    if (this.cards.moving && me.isAlive && walking && speed > NEW_CARDS.moving) me.fireBoost *= 1 + card('moving');
+    this.stillFor = me.isAlive && !walking ? this.stillFor + TICK : 0;
     if (this.cards.still && this.stillFor >= NEW_CARDS.standFor) me.damageBoost *= 1 + card('still');
     // Bouncing Bullets: so many bounces a second at most (a crowd of card volleys bouncing three times: the PC)
     const B = NEW_CARDS.bounce;
@@ -1060,13 +1065,24 @@ export class WavesRun {
   // ---------------------------------------------------------------- waves
 
   /**
+   * Three cards of an offer's kind, dealt or dealt again (reroll: until 26/12/2026 it didn't know the mini-boss's and the
+   * Starting Card's, and swapped them for a boss's far better deal). The metal crate's: the boss's deal.
+   */
+  private deal(commonOnly: boolean, levelUp: number, crate: CrateCards): CardOffer[] {
+    return dealCards(this.wave, this.picked, commonOnly, levelUp > 0 || crate === 'mini' || crate === 'start', { horde: this.ctx.horde, crate: crate === 'epic' || crate === 'core', dash: this.ctx.levels.dash > 0 });
+  }
+
+  /**
    * Three cards to choose from, the game waiting (offerCards: one of them a card already taken, maybe two
    * levels at once): of every rarity when the boss falls, the commons only after wave `afterWave` (5, 15, 25...:
    * a choice every 5 waves, Erick, 13/10/2026).
    */
   private offerCards(afterWave?: number, levelUp = 0, crate: CrateCards = false): void {
-    // (the metal crate's: the boss's deal)
-    const offer = dealCards(this.wave, this.picked, afterWave !== undefined, levelUp > 0 || crate === 'mini' || crate === 'start', { horde: this.ctx.horde, crate: crate === 'epic' || crate === 'core', dash: this.ctx.levels.dash > 0 });
+    if (this.offer) {
+      this.waiting.push({ afterWave, levelUp, crate });
+      return;
+    }
+    const offer = this.deal(afterWave !== undefined, levelUp, crate);
     if (!offer.length) return;
     this.offer = offer;
     this.offerAfter = afterWave;
@@ -1309,6 +1325,8 @@ export class WavesRun {
       this.forms.delete(p.playerID);
       if (stale > 0) this.split(p.currentCF.position, stale);
     }
+    // (fallen frozen and up again in the same tick, with Chronos: it was pulled back to where the last one fell)
+    this.frozen.delete(p);
     // (one of a Nest's bots no more: its Orb is another bot now)
     this.foes?.dropBrood(p);
     // (a fallen Thief's Orb taken again before its fall was counted: its crate all the same)
@@ -1361,8 +1379,13 @@ export class WavesRun {
     p.knockScale = WAVES.knock;
     p.executable = true;
     p.teamTint = null;
-    // (a Leech's Orb taken again: hurt as any)
-    if (p.foe === 'leech') p.hurtOnlyBy = null;
+    // (what its Orb had before stays with that one: a Leech's or a giant's piece fallen while nothing hurt it (the
+    // Supernova) came back as an enemy nothing could hurt; a tower's steadier gun)
+    p.hurtOnlyBy = null;
+    this.fresh = this.fresh.filter((f) => f.p !== p);
+    p.weaponBoost = 1;
+    p.spreadScale = 1;
+    p.recoilScale = 1;
     p.foe = null;
     p.loot = null;
     p.guardBlock = 0;
@@ -1969,6 +1992,10 @@ export class WavesRun {
     const p = slot.p;
     // Who it is this time: its name, its Orb and its colours (BOSSES)
     p.name = this.ctx.bossName(kind);
+    // (a Core's Orb taken again, in a run begun on its wave: its gun hit for an eighth, FINAL.gun, and stayed so on every
+    // boss after it)
+    p.weaponBoost = 1;
+    p.edgeSpawn = true;
     p.skin = { ...this.ctx.randomSkin(), skin: def.skin };
     p.teamTint = def.tint;
     // (its mark over it: the crown, no name, Erick 06/12/2026)
@@ -2357,6 +2384,11 @@ export class WavesRun {
       this.miniOwed--;
       this.offerCards(undefined, 0, 'mini');
     }
+    // One that came in the same moment as another
+    while (!this.offer && this.waiting.length) {
+      const w = this.waiting.shift()!;
+      this.offerCards(w.afterWave, w.levelUp, w.crate);
+    }
     // The Horde: the next level up's cards (a big energy may bring a few levels at once)
     this.levelCards();
   }
@@ -2373,7 +2405,7 @@ export class WavesRun {
   /** The offer on screen is swapped for three other cards of the same kind (a reroll spent). */
   reroll(): boolean {
     if (!this.offer || this.rerolls <= 0) return false;
-    const offer = dealCards(this.wave, this.picked, this.offerAfter !== undefined, this.offerLevel > 0, { horde: this.ctx.horde, crate: this.offerCrate === 'epic' || this.offerCrate === 'core', dash: this.ctx.levels.dash > 0 });
+    const offer = this.deal(this.offerAfter !== undefined, this.offerLevel, this.offerCrate);
     if (!offer.length) return false;
     this.rerolls--;
     this.offer = offer;
@@ -2612,7 +2644,8 @@ export class WavesRun {
       if (!p.isAlive || p.playerID === victimID) continue;
       const d = Math.hypot(p.currentCF.position.x - position.x, p.currentCF.position.y - position.y);
       if (d >= radius + p.radius || game.map.rayTest(position.clone(), p.currentCF.position.clone(), new Vec3())) continue;
-      p.hitSV(WEAPON_GRENADE, me, power * (1 - d / (radius * 1.5)));
+      // (never under a fifth: from the middle of a Core or a big boss, the rim of the blast came out below nothing and healed it)
+      p.hitSV(WEAPON_GRENADE, me, power * Math.max(0.2, 1 - d / (radius * 1.5)));
       if (!p.isAlive) this.blastKills.add(p.playerID);
     }
     // A ring of fire out to the blast's reach (a few at once at most), and the fire and the sound
