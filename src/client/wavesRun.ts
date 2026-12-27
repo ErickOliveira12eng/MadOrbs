@@ -835,7 +835,8 @@ export class WavesRun {
       m.marks.dispose();
       this.minis.splice(this.minis.indexOf(m), 1);
       track('wave_mini_down', { wave: m.wave });
-      this.dropPerm(m.p.currentCF.position.x, m.p.currentCF.position.y);
+      // (where it fell: until 27/12/2026 its power-up fell off the map with it, and nobody ever got one)
+      if (m.p.fellAt) this.dropPerm(m.p.fellAt.x, m.p.fellAt.y);
       // Its cards, every rarity as a level's (Erick, 29/11/2026: since the levels came, 18/11, it gave none, its
       // warning promising them), after a choice on screen
       if (this.offer) this.miniOwed++;
@@ -1309,7 +1310,10 @@ export class WavesRun {
     const pool = foe === 'dasher' ? DASHER_GUNS : this.spec.weapons;
     const loadout = { primary: pool[Math.floor(Math.random() * pool.length)], secondary: nuke ? WEAPON_NUCLEAR : WEAPON_KNIVES };
     // A fallen enemy's Orb (never a Shadow ally's nor a risen one's: they kept their name and side and took a new skin)
-    let i = bots.findIndex((b) => !this.isBoss(b.player) && !b.player.isAlive && b.player.lives <= 0 && !this.allies.includes(b.player) && !this.risen.some((r) => r.p === b.player));
+    // (nor a mini-boss's or a nuke bot's whose fall this tick was not seen to yet: taken again at once, an ordinary enemy
+    // went on with the mini-boss's attack or the armed nuke, and the mini-boss's cards waited for that one to fall)
+    const unseen = (p: Player) => this.minis.some((m) => m.p === p) || this.nukers.some((n) => n.p === p);
+    let i = bots.findIndex((b) => !this.isBoss(b.player) && !b.player.isAlive && b.player.lives <= 0 && !this.allies.includes(b.player) && !this.risen.some((r) => r.p === b.player) && !unseen(b.player));
     let p: Player | null = i >= 0 ? bots[i].player : null;
     if (!p) {
       // (the last WAVES.bossRoom player slots kept for the bosses: with the crowd a late wave can fill all the others)
@@ -1323,14 +1327,14 @@ export class WavesRun {
     const stale = this.forms.get(p.playerID);
     if (stale !== undefined && !p.isAlive) {
       this.forms.delete(p.playerID);
-      if (stale > 0) this.split(p.currentCF.position, stale);
+      if (stale > 0 && p.fellAt) this.split(p.fellAt, stale);
     }
     // (fallen frozen and up again in the same tick, with Chronos: it was pulled back to where the last one fell)
     this.frozen.delete(p);
     // (one of a Nest's bots no more: its Orb is another bot now)
     this.foes?.dropBrood(p);
     // (a fallen Thief's Orb taken again before its fall was counted: its crate all the same)
-    if (this.foes?.dropThief(p) && !p.isAlive && p.currentCF.position.x > -900) this.thiefCaught(p, p.currentCF.position.clone());
+    if (this.foes?.dropThief(p) && !p.isAlive && p.fellAt) this.thiefCaught(p, p.fellAt.clone());
     // (a Summoner's: no energy when it falls)
     if (at && split === undefined) this.summoned.add(p.playerID);
     else this.summoned.delete(p.playerID);
@@ -2853,6 +2857,7 @@ export class WavesRun {
   private remove(p: Player): void {
     p.status = PLAYER_STATUS_DEAD;
     p.lives = 0;
+    p.fellAt = null;
     p.currentCF.position.set(-999, -999, 0);
     p.lastCF.position.copy(p.currentCF.position);
   }

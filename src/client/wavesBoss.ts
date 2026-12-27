@@ -72,13 +72,15 @@ export class BossMoves {
       this.calm();
       return;
     }
-    this.clock += TICK;
     // Its lava bombs' fire: weaker than a molotov's, and it burns out
     for (const p of this.host.game.projectiles) {
       if (p.projectileType !== PROJECTILE_FLAME || p.fromID !== this.boss.playerID) continue;
       p.share = this.M.fire.burn;
       if (p.timeSinceThrown > this.M.fire.seconds) p.needToBeDeleted = true;
     }
+    // Frozen (a mini-boss, by the Frost Nova or Chronos): its attack waits with it
+    if (this.boss.frozenLeft > 0) return;
+    this.clock += TICK;
     const due = this.tasks.filter((t) => t.at <= this.clock);
     if (due.length) {
       this.tasks = this.tasks.filter((t) => t.at > this.clock);

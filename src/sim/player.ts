@@ -166,6 +166,8 @@ export class Player {
 
   currentCF = new CoordFrame();
   lastCF = new CoordFrame();
+  /** Where it last fell (kill): a fallen Orb itself stands off the map, currentCF says nothing about it any more. */
+  fellAt: Vec3 | null = null;
 
   weapon: Weapon | null = null;
   meleeWeapon: Weapon | null = null;
@@ -938,12 +940,14 @@ export class Player {
     }
 
     const turn = next ? nextSim!.turn : undefined;
+    // (frozen, its hands are too: until 27/12/2026 an enemy in the Frost Nova's ice still threw its grenade)
+    const free = this.frozenLeft <= 0;
     const uses = turn
       ? turn.useHands(
           {
-            melee: input.melee,
-            grenade: input.throwGrenadePressed,
-            molotov: input.throwMolotovPressed,
+            melee: input.melee && free,
+            grenade: input.throwGrenadePressed && free,
+            molotov: input.throwMolotovPressed && free,
             throwWait: this.grenadeDelay,
             meleeWait: this.meleeDelay,
             grenades: this.nbGrenadeLeft,
@@ -980,7 +984,7 @@ export class Player {
     }
 
     // Secondary fire (melee weapon)
-    if (!uses && !this.minibot && input.melee && this.grenadeDelay === 0 && this.meleeDelay === 0 && sv.sv_enableSecondary) {
+    if (!uses && free && !this.minibot && input.melee && this.grenadeDelay === 0 && this.meleeDelay === 0 && sv.sv_enableSecondary) {
       if (this.meleeWeapon) {
         this.firedShowDelay = 2;
         // NET_CLSV_SVCL_PLAYER_SHOOT_MELEE: the server runs it and tells everybody (feedback included)
@@ -992,7 +996,7 @@ export class Player {
 
     // Grenade. Not in the original: thrown while the weapon is between two shots too (Erick, 27/10/2026: the
     // shotgun's long reload held the grenade and the molotov back; the original waited for currentFireDelay)
-    if (!uses && input.throwGrenadePressed && this.grenadeDelay === 0 && this.nbGrenadeLeft > 0 && this.meleeDelay === 0) {
+    if (!uses && free && input.throwGrenadePressed && this.grenadeDelay === 0 && this.nbGrenadeLeft > 0 && this.meleeDelay === 0) {
       if (this.weapon) {
         this.lastShootWasNade = true;
         // The shooter's client counts its own grenades (the server keeps its own count)
@@ -1004,7 +1008,7 @@ export class Player {
     }
 
     // Molotov cocktail
-    if (!uses && input.throwMolotovPressed && this.grenadeDelay === 0 && this.nbMolotovLeft > 0 && sv.sv_enableMolotov) {
+    if (!uses && free && input.throwMolotovPressed && this.grenadeDelay === 0 && this.nbMolotovLeft > 0 && sv.sv_enableMolotov) {
       if (this.weapon) {
         this.lastShootWasNade = false;
         if (game.mode === 'client') this.nbMolotovLeft--;
@@ -1255,6 +1259,7 @@ export class Player {
     this.minibot = null;
     // Si il avait le flag, on le laisse tomber
     this.game.dropFlags(this);
+    if (this.currentCF.position.x > -900) this.fellAt = this.currentCF.position.clone();
     this.currentCF.position.set(-999, -999, 0);
   }
 
