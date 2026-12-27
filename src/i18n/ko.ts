@@ -211,7 +211,7 @@ export const ko: Partial<Record<Key, string>> = {
   'stats.saveImage': "이미지 저장",
   'stats.copied': "이미지를 복사했어요! 디스코드 등에 붙여 넣으세요.",
   'stats.shareMore': "공유…",
-  'stats.cardTime': "시간",
+  'stats.cardTime': "총 시간",
   'stats.cardKills': "처치",
   'stats.nextAt': "웨이브 {n}",
   'stats.shareText': "Mad Orbs에서 웨이브 {n}에 도달했어요!",

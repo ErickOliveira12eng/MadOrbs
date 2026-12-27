@@ -607,7 +607,7 @@ export const pt: Record<Key, string> = {
   'stats.saveImage': "Salvar imagem",
   'stats.copied': "Imagem copiada! Cole no Discord ou onde quiser.",
   'stats.shareMore': "Compartilhar…",
-  'stats.cardTime': "Tempo",
+  'stats.cardTime': "Tempo total",
   'stats.cardKills': "Abates",
   'stats.nextAt': "Onda {n}",
   'stats.shareText': "Cheguei à onda {n} no Mad Orbs!",

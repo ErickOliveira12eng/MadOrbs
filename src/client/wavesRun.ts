@@ -3222,7 +3222,7 @@ export class WavesRun {
     const time = test ? null : (this.reachedTimes.get(wave) ?? null);
     const splits: Record<number, number> = {};
     for (const [n, sec] of Object.entries(this.splits)) if (Number(n) <= wave + 1) splits[Number(n)] = sec;
-    const isBest = !test && wave >= this.ctx.startWave && saveWavesRun(wave, kills, time, splits);
+    const isBest = !test && wave >= this.ctx.startWave && saveWavesRun(wave, kills, time, splits, wavesPower(this.ctx.levels, this.ctx.startWeapon).power);
     const cores = test
       ? { waves: 0, waveCores: 0, kills, killCores: 0, bosses: this.bosses, bossCores: 0, recordCores: 0, challengeCores: 0, bonusCores: 0, ascendCores: 0, total: 0 }
       : runCores(this.ctx.startWave, reached, kills, this.bosses, isBest, (this.events?.cores ?? 0) + (this.won ? FINAL.cores : 0), this.ctx.levels.coreBonus ?? 0, this.ctx.ascension?.heat ?? 0);

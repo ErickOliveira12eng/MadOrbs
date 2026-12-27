@@ -211,7 +211,7 @@ export const esEs: Partial<Record<Key, string>> = {
   'stats.saveImage': "Guardar imagen",
   'stats.copied': "¡Imagen copiada! Pégala en Discord o donde quieras.",
   'stats.shareMore': "Compartir…",
-  'stats.cardTime': "Tiempo",
+  'stats.cardTime': "Tiempo total",
   'stats.cardKills': "Bajas",
   'stats.nextAt': "Oleada {n}",
   'stats.shareText': "¡He llegado a la oleada {n} en Mad Orbs!",

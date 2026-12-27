@@ -211,7 +211,7 @@ export const ja: Partial<Record<Key, string>> = {
   'stats.saveImage': "画像を保存",
   'stats.copied': "画像をコピーしました！Discordなどに貼り付けてください。",
   'stats.shareMore': "共有…",
-  'stats.cardTime': "タイム",
+  'stats.cardTime': "合計タイム",
   'stats.cardKills': "キル",
   'stats.nextAt': "ウェーブ {n}",
   'stats.shareText': "Mad Orbsでウェーブ{n}に到達！",

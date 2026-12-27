@@ -211,7 +211,7 @@ export const tr: Partial<Record<Key, string>> = {
   'stats.saveImage': "Resmi kaydet",
   'stats.copied': "Resim kopyalandı! Discord'a ya da istediğin yere yapıştır.",
   'stats.shareMore': "Paylaş…",
-  'stats.cardTime': "Süre",
+  'stats.cardTime': "Toplam süre",
   'stats.cardKills': "Leş",
   'stats.nextAt': "Dalga {n}",
   'stats.shareText': "Mad Orbs'ta {n}. dalgaya ulaştım!",

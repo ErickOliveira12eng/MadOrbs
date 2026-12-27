@@ -610,7 +610,7 @@ export const en = {
   'stats.saveImage': "Save image",
   'stats.copied': "Image copied! Paste it on Discord or anywhere.",
   'stats.shareMore': "Share…",
-  'stats.cardTime': "Time",
+  'stats.cardTime': "Total time",
   'stats.cardKills': "Kills",
   'stats.nextAt': "Wave {n}",
   'stats.shareText': "I reached wave {n} in Mad Orbs!",

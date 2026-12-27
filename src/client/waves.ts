@@ -900,6 +900,8 @@ export interface WavesRecord {
    * 9 min). A run begun at a checkpoint starts its clock there.
    */
   splits: Record<number, number>;
+  /** The Power that run was played with (the share picture's; none: a record from before 27/12/2026, or read from the account). */
+  power?: number;
 }
 
 /** Only sound times: checkpoint waves (whole numbers) to whole seconds within a day. */
@@ -930,7 +932,7 @@ export function loadWavesRecord(): WavesRecord | null {
   try {
     const r = JSON.parse(localStorage.getItem(KEY) ?? 'null') as WavesRecord | null;
     return r && Number.isFinite(r.wave) && r.wave > 0
-      ? { wave: r.wave, kills: r.kills, time: Number.isFinite(r.time) ? r.time : null, splits: cleanSplits(r.splits) }
+      ? { wave: r.wave, kills: r.kills, time: Number.isFinite(r.time) ? r.time : null, splits: cleanSplits(r.splits), ...(typeof r.power === 'number' && r.power > 0 && Number.isFinite(r.power) ? { power: r.power } : {}) }
       : null;
   } catch {
     return null;
@@ -958,6 +960,12 @@ export function betterRun(a: WavesRecord, b: WavesRecord | null): boolean {
   return a.kills > b.kills;
 }
 
+/** The Power the record's run was played with, when this browser knows it (the account's row comes without it: the same run here). */
+export function runPower(r: WavesRecord): number | undefined {
+  const here = loadWavesRecord();
+  return r.power ?? (here && here.wave === r.wave && here.time === r.time && here.kills === r.kills ? here.power : undefined);
+}
+
 /**
  * The account's best run and this browser's, the better one in both, with the best checkpoint times of the two.
  * `upload`: the account lacks something this browser has (a better run, a better checkpoint time).
@@ -966,7 +974,9 @@ export function mergeWavesRecord(remote: WavesRecord | null): { record: WavesRec
   const local = loadWavesRecord();
   const best = remote && betterRun(remote, local) ? remote : local;
   if (!best) return { record: null, upload: false };
-  const record = { ...best, splits: mergeSplits(local?.splits, remote?.splits) };
+  // (the account's row as wavesRow reads it: the same run as this browser's keeps the Power known here)
+  const power = runPower(best);
+  const record: WavesRecord = { ...best, splits: mergeSplits(local?.splits, remote?.splits), ...(power ? { power } : {}) };
   storeWavesRecord(record);
   const upload = !remote || betterRun(record, remote) || !sameSplits(record.splits, remote.splits);
   return { record, upload };
@@ -976,10 +986,10 @@ export function mergeWavesRecord(remote: WavesRecord | null): { record: WavesRec
  * Saves a run: its checkpoint times join the best ones (always), and the run becomes the record when it beats it
  * (betterRun). True when it did.
  */
-export function saveWavesRun(wave: number, kills: number, time: number | null, splits: Record<number, number>): boolean {
+export function saveWavesRun(wave: number, kills: number, time: number | null, splits: Record<number, number>, power?: number): boolean {
   const best = loadWavesRecord();
   const merged = mergeSplits(best?.splits, splits);
-  const run: WavesRecord = { wave, kills, time, splits: merged };
+  const run: WavesRecord = { wave, kills, time, splits: merged, ...(power ? { power } : {}) };
   const isBest = betterRun(run, best);
   storeWavesRecord(isBest ? run : { ...best!, splits: merged });
   return isBest;

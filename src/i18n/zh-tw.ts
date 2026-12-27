@@ -211,7 +211,7 @@ export const zhTw: Partial<Record<Key, string>> = {
   'stats.saveImage': "儲存圖片",
   'stats.copied': "圖片已複製！貼到 Discord 或任何地方。",
   'stats.shareMore': "分享…",
-  'stats.cardTime': "時間",
+  'stats.cardTime': "總時間",
   'stats.cardKills': "擊殺",
   'stats.nextAt': "第 {n} 波",
   'stats.shareText': "我在 Mad Orbs 中打到了第 {n} 波！",

@@ -1,7 +1,7 @@
 // The stats window (the start screen's "Stats" button): the account's online stats per game mode
 // (win rate, K/D, kills per match, the record...), or, signed out, an invitation to sign in.
 import { modeShort } from '../client/modes';
-import { loadWavesRecord, type WavesRecord } from '../client/waves';
+import { loadWavesRecord, runPower, type WavesRecord } from '../client/waves';
 import { bestWavesPower } from '../client/wavesPower';
 import { CHECKPOINT, loadProgress } from '../client/wavesProgress';
 import { wavesKills } from '../client/achievements';
@@ -98,6 +98,10 @@ export class StatsModal {
     const w = this.account.waves ?? loadWavesRecord();
     const p = loadProgress();
     const power = bestWavesPower(p.levels, w?.wave ?? 0).power;
+    // (the best run's own Power beside its wave, time and kills, the Workshop's of now in the tiles: Erick, 27/12/2026, a
+    // friend's record shared after spending its Cores said twice the Power he played with, the best
+    // starting weapon's counted too; an older record: the one of now)
+    const ranWith = (w && runPower(w)) ?? power;
     const crowns = availableCrowns();
     // (Erick, 05/12/2026: "muito fraca"; a hero with your Orb and the best run, the checkpoints as a trail, larger tiles,
     // and Share: a picture of the record to paste on Discord or save)
@@ -105,7 +109,7 @@ export class StatsModal {
       ? `<div class="st-hero"><img class="st-orb" alt="" /><div class="st-best"><span class="st-label">${t('stats.bestRun')}</span>` +
         `<b class="st-wave">${t('ranking.bestWave', { n: num(w.wave) })}</b>` +
         `<span class="st-sub">${w.time !== null ? t('stats.wavesReached', { n: num(w.wave), time: clock(w.time) }) : t('stats.wavesNoTime')}</span>` +
-        `<span class="st-chips"><i class="pow">${icon('zap', 16)}${bigNum(power)}</i>${crowns.map((c) => `<img src="/menu/crown-${c}.png" alt="" title="${t(`orb.crown${c[0].toUpperCase()}${c.slice(1)}` as Key)}" />`).join('')}</span></div>` +
+        `<span class="st-chips"><i class="pow">${icon('zap', 16)}${bigNum(ranWith)}</i>${crowns.map((c) => `<img src="/menu/crown-${c}.png" alt="" title="${t(`orb.crown${c[0].toUpperCase()}${c.slice(1)}` as Key)}" />`).join('')}</span></div>` +
         `<button type="button" class="st-share">${icon('share', 18)}<span>${t('stats.share')}</span></button></div>`
       : `<p class="stats-empty">${t('steam.statsNone')}</p>`;
     // The checkpoints as a trail: the ones reached with their best time, the next one locked
@@ -149,7 +153,7 @@ export class StatsModal {
     }
     const orb = $('statsBody').querySelector<HTMLImageElement>('.st-orb')!;
     void this.orbPicture(256).then((src) => (orb.src = src));
-    $('statsBody').querySelector('.st-share')!.addEventListener('click', () => void this.openShare(w, power));
+    $('statsBody').querySelector('.st-share')!.addEventListener('click', () => void this.openShare(w, ranWith));
   }
 
   /** Your Orb as a picture, with the crown worn. */
@@ -249,8 +253,11 @@ export class StatsModal {
       g.font = `400 40px ${display}`;
       g.fillText(value, x, 458);
       g.fillStyle = '#8a91c0';
+      // (a long word in some language a little smaller, inside its box)
+      const text = label.toUpperCase();
       g.font = `800 18px ${ui}`;
-      g.fillText(label.toUpperCase(), x, 490);
+      g.font = `800 ${Math.min(18, Math.floor((18 * 144) / g.measureText(text).width))}px ${ui}`;
+      g.fillText(text, x, 490);
     });
     if (this.settings.name) {
       g.fillStyle = '#eef0ff';

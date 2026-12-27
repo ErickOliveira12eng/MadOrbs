@@ -211,7 +211,7 @@ export const ptPt: Partial<Record<Key, string>> = {
   'stats.saveImage': "Guardar imagem",
   'stats.copied': "Imagem copiada! Cola no Discord ou onde quiseres.",
   'stats.shareMore': "Partilhar…",
-  'stats.cardTime': "Tempo",
+  'stats.cardTime': "Tempo total",
   'stats.cardKills': "Abates",
   'stats.nextAt': "Vaga {n}",
   'stats.shareText': "Cheguei à vaga {n} no Mad Orbs!",

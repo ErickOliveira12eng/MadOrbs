@@ -211,7 +211,7 @@ export const uk: Partial<Record<Key, string>> = {
   'stats.saveImage': "Зберегти зображення",
   'stats.copied': "Зображення скопійовано! Встав його в Discord або куди завгодно.",
   'stats.shareMore': "Поділитися…",
-  'stats.cardTime': "Час",
+  'stats.cardTime': "Загальний час",
   'stats.cardKills': "Вбивства",
   'stats.nextAt': "Хвиля {n}",
   'stats.shareText': "Я дійшов до хвилі {n} у Mad Orbs!",
