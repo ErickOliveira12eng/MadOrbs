@@ -316,7 +316,7 @@ export class Projectile {
     const acts = sim.flyStep(f, delay, {
       ray: (a, b) => sim.rayHit(grid, a, b),
       orbs: game.players.filter((q): q is Player => !!q).map((q) => ({ id: q.playerID, ...xyz(q.currentCF.position), r: q.radius, alive: q.isAlive, dead: q.isDead })),
-      crateNear: (x, y, z, r) => !!game.crateInRadius(new Vec3(x, y, z), r),
+      crateNear: (x, y, z, r) => !!game.crateInRadius(new Vec3(x, y, z), r, owner?.teamID),
       passes: (_from, id) => !!owner && !!game.players[id] && game.passesThrough(owner, game.players[id]!),
       detonate: !!owner?.detonateRocket,
       rocketBlast: sv.sv_zookaRemoteDet && sv.sv_serverType === SERVER_TYPE_PRO ? sv.sv_zookaRadius : 3.0,
@@ -580,7 +580,7 @@ export class Projectile {
       // Not on its shooter, nor on the waves' allies of its side (they let it through)
       if (hit && (hit.playerID === this.fromID || (owner && game.passesThrough(owner, hit)))) hit = null;
       // The waves mode's crates stop a rocket too
-      const crate = hit ? null : game.crateInRadius(cf.position, 0.1);
+      const crate = hit ? null : game.crateInRadius(cf.position, 0.1, owner?.teamID);
       if (hit || crate) {
         if (owner && !this.rain) {
           owner.rocketInAir = false;

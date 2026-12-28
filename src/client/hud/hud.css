@@ -5019,6 +5019,10 @@
 .h-wev.goal {
   color: #ffd34d;
 }
+/* (the tech crate: its own cyan) */
+.h-wev.goal.pod {
+  color: #6ff0ff;
+}
 
 /* The end of the Waves (FINAL): the NUCLEAR ALERT, its clock bigger, beating faster near the end */
 .h-wev.alarm {
@@ -5217,6 +5221,10 @@
   overflow: hidden;
   z-index: 49;
 }
+/* (Reborn in Fury: smaller, red) */
+.h-rebirth.fury { --c: #ff3b4a; --c2: #ffc2a8; }
+.h-rebirth.fury .rb-text { top: 20%; }
+.h-rebirth.fury .rb-text b { font-size: clamp(28px, 6.5vh, 84px); }
 .h-rebirth.wait { visibility: hidden; }
 .h-rebirth.wait * { visibility: hidden !important; animation-play-state: paused !important; }
 .rb-dark {

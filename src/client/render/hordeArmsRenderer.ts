@@ -234,6 +234,7 @@ export class HordeArmsRenderer {
       t.root.visible = !!v;
       if (!v) return;
       t.root.position.set(v.x, v.y, 0);
+      t.root.scale.setScalar(v.big ? 1.35 : 1);
       t.aim(v.x + Math.cos(v.a), v.y + Math.sin(v.a), v.shot >= 0 && now - v.shot < 0.07);
       // (it sinks into the floor in its last half second)
       t.root.position.z = v.left < 0.5 ? -0.5 * (0.5 - v.left) : 0;

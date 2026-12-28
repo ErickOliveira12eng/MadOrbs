@@ -581,6 +581,12 @@ export class ClientGame {
         audio.play(this.sounds.weapon[WEAPON_SHIELD], 255);
         audio.play(this.sounds.lifePack, 255);
       },
+      // (its own colour and word: he lost a life and is back, where the Phoenix kept him from losing one)
+      onRebirth: (position) => {
+        this.hud.rebirth(t('up.rebirth'), t('waves.rebirthSub'), 'fury');
+        this.effects.spawnExplosion(position, new Vec3(0, 0, 1), 2.5);
+        audio.play(this.sounds.weapon[WEAPON_SHIELD], 255);
+      },
       onOrbital: (position) => audio.play3D(this.sounds.weapon[WEAPON_PHOTON_RIFLE], 8, position, 255),
       // The mythic cards of 13/12/2026: the Supernova's blast, Chronos's stopped time (the view drained of colour), the Avatar
       onMythic: (kind, position, on) => {
@@ -622,9 +628,9 @@ export class ClientGame {
       onArmsBolt: (position) => audio.play3D(this.sounds.weapon[WEAPON_PHOTON_RIFLE], 8, position, 200),
       // The waves between the bosses (src/client/wavesEvents.ts): a modifier, a mini-boss, a challenge begins, is done or lost
       onWaveEvent: (key, params) => {
-        const look = key === 'thief' ? banner('#e3f2ff', '#3f9bff') : key === 'goal.done' ? banner('#fff4c8', '#ffc21a') : key === 'goal.fail' || key === 'thief.gone' ? banner('#e8e8ee', '#8890a8') : key.startsWith('goal.') ? banner('#fff4c8', '#ffb000') : banner('#ffd8c8', '#ff5a2e');
+        const look = key === 'goal.pod' || key === 'pod.done' ? banner('#dcfbff', '#16c8ea') : key === 'thief' ? banner('#e3f2ff', '#3f9bff') : key === 'goal.done' ? banner('#fff4c8', '#ffc21a') : key === 'goal.fail' || key === 'pod.fail' || key === 'thief.gone' ? banner('#e8e8ee', '#8890a8') : key.startsWith('goal.') ? banner('#fff4c8', '#ffb000') : banner('#ffd8c8', '#ff5a2e');
         this.hud.announceText(t(`wev.${key}` as Key), t(`wev.${key}.sub` as Key, params) + (params?.loot ? ` · ${t(`power.${params.loot}` as Key)}` : ''), look, key === 'mini' || key.startsWith('mod.') ? 2.6 : 2.2);
-        if (key === 'goal.done') audio.play(this.sounds.lifePack, 220);
+        if (key === 'goal.done' || key === 'pod.done') audio.play(this.sounds.lifePack, 220);
       },
       onCrateReward: (tier, what) => {
         // (the metal crate's choice of cards says it itself)

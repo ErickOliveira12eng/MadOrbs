@@ -1159,17 +1159,18 @@ ${arrowSvg()}
 
   /**
    * The player was about to fall and didn't (Erick, 28/12/2026: "alive, and he doesn't know why"; the banner was one of the
-   * queue's and the Thief's took its place in half a second): the Phoenix card. The view goes dark but for him, the word large in the middle, the screen's edges alight, and a ring round
+   * queue's and the Thief's took its place in half a second): the Phoenix card; `fury`: a respawn of
+   * Reborn in Fury, in red. The view goes dark but for him, the word large in the middle, the screen's edges alight, and a ring round
    * him that runs out with the seconds nothing can hurt him (updateRebirth).
    */
-  rebirth(title: string, sub: string): void {
+  rebirth(title: string, sub: string, kind: 'phoenix' | 'fury' = 'phoenix'): void {
     this.rebirthEl?.el.remove();
     const el = document.createElement('div');
-    el.className = 'h-rebirth';
+    el.className = `h-rebirth ${kind}`;
     el.innerHTML =
       '<div class="rb-dark"></div><div class="rb-edge"></div>' +
       '<svg class="rb-ring" viewBox="0 0 100 100"><circle class="b" cx="50" cy="50" r="44"/><circle class="f" cx="50" cy="50" r="44" pathLength="100"/></svg>' +
-      `<div class="rb-text"><svg viewBox="0 0 24 24">${CARD_PATHS.phoenix}</svg><b>${esc(title)}</b><span>${esc(sub)}</span></div>`;
+      `<div class="rb-text">${kind === 'phoenix' ? `<svg viewBox="0 0 24 24">${CARD_PATHS.phoenix}</svg>` : ''}<b>${esc(title)}</b><span>${esc(sub)}</span></div>`;
     this.root.appendChild(el);
     this.rebirthEl = { el, ring: el.querySelector<SVGElement>('.rb-ring')!, fill: el.querySelector<SVGElement>('.f')!, total: 0, until: performance.now() + 1700, seen: performance.now() };
   }
@@ -1258,7 +1259,7 @@ ${arrowSvg()}
     if (ev?.goal) {
       const g = ev.goal;
       const done = g.kind === 'frenzy' ? `${g.have} / ${g.need}` : g.kind === 'zone' ? `${num(Math.floor(g.have * 10) / 10)} / ${g.need} s` : '';
-      html += `<div class="h-wev goal">${GOAL_ICON}<b>${t(`wev.goal.${g.kind}` as Key)}</b><span>${done ? `${done} · ` : ''}${t('wev.goal.left', { s: Math.ceil(g.left) })}</span></div>`;
+      html += `<div class="h-wev goal ${g.kind}">${GOAL_ICON}<b>${t(`wev.goal.${g.kind}` as Key).replace(/^¡|\s*[!！]$/g, '')}</b><span>${done ? `${done} · ` : ''}${t('wev.goal.left', { s: Math.ceil(g.left) })}</span></div>`;
     }
     // Every boss standing, the oldest first (one may outlive its wave), its wave beside its name
     for (const b of w.bossLives) {
@@ -1944,6 +1945,18 @@ ${arrowSvg()}
           ctx.stroke();
         }
       }
+    }
+    // The Waves' tech crate to defend (POD): always, a blinking cyan square
+    for (const c of g.crates) {
+      if (c.side < 0) continue;
+      const r = (Math.sin(performance.now() / 140) > 0 ? 5 : 4) * s;
+      ctx.fillStyle = '#2ee6ff';
+      ctx.strokeStyle = 'rgba(4, 16, 28, 0.95)';
+      ctx.lineWidth = 1.4 * s;
+      ctx.beginPath();
+      ctx.rect(X(c.position.x) - r, Y(c.position.y) - r, r * 2, r * 2);
+      ctx.fill();
+      ctx.stroke();
     }
     if (me.isAlive) {
       const pos = me.currentCF.position;

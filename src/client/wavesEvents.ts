@@ -6,11 +6,12 @@
 // the WavesRun's (they are bots of the wave).
 import type * as THREE from 'three';
 import { PROJECTILE_ROCKET, TICK, WEAPON_BAZOOKA } from '../sim/constants';
+import type { Crate } from '../sim/crate';
 import type { Game } from '../sim/game';
 import type { Player } from '../sim/player';
 import { Vec3 } from '../sim/vec';
 import { VesuviusRenderer, type VesuviusMarks } from './render/vesuviusRenderer';
-import { BOSS_MOVE, GOALS, WAVE_MODS, goalCores, rollGoal, rollWaveMod, type GoalKind, type WaveMod, type WaveSpec } from './waves';
+import { BOSS_MOVE, GOALS, POD, WAVE_MODS, goalCores, podRaiders, rollGoal, rollPod, rollWaveMod, type GoalKind, type WaveMod, type WaveSpec } from './waves';
 
 export interface EventsHost {
   game: Game;
@@ -21,6 +22,9 @@ export interface EventsHost {
   /** A crate of the given kind and life there (the golden one: kind 3); its id. */
   addCrate(x: number, y: number, life: number): number;
   removeCrate(id: number): void;
+  /** The tech crate (POD), whole; and the turret it turns into, there. */
+  addPod(x: number, y: number, life: number): Crate;
+  podTurret(x: number, y: number): void;
   /** A permanent power-up dropped there (a challenge done). */
   dropPerm(x: number, y: number): void;
   /** The zone held: a golden energy there. */
@@ -31,7 +35,7 @@ export interface EventsHost {
   onLaunch(position: Vec3): void;
 }
 
-export type EventKey = `mod.${WaveMod}` | `goal.${GoalKind}` | 'goal.done' | 'goal.fail' | 'mini' | 'thief' | 'thief.gone';
+export type EventKey = `mod.${WaveMod}` | `goal.${GoalKind}` | 'goal.done' | 'goal.fail' | 'pod.done' | 'pod.fail' | 'mini' | 'thief' | 'thief.gone';
 
 /** A challenge going on: what it asks, how far it is, its seconds left. */
 export interface Goal {
@@ -42,6 +46,8 @@ export interface Goal {
   left: number;
   /** The golden crate's id; the zone's place and size; the kills when it began. */
   crate?: number;
+  /** The tech crate. */
+  pod?: Crate;
   zone?: { x: number; y: number; radius: number };
   kills0?: number;
 }
@@ -78,10 +84,9 @@ export class WaveEvents {
 
   /** The wave's bots are known (`spec`): its banner, and maybe a challenge. */
   begin(spec: WaveSpec): void {
-    if (this.mod) {
-      this.host.announce(`mod.${this.mod}`);
-      return;
-    }
+    if (this.mod) this.host.announce(`mod.${this.mod}`);
+    if (!this.goal && (this.forcePod || rollPod(spec.n, this.mod))) this.startPod(spec.n);
+    if (this.mod) return;
     if (this.goal) return;
     const kind = rollGoal(spec.n, false);
     if (!kind) return;
@@ -104,6 +109,19 @@ export class WaveEvents {
     }
   }
 
+  /** The tests' and the shots': the next wave brings the tech crate. */
+  forcePod = false;
+
+  /** The tech crate comes down near the player. */
+  startPod(n: number): void {
+    const spot = this.spot(POD.near[0], POD.near[1], 1);
+    if (!spot) return;
+    this.forcePod = false;
+    const pod = this.host.addPod(spot.x, spot.y, POD.life * podRaiders(n));
+    this.goal = { kind: 'pod', wave: n, have: 0, need: POD.seconds, left: POD.seconds, crate: pod.id, pod };
+    this.host.announce('goal.pod', { s: POD.seconds });
+  }
+
   /** The wave is over (the next one begins): a modifier's wave gone by is worth more Cores. */
   waveOver(waveCores: number): void {
     if (this.mod) this.cores += Math.round(waveCores * WAVE_MODS.cores);
@@ -117,6 +135,7 @@ export class WaveEvents {
       g.have = 1;
       this.finish(true);
     }
+    if (g?.kind === 'pod' && g.crate === id) this.finish(false);
   }
 
   /** Every tick while the run plays (`fighting`: a wave is on). */
@@ -140,6 +159,12 @@ export class WaveEvents {
     // The challenge: its clock runs while the player stands
     const g = this.goal;
     if (!g || !me.isAlive) return;
+    if (g.pod) {
+      // (it loads while the enemies are there: not in the pause between the waves)
+      if (!fighting) return;
+      g.have = Math.min(g.need, g.have + TICK);
+      g.pod.charge = g.have / g.need;
+    }
     g.left -= TICK;
     if (g.kind === 'frenzy') g.have = Math.min(g.need, me.kills - (g.kills0 ?? me.kills));
     if (g.kind === 'zone' && g.zone) {
@@ -154,7 +179,16 @@ export class WaveEvents {
     const g = this.goal;
     if (!g) return;
     this.goal = null;
-    if (g.crate !== undefined && !done) this.host.removeCrate(g.crate);
+    if (g.crate !== undefined && (!done || g.pod)) this.host.removeCrate(g.crate);
+    if (g.pod) {
+      if (done) {
+        const n = goalCores(g.wave);
+        this.cores += n;
+        this.host.podTurret(g.pod.position.x, g.pod.position.y);
+        this.host.announce('pod.done', { n, s: POD.turret });
+      } else this.host.announce('pod.fail');
+      return;
+    }
     if (done) {
       const n = goalCores(g.wave);
       this.cores += n;

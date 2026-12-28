@@ -82,10 +82,11 @@ export function wavesPower(lv: Levels, weapon: number, type: OrbType | null = nu
     (1 + 0.4 * BREATHER[lv.breather]) *
     // the crates' healing: life when a crate gives some
     (1 + 0.25 * UPGRADE_STEP.drops * lv.drops) *
-    // (the full game's: life back over time and by the kill, blows dodged)
+    // (the full game's: life back over time and by the kill, blows dodged, a safe respawn)
     (1 + 4 * REGEN[lv.regen]) *
     (1 + 5 * VAMPIRE[lv.vampire]) *
     (1 / (1 - DODGE_STEP * lv.dodge)) *
+    (1 + 0.03 * lv.rebirth) *
     (lives / WAVES.lives);
 
   const growth =

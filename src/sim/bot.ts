@@ -31,7 +31,7 @@ const NEXT_AIM = 1.2;
  * about 0.3 s. It shoots only once within `fire` of where it aims, and lets a grenade go within `toss`.
  */
 export const BOT_AIM = { slow: 9, top: 14, gain: 16, accel: 170, fire: 0.3, toss: 0.12, tossWait: 0.6, memory: 0.8 };
-import { CRATE_RADIUS } from './crate';
+import { CRATE_RADIUS, type Crate } from './crate';
 import type { Game } from './game';
 import type { Player, SkinInfo } from './player';
 import { Vec3, distance, randRange } from './vec';
@@ -141,6 +141,9 @@ const CLOSE_STAND = 2.2;
  */
 const FLEE = { rest: 10, run: 7.5, every: 0.35, reach: 14, hidden: 2 } as const;
 
+/** A bot after a crate (BotController.raid), in cells: how close it comes, and how close an enemy turns it on him. */
+const RAID = { stand: 2.6, close: 1.5, wary: 2.2 } as const;
+
 /** From angle `b` to angle `a`, the short way round. */
 const angleDiff = (a: number, b: number): number => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 
@@ -241,6 +244,11 @@ export class BotController {
   flee: Player | null = null;
   private fleeTimer = 0;
   private resting = false;
+  /**
+   * Goes for this crate instead of anybody (the waves' tech crate, src/client/wavesEvents.ts): up to RAID.stand cells of it,
+   * shooting it, unless an enemy is in sight within RAID.wary cells.
+   */
+  raid: Crate | null = null;
   /** Seconds a charging bot goes by the map's way though it sees him: a corner caught it on the straight line. */
   private chargeRoute = 0;
 
@@ -341,6 +349,8 @@ export class BotController {
       bestScore = score;
       target = o;
     }
+    const raid = this.raid && this.raid.life > 0 && best > RAID.wary ? this.raid : null;
+    if (raid) target = null;
     if (target !== this.lastTarget) {
       this.reaction = 0.25 + (1 - this.skill) * 0.5;
       this.lastTarget = target;
@@ -361,7 +371,29 @@ export class BotController {
     const chargeInSight = !!charge && !game.map.rayTest(pos.clone(), charge.clone(), new Vec3());
     if (this.chargeRoute > 0) this.chargeRoute -= delay;
     const fleeing = !!this.flee?.isAlive;
-    if (fleeing) {
+    if (raid) {
+      // The crate: the way to it, and in sight and close enough it stays there and shoots
+      const at = raid.position;
+      const held = p.weapon?.weaponID === WEAPON_SHOTGUN || p.weapon?.weaponID === WEAPON_FLAME_THROWER ? RAID.close : RAID.stand;
+      const seen = !game.map.rayTest(pos.clone(), at.clone(), new Vec3());
+      if (seen && distance(pos, at) < held) {
+        this.strafeTimer -= delay;
+        if (this.strafeTimer <= 0) {
+          this.strafeTimer = randRange(0.6, 1.6);
+          this.strafeDir = Math.random() < 0.5 ? -1 : 1;
+        }
+        const to = at.sub(pos).normalizeIn();
+        moveTo = pos.add(new Vec3(-to.y, to.x, 0).mul(this.strafeDir * 0.4));
+        this.path = [];
+      } else {
+        if (this.path.length === 0 || this.repathTimer <= 0) {
+          this.repathTimer = 1;
+          this.path = findPath(game, pos, at.clone());
+        }
+        while (this.path.length && distance(this.path[0], new Vec3(pos.x, pos.y, 0)) < 0.35) this.path.shift();
+        moveTo = this.path[0] ?? new Vec3(at.x, at.y, 0);
+      }
+    } else if (fleeing) {
       moveTo = this.wayOut(pos, this.flee!.currentCF.position, delay);
     } else if (charge && chargeInSight && this.chargeRoute <= 0) {
       moveTo = new Vec3(charge.x, charge.y, 0);
@@ -513,6 +545,10 @@ export class BotController {
       // It looks where it runs, and at him while it rests
       const at = moveTo ? moveTo.sub(pos).normalizeIn().mul(3).add(pos) : this.flee!.currentCF.position;
       input.mousePosOnMap = new Vec3(at.x, at.y, 0);
+    } else if (raid) {
+      input.mousePosOnMap = new Vec3(raid.position.x + this.aimError.x * 0.4, raid.position.y + this.aimError.y * 0.4, 0);
+      const seen = distance(pos, raid.position) < RAID.stand + 1 && !game.map.rayTest(pos.clone(), raid.position.clone(), new Vec3());
+      if (seen && this.reaction <= 0 && this.offAim(pos, input.mousePosOnMap) < BOT_AIM.fire) this.shootHold = 0.3;
     } else if (target) {
       // Lead the target a bit
       const lead = target.currentCF.vel.mul(Math.min(0.4, best / 20) * this.lead);

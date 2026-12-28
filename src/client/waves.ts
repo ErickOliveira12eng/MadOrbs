@@ -469,7 +469,7 @@ export function miniMove(n: number): BossMove {
  * - frenzy: so many of the wave down (`share` of it, at least `least`) within `seconds`;
  * - zone: a golden circle on the floor, `hold` seconds inside it (all told) within `seconds`.
  */
-export type GoalKind = 'gold' | 'frenzy' | 'zone';
+export type GoalKind = 'gold' | 'frenzy' | 'zone' | 'pod';
 export const GOAL_KINDS: readonly GoalKind[] = ['gold', 'frenzy', 'zone'];
 export const GOALS = {
   from: 6,
@@ -482,6 +482,36 @@ export const GOALS = {
   // (`energy`: held, the zone also leaves a golden energy of that share of a level, 10 at least: Erick, 20/11/2026)
   zone: { seconds: 30, hold: 8, radius: 1.6, near: [3, 6] as const, energy: 0.5 },
 };
+
+/**
+ * The tech crate (Erick, 28/12/2026, after Brotato's egg to defend: "a rare event, a crate loading, part of the enemies go for
+ * it; if I defend it for a minute, a turret is born"). It loads for `seconds` of fighting, into the next wave; every wave from
+ * `from` may bring one (`chance`), not a boss's nor a mini-boss's nor the one before, never in the dark. `share` of the
+ * ordinary enemies standing go for it, `least` to `most` of them (`perWave` more a wave); its `life` (in SMG bullets of 0.1:
+ * CRATE_LIFE) for each of those. Whole at the end, a turret stands there for `turret` seconds, `power` times the Workshop's.
+ */
+export const POD = {
+  from: 12,
+  chance: 0.15,
+  seconds: 60,
+  near: [3, 5.5] as const,
+  share: 0.35,
+  least: 3,
+  most: 8,
+  perWave: 0.08,
+  life: 15,
+  turret: 60,
+  power: 2.5,
+};
+
+/** Whether wave n brings the tech crate (POD), at random. */
+export function rollPod(n: number, mod: WaveMod | null): boolean {
+  const at = n % 5;
+  return n >= POD.from && at !== 0 && at !== 4 && mod !== 'dark' && Math.random() < POD.chance;
+}
+
+/** How many enemies at once go for the tech crate on wave n, at most. */
+export const podRaiders = (n: number): number => Math.min(POD.most, Math.round(POD.least + POD.perWave * (n - POD.from)));
 
 /** Wave n's challenge (none before GOALS.from, on a boss's or mini-boss's), at random; `mod`: the wave has a modifier. */
 export function rollGoal(n: number, mod: boolean): GoalKind | null {

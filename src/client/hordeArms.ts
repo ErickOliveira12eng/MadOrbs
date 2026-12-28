@@ -38,7 +38,7 @@ export interface ArmsView {
   blades: { a: number; r: number; w: number }[];
   aura: { radius: number } | null;
   /** The test cards' (TestCardID): the turrets standing (`shot`: the time of their last shot), the mines on the floor, the bolts of the last 2 s. */
-  turrets?: { x: number; y: number; a: number; shot: number; left: number }[];
+  turrets?: { x: number; y: number; a: number; shot: number; left: number; big?: boolean }[];
   mines?: { x: number; y: number; armed: boolean }[];
   bolts?: { x: number; y: number; at: number; seed: number }[];
   /** Their clock (seconds), the one `shot` and `at` count by. */
@@ -61,7 +61,7 @@ export class HordeArms {
   // The test cards (18/12/2026)
   private mineClock = 0;
   private mines: { x: number; y: number; at: number }[] = [];
-  private turrets: { x: number; y: number; a: number; shot: number; until: number; clock: number }[] = [];
+  private turrets: { x: number; y: number; a: number; shot: number; until: number; clock: number; power: number }[] = [];
   private stormClock = 0;
   private bolts: { x: number; y: number; at: number; seed: number }[] = [];
 
@@ -182,7 +182,7 @@ export class HordeArms {
       }
     }
     this.testCards(cards, fighting, enemies);
-    view.turrets = this.turrets.map((t) => ({ x: t.x, y: t.y, a: t.a, shot: t.shot, left: t.until - this.time }));
+    view.turrets = this.turrets.map((t) => ({ x: t.x, y: t.y, a: t.a, shot: t.shot, left: t.until - this.time, big: t.power > 1 }));
     view.mines = this.mines.map((m) => ({ x: m.x, y: m.y, armed: this.time - m.at >= HORDE_ARMS.mine.arm }));
     view.bolts = this.bolts.filter((b) => this.time - b.at < 2);
     this.bolts = view.bolts;
@@ -233,7 +233,7 @@ export class HordeArms {
       if (!fighting || t.clock < T.gap) continue;
       t.clock = 0;
       t.shot = this.time;
-      this.hurt(target, T.damage, WEAPON_SMG);
+      this.hurt(target, T.damage * t.power, WEAPON_SMG);
       this.host.onShot(new Vec3(t.x + Math.cos(t.a) * 0.42, t.y + Math.sin(t.a) * 0.42, 0.3), target.currentCF.position.clone());
     }
     // The Storm: a bolt on an enemy on the screen every so often, and on those around it
@@ -256,10 +256,10 @@ export class HordeArms {
     }
   }
 
-  /** The Workshop's Turret (C, 18/12/2026): one planted where he stands, shooting on its own `lasts` seconds. */
-  plantTurret(lasts: number): void {
-    const at = this.host.me.currentCF.position;
-    this.turrets.push({ x: at.x, y: at.y, a: 0, shot: -1, until: this.time + lasts, clock: 0 });
+  /** The Workshop's Turret (C, 18/12/2026): one planted where he stands, shooting on its own `lasts` seconds. `spot`: the tech crate's, there and stronger. */
+  plantTurret(lasts: number, spot?: { x: number; y: number; power: number }): void {
+    const at = spot ?? this.host.me.currentCF.position;
+    this.turrets.push({ x: at.x, y: at.y, a: 0, shot: -1, until: this.time + lasts, clock: 0, power: spot?.power ?? 1 });
   }
 
   /** Where the drones and blades are now, the field's reach. */
@@ -326,6 +326,7 @@ export class HordeArms {
     let best: Crate | null = null;
     let bestD = range;
     for (const c of this.host.game.crates) {
+      if (c.side >= 0) continue; // (the tech crate: his to defend)
       const d = Math.hypot(c.position.x - from.x, c.position.y - from.y);
       if (d >= bestD || map.rayTest(from.clone(), new Vec3(c.position.x, c.position.y, 0.25), new Vec3())) continue;
       best = c;

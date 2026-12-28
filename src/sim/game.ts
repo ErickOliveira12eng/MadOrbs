@@ -50,7 +50,7 @@ import { EventQueue } from './events';
 import { nextSim, type NextFire, type NextFlag, type NextGrid, type NextGunSpec } from './hooks';
 import { bazookaDamage, sv, weaponDefs } from './gameVar';
 import { distanceToSegment, segmentToSphere } from './helpers';
-import { CRATE_RADIUS, Crate, type CrateTier } from './crate';
+import { CRATE_GUARD, CRATE_RADIUS, Crate, type CrateTier } from './crate';
 import type { GameMap } from './map';
 import { Player } from './player';
 import { MIN_THROW, Projectile } from './projectile';
@@ -1213,6 +1213,8 @@ export class Game {
   /** Which babos a bullet touches, with everybody where this game has them (end of Game::shootSV). */
   private traceBabos(player: Player, weaponID: number, b: Bullet): void {
     b.hits = [];
+    // (the ones that stand for his side let his shots by)
+    const crates = this.crates.filter((c) => c.side < 0 || c.side !== player.teamID);
     if (this.usesNext) {
       // The installed simulation's: which babos and crates the bullet touches, and where it ends
       const through = weaponID === WEAPON_PHOTON_RIFLE ? 'beam' : weaponID === WEAPON_FLAME_THROWER ? 'flame' : undefined;
@@ -1222,11 +1224,11 @@ export class Game {
       const t = nextSim!.touched(
         { ax: b.p1.x, ay: b.p1.y, bx: b.p2.x, by: b.p2.y },
         orbs.map((o) => ({ x: o.currentCF.position.x, y: o.currentCF.position.y, r: o.radius })),
-        this.crates.map((c) => ({ x: c.position.x, y: c.position.y, r: CRATE_RADIUS })),
+        crates.map((c) => ({ x: c.position.x, y: c.position.y, r: CRATE_RADIUS })),
         { through, pierce: through ? 0 : player.pierce },
       );
       b.hits = t.orbs.map((i) => orbs[i]);
-      if (t.crates.length) b.crates = t.crates.map((i) => this.crates[i]);
+      if (t.crates.length) b.crates = t.crates.map((i) => crates[i]);
       if (!through) b.p2 = new Vec3(t.ex, t.ey, b.p2.z);
       if (through && t.lx !== undefined) b.normal = new Vec3(t.lx, t.ly!, b.p2.z).sub(b.p1).normalizeIn();
       else if (t.stopped) b.normal = b.p2.sub(b.p1).normalizeIn();
@@ -1242,7 +1244,7 @@ export class Game {
           b.hits.push(other);
         }
       }
-      for (const crate of this.crates) {
+      for (const crate of crates) {
         const end = b.p2.clone();
         if (segmentToSphere(b.p1, end, crate.position, CRATE_RADIUS)) (b.crates ??= []).push(crate);
       }
@@ -1255,7 +1257,7 @@ export class Game {
       let crate: Crate | null = null;
       let crateD = Infinity;
       let crateAt: Vec3 | null = null;
-      for (const c of this.crates) {
+      for (const c of crates) {
         const e = along(c.position, CRATE_RADIUS);
         if (e && e.sub(b.p1).length() < crateD) {
           crateD = e.sub(b.p1).length();
@@ -1290,7 +1292,7 @@ export class Game {
       }
       // A crate in front of the babo stops the bullet (same shortening: the last one that hits is the closest)
       let crate: Crate | null = null;
-      for (const c of this.crates) {
+      for (const c of crates) {
         if (segmentToSphere(b.p1, b.p2, c.position, CRATE_RADIUS)) {
           crate = c;
           hit = null;
@@ -1527,15 +1529,19 @@ export class Game {
   /** Damage to a crate; broken, it goes (the 'crate' event tells the mode, which drops something). */
   hitCrate(crate: Crate, damage: number, from: Player): void {
     if (!this.crates.includes(crate) || damage <= 0) return;
+    if (crate.side >= 0) {
+      if (from.teamID === crate.side) return;
+      damage = Math.min(damage / Math.max(0.01, from.damageBoost), crate.maxLife * CRATE_GUARD.most);
+    }
     crate.life -= damage;
     const broken = crate.life <= 0;
     if (broken) this.crates.splice(this.crates.indexOf(crate), 1);
     this.events.push({ type: 'crate', crateID: crate.id, position: crate.position.clone(), broken, fromID: from.playerID });
   }
 
-  /** A crate within `radius` of a point (the rockets explode on them). */
-  crateInRadius(position: Vec3, radius: number): Crate | null {
-    for (const c of this.crates) if (distanceSquared(position, c.position) <= (radius + CRATE_RADIUS) ** 2) return c;
+  /** A crate within `radius` of a point (the rockets explode on them); not one that stands for `team`'s side. */
+  crateInRadius(position: Vec3, radius: number, team?: number): Crate | null {
+    for (const c of this.crates) if ((c.side < 0 || c.side !== team) && distanceSquared(position, c.position) <= (radius + CRATE_RADIUS) ** 2) return c;
     return null;
   }
 

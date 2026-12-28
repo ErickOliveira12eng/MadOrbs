@@ -12,7 +12,7 @@ import { CARDS, type CardID, type CardLevels } from './wavesCards';
 export type UpgradeID =
   | 'life' | 'armor' | 'damage' | 'fire' | 'speed' | 'lives' | 'grenades' | 'luck' | 'drops' | 'breather' | 'cap' | 'dash' | 'barrier' | 'shock' | 'reroll' | 'magnet'
   // (the full game's, 13/12/2026: Upgrade.full)
-  | 'crit' | 'critDamage' | 'execute' | 'regen' | 'dodge' | 'vampire' | 'overload' | 'turret' | 'startCard' | 'coreBonus' | 'explosives';
+  | 'crit' | 'critDamage' | 'execute' | 'regen' | 'dodge' | 'vampire' | 'rebirth' | 'overload' | 'turret' | 'startCard' | 'coreBonus' | 'explosives';
 
 /** The Workshop's kinds of upgrade (its list, src/menu/wavesModal.ts): the last three are in the other tab. */
 export type UpgradeGroup = 'attack' | 'defense' | 'survival' | 'abilities' | 'cards' | 'limits';
@@ -42,8 +42,8 @@ export const UPGRADES: Upgrade[] = [
   { id: 'life', costs: [60, 120, 200, 320, 500], group: 'defense' },
   { id: 'armor', costs: [80, 150, 250, 400, 600], group: 'defense' },
   { id: 'lives', costs: [300, 600], group: 'defense' },
-  // (28/12/2026, Erick: too many things kept the player alive, one over the other. The second wind and Reborn in Fury left
-  // the Workshop; whoever had them has the Cores back, `spent` counts only what is listed here. Only the Phoenix card saves
+  // (28/12/2026, Erick: too many things kept the player alive, one over the other. The second wind left
+  // the Workshop; whoever had it has the Cores back, `spent` counts only what is listed here. Only the Phoenix card saves
   // from a killing blow now)
   { id: 'speed', costs: [50, 100, 180, 280, 400], group: 'survival' },
   { id: 'luck', costs: [50, 100, 180, 280, 400], group: 'survival' },
@@ -67,6 +67,8 @@ export const UPGRADES: Upgrade[] = [
   { id: 'dodge', costs: [120, 240, 400, 620, 900], group: 'defense', full: true },
   // (Erick, 13/12/2026: "hard to play without the Vampire card", a skill of it)
   { id: 'vampire', costs: [150, 300, 500, 750, 1100], group: 'survival', full: true },
+  // (it came back the same day it left, 28/12/2026, Erick: it doesn't keep from dying, a life is lost first)
+  { id: 'rebirth', costs: [200, 400, 700], group: 'survival', full: true },
   { id: 'overload', costs: [250, 400, 600, 850, 1200], group: 'abilities', full: true },
   // (Erick, 18/12/2026: the Turret card tried as a skill on its own key, the full game's)
   { id: 'turret', costs: [300, 550, 900], group: 'abilities', full: true },
@@ -80,7 +82,9 @@ export const UPGRADES: Upgrade[] = [
  * cards' and the Glass's: Player.critOdds). Critical Damage: a critical hit does x2, +0.15 a level (Player.critMult).
  * Execution: hits on an enemy below EXECUTE_BELOW of its life do +5% a level more (Player.executeBonus; bosses too).
  * Regeneration: REGEN_AFTER seconds unhurt, the life comes back REGEN of the bar a second. Dodge: +2% a level (beside the
- * card's, DODGE_MAX the sum). Vampire: VAMPIRE points of life a kill (beside the card's, the same rules). Overload: an ability on its own key (E):
+ * card's, DODGE_MAX the sum). Vampire: VAMPIRE points of life a kill (beside the card's, the same rules). Reborn in Fury:
+ * a respawn blasts around (REBIRTH.radius cells, REBIRTH.lives lives of an ordinary enemy of the wave, half the damage
+ * bonuses) and leaves him untouchable REBIRTH.immune seconds. Overload: an ability on its own key (E):
  * OVERLOAD.seconds of OVERLOAD.rate times the attack speed, recharging OVERLOAD.cooldown. Starting Card: a choice of three
  * cards as the run begins; level 2 the card starts a level higher; level 3 two choices.
  */
@@ -99,6 +103,7 @@ export const DODGE_STEP = 0.02;
 export const DODGE_MAX = 0.4;
 // (a share of the bar, as the card's CARD_LEVELS.vampire: 0.4 to 2 points of 100 a kill)
 export const VAMPIRE = [0, 0.004, 0.008, 0.012, 0.016, 0.02];
+export const REBIRTH = { radius: 3.5, lives: [0, 2, 2.5, 3], immune: [0, 3, 4, 5] };
 export const OVERLOAD = { seconds: 5, rate: 2, cooldown: [0, 40, 35, 31, 28, 25] };
 /** Turret: an ability on its own key (C): a turret planted where he stands, shooting on its own `lasts` seconds (HORDE_ARMS.turret), recharging `cooldown`. */
 /** Core Bonus: a run's Cores +CORE_BONUS a level (runCores). */
@@ -177,7 +182,7 @@ export const BREATHER = [0, 0.3, 0.5, 0.7];
 
 export type Levels = Record<UpgradeID, number>;
 
-export const NO_LEVELS: Levels = { life: 0, armor: 0, damage: 0, fire: 0, speed: 0, lives: 0, grenades: 0, luck: 0, drops: 0, breather: 0, cap: 0, dash: 0, barrier: 0, shock: 0, reroll: 0, magnet: 0, crit: 0, critDamage: 0, execute: 0, regen: 0, dodge: 0, vampire: 0, overload: 0, turret: 0, startCard: 0, coreBonus: 0, explosives: 0 };
+export const NO_LEVELS: Levels = { life: 0, armor: 0, damage: 0, fire: 0, speed: 0, lives: 0, grenades: 0, luck: 0, drops: 0, breather: 0, cap: 0, dash: 0, barrier: 0, shock: 0, reroll: 0, magnet: 0, crit: 0, critDamage: 0, execute: 0, regen: 0, dodge: 0, vampire: 0, rebirth: 0, overload: 0, turret: 0, startCard: 0, coreBonus: 0, explosives: 0 };
 
 /**
  * What only the Workshop gives. The run's limits: each permanent power-up of a run stops at

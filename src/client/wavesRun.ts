@@ -60,9 +60,9 @@ export interface DemoFinale {
 }
 import { VesuviusRenderer } from './render/vesuviusRenderer';
 import { WaveEvents, type EventKey, type EventsHud } from './wavesEvents';
-import { CHASE_FOLLOW, FINAL, GOALS, MAGNET_FROM, BOMB, BOOSTS, ICE_MAX, ICE_SLOW, MINI, PERM_KINDS, PERM_SPEED_STEP, PERM_STEP, POISON_DPS, POWERS, POWER_WEAPONS, BOSSES, ELITE, LEVELS, WAVES, WAVE_MODS, breakAfter, expectedLevel, wavesEnergyToNext, isMiniWave, miniMove, bossCycle, bossKind, bossLife, bossMoves, bossStrength, eliteStrength, loadWavesRecord, rollElite, rollPerm, rollPower, nukeBots, recordWave, saveWavesRun, waveSpec, molotovRate, type BossKind, type PermKind, type PowerKind, type WaveSpec, type WavesRecord } from './waves';
+import { CHASE_FOLLOW, FINAL, GOALS, MAGNET_FROM, BOMB, BOOSTS, ICE_MAX, ICE_SLOW, MINI, PERM_KINDS, POD, podRaiders, PERM_SPEED_STEP, PERM_STEP, POISON_DPS, POWERS, POWER_WEAPONS, BOSSES, ELITE, LEVELS, WAVES, WAVE_MODS, breakAfter, expectedLevel, wavesEnergyToNext, isMiniWave, miniMove, bossCycle, bossKind, bossLife, bossMoves, bossStrength, eliteStrength, loadWavesRecord, rollElite, rollPerm, rollPower, nukeBots, recordWave, saveWavesRun, waveSpec, molotovRate, type BossKind, type PermKind, type PowerKind, type WaveSpec, type WavesRecord } from './waves';
 import { BLAST_RADIUS, CARDS, CARD_LEVELS, MISSILE_EVERY, MISSILE_GAP, MISSILE_RANGE, NECRO_GAP, NECRO_MAX, NECRO_TIME, REFLECT_EVERY, REFLECT_TIME, ORBITAL, PHOENIX, SUPERNOVA, CHRONOS, AVATAR, SHADOW_ALLY, SHADOW_TINT, SILVER_LIFE, UNDEAD_TINT, COMMON_CARDS_EVERY, BERSERK_BELOW, CARD_GAP, NEW_CARDS, SHOT_CARDS, cardDef, statFactor, offerCards as dealCards, type CardID, type CardLevels, type CardOffer } from './wavesCards';
-import { CRIT_DAMAGE_STEP, CRIT_STEP, DODGE_MAX, DODGE_STEP, EXECUTE_STEP, EXPLOSIVES_STEP, OVERLOAD, TURRET, REGEN, REGEN_AFTER, VAMPIRE, BARRIER_SIZE, BREATHER, CHECKPOINT, DASH_COOLDOWN, MILESTONES, PERM_CAP_BASE, PERM_CAP_STEP, SHOCK, SHOCK_COOLDOWN, MAGNET, MAGNET_BASE, UPGRADES, UPGRADE_STEP, addCores, buildCards, headStartPowers, workshopFactor, loadProgress, runCores, saveBuild, waveCores, type CheckpointBuild, type UpgradeID, type Levels, type Milestone, type RunCores, type WavesProgress } from './wavesProgress';
+import { CRIT_DAMAGE_STEP, CRIT_STEP, DODGE_MAX, DODGE_STEP, EXECUTE_STEP, EXPLOSIVES_STEP, OVERLOAD, TURRET, REBIRTH, REGEN, REGEN_AFTER, VAMPIRE, BARRIER_SIZE, BREATHER, CHECKPOINT, DASH_COOLDOWN, MILESTONES, PERM_CAP_BASE, PERM_CAP_STEP, SHOCK, SHOCK_COOLDOWN, MAGNET, MAGNET_BASE, UPGRADES, UPGRADE_STEP, addCores, buildCards, headStartPowers, workshopFactor, loadProgress, runCores, saveBuild, waveCores, type CheckpointBuild, type UpgradeID, type Levels, type Milestone, type RunCores, type WavesProgress } from './wavesProgress';
 
 /** What the HUD shows of a run (HudLayer). */
 export interface WavesHud {
@@ -221,6 +221,8 @@ export interface WavesContext {
   onScreen: (position: Vec3) => boolean;
   /** The Phoenix card saved the player, there. */
   onPhoenix?: (position: Vec3) => void;
+  /** Reborn in Fury (the Workshop's): the respawn's blast there. */
+  onRebirth?: (position: Vec3) => void;
   /** The Workshop's Overload went on (E). */
   onOverload?: (position: Vec3) => void;
   /** The Orbital card's beams light up around the player. */
@@ -385,6 +387,9 @@ export class WavesRun {
   private reflectClock = 0;
   /** The Phoenix card: the wave from which its rebirth is ready. The Orbital card: its clock, its beams on (their angle, the seconds left), when each enemy may be hit again. */
   private phoenixFrom = 0;
+  /** The tech crate's raiders: chosen again every half second. */
+  private raiding = false;
+  private raidClock = 0;
   private orbitalClock = 0;
   private orbital: { angle: number; left: number } | null = null;
   /**
@@ -520,13 +525,23 @@ export class WavesRun {
         removeCrate: (id) => {
           ctx.game.crates = ctx.game.crates.filter((c) => c.id !== id);
         },
+        addPod: (x, y, life) => {
+          const pod = ctx.game.addCrate(x, y, 5, life);
+          pod.side = ctx.me.teamID;
+          return pod;
+        },
+        podTurret: (x, y) => {
+          this.arms?.plantTurret(POD.turret, { x, y, power: POD.power });
+          this.renderer.blastRing(x, y, 2.5, 'ice');
+        },
         dropPerm: (x, y) => this.dropPerm(x, y),
         goldEnergy: (x, y) => {
           if (this.leveling) this.energyFloor.push({ x, y, value: Math.max(10, Math.round(this.need(this.level) * GOALS.zone.energy)), age: 0 });
         },
         announce: (key, params) => {
           if (key === 'goal.done' || key === 'goal.fail') track('wave_goal', { wave: this.wave, done: key === 'goal.done' });
-          if (key === 'goal.done' && this.counts) achieve('FIRST_CHALLENGE');
+          if (key === 'pod.done' || key === 'pod.fail') track('wave_pod', { wave: this.wave, done: key === 'pod.done' });
+          if ((key === 'goal.done' || key === 'pod.done') && this.counts) achieve('FIRST_CHALLENGE');
           ctx.onWaveEvent?.(key, params);
         },
         onLaunch: (at) => ctx.onBossLaunch?.(at),
@@ -655,6 +670,13 @@ export class WavesRun {
         me.currentCF.position.set(at.x, at.y, me.currentCF.position.z);
         me.lastCF.position.copy(me.currentCF.position);
       }
+    }
+    // Reborn in Fury (the Workshop's): a respawn after a death blasts around and is untouchable a while
+    const rb = this.ctx.levels.rebirth;
+    if (rb > 0 && me.isAlive && !this.wasAlive && this.started && !this.script) {
+      this.blastAround(REBIRTH.radius, REBIRTH.lives[rb]);
+      me.immuneTime = Math.max(me.immuneTime, REBIRTH.immune[rb]);
+      this.ctx.onRebirth?.(me.currentCF.position.clone());
     }
     // The Starting Card (the Workshop's): a choice as the run begins (two at level 3)
     if (me.isAlive && !this.started && !this.script && this.ctx.levels.startCard > 0) {
@@ -830,6 +852,7 @@ export class WavesRun {
     this.foes?.update(this.phase === 'fight' && !this.over);
     // The modifiers' and challenges'
     this.events?.update(this.phase === 'fight' && !this.over);
+    this.sendRaiders();
     // Phoenix: one rebirth, back PHOENIX.waves waves after the one it was spent on; it saved him, the enemies pushed away
     if (me.phoenixRose) {
       me.phoenixRose = false;
@@ -2965,6 +2988,22 @@ export class WavesRun {
     this.ctx.onPhoenix?.(pos);
   }
 
+  /** Reborn in Fury: a blast of fire around the player, the enemies in sight within `radius` lose `lives` of an ordinary one. */
+  private blastAround(radius: number, lives: number): void {
+    const { game, me } = this.ctx;
+    const pos = me.currentCF.position.clone();
+    for (const p of this.reds()) {
+      if (!p.isAlive) continue;
+      const d = Math.hypot(p.currentCF.position.x - pos.x, p.currentCF.position.y - pos.y);
+      if (d >= radius || game.map.rayTest(pos.clone(), p.currentCF.position.clone(), new Vec3())) continue;
+      p.hitSV(WEAPON_COCKTAIL_MOLOTOV, me, lives / this.lifeUnit, WAVES.grenadeBonus, false);
+    }
+    for (const c of [...game.crates]) {
+      if (Math.hypot(c.position.x - pos.x, c.position.y - pos.y) < radius) game.hitCrate(c, 10, me);
+    }
+    this.renderer.blastRing(pos.x, pos.y, radius);
+  }
+
   /** The Orbital card: `beams` beams turning around the player, through the walls, burning the enemies they touch. */
   private updateOrbital(beams: number): void {
     const { me } = this.ctx;
@@ -3001,6 +3040,27 @@ export class WavesRun {
       }
     }
     if (o.left <= 0) this.orbital = null;
+  }
+
+  /** The tech crate's (POD): the nearest of the ordinary enemies go for it, a share of those standing; none left without it. */
+  private sendRaiders(): void {
+    const pod = this.events?.goal?.pod ?? null;
+    if (!pod && !this.raiding) return;
+    if (pod && (this.raidClock += TICK) < 0.5) return;
+    this.raidClock = 0;
+    this.raiding = !!pod;
+    const able: { bot: BotController; d: number }[] = [];
+    for (const bot of this.ctx.bots) {
+      const p = bot.player;
+      const kept = bot.raid;
+      bot.raid = null;
+      if (!pod || !p.isAlive || p.teamID === this.ctx.me.teamID || !p.weapon || p.foe || bot.charge || bot.escort || this.isBoss(p) || this.minis.some((m) => m.p === p)) continue;
+      // (who is already at it stays at it)
+      able.push({ bot, d: Math.hypot(p.currentCF.position.x - pod.position.x, p.currentCF.position.y - pod.position.y) * (kept ? 0.6 : 1) });
+    }
+    const n = Math.min(podRaiders(this.wave), Math.ceil(able.length * POD.share));
+    able.sort((a, b) => a.d - b.d);
+    for (const { bot } of able.slice(0, n)) bot.raid = pod;
   }
 
   /**
