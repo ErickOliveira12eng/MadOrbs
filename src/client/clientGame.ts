@@ -101,7 +101,7 @@ import { HudLayer, type CampaignHud, type HudFrame } from './hud/hudLayer';
 import { weaponInfo } from './hud/weaponInfo';
 import type { RoomView } from './hud/weaponPicker';
 import { WavesRun, type DemoFinale, type WavesEnd } from './wavesRun';
-import { cardDef, type CardID } from './wavesCards';
+import { PHOENIX, cardDef, type CardID } from './wavesCards';
 import { FINAL, POWERS, WAVES, bossKind, coreBossWave, type PermKind, type PowerKind } from './waves';
 import type { CheckpointBuild, Levels, UpgradeID } from './wavesProgress';
 import type { Ascension } from './ascension';
@@ -575,13 +575,10 @@ export class ClientGame {
         this.effects.spawnExplosion(position, new Vec3(0, 0, 1), 3);
         this.cam.viewShake = Math.max(this.cam.viewShake, 0.8);
       },
-      onSecondWind: () => {
-        this.hud.announceText(t('waves.secondWind'), t('waves.secondWindSub'), banner('#e2ffe9', '#2fd35c'), 2.2);
-        audio.play(this.sounds.lifePack, 255);
-      },
-      onPhoenix: (position) => {
-        this.hud.announceText(t('waves.phoenix'), t('waves.phoenixSub'), banner('#fff1d6', '#ff5a1f'), 2.2);
-        this.effects.spawnExplosion(position, new Vec3(0, 0, 1), 2.5);
+      onPhoenix: () => {
+        this.hud.rebirth(t('waves.phoenix'), t('waves.phoenixSub', { n: PHOENIX.waves }));
+        this.cam.viewShake = Math.max(this.cam.viewShake, 0.6);
+        audio.play(this.sounds.weapon[WEAPON_SHIELD], 255);
         audio.play(this.sounds.lifePack, 255);
       },
       onOrbital: (position) => audio.play3D(this.sounds.weapon[WEAPON_PHOTON_RIFLE], 8, position, 255),
@@ -589,12 +586,12 @@ export class ClientGame {
       onMythic: (kind, position, on) => {
         const up = new Vec3(0, 0, 1);
         if (kind === 'supernova') {
-          this.effects.spawnExplosion(position, up, 8);
+          this.effects.spawnExplosion(position, up, 8, true);
           for (let i = 0; i < 6; i++) {
             const a = (i / 6) * Math.PI * 2;
-            this.effects.spawnExplosion(position.add(new Vec3(Math.cos(a) * 3, Math.sin(a) * 3, 0)), up, 4);
+            this.effects.spawnExplosion(position.add(new Vec3(Math.cos(a) * 3, Math.sin(a) * 3, 0)), up, 4, true);
           }
-          this.hud.nukeFlash(true);
+          this.hud.nukeFlash(true, 'nova');
           this.cam.viewShake = Math.max(this.cam.viewShake, 1.6);
           audio.play(this.sounds.weapon[WEAPON_NUCLEAR], 255, false, 'clear');
           return;

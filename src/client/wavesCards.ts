@@ -146,7 +146,7 @@ const RARITY_WEIGHT: Record<Rarity, number> = { common: 70, epic: 25, legendary:
  * offer from MYTHIC_FROM on with none of them taken is the three together; every boss offer after it has one of them
  * (a new one, or a level of one taken) in place of its epic or legendary card. Reaper: enemies below its share of
  * their life fall to any hit of the player (the bosses: REAPER_BOSS times the damage there, Player.reaper); Phoenix:
- * once a wave, the blow that would kill him leaves him its share of his life, with a blast of fire around (PHOENIX);
+ * the blow that would kill him leaves him its share of his life, then it rests for PHOENIX.waves waves;
  * Orbital: beams from the sky turn around him now and then, through the walls (ORBITAL).
  */
 // (100 until 13/12/2026, when the Waves got their end on wave 100: Erick, what came after 100 comes after 50; the boss of
@@ -201,9 +201,9 @@ export const CARD_LEVELS: Record<CardID, number[]> = {
   phoenix: [0, 0.5, 0.75, 1],
   // (how many beams)
   orbital: [0, 1, 2, 3],
-  // The mythic cards of 13/12/2026 (SUPERNOVA, CHRONOS, AVATAR): the kills that charge the Supernova; the seconds the
+  // The mythic cards of 13/12/2026 (SUPERNOVA, CHRONOS, AVATAR): the kills that charge the Supernova, as a share of the wave's enemies (28/12/2026: 100, 80 and 60 kills until then, up to four a wave past 100); the seconds the
   // time stands still; the seconds the Avatar lasts; the levels Ascension adds to every other card (ascendLevels)
-  supernova: [0, 100, 80, 60],
+  supernova: [0, 1.25, 1, 0.75],
   chronos: [0, 2, 3, 4],
   avatar: [0, 5, 6, 8],
   ascend: [0, 1, 2, 3],
@@ -297,8 +297,11 @@ export const UNDEAD_TINT: Omit<SkinInfo, 'skin'> = { redDecal: [0.75, 1, 0.75], 
 export const NECRO_TIME = 10;
 export const NECRO_GAP = 4;
 export const NECRO_MAX = [0, 3, 4, 5];
-/** Phoenix: its blast's reach (cells, in sight), its damage (lives of an ordinary enemy of the wave), the seconds untouchable. */
-export const PHOENIX = { radius: 5, lives: 3, immune: 3 };
+/**
+ * Phoenix: how far it pushes the enemies away (cells, in sight) and how hard (SHOCK.push), the seconds untouchable, and the
+ * waves until it is ready again after a use (Erick, 28/12/2026: it was once a wave, with a blast of 3 lives that looked like the Supernova's).
+ */
+export const PHOENIX = { radius: 5, push: 10, immune: 3, waves: 3 };
 /**
  * Orbital: every `every` seconds, for `time`, the beams turn `turn` degrees a second around the player, from `from`
  * out to `length` cells, `width` wide, through the walls; an enemy in one loses `lives` of an ordinary enemy of the
@@ -445,7 +448,6 @@ export function cardValue(id: CardID, level: number): string {
     case 'ricochet':
     case 'missiles':
     case 'orbital':
-    case 'supernova':
     case 'blades':
     case 'nova':
     case 'drone':

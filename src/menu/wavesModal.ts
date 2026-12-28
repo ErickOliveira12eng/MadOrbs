@@ -59,7 +59,6 @@ import {
   OVERLOAD,
   CORE_BONUS,
   TURRET,
-  REBIRTH,
   REGEN,
   VAMPIRE,
 } from '../client/wavesProgress';
@@ -96,7 +95,6 @@ export const UPGRADE_ICON: Record<UpgradeID, IconName> = {
   grenades: 'bomb',
   luck: 'package',
   breather: 'heartPulse',
-  secondWind: 'rotate',
   cap: 'chevronsUp',
   dash: 'wind',
   barrier: 'shieldHalf',
@@ -109,7 +107,6 @@ export const UPGRADE_ICON: Record<UpgradeID, IconName> = {
   regen: 'heartPlus',
   dodge: 'feather',
   vampire: 'droplet',
-  rebirth: 'sunrise',
   overload: 'batteryCharging',
   turret: 'turret',
   startCard: 'cards',
@@ -208,7 +205,6 @@ export function upgradeValue(id: UpgradeID, level: number): string {
       return `+${num(EXPLOSIVES_STEP * level * 100)}%`;
     case 'breather':
       return `${Math.round(BREATHER[level] * 100)}%`;
-    case 'secondWind':
       return String(level);
     case 'cap':
       return String(PERM_CAP_BASE + PERM_CAP_STEP * level);
@@ -235,8 +231,6 @@ export function upgradeValue(id: UpgradeID, level: number): string {
       return pct(DODGE_STEP * level);
     case 'vampire':
       return num(VAMPIRE[level] * 100, 1);
-    case 'rebirth':
-      return level ? `${REBIRTH.immune[level]} s` : '—';
     case 'overload':
       return level ? `${OVERLOAD.cooldown[level]} s` : '—';
     case 'turret':

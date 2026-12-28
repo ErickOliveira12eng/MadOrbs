@@ -4356,6 +4356,9 @@
 .h-myth {
   color: #ff7a8a;
 }
+/* (the Phoenix's fire and the Supernova's blue, told apart at a glance) */
+.h-myth.phoenix { color: #ffb04a; }
+.h-myth.supernova { color: #7cc4ff; }
 .h-myth.ready {
   box-shadow: inset 0 0 0 1.5px rgba(255, 90, 110, 0.75);
 }
@@ -5203,6 +5206,96 @@
   text-align: left;
 }
 
+/* A blow that would have killed the player and didn't (HudLayer.rebirth): the view dark but for him, the word, the edges
+   alight and a ring round him while nothing can hurt him */
+.h-rebirth {
+  --c: #ff7a1f;
+  --c2: #ffd23f;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 49;
+}
+.h-rebirth.wait { visibility: hidden; }
+.h-rebirth.wait * { visibility: hidden !important; animation-play-state: paused !important; }
+.rb-dark {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at var(--x, 50%) var(--y, 50%), transparent 9vh, rgba(8, 4, 18, 0.62) 26vh);
+  animation: rb-dark 1.3s ease-out both;
+}
+@keyframes rb-dark {
+  0% { opacity: 0; }
+  8% { opacity: 1; }
+  45% { opacity: 1; }
+  100% { opacity: 0; }
+}
+.rb-edge {
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 16vh 2vh var(--c);
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+.h-rebirth.safe .rb-edge { opacity: 0.6; }
+.rb-ring {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 15vh;
+  height: 15vh;
+  transform: translate(calc(var(--x, 50vw) - 50%), calc(var(--y, 50vh) - 50%)) rotate(-90deg);
+  overflow: visible;
+}
+.rb-ring circle { fill: none; }
+.rb-ring .b { stroke: rgba(10, 4, 16, 0.75); stroke-width: 9; }
+.rb-ring .f { stroke: var(--c2); stroke-width: 5; stroke-dasharray: 100; stroke-linecap: butt; }
+.rb-text {
+  position: absolute;
+  left: 50%;
+  top: 24%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  white-space: nowrap;
+  animation: rb-text 1.7s ease-out both;
+}
+@keyframes rb-text {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(1.7); }
+  10% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  78% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -60%) scale(1); }
+}
+.rb-text svg {
+  display: block;
+  width: 9vh;
+  height: 9vh;
+  margin: 0 auto 0.5vh;
+  fill: var(--c);
+  stroke: var(--c2);
+  stroke-width: 1.5;
+  filter: drop-shadow(0 0.4vh 0 rgba(0, 0, 0, 0.6));
+}
+.rb-text b {
+  display: block;
+  font: 400 clamp(38px, 9.5vh, 120px) / 1 var(--h-display, 'Lilita One', sans-serif);
+  letter-spacing: 0.03em;
+  color: var(--c2);
+  -webkit-text-stroke: 0.05em #2a0c00;
+  paint-order: stroke fill;
+  text-shadow: 0 0.07em 0 #2a0c00, 0 0 0.4em var(--c);
+}
+.rb-text span {
+  display: block;
+  margin-top: 0.8vh;
+  font: 800 clamp(17px, 3.1vh, 36px) / 1.2 var(--h-ui);
+  color: #fff;
+  text-shadow: 0 2px 0 #000, 0 0 10px rgba(0, 0, 0, 0.9);
+}
+@media (prefers-reduced-motion: reduce) {
+  .rb-text { animation-name: rb-dark; }
+}
+
 /* The demo's finale (ClientGame.startFinale): the HUD fades away, letterbox bars slide in, a white flash at the
    player's blast, then the congratulations */
 .mo-hud.finale .h-stage {
@@ -5237,6 +5330,10 @@
   inset: 0;
   background: radial-gradient(circle at 50% 50%, #fff 0%, #fff6d6 45%, #ffb347 100%);
   opacity: 0;
+}
+/* (the Supernova's, blue and white: the fire is the Phoenix's) */
+.h-finale.nova .h-fin-flash {
+  background: radial-gradient(circle at 50% 50%, rgba(225, 245, 255, 0.85) 0%, rgba(90, 175, 255, 0.8) 45%, rgba(20, 80, 230, 0.85) 100%);
 }
 .h-finale.flash .h-fin-flash {
   animation: h-fin-flash 3.2s ease-out both;

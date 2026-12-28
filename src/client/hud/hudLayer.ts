@@ -245,6 +245,7 @@ export class HudLayer {
   private recordBefore: number | null = null;
   private mineHtml = '';
   /** Kill feat announcements waiting, and the one on screen (until `until`, HUD time). */
+  private rebirthEl: { el: HTMLElement; ring: SVGElement; fill: SVGElement; total: number; until: number; seen: number } | null = null;
   private featQueue: { html: string; dur: number; prio: number; onShow?: () => void }[] = [];
   private featShown: { html: string; until: number } | null = null;
   /** Team modes: names take their team's colour. */
@@ -1148,12 +1149,56 @@ ${arrowSvg()}
   }
 
   /** The bomb of the NUCLEAR ALERT (FINAL): a white flash over the screen, on its own. */
-  nukeFlash(short = false): void {
+  nukeFlash(short = false, look = ''): void {
     const el = document.createElement('div');
-    el.className = `h-finale flash nuke${short ? ' short' : ''}`;
+    el.className = `h-finale flash nuke${short ? ' short' : ''} ${look}`;
     el.innerHTML = '<div class="h-fin-flash"></div>';
     this.root.appendChild(el);
     setTimeout(() => el.remove(), short ? 1300 : 3400);
+  }
+
+  /**
+   * The player was about to fall and didn't (Erick, 28/12/2026: "alive, and he doesn't know why"; the banner was one of the
+   * queue's and the Thief's took its place in half a second): the Phoenix card. The view goes dark but for him, the word large in the middle, the screen's edges alight, and a ring round
+   * him that runs out with the seconds nothing can hurt him (updateRebirth).
+   */
+  rebirth(title: string, sub: string): void {
+    this.rebirthEl?.el.remove();
+    const el = document.createElement('div');
+    el.className = 'h-rebirth';
+    el.innerHTML =
+      '<div class="rb-dark"></div><div class="rb-edge"></div>' +
+      '<svg class="rb-ring" viewBox="0 0 100 100"><circle class="b" cx="50" cy="50" r="44"/><circle class="f" cx="50" cy="50" r="44" pathLength="100"/></svg>' +
+      `<div class="rb-text"><svg viewBox="0 0 24 24">${CARD_PATHS.phoenix}</svg><b>${esc(title)}</b><span>${esc(sub)}</span></div>`;
+    this.root.appendChild(el);
+    this.rebirthEl = { el, ring: el.querySelector<SVGElement>('.rb-ring')!, fill: el.querySelector<SVGElement>('.f')!, total: 0, until: performance.now() + 1700, seen: performance.now() };
+  }
+
+  /** The rebirth's ring follows the player and empties with his untouchable time. */
+  private updateRebirth(me: Player, pt: { x: number; y: number } | null): void {
+    const r = this.rebirthEl;
+    if (!r) return;
+    // (a level may fill just then: the game waits for the card, and so does this, going on from there after the choice)
+    const now = performance.now();
+    const choosing = !this.r.campend.hidden;
+    r.el.classList.toggle('wait', choosing);
+    if (choosing) r.until += now - r.seen;
+    r.seen = now;
+    if (choosing) return;
+    // (a blow is stopped until 0.3 s before its end: Player.hitSV)
+    const left = me.isAlive ? Math.max(0, me.immuneTime - 0.3) : 0;
+    r.total = Math.max(r.total, left);
+    if (left <= 0 && now > r.until) {
+      r.el.remove();
+      this.rebirthEl = null;
+      return;
+    }
+    r.ring.style.visibility = pt && left > 0 ? 'visible' : 'hidden';
+    r.el.classList.toggle('safe', left > 0);
+    r.fill.style.strokeDashoffset = String(100 * (1 - left / Math.max(0.01, r.total)));
+    if (!pt) return;
+    r.el.style.setProperty('--x', `${(pt.x - this.view.x).toFixed(1)}px`);
+    r.el.style.setProperty('--y', `${(pt.y - this.view.y).toFixed(1)}px`);
   }
 
   /** The player's blast: a white flash. */
@@ -1947,7 +1992,7 @@ ${arrowSvg()}
         .map((m) => {
           const ready = m.on || m.ready >= 1;
           const cool = ready ? '' : `<i class="h-cool" style="--p:${Math.round(m.ready * 100)}%"></i>`;
-          return `<div class="h-panel h-slot h-abil h-myth${m.on ? ' on' : ''}${ready ? ' ready' : ''}" title="${esc(t(`card.${m.id}` as const))}">${cardIcon(m.id, 'h-abico')}<span class="h-key">${esc(m.label)}</span>${cool}</div>`;
+          return `<div class="h-panel h-slot h-abil h-myth ${m.id}${m.on ? ' on' : ''}${ready ? ' ready' : ''}" title="${esc(t(`card.${m.id}` as const))}">${cardIcon(m.id, 'h-abico')}<span class="h-key">${esc(m.label)}</span>${cool}</div>`;
         })
         .join(''),
     );
@@ -2117,6 +2162,7 @@ ${arrowSvg()}
     }
     for (let i = n; i < this.tagEls.length; i++) show(this.tagEls[i], false);
     this.updateOwnBar(f);
+    if (this.rebirthEl) this.updateRebirth(f.me, f.project(f.me));
     // Trails of players gone (left, dead) are forgotten
     if (this.hpTrail.size > 64) this.hpTrail.clear();
     for (const [id] of this.hpTrail) if (!f.players[id]?.isAlive) this.hpTrail.delete(id);

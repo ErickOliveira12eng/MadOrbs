@@ -14,7 +14,7 @@
 import { WEAPON_BAZOOKA, WEAPON_CHAIN_GUN, WEAPON_DUAL_MACHINE_GUN, WEAPON_FLAME_THROWER, WEAPON_SMG } from '../sim/constants';
 import { WAVES } from './waves';
 import { BOMBER_DAMAGE, BOMBER_GRENADES, COLLECTOR_ENERGY, GLASS_CRIT, RUNNER_SPEED, SOLDIER_DAMAGE, TANK_ARMOR, type OrbType } from '../sim/orbTypes';
-import { CRIT_DAMAGE_STEP, CRIT_STEP, DODGE_STEP, EXECUTE_STEP, EXPLOSIVES_STEP, OVERLOAD, TURRET, REGEN, VAMPIRE, BARRIER_SIZE, BREATHER, DASH_COOLDOWN, SECOND_WIND_LIFE, SHOCK, SHOCK_COOLDOWN, UPGRADE_STEP, startWeapons, type Levels, workshopFactor } from './wavesProgress';
+import { CRIT_DAMAGE_STEP, CRIT_STEP, DODGE_STEP, EXECUTE_STEP, EXPLOSIVES_STEP, OVERLOAD, TURRET, REGEN, VAMPIRE, BARRIER_SIZE, BREATHER, DASH_COOLDOWN, SHOCK, SHOCK_COOLDOWN, UPGRADE_STEP, startWeapons, type Levels, workshopFactor } from './wavesProgress';
 
 /**
  * The starting weapons against a crowd, the SMG = 1: one target's damage a second (the "Pro" rules: SMG 1.0,
@@ -82,12 +82,10 @@ export function wavesPower(lv: Levels, weapon: number, type: OrbType | null = nu
     (1 + 0.4 * BREATHER[lv.breather]) *
     // the crates' healing: life when a crate gives some
     (1 + 0.25 * UPGRADE_STEP.drops * lv.drops) *
-    (1 + (SECOND_WIND_LIFE * lv.secondWind) / lives) *
-    // (the full game's: life back over time and by the kill, blows dodged, a safe respawn)
+    // (the full game's: life back over time and by the kill, blows dodged)
     (1 + 4 * REGEN[lv.regen]) *
     (1 + 5 * VAMPIRE[lv.vampire]) *
     (1 / (1 - DODGE_STEP * lv.dodge)) *
-    (1 + 0.03 * lv.rebirth) *
     (lives / WAVES.lives);
 
   const growth =

@@ -270,7 +270,7 @@ export class Player {
   executable = true;
   /**
    * The waves' Phoenix card: a blow that would kill this one leaves it `phoenixLife` of its life instead (`phoenix`
-   * times, the run gives one a wave), untouchable PHOENIX_IMMUNE seconds; `phoenixRose` tells the run (its blast).
+   * times, the run gives one, then another PHOENIX.waves waves after its use), untouchable PHOENIX_IMMUNE seconds; `phoenixRose` tells the run (the push).
    */
   phoenix = 0;
   phoenixLife = 1;
@@ -1583,7 +1583,7 @@ export class Player {
 
   /** A blow that would kill, with a second wind left: half the life back and a moment of immunity instead. */
   private secondChance(): boolean {
-    // The Phoenix card first (one a wave), then the Workshop's second wind (a few a run)
+    // The Phoenix card; `secondWind` is the Vesuvius boss's (the Workshop's left on 28/12/2026)
     if (this.phoenix > 0) {
       this.phoenix--;
       this.life = Math.max(0.05, this.phoenixLife);

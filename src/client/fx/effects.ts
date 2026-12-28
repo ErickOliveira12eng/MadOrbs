@@ -911,8 +911,9 @@ export class Effects {
       0, 360, -180, 180, 0, 1, 6, 6, smoke, 0, DKP_SRC_ALPHA, DKP_ONE);
   }
 
-  spawnExplosion(position: Vec3, normal: Vec3, size: number): void {
-    if (size >= 4.0) this.addNukeFlash(position, size * 3);
+  /** `cold`: blue and white instead of fire, without the nuke's white flash (the Supernova card's). */
+  spawnExplosion(position: Vec3, normal: Vec3, size: number, cold = false): void {
+    if (size >= 4.0 && !cold) this.addNukeFlash(position, size * 3);
 
     const trueSize = size;
     size *= 3;
@@ -927,6 +928,7 @@ export class Effects {
 
     const d = this.dkp;
     const smoke = this.tex_smoke1;
+    const [from1, from2, to1, to2]: Color4[] = cold ? [[0.1, 0.45, 1, 1], [0.75, 0.95, 1, 1], [0.1, 0.4, 1, 0], [0.6, 0.9, 1, 0]] : [[1, 0, 0, 1], [1, 1, 0, 1], [1, 1, 0, 0], [1, 1, 0, 0]];
     d.dkpCreateParticleEx(position, position, normal, 0.5, 0.5, 80, 90, size * 0.03, size * 0.03, size * 0.2, size * 0.2,
       duration * 0.5, duration * 0.5, [0, 0, 0, 1], [0, 0, 0, 1], [0.7, 0.7, 0.7, 0], [0.7, 0.7, 0.7, 0],
       0, 360, 0, 30, 0, 1, 20, 20, smoke, 0, DKP_SRC_ALPHA, DKP_ONE_MINUS_SRC_ALPHA);
@@ -934,15 +936,15 @@ export class Effects {
       duration, duration, [0, 0, 0, 1], [0, 0, 0, 1], [0.7, 0.7, 0.7, 0], [0.7, 0.7, 0.7, 0],
       0, 360, 0, 30, 0, 1, 10, 10, smoke, 0, DKP_SRC_ALPHA, DKP_ONE_MINUS_SRC_ALPHA);
     d.dkpCreateParticleEx(position, position, normal, 1.5, 3.5, 0, 90, size * 0.01, size * 0.01, size * 0.02, size * 0.02,
-      duration * 0.1, duration * 0.1, [1, 0, 0, 1], [1, 1, 0, 1], [1, 1, 0, 0], [1, 1, 0, 0],
+      duration * 0.1, duration * 0.1, from1, from2, to1, to2,
       0, 360, 0, 30, 0, 1, 20, 20, smoke, 0, DKP_SRC_ALPHA, DKP_ONE);
     d.dkpCreateParticleEx(position, position, normal, 0.05, 0.35, 0, 90, size * 0.05, size * 0.05, size * 0.1, size * 0.1,
-      duration * 0.1, duration * 0.1, [1, 0, 0, 1], [1, 1, 0, 1], [1, 1, 0, 0], [1, 1, 0, 0],
+      duration * 0.1, duration * 0.1, from1, from2, to1, to2,
       0, 360, 0, 30, 0, 1, 5, 5, smoke, 0, DKP_SRC_ALPHA, DKP_ONE);
     d.dkpCreateParticleEx(
       position.sub(new Vec3(trueSize * 0.35, trueSize * 0.35, 0)), position.add(new Vec3(trueSize * 0.35, trueSize * 0.35, 0)),
       normal, 0, 0, 0, 90, trueSize * 0.25, trueSize * 0.25, trueSize * 0.5, trueSize * 0.5,
-      0.25, 0.25, [1, 0, 0, 1], [1, 1, 0, 1], [1, 0, 0, 0], [1, 1, 0, 0],
+      0.25, 0.25, from1, from2, cold ? to1 : [1, 0, 0, 0], to2,
       0, 360, -180, 180, 0, 1, 8, 8, smoke, 0, DKP_SRC_ALPHA, DKP_ONE);
 
     this.addFloorMark(new Vec3(position.x, position.y, 0), randRange(0, 360), size * 0.18, 30, 0, this.tex_explosionMark, [1, 1, 1, 0.5]);

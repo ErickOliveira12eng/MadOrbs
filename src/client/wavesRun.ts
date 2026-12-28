@@ -62,7 +62,7 @@ import { VesuviusRenderer } from './render/vesuviusRenderer';
 import { WaveEvents, type EventKey, type EventsHud } from './wavesEvents';
 import { CHASE_FOLLOW, FINAL, GOALS, MAGNET_FROM, BOMB, BOOSTS, ICE_MAX, ICE_SLOW, MINI, PERM_KINDS, PERM_SPEED_STEP, PERM_STEP, POISON_DPS, POWERS, POWER_WEAPONS, BOSSES, ELITE, LEVELS, WAVES, WAVE_MODS, breakAfter, expectedLevel, wavesEnergyToNext, isMiniWave, miniMove, bossCycle, bossKind, bossLife, bossMoves, bossStrength, eliteStrength, loadWavesRecord, rollElite, rollPerm, rollPower, nukeBots, recordWave, saveWavesRun, waveSpec, molotovRate, type BossKind, type PermKind, type PowerKind, type WaveSpec, type WavesRecord } from './waves';
 import { BLAST_RADIUS, CARDS, CARD_LEVELS, MISSILE_EVERY, MISSILE_GAP, MISSILE_RANGE, NECRO_GAP, NECRO_MAX, NECRO_TIME, REFLECT_EVERY, REFLECT_TIME, ORBITAL, PHOENIX, SUPERNOVA, CHRONOS, AVATAR, SHADOW_ALLY, SHADOW_TINT, SILVER_LIFE, UNDEAD_TINT, COMMON_CARDS_EVERY, BERSERK_BELOW, CARD_GAP, NEW_CARDS, SHOT_CARDS, cardDef, statFactor, offerCards as dealCards, type CardID, type CardLevels, type CardOffer } from './wavesCards';
-import { CRIT_DAMAGE_STEP, CRIT_STEP, DODGE_MAX, DODGE_STEP, EXECUTE_STEP, EXPLOSIVES_STEP, OVERLOAD, TURRET, REBIRTH, REGEN, REGEN_AFTER, VAMPIRE, BARRIER_SIZE, BREATHER, CHECKPOINT, DASH_COOLDOWN, MILESTONES, PERM_CAP_BASE, PERM_CAP_STEP, SHOCK, SHOCK_COOLDOWN, MAGNET, MAGNET_BASE, UPGRADES, UPGRADE_STEP, addCores, buildCards, headStartPowers, workshopFactor, loadProgress, runCores, saveBuild, waveCores, type CheckpointBuild, type UpgradeID, type Levels, type Milestone, type RunCores, type WavesProgress } from './wavesProgress';
+import { CRIT_DAMAGE_STEP, CRIT_STEP, DODGE_MAX, DODGE_STEP, EXECUTE_STEP, EXPLOSIVES_STEP, OVERLOAD, TURRET, REGEN, REGEN_AFTER, VAMPIRE, BARRIER_SIZE, BREATHER, CHECKPOINT, DASH_COOLDOWN, MILESTONES, PERM_CAP_BASE, PERM_CAP_STEP, SHOCK, SHOCK_COOLDOWN, MAGNET, MAGNET_BASE, UPGRADES, UPGRADE_STEP, addCores, buildCards, headStartPowers, workshopFactor, loadProgress, runCores, saveBuild, waveCores, type CheckpointBuild, type UpgradeID, type Levels, type Milestone, type RunCores, type WavesProgress } from './wavesProgress';
 
 /** What the HUD shows of a run (HudLayer). */
 export interface WavesHud {
@@ -219,9 +219,7 @@ export interface WavesContext {
   onCheckpointBuild?: (wave: number, build: CheckpointBuild) => void;
   /** The point is on the player's screen (the bomb hits all of it). */
   onScreen: (position: Vec3) => boolean;
-  /** The Workshop's second wind saved the player. */
-  onSecondWind: () => void;
-  /** The Phoenix card saved the player: its blast of fire there. */
+  /** The Phoenix card saved the player, there. */
   onPhoenix?: (position: Vec3) => void;
   /** The Workshop's Overload went on (E). */
   onOverload?: (position: Vec3) => void;
@@ -334,7 +332,6 @@ export class WavesRun {
   readonly deathWaves: number[] = [];
   /** The player has spawned once (the Horde's start in the middle). */
   private started = false;
-  private windLeft: number;
   /** The run's limit on each permanent power-up (the Workshop), the abilities' cooldowns left. */
   private permCap: number;
   private dashWait = 0;
@@ -386,8 +383,8 @@ export class WavesRun {
   /** The Silver bullet card's firing time loaded, the Reflector's clock, the Necromancer's risen (and their seconds left). */
   private silverCharge = 0;
   private reflectClock = 0;
-  /** The Phoenix card: the wave whose rebirth was given. The Orbital card: its clock, its beams on (their angle, the seconds left), when each enemy may be hit again. */
-  private phoenixWave = -1;
+  /** The Phoenix card: the wave from which its rebirth is ready. The Orbital card: its clock, its beams on (their angle, the seconds left), when each enemy may be hit again. */
+  private phoenixFrom = 0;
   private orbitalClock = 0;
   private orbital: { angle: number; left: number } | null = null;
   /**
@@ -588,7 +585,6 @@ export class WavesRun {
     // The Workshop's recharging shield, full at the start
     ctx.me.barrierMax = BARRIER_SIZE[ctx.levels.barrier];
     ctx.me.barrier = ctx.me.barrierMax;
-    ctx.me.secondWind = ctx.levels.secondWind;
     // The Workshop's grenades make the bag bigger too: what lies on the floor fills it up to that
     ctx.me.maxGrenades = Math.max(3, 2 + ctx.levels.grenades);
     // and get only part of the damage bonuses
@@ -598,7 +594,6 @@ export class WavesRun {
     // The player's own death leaves nothing on the floor (the life and the grenades come from the crates)
     ctx.me.lifePackChance = 0;
     ctx.me.grenadeDropChance = 0;
-    this.windLeft = ctx.levels.secondWind;
     if (!this.script) this.dropCrates(WAVES.crates.perBreak);
     window.addEventListener('pagehide', this.onPageHide);
   }
@@ -661,12 +656,6 @@ export class WavesRun {
         me.lastCF.position.copy(me.currentCF.position);
       }
     }
-    // Reborn in Fury (the Workshop's): a respawn after a death blasts around and is untouchable a while
-    const rb = this.ctx.levels.rebirth;
-    if (rb > 0 && me.isAlive && !this.wasAlive && this.started && !this.script) {
-      this.blastAround(REBIRTH.radius, REBIRTH.lives[rb]);
-      me.immuneTime = Math.max(me.immuneTime, REBIRTH.immune[rb]);
-    }
     // The Starting Card (the Workshop's): a choice as the run begins (two at level 3)
     if (me.isAlive && !this.started && !this.script && this.ctx.levels.startCard > 0) {
       this.startCardsOwed = this.ctx.levels.startCard >= 3 ? 2 : 1;
@@ -682,11 +671,6 @@ export class WavesRun {
       const { below, drops } = WAVES.lowLife;
       const hurt = me.isAlive && me.life < below && !this.script ? 1 - Math.max(0, me.life) / below : 0;
       this.ctx.game.lifeDropScale = 1 + (drops - 1) * hurt;
-    }
-    // The second wind saved the player
-    if (me.secondWind < this.windLeft) {
-      this.windLeft = me.secondWind;
-      this.ctx.onSecondWind();
     }
     // A boss beaten (each of them: one may outlive its wave and meet the next one's)
     for (const boss of this.bossOrbs) {
@@ -846,20 +830,19 @@ export class WavesRun {
     this.foes?.update(this.phase === 'fight' && !this.over);
     // The modifiers' and challenges'
     this.events?.update(this.phase === 'fight' && !this.over);
-    // Phoenix: one rebirth a wave; it saved him, a blast of fire around
-    if (this.cards.phoenix && this.phoenixWave !== this.wave) {
-      this.phoenixWave = this.wave;
-      me.phoenix = 1;
-    }
-    if (!this.cards.phoenix) me.phoenix = 0;
+    // Phoenix: one rebirth, back PHOENIX.waves waves after the one it was spent on; it saved him, the enemies pushed away
     if (me.phoenixRose) {
       me.phoenixRose = false;
-      this.phoenixBlast();
+      this.phoenixFrom = this.wave + PHOENIX.waves;
+      this.phoenixPush();
     }
+    // (after the use is counted, or it would be ready again at once)
+    if (this.cards.phoenix && this.wave >= this.phoenixFrom) me.phoenix = 1;
+    if (!this.cards.phoenix) me.phoenix = 0;
     // Orbital: the beams now and then (the clock waits while they turn)
     this.updateOrbital(card('orbital'));
     // The mythic cards of 13/12/2026: Supernova, Chronos, Avatar
-    this.updateSupernova(card('supernova'));
+    this.updateSupernova(this.novaNeed());
     this.updateChronos(card('chronos'));
     this.updateAvatar(card('avatar'));
     // The Horde's own cards: blades, the ring of bullets, the field, drones, homing rockets
@@ -2530,9 +2513,6 @@ export class WavesRun {
         me.barrierMax = BARRIER_SIZE[lv];
         me.barrier = me.barrierMax;
         break;
-      case 'secondWind':
-        me.secondWind = this.windLeft = lv;
-        break;
       case 'grenades':
         me.maxGrenades = Math.max(3, 2 + lv);
         me.nbGrenadeLeft = Math.min(me.nbGrenadeLeft, me.maxGrenades);
@@ -2970,25 +2950,18 @@ export class WavesRun {
     this.ctx.onShock(pos);
   }
 
-  /** The Phoenix card: the player rose, a blast of fire around him (the enemies in sight, the crates). */
-  private phoenixBlast(): void {
-    this.blastAround(PHOENIX.radius, PHOENIX.lives);
-  }
-
-  /** A blast of fire around the player: the enemies in sight within `radius` lose `lives` of an ordinary one (the Phoenix, Reborn in Fury). */
-  private blastAround(radius: number, lives: number): void {
+  /** The Phoenix card: the player rose, the enemies in sight around him pushed away (unhurt: the blasts are the Supernova's). */
+  private phoenixPush(): void {
     const { game, me } = this.ctx;
     const pos = me.currentCF.position.clone();
     for (const p of this.reds()) {
       if (!p.isAlive) continue;
-      const d = Math.hypot(p.currentCF.position.x - pos.x, p.currentCF.position.y - pos.y);
-      if (d >= radius || game.map.rayTest(pos.clone(), p.currentCF.position.clone(), new Vec3())) continue;
-      p.hitSV(WEAPON_COCKTAIL_MOLOTOV, me, lives / this.lifeUnit, WAVES.grenadeBonus, false);
+      const away = new Vec3(p.currentCF.position.x - pos.x, p.currentCF.position.y - pos.y, 0);
+      const d = away.length();
+      if (d < 1e-3 || d >= PHOENIX.radius || game.map.rayTest(pos.clone(), p.currentCF.position.clone(), new Vec3())) continue;
+      p.currentCF.vel.addIn(away.mul(PHOENIX.push / d));
     }
-    for (const c of [...game.crates]) {
-      if (Math.hypot(c.position.x - pos.x, c.position.y - pos.y) < radius) game.hitCrate(c, 10, me);
-    }
-    this.renderer.blastRing(pos.x, pos.y, radius);
+    this.renderer.blastRing(pos.x, pos.y, PHOENIX.radius);
     this.ctx.onPhoenix?.(pos);
   }
 
@@ -3030,6 +3003,15 @@ export class WavesRun {
     if (o.left <= 0) this.orbital = null;
   }
 
+  /**
+   * The kills that fill the Supernova on this wave: a share of its enemies (0: no such card). A Giants' wave has a few that
+   * break into many: it asks what an ordinary one would.
+   */
+  private novaNeed(): number {
+    const share = CARD_LEVELS.supernova[this.cards.supernova ?? 0] ?? 0;
+    return share && Math.round(share * Math.max(this.spec.total, waveSpec(this.wave).total));
+  }
+
   /** Supernova: the player's kills charge it; full, every enemy on the screen falls (a boss loses SUPERNOVA.boss of its bar). */
   private updateSupernova(need: number): void {
     const { game, me } = this.ctx;
@@ -3046,6 +3028,8 @@ export class WavesRun {
     }
     for (const c of [...game.crates]) if (this.ctx.onScreen(c.position)) game.hitCrate(c, 10, me);
     this.novaBase = me.kills;
+    this.renderer.blastRing(pos.x, pos.y, 12, 'ice');
+    this.renderer.blastRing(pos.x, pos.y, 7, 'ice');
     this.ctx.onMythic?.('supernova', pos, true);
   }
 
@@ -3142,7 +3126,12 @@ export class WavesRun {
   /** The HUD's buttons of the mythic cards that come by themselves. */
   private mythicHud(): WavesHud['mythics'] {
     const out: WavesHud['mythics'] = [];
-    const nova = CARD_LEVELS.supernova[this.cards.supernova ?? 0];
+    if (this.cards.phoenix) {
+      const got = PHOENIX.waves - Math.max(0, this.phoenixFrom - this.wave);
+      const ready = this.ctx.me.phoenix > 0;
+      out.push({ id: 'phoenix', on: false, ready: ready ? 1 : Math.min(0.99, Math.max(0, got) / PHOENIX.waves), label: ready ? '✓' : `${Math.max(0, got)}/${PHOENIX.waves}` });
+    }
+    const nova = this.novaNeed();
     if (nova) {
       const got = Math.max(0, this.ctx.me.kills - this.novaBase);
       out.push({ id: 'supernova', on: false, ready: Math.min(1, got / nova), label: String(Math.max(0, nova - got)) });
