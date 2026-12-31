@@ -18,8 +18,8 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 const W = 64;
 const H = 32;
 const SIZES = { skin19: [256, 128], skin01: [256, 128], skin03: [256, 128], skin04: [256, 128], skin06: [256, 128], skin07: [256, 128], skin08: [256, 128], skin11: [256, 128], skin12: [256, 128], skin14: [256, 128], skin16: [256, 128], skin18: [256, 128], skin21: [256, 128], skin22: [256, 128], skin23: [256, 128], skin25: [256, 128], skin27: [256, 128], skin28: [256, 128], skin29: [256, 128] };
-// The Nuclear redrawn and the ten of 31/12/2026
-for (const n of [15, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39]) SIZES[`skin${n}`] = [256, 128];
+// The ten of 31/12/2026
+for (const n of [30, 31, 32, 33, 34, 35, 36, 37, 38, 39]) SIZES[`skin${n}`] = [256, 128];
 /** Samples per texel side: the edges come out smooth. */
 const SS = 6;
 
@@ -938,17 +938,17 @@ const SKINS = {
     if (x % 8 === 0) return [0, 1, 0];
     return Math.floor(x / 8) % 2 ? [1, 0, 0] : [0, 0, 1];
   },
-  // Nuclear (skin15; until 31/12/2026 a dark band between two yellow ones, nothing of the sort to see): the radiation
-  // sign on six sides, its blades in colour 2 and its ring in colour 3, on colour 1
+  // Nuclear (skin15): a band of colour 2 round the middle, between two of colour 1 with three windows of colour 3 each, and
+  // caps of colour 3: from above each pole they make the radiation sign, big. (Erick, 31/12/2026: this one, not the six
+  // small signs drawn for it that day, DRAFTS.nuclear)
   skin15(u, v) {
-    const p = dirOf(u, v);
-    const f = SIGN_FACES.reduce((a, b) => (dot(p, b.z) > dot(p, a.z) ? b : a));
-    const far = Math.acos(Math.min(1, dot(p, f.z)));
-    if (far < SIGN.hub) return [0, 1, 0];
-    // One blade up, one down on each side
-    const turn = ((Math.atan2(dot(p, f.y), dot(p, f.x)) * 180) / Math.PI + 360) % 120;
-    if (far > SIGN.from && far < SIGN.to && turn > 60) return [0, 1, 0];
-    return far > SIGN.ring[0] && far < SIGN.ring[1] ? [0, 0, 1] : [1, 0, 0];
+    const x = Math.floor(u * 64);
+    const y = Math.floor(v * 32);
+    if (y < 2 || y > 29) return [0, 0, 1];
+    if (y >= 11 && y <= 20) return [0, 1, 0];
+    const row = (y >= 3 && y <= 9) || (y >= 22 && y <= 28);
+    const window = (x >= 5 && x <= 14) || (x >= 26 && x <= 35) || (x >= 48 && x <= 57);
+    return row && window ? [0, 0, 1] : [1, 0, 0];
   },
   // Checkers (skin17): 2x1 cells of the three colours in diagonals, colour 2 every other cell
   skin17(u, v) {
@@ -1182,6 +1182,18 @@ const SKINS = {
  * copy it over a skin to try it.
  */
 const DRAFTS = {
+  // The Nuclear of 31/12/2026 (Erick liked the old one better): the radiation sign on six sides, its blades in colour 2 and
+  // its ring in colour 3, on colour 1
+  nuclear(u, v) {
+    const p = dirOf(u, v);
+    const f = SIGN_FACES.reduce((a, b) => (dot(p, b.z) > dot(p, a.z) ? b : a));
+    const far = Math.acos(Math.min(1, dot(p, f.z)));
+    if (far < SIGN.hub) return [0, 1, 0];
+    // One blade up, one down on each side
+    const turn = ((Math.atan2(dot(p, f.y), dot(p, f.x)) * 180) / Math.PI + 360) % 120;
+    if (far > SIGN.from && far < SIGN.to && turn > 60) return [0, 1, 0];
+    return far > SIGN.ring[0] && far < SIGN.ring[1] ? [0, 0, 1] : [1, 0, 0];
+  },
   // The cow print (Style 6 for a few hours on 31/10/2026, then the world map: big blobs in colours 2 and 3 blurred at 64x32, colour 1
   // left out): big patches in colour 3 and smaller ones in colour 1 on colour 2, round-edged (two octaves of noise,
   // warped a little); with orange, white and black, a calico

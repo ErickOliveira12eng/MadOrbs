@@ -111,8 +111,7 @@ and is never distributed, so it is not part of that repository.
   31/10/2026 (Mad Orbs' own work, GPL v3), 256x128.
 - `skins/skin30.tga` to `skin39.tga` (Soccer Ball, Lava, Crystal, Galaxy, Leopard, Tiger, Watermelon, Jupiter, Dragon
   Scales, Volleyball): new skins, not from the original game, drawn by `tools/make-exclusive-skins.mjs` on 31/12/2026
-  (Mad Orbs' own work, GPL v3), 256x128. The same day `skin15.tga` (Nuclear) was redrawn there at 256x128, the warning
-  sign six times around the Orb.
+  (Mad Orbs' own work, GPL v3), 256x128.
 - The finishes (gold, chrome, neon) are computed in code, no files: `src/client/render/finish.ts`.
 - The Survival crowns (`menu/crown-bronze.png`, `crown-silver.png`, `crown-gold.png`): pictures of the crown model
   that `src/client/render/crown.ts` builds in code, not from the original game (Mad Orbs' own work, GPL v3).
