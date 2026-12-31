@@ -10,8 +10,9 @@ import { loadTextureAsync } from '../engine/textures';
 import { recolorMix, upscaleSkinMix, type SkinMix, type SkinPixels } from './skinUpscale';
 import { makeCrown } from './crown';
 import { makeGear, type Gear } from './gear';
-import { neonFloorLight, setFinish } from './finish';
-import { drawnColors } from '../skins';
+import { finishMaterial, setFinish } from './finish';
+import { neonFloorLight, neonMix, setNeonTime } from './neon';
+import { drawnColors, neonTones } from '../skins';
 import type { OrbType } from '../../sim/orbTypes';
 import type { CrownTier } from '../../sim/crowns';
 import { getModel, getTexture, MODEL_SHIELD_MAGNET, TEXTURES } from '../assets';
@@ -106,7 +107,8 @@ export function recolorSkinHD(src: THREE.Texture, info: SkinInfo, scale: number,
     if (mixCache.size <= 32) break;
     mixCache.delete(k);
   }
-  const tex = new THREE.DataTexture(recolorMix(mix, drawnColors(info)), mix.width, mix.height, THREE.RGBAFormat);
+  const pixels = info.finish === 'neon' ? neonMix(mix, neonTones(info.skin)) : recolorMix(mix, drawnColors(info));
+  const tex = new THREE.DataTexture(pixels, mix.width, mix.height, THREE.RGBAFormat);
   tex.flipY = src.flipY;
   tex.colorSpace = THREE.NoColorSpace;
   tex.magFilter = THREE.LinearFilter;
@@ -130,6 +132,7 @@ export function loadSkinBase(skin: string): Promise<THREE.Texture> {
  * Not cached: the caller owns (and disposes) the texture.
  */
 export function recolorSkin(src: THREE.Texture, info: SkinInfo): THREE.DataTexture {
+  if (info.finish === 'neon') return recolorSkinHD(src, info, GAME_SKIN_SCALE); // (its light is worked out on the bigger one)
   const img = src.image as { data: Uint8Array | Uint8ClampedArray; width: number; height: number };
   const w = img.width;
   const h = img.height;
@@ -485,7 +488,7 @@ export class BaboVisual {
     this.skinKey = key;
     void getSkinTexture(info).then((tex) => {
       if (this.skinKey !== key) return;
-      if (info.finish) setFinish((this.finishMat ??= new THREE.MeshMatcapMaterial()), info.finish, tex);
+      if (info.finish) setFinish((this.finishMat ??= finishMaterial()), info.finish, tex);
       else {
         this.sphereMat.map = tex;
         this.sphereMat.needsUpdate = true;
@@ -625,8 +628,11 @@ export class BaboVisual {
     const k = player.radius / 0.25;
     this.shadow.position.set(x + 0.1 * k, y - 0.1 * k, 0.025);
     this.shadow.scale.setScalar(k);
-    this.neonLight?.position.set(x, y, 0.026);
-    this.neonLight?.scale.setScalar(k);
+    if (this.neonLight?.visible) {
+      this.neonLight.position.set(x, y, 0.026);
+      this.neonLight.scale.setScalar(k);
+      setNeonTime(performance.now() / 1000);
+    }
     this.sphere.position.set(x, y, z + (k - 1) * 0.25);
     this.sphere.scale.setScalar(k);
     this.weaponHolder.scale.setScalar(WEAPON_SCALE * k);

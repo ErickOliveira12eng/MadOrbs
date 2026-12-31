@@ -284,7 +284,7 @@ export class PrepareModal {
   private async drawTypes(): Promise<void> {
     const info = wornLook(this.settings);
     const tex = await this.studio.texture(info);
-    for (const c of this.root.querySelectorAll<HTMLCanvasElement>('canvas[data-pic]')) this.studio.draw(c, tex, frontFor(info.skin), null, crownSway(0), c.dataset.pic as OrbType);
+    for (const c of this.root.querySelectorAll<HTMLCanvasElement>('canvas[data-pic]')) this.studio.drawStill(c, tex, frontFor(info.skin), null, crownSway(0), c.dataset.pic as OrbType);
   }
 
   private async drawBig(): Promise<void> {

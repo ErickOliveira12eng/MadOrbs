@@ -326,7 +326,7 @@ export class OrbPicker {
       // (a few small ones per frame, so the page stays responsive)
       for (const [canvas, info] of this.queue.splice(0, 6)) {
         this.drawn.set(canvas, skinKey(info));
-        this.studio.draw(canvas, await this.studio.texture(info), frontFor(info.skin));
+        this.studio.drawStill(canvas, await this.studio.texture(info), frontFor(info.skin));
       }
     } finally {
       this.drawing = false;

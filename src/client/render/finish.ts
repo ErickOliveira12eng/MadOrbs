@@ -1,10 +1,11 @@
 // The finishes (src/sim/finishes.ts) as a material: gold and chrome mirror a small room of lights, the neon is lit from
 // inside. All three are a matcap (what a ball of that material shows from any side, one small picture computed here) times
-// the skin's drawing in the finish's tones (src/client/skins.ts), so the Orb rolls under still reflections, costs no more
-// than a plain one and needs no lights or files.
+// the skin's drawing, in the metal's tones (src/client/skins.ts) or as tubes of light that run (neon.ts), so the Orb rolls
+// under still reflections, costs no more than a plain one and needs no lights or files.
 import * as THREE from 'three';
 import type { Finish } from '../../sim/finishes';
 import '../engine/renderer'; // colour management off, like the game
+import { runsLight } from './neon';
 
 const SIZE = 192;
 
@@ -106,39 +107,23 @@ function matcap(finish: Finish): THREE.DataTexture {
   return tex;
 }
 
-/** Puts a finish on an Orb's material: the skin's drawing (in the finish's tones) under its shine. */
+/** An Orb's material for a finish (setFinish puts one on it, and changes it). */
+export function finishMaterial(): THREE.MeshMatcapMaterial {
+  const material = new THREE.MeshMatcapMaterial();
+  runsLight(material, (material.userData.neon = { value: 0 }));
+  return material;
+}
+
+/** Puts a finish on such a material: the skin's drawing (in the finish's tones, or lit) under its shine. */
 export function setFinish(material: THREE.MeshMatcapMaterial, finish: Finish, map: THREE.Texture): void {
   if (material.map !== map) {
     if (!material.map) material.needsUpdate = true;
     material.map = map;
   }
+  material.userData.neon.value = finish === 'neon' ? 1 : 0;
   const cap = matcap(finish);
   if (material.matcap !== cap) {
     if (!material.matcap) material.needsUpdate = true;
     material.matcap = cap;
   }
-}
-
-let floorLight: THREE.MeshBasicMaterial | null = null;
-
-/** The light a neon Orb throws on the floor around it (a quad centred on it): cyan near it, pink farther out. */
-export function neonFloorLight(): THREE.MeshBasicMaterial {
-  if (floorLight) return floorLight;
-  const n = 64;
-  const data = new Uint8Array(n * n * 4);
-  for (let j = 0; j < n; j++) {
-    for (let i = 0; i < n; i++) {
-      const far = Math.min(1, Math.hypot((i + 0.5) / n - 0.5, (j + 0.5) / n - 0.5) * 2);
-      const light = (1 - far) ** 1.6 * 150;
-      const pink = smooth(0.25, 0.75, far);
-      data.set([light * pink, light * (1 - 0.8 * pink), light * (1 - 0.15 * pink), 255], (j * n + i) * 4);
-    }
-  }
-  const map = new THREE.DataTexture(data, n, n, THREE.RGBAFormat);
-  map.colorSpace = THREE.NoColorSpace;
-  map.magFilter = THREE.LinearFilter;
-  map.minFilter = THREE.LinearFilter;
-  map.needsUpdate = true;
-  floorLight = new THREE.MeshBasicMaterial({ map, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
-  return floorLight;
 }

@@ -7,14 +7,14 @@ import type { SkinInfo } from '../sim/player';
 export type SkinColors = readonly [string, string, string];
 
 /**
- * Colours 1, 2 and 3 of each skin (the red, green and blue areas of its texture), and which of a metal's tones (METALS)
- * and of the neon's (NEONS) each of the three takes: the widest area the metal itself, the drawing lighter or darker.
+ * Colours 1, 2 and 3 of each skin (the red, green and blue areas of its texture), which of a metal's tones (METALS) each
+ * takes (the widest area the metal itself, the drawing lighter or darker), and which light in the neon (render/neon.ts).
  */
 interface SkinLook {
   colors: SkinColors;
   /** m the metal, l light, s shaded, d dark; - a colour this drawing doesn't have. */
   metal: string;
-  /** b the dark base, c cyan, p pink, o nearly off; - as above. */
+  /** b the dark Orb, c cyan, p pink; - as above. */
   neon: string;
 }
 
@@ -32,7 +32,7 @@ const LOOKS: Readonly<Record<string, SkinLook>> = {
   // The Earth: land, sea, ice
   skin06: { colors: ['#4caf50', '#1976d2', '#ffffff'], metal: 'lms', neon: 'cbp' },
   // The belt: edge, ball, strap
-  skin07: { colors: ['#d5ecff', '#2f7de0', '#0e2350'], metal: 'lmd', neon: 'cbo' },
+  skin07: { colors: ['#d5ecff', '#2f7de0', '#0e2350'], metal: 'lmd', neon: 'cbb' },
   // The grille: band, ball, bars
   skin08: { colors: ['#e3e9f1', '#8291a8', '#1c2534'], metal: 'lmd', neon: 'cbp' },
   // Plain
@@ -72,7 +72,7 @@ const LOOKS: Readonly<Record<string, SkinLook>> = {
   // The camo
   skin28: { colors: ['#8a8f55', '#3c4a2a', '#1f2418'], metal: 'msd', neon: 'bcp' },
   // The skull: ball, skull, edge and holes
-  skin29: { colors: ['#15171f', '#f1efe6', '#050506'], metal: 'mld', neon: 'bco' },
+  skin29: { colors: ['#15171f', '#f1efe6', '#050506'], metal: 'mld', neon: 'bcb' },
   // The football: hexagons, pentagons, seams
   skin30: { colors: ['#ffffff', '#15161a', '#8d929c'], metal: 'mds', neon: 'bpc' },
   // Lava: crust, glow, melt
@@ -102,8 +102,9 @@ const METALS: Record<'gold' | 'chrome', Record<string, string>> = {
   gold: { m: '#ffbb38', l: '#fff0b0', s: '#a86a14', d: '#5a3200' },
   chrome: { m: '#cfd7e4', l: '#ffffff', s: '#77818f', d: '#23272f' },
 };
-/** The neon's: lit lines and areas on a dark Orb. */
-const NEONS: Record<string, string> = { b: '#0c1430', c: '#00f0ff', p: '#ff2bd6', o: '#050812' };
+
+/** Which of the skin's three colours the neon lights, and how (SkinLook.neon). */
+export const neonTones = (skin: string): string => (LOOKS[skin] ?? PLAIN).neon;
 
 /** The skin's own colours. */
 export const ownColors = (skin: string): SkinColors => (LOOKS[skin] ?? PLAIN).colors;
@@ -154,11 +155,11 @@ export function ownLook(skin: string, finish?: Finish): SkinInfo {
   return { skin, redDecal: hexToRgb(red), greenDecal: hexToRgb(green), blueDecal: hexToRgb(blue), ...(finish ? { finish } : {}) };
 }
 
-/** The three colours a skin's drawing takes: the ones it wears, or with a finish the metal's tones or the neon's. */
+/** The three colours a skin's drawing takes: the ones it wears, or a metal's tones (the neon is no paint: render/neon.ts). */
 export function drawnColors(info: SkinInfo): [SkinInfo['redDecal'], SkinInfo['greenDecal'], SkinInfo['blueDecal']] {
-  if (!info.finish) return [info.redDecal, info.greenDecal, info.blueDecal];
-  const look = LOOKS[info.skin] ?? PLAIN;
-  const tones = info.finish === 'neon' ? NEONS : METALS[info.finish];
-  const tone = (i: number) => hexToRgb(tones[(info.finish === 'neon' ? look.neon : look.metal)[i]] ?? '#808080');
+  if (!info.finish || info.finish === 'neon') return [info.redDecal, info.greenDecal, info.blueDecal];
+  const { metal } = LOOKS[info.skin] ?? PLAIN;
+  const tones = METALS[info.finish];
+  const tone = (i: number) => hexToRgb(tones[metal[i]] ?? '#808080');
   return [tone(0), tone(1), tone(2)];
 }

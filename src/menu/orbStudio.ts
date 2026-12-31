@@ -7,7 +7,8 @@ import type { CrownTier } from '../sim/crowns';
 import * as THREE from 'three';
 import '../client/engine/renderer'; // colour management off, like the game
 import { createGluSphere, loadSkinBase, recolorSkin, recolorSkinHD, skinKey } from '../client/render/baboRenderer';
-import { setFinish } from '../client/render/finish';
+import { finishMaterial, setFinish } from '../client/render/finish';
+import { neonHalo, setNeonTime } from '../client/render/neon';
 import type { Finish } from '../sim/finishes';
 import type { SkinInfo } from '../sim/player';
 import { weaponDefs } from '../sim/gameVar';
@@ -19,6 +20,8 @@ const SIZE = 1024;
 const MAX_TEXTURES = 80;
 /** The big orbs get their skin 8x bigger (512x256): the 64x32 originals look blurry up close. */
 const HD_SCALE = 8;
+/** How wide the light around a neon Orb is, in Orbs: up to the edge of its picture. */
+const HALO = 1.27;
 
 /** Turned so that the skin's band faces the viewer (the poles of the texture look pinched). */
 export const FRONT = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2 + 0.35, 0, 0.5));
@@ -149,9 +152,13 @@ export class OrbStudio {
   private readonly crowns = new Map<CrownTier, THREE.Group>();
   private readonly material = new THREE.MeshLambertMaterial({ color: 0xffffff });
   /** The Orb's material with a finish on (src/client/render/finish.ts), and which one each texture was drawn for. */
-  private readonly finishMaterial = new THREE.MeshMatcapMaterial();
+  private readonly finishMaterial = finishMaterial();
   private readonly finishes = new WeakMap<THREE.Texture, Finish>();
   private readonly sphere: THREE.Mesh<THREE.BufferGeometry, THREE.Material>;
+  /** The light around a neon Orb, behind it, as wide as the view lets it. */
+  private readonly halo = new THREE.Mesh(new THREE.PlaneGeometry(0.5 * HALO, 0.5 * HALO), neonHalo(HALO));
+  /** Drawing a picture that won't move (drawStill). */
+  private still = false;
   /** Recoloured skins, least recently used first. */
   private readonly textures = new Map<string, THREE.DataTexture>();
 
@@ -183,7 +190,8 @@ export class OrbStudio {
     sun.position.set(-1.3, -1.2, 2.4);
     this.scene.add(sun);
     this.sphere = new THREE.Mesh(createGluSphere(0.25, 48, 32), this.material);
-    this.scene.add(this.sphere);
+    this.halo.renderOrder = -1;
+    this.scene.add(this.halo, this.sphere);
   }
 
   /**
@@ -296,12 +304,16 @@ export class OrbStudio {
     }
     this.sphere.material = finish ? this.finishMaterial : this.material;
     this.sphere.quaternion.copy(rotation);
+    const camera = weapon !== null ? this.weaponCamera : room ? (crown ? this.roomCrownCamera : this.roomCamera) : crown ? this.crownCamera : this.camera;
+    this.halo.visible = finish === 'neon';
+    this.halo.quaternion.copy(camera.quaternion);
+    setNeonTime(this.still ? null : performance.now() / 1000);
     // 1.25 times the pixels the target needs, scaled down smoothly (smoother edges than the GPU's own antialiasing alone)
     const n = Math.min(SIZE, Math.ceil(Math.max(canvas.width, canvas.height) * 1.25));
     this.renderer.setScissorTest(true);
     this.renderer.setScissor(0, 0, n, n);
     this.renderer.setViewport(0, 0, n, n);
-    this.renderer.render(this.scene, weapon !== null ? this.weaponCamera : room ? (crown ? this.roomCrownCamera : this.roomCamera) : crown ? this.crownCamera : this.camera);
+    this.renderer.render(this.scene, camera);
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
     ctx.imageSmoothingEnabled = true;
@@ -311,12 +323,19 @@ export class OrbStudio {
     ctx.drawImage(this.renderer.domElement, 0, SIZE - n, n, n, 0, 0, canvas.width, canvas.height);
   }
 
+  /** The same on a canvas drawn once: what moves by itself on the Orb (the neon's light) stays where it starts. */
+  drawStill(...args: Parameters<OrbStudio['draw']>): void {
+    this.still = true;
+    this.draw(...args);
+    this.still = false;
+  }
+
   /** A still picture of the orb, as a data URL (for <img> elements). */
   async picture(info: SkinInfo, size: number, rotation = frontFor(info.skin), hd: boolean | number = false, crown: CrownTier | null = null): Promise<string> {
     const tex = await this.texture(info, hd);
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = size;
-    this.draw(canvas, tex, rotation, crown, CROWN_FRONT);
+    this.drawStill(canvas, tex, rotation, crown, CROWN_FRONT);
     return canvas.toDataURL('image/png');
   }
 }
