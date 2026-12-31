@@ -153,7 +153,7 @@ export const DEFAULT_SETTINGS: Settings = {
 };
 
 const isHex = (v: unknown): v is string => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
-const isColors = (v: unknown): v is SkinColors => Array.isArray(v) && v.length === 3 && v.every(isHex);
+export const isColors = (v: unknown): v is SkinColors => Array.isArray(v) && v.length === 3 && v.every(isHex);
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 
 /** The skin's colours as this player has it: painted, or its own. */

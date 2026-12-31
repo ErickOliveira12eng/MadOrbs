@@ -33,7 +33,8 @@ import { Embers } from './embers';
 import { icon, type IconName } from './icons';
 import { OrbPicker } from './orbPicker';
 import { GEAR_ROOM, crownSway, turning, type OrbStudio } from './orbStudio';
-import { FREE_SKINS, adoptOrb, availableSkins, chooseSkin, keepVeteran, saveSettings, setTestUnlock, wornCrown, wornLook, wornType, setTester, type Settings } from './settings';
+import { FREE_SKINS, availableSkins, chooseSkin, keepVeteran, saveSettings, setTestUnlock, wornCrown, wornLook, wornType, setTester, type Settings } from './settings';
+import { lookOf, orbChanged, syncOrb } from './orbSync';
 import { TrainingModal } from './training';
 import { TutorialModal, tutorialSeen, type TutorialAnswer } from './tutorialModal';
 import { showNoteOnce, showPremiseOnce } from './introScreen';
@@ -493,9 +494,14 @@ export class StartScreen {
   /** The Orb is kept in this browser and, signed in, in the account. */
   private saveOrb(): void {
     saveSettings(this.settings);
-    const { skin, red, green, blue } = this.settings;
-    if (this.account.signedIn) this.account.saveOrb({ skin, red, green, blue });
+    orbChanged();
+    if (this.account.signedIn) this.sendOrb();
     this.renderAvatar();
+  }
+
+  private sendOrb(now = false): void {
+    const { skin, red, green, blue } = this.settings;
+    this.account.saveOrb({ skin, red, green, blue }, lookOf(this.settings), now);
   }
 
   /** Signed in, the account button shows the player's Orb. */
@@ -619,11 +625,9 @@ export class StartScreen {
     if (p && id && this.orbSyncedFor !== id) {
       this.orbSyncedFor = id;
       keepVeteran(account.session?.user.created_at);
-      const { skin, red, green, blue } = this.settings;
-      if (p.name) {
-        adoptOrb(this.settings, p);
-        this.setName(p.name);
-      } else account.saveOrb({ skin, red, green, blue }, true);
+      syncOrb(this.settings, { id, orb: p, look: account.look, save: (now) => this.sendOrb(now) });
+      saveSettings(this.settings);
+      if (p.name) this.setName(p.name);
     }
     if (!account.signedIn) this.orbSyncedFor = '';
     this.renderAvatar();

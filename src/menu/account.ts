@@ -16,6 +16,7 @@ import { cleanBest, cleanForge, loadVesuvius, mergeVesuvius } from '../client/ve
 import { loadHorde, mergeHorde } from '../client/hordeProgress';
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from '../net/supabase';
 import type { VesuviusAccess } from '../sim/vesuvius';
+import { orbSaved, type OrbLook } from './orbSync';
 
 /** A waves_records row as a record (null: none). */
 function wavesRow(data: unknown): WavesRecord | null {
@@ -134,6 +135,8 @@ declare global {
 export class Account {
   session: Session | null = null;
   profile: Profile | null = null;
+  /** The Orb's paints and finish as the account has them (profiles.look, src/menu/orbSync.ts); null: none yet, undefined: it can't keep them. */
+  look: unknown;
   /** The account's stats per game mode (a mode never played has no row). */
   stats: Partial<Record<RoomMode, ModeStats>> = {};
   /** Debug tools the server gives this account (DEBUG_USER_IDS): the free zoom of the offline modes. */
@@ -146,6 +149,7 @@ export class Account {
   private noNearRanking = false;
   private readonly listeners = new Set<() => void>();
   private orbTimer = 0;
+  private orbChange = 0;
 
   get signedIn(): boolean {
     return !!this.session;
@@ -216,7 +220,7 @@ export class Account {
     // into this one, the account's own comes instead
     const owner = progressOwner();
     if (owner && owner !== id) clearLocalProgress();
-    const [profile, stats, campaign, waves, wavesProgress, vesuvius, horde, ascension] = await Promise.all([
+    const [profile, stats, campaign, waves, wavesProgress, vesuvius, horde, ascension, look] = await Promise.all([
       client.from('profiles').select(PROFILE_COLUMNS).eq('id', id).maybeSingle(),
       client.from('player_stats').select(STATS_COLUMNS).eq('user_id', id),
       client.from('campaign_progress').select('level, best_seconds').eq('user_id', id),
@@ -230,7 +234,11 @@ export class Account {
       client.from('horde_progress').select('*').eq('user_id', id).maybeSingle(),
       // (the Ascension: 20261220120000_waves_ascension.sql)
       client.from('waves_ascension').select('pacts, best, checked_heat').eq('user_id', id).maybeSingle(),
+      // (only once 20270101120000_profile_look.sql ran: until then a warning, and the browser keeps it)
+      client.from('profiles').select('look').eq('id', id).maybeSingle(),
     ]);
+    if (look.error) console.warn('[account] cannot read the paints', look.error.message);
+    this.look = look.error ? undefined : ((look.data as { look: unknown } | null)?.look ?? null);
     // The Ascension's pacts and best: this browser's pacts when it has any, the most of the bests
     if (ascension.error) console.warn('[account] cannot read the Ascension', ascension.error.message);
     else if (mergeAscension(ascension.data as { pacts: unknown; best: number; checked_heat?: number } | null).upload) void this.saveAscension();
@@ -346,6 +354,7 @@ export class Account {
     await this.client?.auth.signOut({ scope: 'local' });
     this.session = null;
     this.profile = null;
+    this.look = undefined;
     this.stats = {};
     this.waves = null;
     if (!owner) clearLocalProgress();
@@ -381,16 +390,23 @@ export class Account {
     return this.save({ name });
   }
 
-  /** The Orb follows the account to other computers; saved a moment after the last change. */
-  saveOrb(orb: OrbChoice, now = false): void {
+  /** The Orb, its paints and its finish follow the account to other computers; saved a moment after the last change. */
+  saveOrb(orb: OrbChoice, look: OrbLook, now = false): void {
     if (!this.profile) return;
     Object.assign(this.profile, orb);
     clearTimeout(this.orbTimer);
-    if (now) void this.save({ ...orb });
-    else this.orbTimer = window.setTimeout(() => void this.save({ ...orb }), 1500);
+    const id = this.session?.user.id;
+    const change = ++this.orbChange;
+    const known = this.look !== undefined;
+    const send = async (): Promise<void> => {
+      const error = await this.save(known ? { ...orb, look } : { ...orb });
+      if (known && id && !error && change === this.orbChange) orbSaved(id);
+    };
+    if (now) void send();
+    else this.orbTimer = window.setTimeout(() => void send(), 1500);
   }
 
-  private async save(changes: Partial<Profile>): Promise<SaveError | null> {
+  private async save(changes: Partial<Profile & { look: OrbLook }>): Promise<SaveError | null> {
     const client = this.client;
     const id = this.session?.user.id;
     if (!client || !id) return 'error';
