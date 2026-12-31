@@ -85,6 +85,7 @@ import { preloadAssets, getModel, MODEL_DOUILLE, MODEL_GIB } from './assets';
 import { GameCamera, LENS_HEIGHT } from './camera';
 import { createDkoObject3D } from './engine/dko';
 import { addGameLights, createRenderer } from './engine/renderer';
+import { crosshair } from './crosshair';
 import { Effects, type BrassEjection, type ShotRole } from './fx/effects';
 import { bindings, Input, isTyping } from './input';
 import { Connection, defaultServerUrl, privateRoomUrl, type WelcomeMessage } from './net/connection';
@@ -2551,6 +2552,60 @@ export class ClientGame {
 
   // ---------------------------------------------------------------- HUD
 
+  /**
+   * The aim line (crosshair.ts, on by default): from our Orb's edge to the crosshair, on the screen, stopping where a shot
+   * would: the first wall, the first enemy (not for the photon rifle and the flames, which go through them) and the
+   * flames' reach. Null: nothing to draw.
+   */
+  private aimLine(): HudFrame['aim'] {
+    const me = this.me;
+    const weapon = me.weapon;
+    if (!crosshair().line || !me.isAlive || !weapon) return null;
+    const from = this.babos.get(me.playerID)?.renderPosition ?? me.currentCF.position;
+    const to = this.mouseWorld;
+    const dx = to.x - from.x;
+    const dy = to.y - from.y;
+    const far = Math.hypot(dx, dy);
+    const start = me.radius + 0.3;
+    if (far < start + 0.2) return null;
+    const ux = dx / far;
+    const uy = dy / far;
+    let end = far;
+    const wall = new Vec3(to.x, to.y, from.z);
+    if (this.game.map.rayTest(new Vec3(from.x, from.y, from.z), wall, new Vec3())) end = Math.min(end, Math.hypot(wall.x - from.x, wall.y - from.y));
+    const flames = weapon.weaponID === WEAPON_FLAME_THROWER;
+    if (flames) end = Math.min(end, start + sv.sv_ftMaxRange);
+    if (!flames && weapon.weaponID !== WEAPON_PHOTON_RIFLE) {
+      for (const p of this.game.players) {
+        if (!p || p === me || !p.isAlive || this.shotRole(p) !== 'enemy') continue;
+        const foe = this.babos.get(p.playerID)?.renderPosition ?? p.currentCF.position;
+        const along = (foe.x - from.x) * ux + (foe.y - from.y) * uy;
+        const off = Math.abs((foe.x - from.x) * uy - (foe.y - from.y) * ux);
+        if (along > 0 && off < p.radius) end = Math.min(end, along - Math.sqrt(p.radius * p.radius - off * off));
+      }
+    }
+    const at = (d: number) => new Vec3(from.x + ux * d, from.y + uy * d, from.z + ((to.z - from.z) * d) / far);
+    // The HUD draws it over the arena: where a wall's top hides the floor, the line ends at the top's edge
+    const eye = this.cam.camera.position;
+    const hidden = (d: number) => this.game.map.rayTest(at(d), new Vec3(eye.x, eye.y, eye.z), new Vec3());
+    if (end > start && hidden(end - 0.02)) {
+      let seen = start;
+      for (let i = 0; i < 6; i++) {
+        const mid = (seen + end) / 2;
+        if (hidden(mid)) end = mid;
+        else seen = mid;
+      }
+      end = seen;
+    }
+    if (end < start + 0.2) return null;
+    const view = this.view;
+    const point = (d: number) => this.cam.project(at(d), view.w, view.h);
+    const a = point(start);
+    const b = point(end);
+    if (!a.visible || !b.visible) return null;
+    return { x1: a.x + view.x, y1: a.y + view.y, x2: b.x + view.x, y2: b.y + view.y };
+  }
+
   /** What the HTML HUD shows this frame. */
   private hudFrame(scope: number): HudFrame {
     const view = this.view;
@@ -2574,6 +2629,7 @@ export class ClientGame {
       vsPeople: this.online && !this.room && this.matchBots ? { kills: Math.max(0, this.peopleKills) } : null,
       chatInput: this.chat.active ? this.chat.text : null,
       scope,
+      aim: this.aimLine(),
       // Player::renderName: where a babo is on the screen (its drawn position), and just above it
       project: (p) => {
         const v = this.babos.get(p.playerID);

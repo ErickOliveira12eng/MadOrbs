@@ -9,6 +9,8 @@ import {
   CROSSHAIR_COLORS,
   CROSSHAIR_SHAPES,
   CROSSHAIR_SIZES,
+  DEFAULT_CROSSHAIR,
+  aimLinePreview,
   crosshair,
   crosshairShapes,
   setCrosshair,
@@ -31,7 +33,6 @@ type Tab = 'screen' | 'graphics' | 'sound' | 'controls' | 'crosshair' | 'languag
 
 /** The crosshair's preview: a light scene (the sand of the Giant Eye's) and a dark one (the Vesuvius's lava). */
 const SCENES = ['/menu/card-waves-eye.webp', '/menu/card-vesuvius.webp'];
-const DEFAULT_XH: Crosshair = { shape: 'circle', color: 'green', size: 'm' };
 
 const xhSvg = (c: Crosshair, px: number) => `<svg viewBox="-28 -28 56 56" width="${px}" height="${px}" aria-hidden="true">${crosshairShapes(c)}</svg>`;
 
@@ -327,11 +328,12 @@ export class SettingsModal {
       if (b.dataset.xh === 'shape') setCrosshair({ shape: v as CrosshairShape });
       else if (b.dataset.xh === 'color') setCrosshair({ color: v as CrosshairColor });
       else if (b.dataset.xh === 'size') setCrosshair({ size: v as CrosshairSize });
+      else if (b.dataset.xh === 'line') setCrosshair({ line: v === 'on' });
       this.renderCrosshair();
     };
-    for (const id of ['setXhShapes', 'setXhColors', 'setXhSizes']) $(id).addEventListener('click', pick);
+    for (const id of ['setXhShapes', 'setXhColors', 'setXhSizes', 'setXhLine']) $(id).addEventListener('click', pick);
     $('setXhReset').addEventListener('click', () => {
-      setCrosshair(DEFAULT_XH);
+      setCrosshair(DEFAULT_CROSSHAIR);
       this.renderCrosshair();
     });
   }
@@ -339,7 +341,7 @@ export class SettingsModal {
   private renderCrosshair(): void {
     const c = crosshair();
     const px = Math.round(56 * 1.6 * CROSSHAIR_SIZES[c.size]);
-    $('setXhPrev').innerHTML = SCENES.map((src) => `<span class="set-xh-scene" style="background-image:url('${versioned(src)}')">${xhSvg(c, px)}</span>`).join('');
+    $('setXhPrev').innerHTML = SCENES.map((src) => `<span class="set-xh-scene" style="background-image:url('${versioned(src)}')">${aimLinePreview(c)}${xhSvg(c, px)}</span>`).join('');
     $('setXhShapes').innerHTML = CROSSHAIR_SHAPES.map((shape) => {
       const on = shape === c.shape;
       return `<button type="button" class="${on ? 'on' : ''}" data-xh="shape" data-v="${shape}" aria-pressed="${on}">${xhSvg({ ...c, shape, size: 'm' }, 46)}<span>${t(`xhair.s.${shape}`)}</span></button>`;
@@ -356,7 +358,11 @@ export class SettingsModal {
         return `<button type="button" class="${on ? 'on' : ''}" data-xh="size" data-v="${size}" aria-pressed="${on}">${t(`xhair.z.${size}`)}</button>`;
       })
       .join('');
-    $('setXhReset').hidden = c.shape === DEFAULT_XH.shape && c.color === DEFAULT_XH.color && c.size === DEFAULT_XH.size;
+    $('setXhLine').innerHTML = [true, false]
+      .map((v) => `<button type="button" class="${v === c.line ? 'on' : ''}" data-xh="line" data-v="${v ? 'on' : 'off'}" aria-pressed="${v === c.line}">${t(v ? 'xhair.l.on' : 'xhair.l.off')}</button>`)
+      .join('');
+    const D = DEFAULT_CROSSHAIR;
+    $('setXhReset').hidden = c.shape === D.shape && c.color === D.color && c.size === D.size && c.line === D.line;
   }
 
   // ---------------------------------------------------------------- the language

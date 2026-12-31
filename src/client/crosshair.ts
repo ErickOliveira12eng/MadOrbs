@@ -1,6 +1,7 @@
 // The crosshair's look (Erick, 02/11/2026: players found it hard to see), chosen in the Esc menu (WeaponPicker's
 // crosshair view, also on the waves' pause) and in the account window: its shape, colour and size, kept in this
-// browser. HudLayer draws it.
+// browser. HudLayer draws it, and the aim line (Erick, 31/12/2026, a player's idea): from our Orb to the crosshair, in its
+// colour, on by default.
 import { t } from '../i18n';
 
 export type CrosshairShape = 'circle' | 'circleDot' | 'cross' | 'dot';
@@ -11,6 +12,8 @@ export interface Crosshair {
   shape: CrosshairShape;
   color: CrosshairColor;
   size: CrosshairSize;
+  /** The aim line, from our Orb to the crosshair (ClientGame.aimLine). */
+  line: boolean;
 }
 
 export const CROSSHAIR_SHAPES: CrosshairShape[] = ['circle', 'circleDot', 'cross', 'dot'];
@@ -27,20 +30,22 @@ export const CROSSHAIR_SIZES: Record<CrosshairSize, number> = { s: 0.75, m: 1, l
 
 /** The game's crosshair until 02/11/2026: the white ring with four ticks. */
 // (green by default since 05/11/2026, Erick; it was white)
-const DEFAULT: Crosshair = { shape: 'circle', color: 'green', size: 'm' };
+export const DEFAULT_CROSSHAIR: Readonly<Crosshair> = { shape: 'circle', color: 'green', size: 'm', line: true };
 const KEY = 'madorbs.crosshair';
 
 function load(): Crosshair {
   try {
     const raw = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Partial<Crosshair> | null;
-    if (!raw) return { ...DEFAULT };
+    if (!raw) return { ...DEFAULT_CROSSHAIR };
     return {
-      shape: CROSSHAIR_SHAPES.includes(raw.shape as CrosshairShape) ? (raw.shape as CrosshairShape) : DEFAULT.shape,
-      color: raw.color && raw.color in CROSSHAIR_COLORS ? raw.color : DEFAULT.color,
-      size: raw.size && raw.size in CROSSHAIR_SIZES ? raw.size : DEFAULT.size,
+      shape: CROSSHAIR_SHAPES.includes(raw.shape as CrosshairShape) ? (raw.shape as CrosshairShape) : DEFAULT_CROSSHAIR.shape,
+      color: raw.color && raw.color in CROSSHAIR_COLORS ? raw.color : DEFAULT_CROSSHAIR.color,
+      size: raw.size && raw.size in CROSSHAIR_SIZES ? raw.size : DEFAULT_CROSSHAIR.size,
+      // (a choice kept from before the line: on, as for everyone)
+      line: typeof raw.line === 'boolean' ? raw.line : DEFAULT_CROSSHAIR.line,
     };
   } catch {
-    return { ...DEFAULT };
+    return { ...DEFAULT_CROSSHAIR };
   }
 }
 
@@ -77,10 +82,17 @@ export function crosshairShapes(c: Crosshair, colour = CROSSHAIR_COLORS[c.color]
   );
 }
 
+/** The aim line in a preview: from its lower left corner to the crosshair in the middle (menu.css .xh-aim). */
+export function aimLinePreview(c: Crosshair): string {
+  if (!c.line) return '';
+  const line = (cls: string, stroke: string) => `<line class="${cls}" x1="0" y1="100%" x2="44%" y2="56%" stroke="${stroke}"/>`;
+  return `<svg class="xh-aim" aria-hidden="true">${line('u', '#000')}${line('c', CROSSHAIR_COLORS[c.color])}</svg>`;
+}
+
 /**
  * The crosshair's choices, the same in the Esc menu (WeaponPicker) and in the account window: a preview on a light floor
- * and a dark one, the shapes (each drawn in the colour chosen), the colours and the sizes, as buttons with data-act
- * xshape, xcolor or xsize and the choice in data-v (pickCrosshair takes a click on them).
+ * and a dark one, the shapes (each drawn in the colour chosen), the colours, the sizes and the aim line, as buttons with
+ * data-act xshape, xcolor, xsize or xline and the choice in data-v (pickCrosshair takes a click on them).
  */
 export function crosshairPicker(): string {
   const c = current;
@@ -92,12 +104,14 @@ export function crosshairPicker(): string {
     .map((color) => opt('xcolor', color, color === c.color, t(`xhair.c.${color}`), `<i style="background:${CROSSHAIR_COLORS[color]}"></i>`))
     .join('');
   const sizes = (Object.keys(CROSSHAIR_SIZES) as CrosshairSize[]).map((size) => opt('xsize', size, size === c.size, t(`xhair.z.${size}`), t(`xhair.z.${size}`))).join('');
+  const lines = [true, false].map((on) => opt('xline', on ? 'on' : 'off', on === c.line, t(on ? 'xhair.l.on' : 'xhair.l.off'), t(on ? 'xhair.l.on' : 'xhair.l.off'))).join('');
   const px = Math.round(56 * CROSSHAIR_SIZES[c.size]);
   return (
-    `<div class="xh-body"><div class="xh-prev"><span class="floor light">${svg(c, px)}</span><span class="floor dark">${svg(c, px)}</span></div>` +
+    `<div class="xh-body"><div class="xh-prev"><span class="floor light">${aimLinePreview(c)}${svg(c, px)}</span><span class="floor dark">${aimLinePreview(c)}${svg(c, px)}</span></div>` +
     `<div class="xh-opts"><span class="xh-label">${t('xhair.shape')}</span><div class="xh-row">${shapes}</div>` +
     `<span class="xh-label">${t('xhair.color')}</span><div class="xh-row">${colours}</div>` +
-    `<span class="xh-label">${t('xhair.size')}</span><div class="xh-row sizes">${sizes}</div></div></div>`
+    `<span class="xh-label">${t('xhair.size')}</span><div class="xh-row sizes">${sizes}</div>` +
+    `<span class="xh-label">${t('xhair.line')}</span><div class="xh-row sizes">${lines}</div></div></div>`
   );
 }
 
@@ -109,6 +123,7 @@ export function pickCrosshair(target: EventTarget | null): boolean {
   if (b.dataset.act === 'xshape' && CROSSHAIR_SHAPES.includes(v as CrosshairShape)) setCrosshair({ shape: v as CrosshairShape });
   else if (b.dataset.act === 'xcolor' && v in CROSSHAIR_COLORS) setCrosshair({ color: v as CrosshairColor });
   else if (b.dataset.act === 'xsize' && v in CROSSHAIR_SIZES) setCrosshair({ size: v as CrosshairSize });
+  else if (b.dataset.act === 'xline') setCrosshair({ line: v === 'on' });
   else return false;
   return true;
 }

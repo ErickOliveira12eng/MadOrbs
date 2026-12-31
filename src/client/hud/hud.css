@@ -5053,6 +5053,34 @@
   filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.7));
 }
 
+/* The aim line (HudLayer.updateAimLine): thin dashes from our Orb to the crosshair, over a faint dark line so it shows on
+   the light floors */
+.h-aim {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.h-aim line {
+  stroke-dasharray: 12 8;
+  stroke-linecap: round;
+}
+
+.h-aim .u {
+  stroke: #000;
+  stroke-opacity: 0.28;
+  stroke-width: 4;
+}
+
+.h-aim .c {
+  stroke: currentColor;
+  stroke-opacity: 0.62;
+  stroke-width: 2;
+}
+
 .h-dark {
   position: absolute;
   inset: 0;

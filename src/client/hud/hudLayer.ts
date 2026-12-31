@@ -44,7 +44,7 @@ import { HudArt, type OrbPictureFn } from './hudArt';
 import { esc, mouseIcon, pingColor, plain, signalIcon, weaponIcon } from './icons';
 import { bindings, keyLabel } from '../input';
 import { WeaponPicker, type PauseView } from './weaponPicker';
-import { CROSSHAIR_SIZES, crosshair as crosshairLook, crosshairShapes, type Crosshair } from '../crosshair';
+import { CROSSHAIR_COLORS, CROSSHAIR_SIZES, crosshair as crosshairLook, crosshairShapes, type Crosshair } from '../crosshair';
 import { enabledPrimaries, enabledSecondaries, weaponInfo } from './weaponInfo';
 
 const STAGE_H = 900;
@@ -124,6 +124,8 @@ export interface HudFrame {
   chatInput: string | null;
   /** Sniper scope opacity: the crosshair fades out behind it. */
   scope: number;
+  /** The aim line's two ends on the screen (ClientGame.aimLine), or null: nothing to draw. */
+  aim: { x1: number; y1: number; x2: number; y2: number } | null;
   project: (p: Player) => ScreenPoint | null;
 }
 
@@ -298,6 +300,7 @@ export class HudLayer {
 
   private template(online: boolean): string {
     return `
+<svg class="h-aim" data-r="aim" aria-hidden="true" hidden><line class="u"/><line class="c"/></svg>
 <div class="h-dark" data-r="dark" hidden></div>
 <div class="h-tags" data-r="tags"></div>
 <div class="h-meters" data-r="meters"></div>
@@ -2300,12 +2303,30 @@ ${arrowSvg()}
     this.r.ktag.style.transform = `translate(${x.toFixed(1)}px, ${(top - 30).toFixed(1)}px) translate(-50%, -100%)`;
   }
 
+  /** The aim line, under the Darkness (it doesn't light it) and every panel, in the crosshair's colour. */
+  private updateAimLine(aim: HudFrame['aim'], scope: number): void {
+    const el = this.r.aim;
+    show(el, !!aim);
+    if (!aim) return;
+    const [x1, y1] = this.toStage(aim.x1, aim.y1);
+    const [x2, y2] = this.toStage(aim.x2, aim.y2);
+    for (const line of el.children) {
+      line.setAttribute('x1', x1.toFixed(1));
+      line.setAttribute('y1', y1.toFixed(1));
+      line.setAttribute('x2', x2.toFixed(1));
+      line.setAttribute('y2', y2.toFixed(1));
+    }
+    setStyle(el, 'color', CROSSHAIR_COLORS[crosshairLook().color]);
+    setStyle(el, 'opacity', (1 - scope).toFixed(2));
+  }
+
   private updateCursors(f: HudFrame, crosshair: boolean, arrow: boolean): void {
     if (this.cursorFree) crosshair = arrow = false;
     const r = this.r;
     const [mx, my] = this.toStage(f.mouseX, f.mouseY);
     show(r.xhair, crosshair);
     show(r.arrow, arrow);
+    this.updateAimLine(crosshair ? f.aim : null, f.scope);
     if (crosshair) {
       const look = crosshairLook();
       if (look !== this.xhairDrawn) {

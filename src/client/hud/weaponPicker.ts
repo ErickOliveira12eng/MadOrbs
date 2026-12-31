@@ -215,6 +215,7 @@ export class WeaponPicker {
         case 'xshape':
         case 'xcolor':
         case 'xsize':
+        case 'xline':
           if (pickCrosshair(b)) this.render();
           break;
         case 'trow': {
