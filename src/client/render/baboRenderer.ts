@@ -88,6 +88,8 @@ export function getSkinTexture(info: SkinInfo): Promise<THREE.Texture> {
 
 /** Upscaled skins (the slow part, the same whatever the colours), per skin and scale. */
 const mixCache = new Map<string, SkinMix>();
+/** The most they take: 12 of the menu's big ones. */
+const MIX_BYTES = 12 * 1024 * 512 * 4;
 
 /**
  * Player::updateSkin at `scale` times the 64x32 skin: drawn edges come out smooth and sharp,
@@ -102,9 +104,12 @@ export function recolorSkinHD(src: THREE.Texture, info: SkinInfo, scale: number,
   if (mix) mixCache.delete(key);
   else mix = upscaleSkinMix(image, k, smooth);
   mixCache.set(key, mix);
-  // Least recently used out (a 4x skin is 128 KB, an 8x one 512 KB)
-  for (const k of mixCache.keys()) {
-    if (mixCache.size <= 32) break;
+  // Least recently used out (a 4x skin is 128 KB, a 16x one 2 MB)
+  let bytes = 0;
+  for (const m of mixCache.values()) bytes += m.mix.length;
+  for (const [k, m] of mixCache) {
+    if (mixCache.size <= 32 && bytes <= MIX_BYTES) break;
+    bytes -= m.mix.length;
     mixCache.delete(k);
   }
   const pixels = info.finish === 'neon' ? neonMix(mix, neonTones(info.skin)) : recolorMix(mix, drawnColors(info));

@@ -12,8 +12,15 @@ export interface SkinPixels {
 
 type Rgb = readonly [number, number, number];
 
-/** How hard the strongest colour wins on an edge (higher = sharper). */
-const SHARPNESS = 10;
+/**
+ * How hard the strongest colour wins on an edge, for each time the skin is made bigger (higher = sharper): an edge comes
+ * out about one pixel of the new picture wide, with either curve below (the B-spline's own edges are softer). The same
+ * hardness at every size (10, right for 8x) left no soft pixel on the edges of the 256x128 skins, only 1x or 2x bigger
+ * here: teeth along every slanted line (Erick, 31/12/2026: the Fita "com o desenho tremido").
+ */
+const SHARPNESS = { catmullRom: 1.25, bSpline: 2 };
+/** From this many texels wide a skin's edges take the B-spline when enlarged: its drawing's thinnest lines are wide enough. */
+const DETAILED = 256;
 
 /** A skin's colour mix, `scale` times bigger: per pixel the share (0..255) of red, green, blue decal and black. */
 export interface SkinMix {
@@ -24,10 +31,11 @@ export interface SkinMix {
 
 /**
  * The skin's mix `scale` times bigger (the slow part: once per skin, whatever the colours). The
- * skin wraps around the orb horizontally; vertically it stops at the poles.
+ * skin wraps around the orb horizontally; vertically it stops at the poles. `still`: for a big still picture.
  */
-export function upscaleSkinMix(src: SkinPixels, scale: number, smooth = false): SkinMix {
+export function upscaleSkinMix(src: SkinPixels, scale: number, still = false): SkinMix {
   const { width: w, height: h, data } = src;
+  const smooth = still || (w >= DETAILED && scale > 1);
   // Mix of each texel: red, green, blue decal and black (a texel with no colour at all)
   const mix = new Float32Array(w * h * 4);
   for (let i = 0; i < w * h; i++) {
@@ -66,11 +74,28 @@ export function upscaleSkinMix(src: SkinPixels, scale: number, smooth = false): 
   }
   const pureAt = (x: number, y: number) => pure[at(x, y) / 4];
 
+  // The texels whose 4x4 around (the ones the curve below takes) are all of one pure colour, most of a drawn skin: that
+  // colour, nothing to work out
+  const flat = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const p = at(x, y);
+      let same = Math.max(mix[p], mix[p + 1], mix[p + 2], mix[p + 3]) === 1 ? 1 : 0;
+      for (let j = -1; j < 3 && same; j++) {
+        for (let i = -1; i < 3 && same; i++) {
+          const q = at(x + i, y + j);
+          if (mix[q] !== mix[p] || mix[q + 1] !== mix[p + 1] || mix[q + 2] !== mix[p + 2] || mix[q + 3] !== mix[p + 3]) same = 0;
+        }
+      }
+      flat[y * w + x] = same;
+    }
+  }
+
   // Catmull-Rom weights of the 4 texels around each sub-position (the scale is a whole number)
   const kernels: number[][] = [];
   const offsets: number[] = [];
-  // (`smooth`, a big still picture: the edges' colour from a cubic B-spline, which rounds the drawing's one-texel steps
-  // where Catmull-Rom passes through them; Erick, 06/12/2026: the share picture's yin-yang came out stepped)
+  // (`smooth`, a big still picture or a detailed skin: the edges' colour from a cubic B-spline, which rounds the drawing's
+  // one-texel steps where Catmull-Rom passes through them; Erick, 06/12/2026: the share picture's yin-yang came out stepped)
   const edgeKernels: number[][] = [];
   for (let s = 0; s < scale; s++) {
     const u = (s + 0.5) / scale - 0.5;
@@ -80,8 +105,27 @@ export function upscaleSkinMix(src: SkinPixels, scale: number, smooth = false): 
     edgeKernels.push(smooth ? bSpline(u - i0) : catmullRom(u - i0));
   }
 
+  const sharpness = (smooth ? SHARPNESS.bSpline : SHARPNESS.catmullRom) * scale;
   const W = w * scale;
   const H = h * scale;
+  // The curve across, each row of the skin made `scale` times wider; the loop below takes it down
+  const across = (k: number[][]) => {
+    const rows = new Float32Array(W * h * 4);
+    for (let y = 0; y < h; y++) {
+      for (let X = 0; X < W; X++) {
+        const x0 = Math.floor(X / scale) + offsets[X % scale];
+        const o = (y * W + X) * 4;
+        for (let i = 0; i < 4; i++) {
+          const p = at(x0 - 1 + i, y);
+          const by = k[X % scale][i];
+          for (let c = 0; c < 4; c++) rows[o + c] += by * mix[p + c];
+        }
+      }
+    }
+    return rows;
+  };
+  const wide = across(kernels);
+  const wideEdges = smooth ? across(edgeKernels) : wide;
   const out = new Uint8Array(W * H * 4);
   // How drawn (hard-edged) each pixel is: the pole's smoothing leaves those alone
   const drawn = new Float32Array(W * H);
@@ -92,31 +136,26 @@ export function upscaleSkinMix(src: SkinPixels, scale: number, smooth = false): 
     const ty = Math.floor(Y / scale);
     const y0 = ty + offsets[Y % scale];
     const ky = kernels[Y % scale];
+    const ey = edgeKernels[Y % scale];
     const fy = (Y + 0.5) / scale - 0.5 - y0;
     for (let X = 0; X < W; X++) {
       const tx = Math.floor(X / scale);
       const x0 = tx + offsets[X % scale];
-      const kx = kernels[X % scale];
-      const ex = edgeKernels[X % scale];
-      const ey = edgeKernels[Y % scale];
       const fx = (X + 0.5) / scale - 0.5 - x0;
+      const p0 = at(x0, y0);
+      if (flat[p0 / 4]) {
+        const o = (Y * W + X) * 4;
+        for (let c = 0; c < 4; c++) out[o + c] = mix[p0 + c] * 255;
+        drawn[Y * W + X] = 1;
+        continue;
+      }
       m[0] = m[1] = m[2] = m[3] = 0;
       e[0] = e[1] = e[2] = e[3] = 0;
       for (let j = 0; j < 4; j++) {
-        for (let i = 0; i < 4; i++) {
-          const k = kx[i] * ky[j];
-          const p = at(x0 - 1 + i, y0 - 1 + j);
-          m[0] += k * mix[p];
-          m[1] += k * mix[p + 1];
-          m[2] += k * mix[p + 2];
-          m[3] += k * mix[p + 3];
-          if (smooth) {
-            const q = ex[i] * ey[j];
-            e[0] += q * mix[p];
-            e[1] += q * mix[p + 1];
-            e[2] += q * mix[p + 2];
-            e[3] += q * mix[p + 3];
-          }
+        const q = (Math.min(h - 1, Math.max(0, y0 - 1 + j)) * W + X) * 4;
+        for (let c = 0; c < 4; c++) {
+          m[c] += ky[j] * wide[q + c];
+          if (smooth) e[c] += ey[j] * wideEdges[q + c];
         }
       }
       // The curve overshoots a little next to edges
@@ -133,7 +172,7 @@ export function upscaleSkinMix(src: SkinPixels, scale: number, smooth = false): 
         // (the B-spline's weights are never negative: no overshoot to clip)
         const src2 = smooth ? e : m;
         const sum2 = smooth ? e[0] + e[1] + e[2] + e[3] || 1 : sum;
-        for (let c = 0; c < 4; c++) sharpSum += sharp[c] = (src2[c] / sum2) ** SHARPNESS;
+        for (let c = 0; c < 4; c++) sharpSum += sharp[c] = (src2[c] / sum2) ** sharpness;
       }
       drawn[Y * W + X] = s;
       const o = (Y * W + X) * 4;

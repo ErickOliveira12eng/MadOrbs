@@ -10,6 +10,7 @@ import { createGluSphere, loadSkinBase, recolorSkin, recolorSkinHD, skinKey } fr
 import { finishMaterial, setFinish } from '../client/render/finish';
 import { neonHalo, setNeonTime } from '../client/render/neon';
 import type { Finish } from '../sim/finishes';
+import { touchOnly } from './pcOnly';
 import type { SkinInfo } from '../sim/player';
 import { weaponDefs } from '../sim/gameVar';
 import { WEAPON_SMG } from '../sim/constants';
@@ -18,8 +19,14 @@ import { createDkoObject3D, loadDko } from '../client/engine/dko';
 
 const SIZE = 1024;
 const MAX_TEXTURES = 80;
-/** The big orbs get their skin 8x bigger (512x256): the 64x32 originals look blurry up close. */
-const HD_SCALE = 8;
+/** Of them, the big orbs' (2.7 MB each on the graphics card, 1024x512). */
+const MAX_BIG = 16;
+/**
+ * The big orbs get their skin 1024x512: the 64x32 originals look blurry up close, and at 512x256 a slanted line still
+ * waved a little on a computer's screen (Erick, 31/12/2026: the Fita). 512x256 where it is enough: a phone, whose pixels
+ * are smaller and which takes longer to work it out, and the neon, all soft light.
+ */
+const hdScale = (finish: Finish | undefined): number => (finish === 'neon' || touchOnly() ? 8 : 16);
 /** How wide the light around a neon Orb is, in Orbs: up to the edge of its picture. */
 const HALO = 1.27;
 
@@ -189,16 +196,16 @@ export class OrbStudio {
     const sun = new THREE.DirectionalLight(0xffffff, 1.0 * Math.PI);
     sun.position.set(-1.3, -1.2, 2.4);
     this.scene.add(sun);
-    this.sphere = new THREE.Mesh(createGluSphere(0.25, 48, 32), this.material);
+    this.sphere = new THREE.Mesh(createGluSphere(0.25, 96, 64), this.material);
     this.halo.renderOrder = -1;
     this.scene.add(this.halo, this.sphere);
   }
 
   /**
    * The skin recoloured with its three decal colours (Player::updateSkin); `hd` for the big orbs
-   * (the pedestal, the picker's preview): 8x bigger, with sharp edges (src/client/render/skinUpscale.ts).
+   * (the pedestal, the picker's preview): bigger (hdScale), with sharp edges (src/client/render/skinUpscale.ts).
    */
-  /** `hd`: the skin upscaled HD_SCALE times (a number: that many, with the edges rounded, for a big still picture). */
+  /** `hd`: the skin upscaled for a big orb (hdScale; a number: that many times, with the edges rounded, for a big still picture). */
   async texture(info: SkinInfo, hd: boolean | number = false): Promise<THREE.DataTexture> {
     const key = `${skinKey(info)}|${hd}`;
     const cached = this.textures.get(key);
@@ -208,11 +215,14 @@ export class OrbStudio {
       return cached;
     }
     const base = await loadSkinBase(info.skin);
-    const tex = hd ? recolorSkinHD(base, info, hd === true ? HD_SCALE : hd, this.renderer.capabilities.getMaxAnisotropy(), hd !== true) : recolorSkin(base, info);
+    const tex = hd ? recolorSkinHD(base, info, hd === true ? hdScale(info.finish) : hd, this.renderer.capabilities.getMaxAnisotropy(), hd !== true) : recolorSkin(base, info);
     this.textures.set(key, tex);
     if (info.finish) this.finishes.set(tex, info.finish);
+    let big = [...this.textures.keys()].filter((k) => k.endsWith('|true')).length;
     for (const [k, t] of this.textures) {
-      if (this.textures.size <= MAX_TEXTURES) break;
+      const isBig = k.endsWith('|true');
+      if (this.textures.size <= MAX_TEXTURES && !(isBig && big > MAX_BIG)) continue;
+      if (isBig) big--;
       t.dispose();
       this.textures.delete(k);
     }
