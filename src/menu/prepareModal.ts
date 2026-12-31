@@ -125,7 +125,8 @@ export class PrepareModal {
     };
     cancelAnimationFrame(this.raf);
     this.raf = requestAnimationFrame(frame);
-    this.root.querySelector<HTMLElement>('.prep-play')!.focus();
+    // (never scrolling to it: a card too short for it showed without its title)
+    this.root.querySelector<HTMLElement>('.prep-play')!.focus({ preventScroll: true });
   }
 
   close(): void {

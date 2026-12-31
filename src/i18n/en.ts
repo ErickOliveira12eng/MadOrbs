@@ -699,6 +699,7 @@ export const en = {
   'account.resetCampaignConfirm': 'Erase all your Campaign progress here and in your account?',
   'account.resetFailed': 'Could not reset: {reason}',
   'account.signOut': 'Sign out',
+  'account.keptHere': 'Not everything could be saved to your account just now. Your progress stays in this browser and goes to your account the next time you sign in.',
   'account.delete': 'Delete account',
   'account.deleteConfirm': 'Click again to delete it for good',
   'account.deleted': 'Your account and its data were deleted.',

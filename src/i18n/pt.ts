@@ -696,6 +696,7 @@ export const pt: Record<Key, string> = {
   'account.resetCampaignConfirm': 'Apagar todo o seu progresso na Campanha aqui e na sua conta?',
   'account.resetFailed': 'Não deu para zerar: {reason}',
   'account.signOut': 'Sair',
+  'account.keptHere': 'Não deu para salvar tudo na conta agora. O progresso ficou guardado neste navegador e vai para a conta quando você entrar de novo.',
   'account.delete': 'Apagar conta',
   'account.deleteConfirm': 'Clique de novo para apagar de vez',
   'account.deleted': 'Sua conta e os dados dela foram apagados.',

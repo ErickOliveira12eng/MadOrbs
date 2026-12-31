@@ -298,6 +298,7 @@ export const esEs: Partial<Record<Key, string>> = {
   'account.resetCampaignConfirm': "¿Borrar todo tu progreso en la Campaña aquí y en tu cuenta?",
   'account.resetFailed': "No se pudo reiniciar: {reason}",
   'account.signOut': "Salir",
+  'account.keptHere': "No se ha podido guardar todo en tu cuenta ahora. Tu progreso se queda en este navegador y pasará a tu cuenta la próxima vez que inicies sesión.",
   'account.delete': "Borrar cuenta",
   'account.deleteConfirm': "Haz clic otra vez para borrarla para siempre",
   'account.deleted': "Tu cuenta y sus datos fueron borrados.",

@@ -298,6 +298,7 @@ export const zhTw: Partial<Record<Key, string>> = {
   'account.resetCampaignConfirm': "在這裡和帳號中清除全部戰役進度?",
   'account.resetFailed': "無法重設:{reason}",
   'account.signOut': "登出",
+  'account.keptHere': "目前無法將全部內容儲存到你的帳號。進度保留在此瀏覽器中,下次登入時會存入帳號。",
   'account.delete': "刪除帳號",
   'account.deleteConfirm': "再按一次永久刪除",
   'account.deleted': "你的帳號及其資料已刪除。",

@@ -298,6 +298,7 @@ export const it: Partial<Record<Key, string>> = {
   'account.resetCampaignConfirm': "Cancellare tutti i progressi della Campagna qui e nel tuo account?",
   'account.resetFailed': "Impossibile azzerare: {reason}",
   'account.signOut': "Esci",
+  'account.keptHere': "Non è stato possibile salvare tutto nel tuo account. I progressi restano in questo browser e passeranno all'account al prossimo accesso.",
   'account.delete': "Elimina account",
   'account.deleteConfirm': "Clicca di nuovo per eliminarlo definitivamente",
   'account.deleted': "Il tuo account e i suoi dati sono stati eliminati.",

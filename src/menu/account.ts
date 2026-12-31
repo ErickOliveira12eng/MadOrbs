@@ -8,7 +8,7 @@ import type { Session, SupabaseClient } from '@supabase/supabase-js';
 import { lang } from '../i18n';
 import type { RoomMode } from '../net/protocol';
 import { loadAscension, mergeAscension } from '../client/ascension';
-import { mergeProgress } from '../client/campaign';
+import { loadProgress as loadCampaign, mergeProgress } from '../client/campaign';
 import { cleanSplits, mergeWavesRecord, type WavesRecord } from '../client/waves';
 import { visitor } from '../client/wavesReport';
 import { cleanBuilds, cleanLevels, loadProgress as loadWavesProgress, mergeBuilds, mergeProgress as mergeWavesProgress, type CheckpointBuild } from '../client/wavesProgress';
@@ -69,6 +69,8 @@ function clearLocalProgress(): void {
     /* storage unavailable */
   }
 }
+/** How long signing out waits for the last saves (ms): past it they count as not saved, and this browser keeps the progress. */
+const SIGN_OUT_WAIT = 8000;
 const PROFILE_COLUMNS = 'tag, name, skin, red, green, blue';
 const STATS_COLUMNS = 'mode, kills, deaths, wins, matches, captures, best_kills';
 
@@ -324,20 +326,46 @@ export class Account {
     await this.refreshProfile();
   }
 
-  async signOut(): Promise<void> {
+  /**
+   * Signs out. What this browser has the account may not have yet goes up first; then this browser keeps nothing of it (the
+   * next one to play here starts as a guest, and another account signing in doesn't get it). When something didn't get
+   * there (no connection, the database away) the progress stays here, still this account's: it goes up the next time it
+   * signs in (31/12/2026: it was cleared all the same, and the Cores, Workshop and builds of an evening offline were
+   * lost). Whether all of it was saved.
+   */
+  async signOut(): Promise<boolean> {
     window.google?.accounts.id.disableAutoSelect();
-    const client = this.client;
-    // What this browser has the account may not have yet goes up first; then this browser keeps nothing of it (the next
-    // one to play here starts as a guest, and another account signing in doesn't get it)
-    if (this.session) await Promise.allSettled([this.saveWavesProgress(), this.saveVesuviusProgress(), this.saveHordeProgress()]);
-    if (client) await client.auth.signOut({ scope: 'local' });
+    const id = this.session?.user.id;
+    const saved = !id || (await this.saveAll());
+    await this.leave(saved ? '' : id);
+    return saved;
+  }
+
+  /** The session over; `owner`: the account this browser's progress stays for ('': nothing of it stays). */
+  private async leave(owner: string): Promise<void> {
+    await this.client?.auth.signOut({ scope: 'local' });
     this.session = null;
     this.profile = null;
     this.stats = {};
     this.waves = null;
-    clearLocalProgress();
-    setProgressOwner('');
+    if (!owner) clearLocalProgress();
+    setProgressOwner(owner);
     this.emit();
+  }
+
+  /** All this browser has for the account, sent again (the account keeps the most of each): whether it all got there. */
+  private async saveAll(): Promise<boolean> {
+    const vesuvius = loadVesuvius();
+    const horde = loadHorde();
+    const ascension = loadAscension();
+    const sends = [this.saveWavesProgress()];
+    if (vesuvius.earned || vesuvius.runs) sends.push(this.saveVesuviusProgress());
+    if (hordeInAccount && (horde.earned || horde.runs)) sends.push(this.saveHordeProgress());
+    if (ascension.best || Object.keys(ascension.pacts).length) sends.push(this.saveAscension());
+    for (const [wave, build] of Object.entries(loadWavesProgress().builds)) sends.push(this.saveWavesBuild(Number(wave), build));
+    for (const [level, seconds] of Object.entries(loadCampaign())) sends.push(this.saveCampaign(level, seconds));
+    const all = Promise.all(sends.map((s) => s.catch(() => false))).then((got) => got.every(Boolean));
+    return Promise.race([all, new Promise<boolean>((done) => setTimeout(() => done(false), SIGN_OUT_WAIT))]);
   }
 
   /** Deletes the account and its profile for good (the player's own rights, see /privacy). */
@@ -345,7 +373,7 @@ export class Account {
     const client = await this.load();
     const { error } = await client.rpc('delete_my_account');
     if (error) throw error;
-    await this.signOut();
+    await this.leave('');
   }
 
   /** The account's name (any name: the player ID tells players apart). */
@@ -377,7 +405,6 @@ export class Account {
     return null;
   }
 
-  /** A campaign level won: its time goes to the account (which keeps the better one). */
   /**
    * A waves run ended: the server checks it and writes the account's record itself (src/server/wavesRuns.ts); read
    * again a moment later.
@@ -464,11 +491,20 @@ export class Account {
     }
   }
 
+  /**
+   * One of the database's functions that keep the progress. Whether there is nothing left to send: saved, or refused for
+   * what it is (class 22 or 23, it would be refused again).
+   */
+  private async keep(what: string, fn: string, args: Record<string, unknown>): Promise<boolean> {
+    if (!this.client || !this.session) return false;
+    const { error } = await this.client.rpc(fn, args);
+    if (error) console.warn(`[account] cannot save ${what}`, error.message);
+    return !error || /^2[23]/.test(error.code ?? '');
+  }
+
   /** A checkpoint's build (what a run had as it beat that wave): the account keeps the newer one (waves_progress.builds). */
-  async saveWavesBuild(wave: number, build: CheckpointBuild): Promise<void> {
-    if (!this.client || !this.session) return;
-    const { error } = await this.client.rpc('record_waves_build', { p_wave: wave, p_build: build });
-    if (error) console.warn('[account] cannot save the checkpoint build', error.message);
+  async saveWavesBuild(wave: number, build: CheckpointBuild): Promise<boolean> {
+    return this.keep('the checkpoint build', 'record_waves_build', { p_wave: wave, p_build: build });
   }
 
   /**
@@ -482,32 +518,24 @@ export class Account {
   }
 
   /** The waves' Cores or Workshop levels changed: the account keeps the most of each (waves_progress). */
-  async saveWavesProgress(): Promise<void> {
-    if (!this.client || !this.session) return;
+  async saveWavesProgress(): Promise<boolean> {
     const p = loadWavesProgress();
-    const { error } = await this.client.rpc('record_waves_progress', { p_earned: p.earned, p_levels: p.levels });
-    if (error) console.warn('[account] cannot save the waves progress', error.message);
-    // The Orb types bought (supabase/migrations/20261206120000_waves_orb_types.sql; until it runs, only a warning)
-    if (p.types.length) {
-      const { error: typesError } = await this.client.rpc('record_waves_types', { p_types: p.types });
-      if (typesError) console.warn('[account] cannot save the Orb types', typesError.message);
-    }
+    const saved = await this.keep('the waves progress', 'record_waves_progress', { p_earned: p.earned, p_levels: p.levels });
+    // The Orb types bought (supabase/migrations/20261206120000_waves_orb_types.sql)
+    const types = !p.types.length || (await this.keep('the Orb types', 'record_waves_types', { p_types: p.types }));
+    return saved && types;
   }
 
   /** The Vesuvius's Obsidian, Forge, best time or wins changed: the account keeps the most of each (vesuvius_progress). */
-  async saveVesuviusProgress(): Promise<void> {
-    if (!this.client || !this.session) return;
+  async saveVesuviusProgress(): Promise<boolean> {
     const p = loadVesuvius();
-    const { error } = await this.client.rpc('record_vesuvius_progress', { p_earned: p.earned, p_levels: p.levels, p_best_time: p.best, p_wins: p.wins, p_runs: p.runs });
-    if (error) console.warn('[account] cannot save the Vesuvius progress', error.message);
+    return this.keep('the Vesuvius progress', 'record_vesuvius_progress', { p_earned: p.earned, p_levels: p.levels, p_best_time: p.best, p_wins: p.wins, p_runs: p.runs });
   }
 
   /** The Horde's Essence, Workshop, best or runs changed: the account keeps the most of each (horde_progress). */
-  async saveHordeProgress(): Promise<void> {
-    if (!this.client || !this.session) return;
+  async saveHordeProgress(): Promise<boolean> {
     const p = loadHorde();
-    const { error } = await this.client.rpc('record_horde_progress', { p_earned: p.earned, p_levels: p.levels, p_best_wave: p.bestWave, p_best_level: p.bestLevel, p_runs: p.runs });
-    if (error) console.warn('[account] cannot save the Horde progress', error.message);
+    return this.keep('the Horde progress', 'record_horde_progress', { p_earned: p.earned, p_levels: p.levels, p_best_wave: p.bestWave, p_best_level: p.bestLevel, p_runs: p.runs });
   }
 
   /** A game mode's ranking (for guests too: Supabase's client loads for it). */
@@ -601,17 +629,14 @@ export class Account {
   }
 
   /** The Ascension's pacts and best (src/client/ascension.ts) to the account (waves_ascension). */
-  async saveAscension(): Promise<void> {
-    if (!this.client || !this.session) return;
+  async saveAscension(): Promise<boolean> {
     const a = loadAscension();
-    const { error } = await this.client.rpc('record_ascension', { p_pacts: a.pacts, p_best: a.best });
-    if (error) console.warn('[account] cannot save the Ascension', error.message);
+    return this.keep('the Ascension', 'record_ascension', { p_pacts: a.pacts, p_best: a.best });
   }
 
-  async saveCampaign(level: string, seconds: number): Promise<void> {
-    if (!this.client || !this.session) return;
-    const { error } = await this.client.rpc('record_campaign', { p_level: level, p_seconds: seconds });
-    if (error) console.warn('[account] cannot save the campaign', error.message);
+  /** A campaign level won: its time goes to the account (which keeps the better one). */
+  async saveCampaign(level: string, seconds: number): Promise<boolean> {
+    return this.keep('the campaign', 'record_campaign', { p_level: level, p_seconds: seconds });
   }
 
   /** A fresh access token for the game server (refreshed first when it is about to expire). */

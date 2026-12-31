@@ -141,9 +141,13 @@ export class Input {
   enabled = true;
   private el: HTMLElement;
   onPointerLockChange?: (locked: boolean) => void;
+  private readonly gone = new AbortController();
+  /** Ends the listeners of this game: the ones here and the ones the game puts on its canvas. */
+  readonly signal = this.gone.signal;
 
   constructor(el: HTMLElement) {
     this.el = el;
+    const on = { signal: this.signal };
     this.mouseX = el.clientWidth / 2;
     this.mouseY = el.clientHeight / 2;
 
@@ -154,27 +158,27 @@ export class Input {
       // Ctrl+Shift (the developer tools). Ctrl+W, T and N the browser keeps for itself.
       if ((e.ctrlKey || e.metaKey) && !e.shiftKey && /^(Key[A-Z]|Digit\d)$/.test(e.code) && this.el.isConnected && !isTyping(e.target)) e.preventDefault();
       if (!e.repeat && !isTyping(e.target)) this.press(e.code);
-    });
-    window.addEventListener('keyup', (e) => this.release(e.code));
+    }, on);
+    window.addEventListener('keyup', (e) => this.release(e.code), on);
     window.addEventListener('blur', () => {
       for (const k of this.down) this.released.add(k);
       this.down.clear();
-    });
+    }, on);
 
     el.addEventListener('mousedown', (e) => {
       e.preventDefault();
       this.press(`Mouse${e.button}`);
-    });
-    window.addEventListener('mouseup', (e) => this.release(`Mouse${e.button}`));
-    el.addEventListener('contextmenu', (e) => e.preventDefault());
-    el.addEventListener('auxclick', (e) => e.preventDefault());
+    }, on);
+    window.addEventListener('mouseup', (e) => this.release(`Mouse${e.button}`), on);
+    el.addEventListener('contextmenu', (e) => e.preventDefault(), on);
+    el.addEventListener('auxclick', (e) => e.preventDefault(), on);
     el.addEventListener(
       'wheel',
       (e) => {
         this.wheel += e.deltaY;
         e.preventDefault();
       },
-      { passive: false },
+      { passive: false, ...on },
     );
 
     window.addEventListener('mousemove', (e) => {
@@ -202,12 +206,21 @@ export class Input {
         this.mouseX = e.clientX - rect.left;
         this.mouseY = e.clientY - rect.top;
       }
-    });
+    }, on);
 
     document.addEventListener('pointerlockchange', () => {
       this.locked = document.pointerLockElement === this.el;
       this.onPointerLockChange?.(this.locked);
-    });
+    }, on);
+  }
+
+  /**
+   * The game is over: every listener goes. They held the canvas, and with it the whole run and its WebGL context: after
+   * some 15 runs in one session the browser drops the oldest context, the start screen's, and the player's Orb vanished
+   * from it; and the menu's Tab, Space and arrows were still taken as game keys.
+   */
+  dispose(): void {
+    this.gone.abort();
   }
 
   requestPointerLock(): void {

@@ -1427,6 +1427,10 @@ export class Game {
   private updateNextFires(delay: number): void {
     const alive = this.players.filter((p): p is Player => !!p && p.isAlive);
     for (const p of alive) p.syncCircle();
+    // (one flame for each Orb on fire, however many fires burn it: in a late wave's crowd every fire put its own on every
+    // Orb in it, hundreds of flames in the same places, and the frames fell)
+    const lit = new Set<Player>();
+    for (const f of this.nextFires) for (const [p, flame] of f.on) if (!flame.needToBeDeleted) lit.add(p);
     for (const f of [...this.nextFires]) {
       // (a fire that spares its owner: the Fire Trail's, with the owner's side, the Shadow and the risen, left out too)
       const inIt = f.spare ? alive.filter((p) => p.teamID !== f.owner.teamID) : alive;
@@ -1442,16 +1446,19 @@ export class Game {
         const flame = f.on.get(p);
         if (f.fire.burning(p.circle)) {
           if (flame) flame.currentCF.position.set(p.currentCF.position.x, p.currentCF.position.y, 0.1);
-          else if (this.spawnProjectile(new Vec3(p.currentCF.position.x, p.currentCF.position.y, 0.1), new Vec3(), f.owner.playerID, PROJECTILE_FLAME, 0)) {
+          else if (!lit.has(p) && this.spawnProjectile(new Vec3(p.currentCF.position.x, p.currentCF.position.y, 0.1), new Vec3(), f.owner.playerID, PROJECTILE_FLAME, 0)) {
             const shown = this.projectiles[this.projectiles.length - 1];
             shown.shownOnly = true;
             shown.movementLock = true;
             shown.duration = 60;
             f.on.set(p, shown);
+            lit.add(p);
           }
         } else if (flame) {
+          // (another fire that still burns it puts its own)
           flame.needToBeDeleted = true;
           f.on.delete(p);
+          lit.delete(p);
         }
       }
       for (const [p, flame] of f.on) {

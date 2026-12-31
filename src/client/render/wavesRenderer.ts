@@ -519,8 +519,8 @@ export class WavesRenderer {
 
   orbitalBeams(beams: readonly { x: number; y: number; angle: number; from: number; length: number; fade: number }[], time: number): void {
     while (this.beamViews.length < beams.length) {
-      const coreMaterial = new THREE.MeshBasicMaterial({ color: 0xfff4c8, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
-      const glowMaterial = new THREE.MeshBasicMaterial({ color: 0xffb428, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+      const coreMaterial = new THREE.MeshBasicMaterial({ color: 0xfff4c8, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true });
+      const glowMaterial = new THREE.MeshBasicMaterial({ color: 0xffb428, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true });
       const core = new THREE.Mesh(this.beamStrip, coreMaterial);
       const glow = new THREE.Mesh(this.beamStrip, glowMaterial);
       core.renderOrder = glow.renderOrder = ABOVE_FLOOR;

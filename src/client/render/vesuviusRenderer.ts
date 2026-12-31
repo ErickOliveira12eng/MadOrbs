@@ -21,7 +21,7 @@ export interface VesuviusMarks {
   lava: { x: number; y: number; radius: number } | null;
 }
 
-const glow = (color: number) => new THREE.MeshBasicMaterial({ color, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+const glow = (color: number) => new THREE.MeshBasicMaterial({ color, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true });
 
 /** A pool of meshes of one shape: as many shown as asked each frame, the rest hidden. */
 class Pool {

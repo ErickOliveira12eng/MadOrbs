@@ -298,6 +298,7 @@ export const uk: Partial<Record<Key, string>> = {
   'account.resetCampaignConfirm': "Стерти весь прогрес Кампанії тут і в акаунті?",
   'account.resetFailed': "Не вдалося скинути: {reason}",
   'account.signOut': "Вийти",
+  'account.keptHere': "Зараз не вдалося зберегти все в акаунті. Прогрес залишився в цьому браузері й потрапить в акаунт, коли ти знову увійдеш.",
   'account.delete': "Видалити акаунт",
   'account.deleteConfirm': "Натисни ще раз, щоб видалити назавжди",
   'account.deleted': "Твій акаунт і його дані видалено.",

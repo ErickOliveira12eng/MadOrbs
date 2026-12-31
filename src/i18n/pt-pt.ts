@@ -298,6 +298,7 @@ export const ptPt: Partial<Record<Key, string>> = {
   'account.resetCampaignConfirm': "Apagar todo o seu progresso na Campanha aqui e na sua conta?",
   'account.resetFailed': "Não deu para zerar: {reason}",
   'account.signOut': "Sair",
+  'account.keptHere': "Não foi possível guardar tudo na conta agora. O progresso ficou neste navegador e vai para a conta da próxima vez que entrar.",
   'account.delete': "Apagar conta",
   'account.deleteConfirm': "Clique de novo para apagar de vez",
   'account.deleted': "A sua conta e os dados dela foram apagados.",

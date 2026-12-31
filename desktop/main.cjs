@@ -65,12 +65,33 @@ protocol.registerSchemesAsPrivileged([
 // ---------------------------------------------------------------- files kept in the user's folder
 
 const userFile = (...parts) => path.join(app.getPath('userData'), ...parts);
-/** Writes `text` to `file` whole or not at all (a crash mid-write never leaves half a save). */
+/** Does `fn` again for a moment while another program (an antivirus, Steam's cloud) holds the file. */
+function insist(fn) {
+  for (let i = 0; ; i++) {
+    try {
+      return fn();
+    } catch (err) {
+      if (i >= 5 || !['EBUSY', 'EPERM', 'EACCES'].includes(err.code)) throw err;
+      const until = Date.now() + 40;
+      while (Date.now() < until);
+    }
+  }
+}
+/**
+ * Writes `text` to `file` whole or not at all: a crash mid-write never leaves half a save, nor a power cut a file full of
+ * zeros (what it holds is on the disk, fsync, before it takes the name).
+ */
 function writeSafe(file, text) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const tmp = `${file}.tmp`;
-  fs.writeFileSync(tmp, text);
-  fs.renameSync(tmp, file);
+  const fd = fs.openSync(tmp, 'w');
+  try {
+    fs.writeFileSync(fd, text);
+    fs.fsyncSync(fd);
+  } finally {
+    fs.closeSync(fd);
+  }
+  insist(() => fs.renameSync(tmp, file));
 }
 const readJson = (file) => {
   try {
@@ -84,30 +105,45 @@ const readJson = (file) => {
 const SAVE = () => userFile('save', 'madorbs.json');
 /** The demo's save, for the full game's first start: the progress made in the demo comes along. */
 const DEMO_SAVE = () => path.join(app.getPath('appData'), 'Mad Orbs Demo', 'save', 'madorbs.json');
-ipcMain.on('save:load', (e) => {
+/** The save before the last one, for when the last one can't be read. */
+const BACKUP = () => `${SAVE()}.bak`;
+/** A save's text, or null when there is none or the file isn't one. */
+function readSave(file) {
   try {
-    e.returnValue = fs.readFileSync(SAVE(), 'utf8');
+    const text = insist(() => fs.readFileSync(file, 'utf8'));
+    const save = JSON.parse(text);
+    return save?.keys && typeof save.keys === 'object' ? text : null;
   } catch {
-    e.returnValue = null;
-    if (!IS_DEMO && !TEST) {
-      try {
-        e.returnValue = fs.readFileSync(DEMO_SAVE(), 'utf8');
-        log('[save] the progress of the demo taken in');
-      } catch {
-        /* no demo played on this computer */
-      }
-    }
+    return null;
   }
+}
+/** What the page starts from: this game's save, its backup when that can't be read, or the demo's (the full game's first start). */
+function loadSave() {
+  const text = readSave(SAVE());
+  if (text) return text;
+  if (fs.existsSync(SAVE())) {
+    const backup = readSave(BACKUP());
+    log(`[save] the save file can't be read, ${backup ? 'its backup taken in' : 'nor its backup'}`);
+    return backup;
+  }
+  const demo = IS_DEMO || TEST ? null : readSave(DEMO_SAVE());
+  if (demo) log('[save] the progress of the demo taken in');
+  return demo;
+}
+// (a synchronous message takes one answer: the first value goes at once and any other is dropped. Until 31/12/2026 a null
+// went before the demo's save was read, and its progress never came into the full game)
+ipcMain.on('save:load', (e) => {
+  e.returnValue = loadSave();
 });
 ipcMain.on('save:store', (e, text) => {
+  // (answered before the disk: the page waits on this message, in the middle of a run too)
+  e.returnValue = true;
   try {
-    // (the one before kept beside it: a save gone bad can be put back by hand)
-    if (fs.existsSync(SAVE())) fs.copyFileSync(SAVE(), `${SAVE()}.bak`);
+    // (the one before kept beside it, never a broken one over a good backup)
+    if (readSave(SAVE())) fs.copyFileSync(SAVE(), BACKUP());
     writeSafe(SAVE(), text);
-    e.returnValue = true;
   } catch (err) {
     log('[save]', err);
-    e.returnValue = false;
   }
 });
 

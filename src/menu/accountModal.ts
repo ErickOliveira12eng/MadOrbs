@@ -94,7 +94,7 @@ export class AccountModal {
       e.preventDefault();
       void this.saveName(this.nameInput.value);
     });
-    $('accountSignOut').addEventListener('click', () => void account.signOut());
+    $('accountSignOut').addEventListener('click', () => void this.signOut());
     // The debug zoom (only the accounts the server allows see it): remembered in this browser
     // Testers: the waves' or the campaign's progress back to nothing, here and in the account
     $('accountDebugReset').addEventListener('click', (e) => {
@@ -232,6 +232,15 @@ export class AccountModal {
     if (this.settings.name && !(await this.saveName(this.settings.name, true))) return;
     this.showNameMessage(t('account.pickName'));
     this.nameInput.focus();
+  }
+
+  /** Signs out; says so when something couldn't be saved first (the progress then stays in this browser: Account.signOut). */
+  private async signOut(): Promise<void> {
+    const button = $<HTMLButtonElement>('accountSignOut');
+    button.disabled = true;
+    const saved = await this.account.signOut().finally(() => (button.disabled = false));
+    if (saved) this.showError('');
+    else this.showNotice(t('account.keptHere'));
   }
 
   private async deleteAccount(): Promise<void> {

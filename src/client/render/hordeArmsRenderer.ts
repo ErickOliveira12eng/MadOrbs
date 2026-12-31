@@ -68,7 +68,7 @@ export class HordeArmsRenderer {
   // (blended, not added: added on the light sand it went white)
   private readonly bladeGlow = new THREE.MeshBasicMaterial({ color: 0xffb428, transparent: true, opacity: 0.22, depthWrite: false });
   private readonly bladeShadow = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.22, depthWrite: false });
-  private readonly trailMaterial = new THREE.MeshBasicMaterial({ color: 0xffd36a, vertexColors: true, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+  private readonly trailMaterial = new THREE.MeshBasicMaterial({ color: 0xffd36a, vertexColors: true, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, forceSinglePass: true });
   /** The trails: one per orbit radius (an arc behind the blade, `TRAIL` radians long). */
   private readonly trailGeometries = new Map<number, THREE.BufferGeometry>();
   // The drone: two crossed arms, a hub, a motor at each tip, a rotor (an open ring, so its turning shows) over each motor
@@ -81,7 +81,7 @@ export class HordeArmsRenderer {
   private readonly rotorGeometry = new THREE.RingGeometry(0.036, 0.047, 24, 1, 0, Math.PI * 1.65);
   private readonly rotorMaterial = new THREE.MeshBasicMaterial({ color: 0x22d3b8, side: THREE.DoubleSide });
   private readonly blurGeometry = new THREE.CircleGeometry(0.044, 20);
-  private readonly blurMaterial = new THREE.MeshBasicMaterial({ color: 0x22d3b8, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide });
+  private readonly blurMaterial = new THREE.MeshBasicMaterial({ color: 0x22d3b8, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true });
   private readonly lightGeometry = new THREE.SphereGeometry(0.016, 10, 8);
   private readonly lightMaterial = new THREE.MeshBasicMaterial({ color: 0xff8a2e });
   private readonly shadowGeometry = new THREE.CircleGeometry(0.11, 20);

@@ -187,6 +187,7 @@ function additiveMaterial(tex: THREE.Texture, color = 0xffffff, depthTest = true
     depthWrite: false,
     depthTest,
     side: THREE.DoubleSide,
+    forceSinglePass: true, // (three.js would draw a see-through two-sided one twice, and set its shader up again each time)
   });
 }
 
@@ -217,6 +218,8 @@ const glowGeom500 = quad(-500, -500, 500, 500);
 const glowGeom25 = quad(-25, -25, 25, 25);
 const glowGeom1000 = quad(-1000, -1000, 1000, 1000);
 const crossGeom = nuzzleCrossGeometry();
+/** The shapes every weapon shares: not a model's own (WeaponVisual.dispose). */
+const sharedGeoms = new Set<THREE.BufferGeometry>([glowGeom500, glowGeom25, glowGeom1000, crossGeom]);
 
 // ------------------------------------------------------------------ weapon visual
 
@@ -355,8 +358,14 @@ class WeaponVisual {
     for (const f of this.flashes) f.render();
   }
 
+  /** The model's own shapes and materials go from the video card (every enemy of the waves is born with a new one). */
   dispose(): void {
     this.group.removeFromParent();
+    this.group.traverse((o) => {
+      if (!(o instanceof THREE.Mesh)) return;
+      if (!sharedGeoms.has(o.geometry)) o.geometry.dispose();
+      (o.material as THREE.Material).dispose();
+    });
   }
 }
 
@@ -624,7 +633,12 @@ export class BaboVisual {
       this.gear.animate(performance.now() / 1000, this.gearSpeed);
     }
     this.weapon?.render(player.weapon?.modelAnim ?? 0);
-    this.melee?.render(player.meleeWeapon?.modelAnim ?? 0);
+    if (this.melee) {
+      // (folded, the knives are inside the Orb: 8 draws an enemy for nothing)
+      const anim = player.meleeWeapon?.modelAnim ?? 0;
+      this.melee.group.visible = this.melee.weaponID !== WEAPON_KNIVES || anim > 0;
+      this.melee.render(anim);
+    }
     if (this.reflector) {
       const on = player.reflectTime > 0;
       this.reflector.group.visible = on;

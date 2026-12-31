@@ -47,6 +47,8 @@ export const WEAPON_KNIVES = 10;
 export const WEAPON_NUCLEAR = 11;
 export const WEAPON_SHIELD = 12;
 /** Weapons with projectileType == PROJECTILE_DIRECT (GameVar.cpp weapon table). */
+/** The least share of its particles a flame keeps throwing however many are alive (ParticleEngine.room). */
+const FLAME_LEAST = 0.15;
 const DIRECT_WEAPONS = new Set([WEAPON_SMG, WEAPON_SHOTGUN, WEAPON_SNIPER, WEAPON_DUAL_MACHINE_GUN, WEAPON_CHAIN_GUN, WEAPON_PHOTON_RIFLE, WEAPON_FLAME_THROWER]);
 
 export const PLAYER_TEAM_BLUE = 0;
@@ -437,6 +439,7 @@ export class NuzzleFlashFx {
         depthWrite: false,
         depthTest,
         side: THREE.DoubleSide,
+        forceSinglePass: true, // (three.js would draw a see-through two-sided one twice)
         fog: false,
         toneMapped: false,
       });
@@ -1111,13 +1114,16 @@ export class Effects {
     if (spawnParticleTime >= 30) spawnParticleTime = 0;
     const d = this.dkp;
     const jitter = (r: number) => randV3(new Vec3(-r, -r, 0), new Vec3(r, r, 0));
+    // (hundreds burn at once in the late waves: with no room left each flame throws fewer, never none)
+    const share = Math.max(FLAME_LEAST, d.room);
+    const thrown = () => share >= 1 || Math.random() < share;
     if (spawnParticleTime % 3 === 0) {
-      d.dkpCreateParticle(position.add(jitter(0.2)), new Vec3(0, 0, 1), randColor([1, 0, 0, 0], [1, 0.75, 0, 0]), [1, 0.75, 0, 1],
+      if (thrown()) d.dkpCreateParticle(position.add(jitter(0.2)), new Vec3(0, 0, 1), randColor([1, 0, 0, 0], [1, 0.75, 0, 0]), [1, 0.75, 0, 1],
         0.3, 0, 1.0, 0, 0, randRange(0, 30), this.tex_smoke1, DKP_SRC_ALPHA, DKP_ONE, 0);
-      d.dkpCreateParticle(position.add(jitter(0.2)), new Vec3(0, 0, 1).add(jitter(0.2)), randColor([1, 0, 0, 1], [1, 0.75, 0, 1]), [1, 0.75, 0, 0],
+      if (thrown()) d.dkpCreateParticle(position.add(jitter(0.2)), new Vec3(0, 0, 1).add(jitter(0.2)), randColor([1, 0, 0, 1], [1, 0.75, 0, 1]), [1, 0.75, 0, 0],
         0, 0.3, 1.0, 0, 0, randRange(0, 30), this.tex_smoke1, DKP_SRC_ALPHA, DKP_ONE, 0);
     }
-    if (spawnParticleTime % 10 === 0) {
+    if (spawnParticleTime % 10 === 0 && thrown()) {
       d.dkpCreateParticle(position, new Vec3(-0.5, 0, 0.5), [0.5, 0.5, 0.5, 0.5], [0.5, 0.5, 0.5, 0], 0.15, 1.0, 3.0, 0, 0,
         randRange(0, 30), this.tex_smoke1, DKP_SRC_ALPHA, DKP_ONE_MINUS_SRC_ALPHA, 0);
     }

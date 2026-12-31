@@ -298,6 +298,7 @@ export const ja: Partial<Record<Key, string>> = {
   'account.resetCampaignConfirm': "キャンペーンの進行状況をここでもアカウントでもすべて消しますか?",
   'account.resetFailed': "リセットできませんでした: {reason}",
   'account.signOut': "ログアウト",
+  'account.keptHere': "今はすべてをアカウントに保存できませんでした。進行状況はこのブラウザに残り、次にログインしたときにアカウントへ保存されます。",
   'account.delete': "アカウントを削除",
   'account.deleteConfirm': "もう一度クリックすると完全に削除します",
   'account.deleted': "アカウントとそのデータを削除しました。",

@@ -2043,13 +2043,18 @@ ${arrowSvg()}
     if (b) setStyle(r.shfill, 'width', `${((b.now / b.max) * 100).toFixed(1)}%`);
   }
 
+  /** When fitWeapons last measured the row, by the HUD's clock. */
+  private fitAt = -1;
+
   /**
    * On a narrower view the weapons' row reached under the life panel (Erick, 13/12/2026, with the abilities and the cards'
-   * buttons): then the weapon's box shows its icon only (`.compact`, WBOX_NARROW less wide).
+   * buttons): then the weapon's box shows its icon only (`.compact`, WBOX_NARROW less wide). Measured twice a second, not
+   * every frame: each reading makes the browser lay the page out again (half of the HUD's time in the late waves).
    */
   private fitWeapons(): void {
     const row = this.r.weapons;
-    if (row.hidden || !row.offsetWidth) return;
+    if (row.hidden || (this.time >= this.fitAt && this.time - this.fitAt < 0.5) || !row.offsetWidth) return;
+    this.fitAt = this.time;
     const box = row.firstElementChild as HTMLElement;
     const compact = box.classList.contains('compact');
     const full = row.offsetWidth + (compact ? WBOX_NARROW : 0);
@@ -2277,8 +2282,9 @@ ${arrowSvg()}
       }
       if (!Number.isFinite(d.x)) continue;
       const points = d.value * 100 * d.target.pointScale;
-      const text =
-        d.kind === 'dodge' ? t('hud.dodge') : d.kind === 'immune' ? t('tut.immune') : (points >= 10 ? bigNum(Math.round(points)) : num(points, 1)) + (d.kind === 'crit' ? '!' : '');
+      const word = d.kind === 'dodge' ? t('hud.dodge') : d.kind === 'immune' ? t('tut.immune') : '';
+      // (too little to read, "0": nothing, until the next hits add up to a tenth; the fire's first ticks in the late waves)
+      const text = word || (points < 0.05 ? '' : (points >= 10 ? bigNum(Math.round(points)) : num(points, 1)) + (d.kind === 'crit' ? '!' : ''));
       if (text !== d.text) d.el.textContent = d.text = text;
       // From above the name tag (and its life bar) upwards
       const rise = 30 + 32 * (age / DAMAGE_LIFE);
@@ -2653,6 +2659,7 @@ ${arrowSvg()}
   }
 
   dispose(): void {
+    if (this.cardKeys) window.removeEventListener('keydown', this.cardKeys, true);
     if (this.campEndKeys) window.removeEventListener('keydown', this.campEndKeys, true);
     if (this.tutKeys) window.removeEventListener('keydown', this.tutKeys, true);
     this.root.remove();

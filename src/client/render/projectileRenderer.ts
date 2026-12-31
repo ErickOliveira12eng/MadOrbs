@@ -51,7 +51,7 @@ const shadowGeom = quad(-0.25, -0.25, 0.25, 0.25);
 const flameGeom = rocketFlameGeometry();
 
 function additive(tex: THREE.Texture, color = 0xffffff, depthTest = true): THREE.MeshBasicMaterial {
-  return new THREE.MeshBasicMaterial({ map: tex, color, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest, side: THREE.DoubleSide });
+  return new THREE.MeshBasicMaterial({ map: tex, color, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest, side: THREE.DoubleSide, forceSinglePass: true });
 }
 
 let shadowMat: THREE.MeshBasicMaterial | null = null;

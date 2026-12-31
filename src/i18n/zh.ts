@@ -298,6 +298,7 @@ export const zh: Partial<Record<Key, string>> = {
   'account.resetCampaignConfirm': "在这里和账号中清除全部战役进度?",
   'account.resetFailed': "无法重置:{reason}",
   'account.signOut': "退出登录",
+  'account.keptHere': "暂时无法把全部内容保存到你的账号。进度保留在此浏览器中,下次登录时会存入账号。",
   'account.delete': "删除账号",
   'account.deleteConfirm': "再点一次永久删除",
   'account.deleted': "你的账号及其数据已删除。",

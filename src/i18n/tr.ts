@@ -298,6 +298,7 @@ export const tr: Partial<Record<Key, string>> = {
   'account.resetCampaignConfirm': "Senaryodaki tüm ilerlemen burada ve hesabında silinsin mi?",
   'account.resetFailed': "Sıfırlanamadı: {reason}",
   'account.signOut': "Çıkış yap",
+  'account.keptHere': "Şu anda her şey hesabına kaydedilemedi. İlerlemen bu tarayıcıda kalıyor ve bir sonraki girişinde hesabına geçecek.",
   'account.delete': "Hesabı sil",
   'account.deleteConfirm': "Kalıcı olarak silmek için tekrar tıkla",
   'account.deleted': "Hesabın ve verileri silindi.",

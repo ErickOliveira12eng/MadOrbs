@@ -9092,6 +9092,7 @@ html.next-ui .steam-menu #smTutorial > span:first-child { color: #6ee7a0; backgr
 .prep-col.right h3:not(:first-child) { margin-top: 8px; }
 .prep-types { display: flex; flex-direction: column; gap: 8px; overflow-y: auto; min-height: 0; padding-right: 2px; }
 .prep-type {
+  flex: none;
   display: flex; align-items: center; gap: 12px; min-height: 72px; padding: 4px 14px 4px 6px; text-align: left;
   border-radius: 16px; border: 2px solid transparent; background: #1a2040; color: #eef0ff; cursor: pointer; font: inherit;
 }
@@ -9263,6 +9264,41 @@ button.prep-gun:hover { border-color: #3a4270; }
 .prep-play:disabled { cursor: not-allowed; color: #8a91c0; background: #2a3058; box-shadow: 0 6px 0 #1a1e3c; }
 .prep-hint { margin: 0; text-align: center; font-size: 12.5px; color: #8a91c0; }
 .prep-hint.warn { color: var(--gold-1); font-weight: 800; font-size: 14px; }
+/* A lower window (a laptop's browser has some 650 px, the program's smallest 540): everything with the height, or the choices
+   ran out of the card and focusing PLAY scrolled the title away (31/12/2026). The numbers are the ones above at 900 px */
+@media (max-height: 890px) {
+  .prep-card { padding: 2.7vh 36px 3vh; gap: 2vh; }
+  .prep-head h2 { font-size: clamp(26px, 4.2vh, 38px); }
+  .prep-x { width: clamp(36px, 5.3vh, 48px); height: clamp(36px, 5.3vh, 48px); }
+  .prep-cores { padding-block: 0.4vh; }
+  .prep-col { gap: 1.1vh; }
+  .prep-col.right h3:not(:first-child) { margin-top: 0.8vh; }
+  .prep-weapons { gap: 1.1vh 10px; }
+  .prep-gun { height: 9.6vh; gap: 0.5vh; padding: 4px; }
+  .prep-gun img { height: clamp(24px, 4.4vh, 40px); }
+  .prep-wave { padding: 1.2vh 14px; }
+  .prep-wave b { font-size: clamp(24px, 4vh, 36px); }
+  .prep-arrow { width: clamp(34px, 5vh, 46px); height: clamp(34px, 5vh, 46px); }
+  .prep-asc { padding: 0.9vh 14px; }
+  .prep-asc b { font-size: clamp(18px, 2.7vh, 24px); }
+  .prep-play { height: 11.6vh; border-radius: 18px; }
+  .prep-play b { font-size: clamp(30px, 4.9vh, 44px); }
+  .prep-stage .prep-name { font-size: clamp(34px, 5.5vh, 50px); }
+  .prep-bonus { font-size: clamp(15px, 2.1vh, 19px); }
+  .prep-custom { height: clamp(34px, 4.9vh, 44px); margin-top: 1vh; }
+}
+/* A narrow one (the program's smallest is 960 px wide): the side columns give room to the Orb, squeezed to nothing between them */
+@media (max-width: 1240px) {
+  .prep-card { padding-inline: 22px; }
+  .prep-body { grid-template-columns: minmax(0, 27fr) minmax(0, 32fr) minmax(0, 37fr); gap: 16px; }
+  .prep.no-types .prep-body { grid-template-columns: minmax(0, 1fr) minmax(320px, 40%); }
+  .prep-type { gap: 8px; padding-inline: 8px; }
+  .prep-type canvas { width: 48px; height: 48px; }
+  .prep-stage canvas { width: min(560px, 50vh, 100%); }
+  .prep-pedestal { width: min(220px, 24vh, 60%); margin-top: calc(min(560px, 50vh) * -0.27); }
+  .prep-stage .prep-name, .prep-bonus { text-align: center; }
+  .prep-custom { padding: 0 14px; font-size: 14px; }
+}
 
 /* The cleaner Workshop */
 /* (Lilita One has one weight: a bold asked of it is drawn fake and the letters run into each other) */

@@ -298,6 +298,7 @@ export const ru: Partial<Record<Key, string>> = {
   'account.resetCampaignConfirm': "Стереть весь прогресс Кампании здесь и в аккаунте?",
   'account.resetFailed': "Не удалось сбросить: {reason}",
   'account.signOut': "Выйти",
+  'account.keptHere': "Сейчас не удалось сохранить всё в аккаунте. Прогресс остался в этом браузере и попадёт в аккаунт, когда ты снова войдёшь.",
   'account.delete': "Удалить аккаунт",
   'account.deleteConfirm': "Нажми ещё раз, чтобы удалить навсегда",
   'account.deleted': "Твой аккаунт и его данные удалены.",

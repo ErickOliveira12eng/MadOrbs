@@ -298,6 +298,7 @@ export const ko: Partial<Record<Key, string>> = {
   'account.resetCampaignConfirm': "캠페인 진행 상황을 여기와 계정에서 모두 지울까요?",
   'account.resetFailed': "초기화할 수 없었어요: {reason}",
   'account.signOut': "로그아웃",
+  'account.keptHere': "지금은 계정에 모두 저장하지 못했어요. 진행 상황은 이 브라우저에 남아 있고, 다음에 로그인하면 계정에 저장돼요.",
   'account.delete': "계정 삭제",
   'account.deleteConfirm': "한 번 더 누르면 영구 삭제돼요",
   'account.deleted': "계정과 데이터를 삭제했어요.",

@@ -243,6 +243,14 @@ export interface ParticleEngineOptions {
   renderOrder?: number;
 }
 
+/**
+ * Past PARTICLES_FREE alive at once the effects throw fewer, down to one each at PARTICLES_MOST (`ParticleEngine.room`). A
+ * strong build in the late waves reached 30 to 40 thousand (a flame keeps some 29 alive and hundreds burn at once, a blast
+ * throws some 55), and the frames fell with them; around wave 40 there are some 3 thousand, so most runs never see it.
+ */
+const PARTICLES_FREE = 3500;
+const PARTICLES_MOST = 7000;
+
 export class ParticleEngine {
   /** CDkp::particles (render order). */
   particles: CParticle[] = [];
@@ -268,6 +276,11 @@ export class ParticleEngine {
     this.object.name = 'dkpParticles';
     this.main = new QuadBatch(textures, { renderOrder: this.renderOrder, name: 'dkpParticles', initialCapacity: 1024 });
     this.object.add(this.main.mesh);
+  }
+
+  /** The share of an effect's particles there is room for: all until PARTICLES_FREE are alive, none at PARTICLES_MOST. */
+  get room(): number {
+    return Math.max(0, Math.min(1, (PARTICLES_MOST - this.particles.length) / (PARTICLES_MOST - PARTICLES_FREE)));
   }
 
   private insert(p: CParticle): void {
@@ -341,7 +354,8 @@ export class ParticleEngine {
     srcBlend: number,
     dstBlend: number,
   ): void {
-    // (the graphics options' reduced effects: a share of the particles, never none of an effect that had some)
+    // (the graphics options' reduced effects, and thousands alive already: a share of the particles, never none of an effect
+    // that had some)
     const born = nextSim?.particles;
     const burst = born
       ? {
@@ -362,7 +376,7 @@ export class ParticleEngine {
         }
       : null;
     const all = born && burst ? born.burstCount(burst, Math.random) : randInt(particleCountFrom, particleCountTo);
-    const total = all > 1 ? Math.max(1, Math.round(all * PARTICLES[graphics().effects])) : all;
+    const total = all > 1 ? Math.max(1, Math.round(all * PARTICLES[graphics().effects] * this.room)) : all;
     const { right } = createRightUpVectors(direction);
     const frames = texture === null ? null : Array.isArray(texture) ? texture : [texture];
     for (let n = 0; born && burst && n < total; n++) {

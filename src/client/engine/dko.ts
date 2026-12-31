@@ -958,6 +958,7 @@ function createDkoMaterial(mat: DkoMaterial | null, opts: DkoRenderOptions): THR
   material.opacity = lighting ? diffuse[3] : glColor[3];
   if (texPath) material.map = loadTexture(texPath, { clamp: opts.clampTexture });
   material.side = mat.twoSided ? THREE.DoubleSide : THREE.FrontSide;
+  material.forceSinglePass = true; // as GL draws it: the see-through two-sided ones once, not back then front
   material.wireframe = mat.wire || (opts.forceWireframe ?? false); // glLineWidth(wireSize) not supported by WebGL
   material.depthWrite = opts.depthWrite ?? true;
   if (opts.alphaTest !== undefined) material.alphaTest = opts.alphaTest;

@@ -321,9 +321,10 @@ export class ClientGame {
       if (!locked && this.running && !menu.visible && !freeMouse()) menu.show();
     };
     // Capture the mouse on a click in the arena (also after the menu closes, see onVisibilityChange)
-    this.renderer.domElement.addEventListener('mousedown', () => {
+    const capture = () => {
       if (this.running && !menu.visible && !this.input.locked && !freeMouse()) this.input.requestPointerLock();
-    });
+    };
+    this.renderer.domElement.addEventListener('mousedown', capture, { signal: this.input.signal });
     window.addEventListener('keydown', this.onChatKey, true);
     // Leaving the window (minimized, Alt+Tab; on the site another tab): the sound fades and the run pauses (onAway)
     window.addEventListener('blur', this.onAway);
@@ -1402,7 +1403,10 @@ export class ClientGame {
     this.effects.dispose();
     this.hud.dispose();
     this.overlay.dispose();
+    this.input.dispose();
     this.renderer.dispose();
+    // (the browser keeps 16 contexts at most and drops the oldest, the start screen's: this one goes now, with all it holds)
+    this.renderer.forceContextLoss();
     this.renderer.domElement.remove();
     this.fpsMeter?.remove();
     this.opts.onQuit?.(reason);
