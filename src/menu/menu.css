@@ -1523,8 +1523,6 @@ select:focus-visible {
 }
 
 .orb-stage.big {
-  width: 260px;
-  height: 260px;
   cursor: default;
 }
 
@@ -2337,33 +2335,81 @@ kbd.mouse .icon {
 
 /* orb picker */
 
-/* Wide enough for 7 Orbs a row: the styles and the crowns fit a 900 px tall window without scrolling */
+/* Three columns: the big Orb, the styles with their colours, the finishes and the crowns (a 650 px tall window without scrolling) */
 .modal-card.orb-modal {
-  width: min(860px, 100%);
+  width: min(1220px, 100%);
+}
+
+/* (the button in the corner the last column leaves free) */
+.orb-picker:not([hidden]) ~ .modal-foot {
+  position: absolute;
+  right: 22px;
+  bottom: 20px;
+  margin: 0;
 }
 
 .orb-picker {
-  display: flex;
-  gap: 20px;
-  align-items: flex-start;
+  display: grid;
+  grid-template-columns: 250px minmax(0, 1fr) 310px;
+  gap: 24px;
+  align-items: start;
 }
 
 .orb-picker-preview {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: 4px;
   padding-top: 8px;
 }
 
-.orb-picker-side {
-  flex: 1;
-  min-width: 0;
+.orb-picker-preview .orb-stage.big {
+  width: 240px;
+  height: 240px;
+}
+
+.orb-name {
+  font: 400 24px/1.1 var(--font-display);
+  letter-spacing: 0.5px;
+  text-align: center;
+}
+
+.orb-won {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 20px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.orb-won.locked {
+  color: #7ff3e4;
+}
+
+#orbRandom {
+  margin-top: 10px;
+}
+
+.orb-picker h3 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.orb-picker h3 small {
+  font-size: 12px;
+  letter-spacing: 0;
+  text-transform: none;
 }
 
 .orb-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(62px, 1fr));
+  grid-template-columns: repeat(8, minmax(0, 1fr));
   gap: 6px;
 }
 
@@ -2383,63 +2429,96 @@ kbd.mouse .icon {
   transform: translateY(-2px);
 }
 
-.orb-grid button[aria-selected='true'] {
-  border-color: var(--gold-1);
-  background: rgba(255, 224, 102, 0.12);
-}
-
 .orb-grid canvas {
   width: 100%;
   height: 100%;
   display: block;
 }
 
-/* The waves' exclusive Orbs: a cyan edge; locked, dark with the wave that gives them */
+/* The waves' exclusive Orbs: a cyan edge; not won yet, dimmed with a lock and the wave that gives them */
 .orb-grid button.exclusive {
-  border-color: rgba(95, 240, 224, 0.45);
+  border-color: rgba(95, 240, 224, 0.4);
 }
 
-.orb-grid button.exclusive[aria-selected='true'] {
+.orb-grid button.exclusive.locked {
+  border-color: transparent;
+}
+
+.orb-grid button.locked canvas,
+.orb-crowns button.locked canvas,
+.orb-crowns button.locked img {
+  filter: brightness(0.7) saturate(0.8);
+}
+
+/* Worn: gold; a prize looked at on the big Orb: cyan */
+.orb-grid button[aria-selected='true'],
+.orb-crowns button[aria-checked='true'] {
   border-color: var(--gold-1);
+  background: rgba(255, 224, 102, 0.12);
+}
+
+.orb-grid button.peeked,
+.orb-crowns button.peeked {
+  border-color: #5ff0e0;
+  background: rgba(95, 240, 224, 0.14);
+}
+
+.orb-grid button.peeked canvas,
+.orb-crowns button.peeked canvas,
+.orb-crowns button.peeked img {
+  filter: none;
 }
 
 .orb-lock {
   display: none;
 }
 
-.orb-grid button.locked {
-  cursor: default;
-}
-
-.orb-grid button.locked:hover {
-  transform: none;
-}
-
-.orb-grid button.locked canvas {
-  filter: grayscale(0.7) brightness(0.4);
-}
-
-.orb-grid button.locked .orb-lock {
+.locked > .orb-lock {
   position: absolute;
-  inset: 0;
+  right: 3px;
+  bottom: 3px;
   display: flex;
-  flex-direction: column;
   align-items: center;
-  justify-content: center;
   gap: 2px;
+  padding: 2px 5px 2px 4px;
+  border-radius: 999px;
+  background: rgba(6, 9, 26, 0.86);
   color: #c9fff8;
-  font: 900 10.5px/1.1 var(--font-ui);
-  text-align: center;
-  text-shadow: 0 1px 3px #000;
+  font: 900 11px/1.1 var(--font-ui);
+}
+
+.locked > .orb-lock .icon {
+  width: 11px;
+  height: 11px;
 }
 
 .orb-colors {
   display: flex;
-  gap: 14px;
+  align-items: center;
+  gap: 10px 16px;
   flex-wrap: wrap;
 }
 
-/* The Survival crowns: none, bronze, silver, gold, platinum (the locked ones dimmed, with the wave that gives them) */
+.orb-own {
+  margin-left: auto;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text);
+  font: 800 13px var(--font-ui);
+  cursor: pointer;
+}
+
+.orb-own:hover {
+  background: rgba(255, 255, 255, 0.13);
+}
+
+.orb-own:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
 /* The Orb types (testers) */
 .orb-types {
   display: grid;
@@ -2462,10 +2541,22 @@ kbd.mouse .icon {
   background: rgba(255, 224, 102, 0.12);
 }
 
+/* The finishes and the Survival crowns (none and each one, the locked ones dimmed like the styles) */
 .orb-crowns {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 8px;
+  /* (as wide as their names ask, the same room left over to each: "Nenhuma", "Platinum") */
+  grid-template-columns: repeat(5, minmax(0, auto));
+  gap: 6px;
+}
+
+.orb-finishes {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.orb-finishes canvas {
+  width: 60px;
+  height: 60px;
+  display: block;
 }
 
 .orb-crowns button {
@@ -2474,7 +2565,7 @@ kbd.mouse .icon {
   flex-direction: column;
   align-items: center;
   gap: 2px;
-  padding: 6px 4px 7px;
+  padding: 6px 1px 7px;
   border-radius: 12px;
   border: 2px solid rgba(255, 255, 255, 0.12);
   background: rgba(255, 255, 255, 0.04);
@@ -2483,13 +2574,8 @@ kbd.mouse .icon {
   cursor: pointer;
 }
 
-.orb-crowns button:hover:not(.locked) {
+.orb-crowns button:hover {
   background: rgba(255, 255, 255, 0.09);
-}
-
-.orb-crowns button[aria-checked='true'] {
-  border-color: var(--gold-1);
-  background: rgba(255, 224, 102, 0.12);
 }
 
 .orb-crowns img,
@@ -2513,30 +2599,13 @@ kbd.mouse .icon {
   max-width: 100%;
 }
 
-.orb-crowns button.locked {
-  cursor: default;
-}
-
-.orb-crowns button.locked img {
-  filter: grayscale(0.8) brightness(0.45);
-}
-
 .orb-crowns button.locked b {
   color: var(--muted);
 }
 
-.orb-crowns button.locked .orb-lock {
-  position: absolute;
-  top: 18px;
-  left: 0;
-  right: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  color: #c9fff8;
-  font: 900 10.5px/1.1 var(--font-ui);
-  text-shadow: 0 1px 3px #000;
+/* (over the picture, above the name) */
+.orb-crowns .locked > .orb-lock {
+  bottom: 24px;
 }
 
 .orb-crown-hint {
@@ -2600,7 +2669,38 @@ kbd.mouse .icon {
 }
 
 .orb-presets button:hover {
-  transform: scale(1.15);
+  transform: scale(1.12);
+}
+
+.orb-presets .dice {
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--text);
+}
+
+/* The player's own colours, for any skin */
+.orb-presets .mine {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: auto;
+  padding: 0 12px 0 3px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--text);
+  font: 800 13px var(--font-ui);
+}
+
+.orb-presets .mine i {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+}
+
+.orb-presets .mine:hover {
+  transform: none;
+  background: rgba(255, 255, 255, 0.14);
 }
 
 /* offline training */
@@ -2866,15 +2966,44 @@ input[type='range'] {
 
 /* ------------------------------------------------------------------ small screens */
 
-@media (max-width: 640px) {
+/* The Collection with no room for three columns: the finishes and the crowns under the big Orb, then all in one */
+@media (max-width: 1159px) {
+  .modal-card.orb-modal {
+    width: min(900px, 100%);
+  }
+  .orb-picker:not([hidden]) ~ .modal-foot {
+    position: static;
+    margin-top: 18px;
+  }
   .orb-picker {
-    flex-direction: column;
-    align-items: stretch;
+    grid-template-columns: 290px minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    gap: 0 22px;
   }
-  .orb-picker-preview {
-    align-items: center;
+  .orb-picker-side {
+    grid-column: 2;
+    grid-row: 1 / 3;
   }
-  .orb-stage.big {
+  .orb-grid {
+    grid-template-columns: repeat(auto-fill, minmax(62px, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .orb-picker {
+    display: block;
+  }
+}
+
+/* (a big screen: bigger pictures) */
+@media (min-width: 1700px) and (min-height: 860px) {
+  .modal-card.orb-modal {
+    zoom: 1.2;
+  }
+}
+
+@media (max-width: 640px) {
+  .orb-picker-preview .orb-stage.big {
     width: 190px;
     height: 190px;
   }
@@ -9488,8 +9617,9 @@ button.prep-gun:hover { border-color: #3a4270; }
 .orb-mark.won .orb-mark-wave, .orb-mark.won small { color: #6ee7a0; }
 .orb-mark.next { border-color: var(--gold-1); }
 .orb-mark.next .orb-mark-wave, .orb-mark.next small { color: var(--gold-1); }
-.orb-mark.locked { opacity: 0.55; }
-.orb-mark.locked img { filter: grayscale(1) brightness(0.7); }
+.orb-mark.locked { opacity: 0.8; }
+.orb-mark.locked b { color: #a9b0d8; }
+.orb-mark.locked img { filter: brightness(0.72) saturate(0.85); }
 
 /* ---------------------------------------------------------------- the Waves' stats (src/menu/statsModal.ts renderSteam)
    (Erick, 05/12/2026: "muito fraca"): a hero with your Orb and the best run, the checkpoints as a trail, larger tiles,

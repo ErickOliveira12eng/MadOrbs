@@ -182,7 +182,7 @@ function croppedPng(src: HTMLCanvasElement): string | null {
   return out.toDataURL('image/png');
 }
 
-const skinKey = (s: SkinInfo): string => [s.skin, ...s.redDecal, ...s.greenDecal, ...s.blueDecal].map((v) => (typeof v === 'number' ? v.toFixed(3) : v)).join('|');
+const skinKey = (s: SkinInfo): string => [s.skin, s.finish ?? '', ...s.redDecal, ...s.greenDecal, ...s.blueDecal].map((v) => (typeof v === 'number' ? v.toFixed(3) : v)).join('|');
 
 export class HudArt {
   private weapons = new Map<number, string>();

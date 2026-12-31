@@ -768,18 +768,26 @@
               <canvas id="orbBig" width="520" height="520"></canvas>
               <span class="orb-shadow"></span>
             </div>
+            <b id="orbName" class="orb-name"></b>
+            <small id="orbWon" class="orb-won"></small>
             <button id="orbRandom" class="btn-ghost" type="button"><span data-icon="dices"></span><span data-i18n="orb.random">Random</span></button>
           </div>
           <div class="orb-picker-side">
-            <h3 data-i18n="orb.style">Style</h3>
+            <h3><span data-i18n="orb.style">Style</span><small id="orbCount"></small></h3>
             <div id="orbGrid" class="orb-grid" role="listbox" data-i18n-attr="aria-label=orb.styles" aria-label="Orb styles"></div>
             <h3 data-i18n="orb.colors">Colors</h3>
             <div class="orb-colors">
               <label class="swatch"><input id="red" type="color" /><span data-i18n="orb.color1">Color 1</span></label>
               <label class="swatch"><input id="green" type="color" /><span data-i18n="orb.color2">Color 2</span></label>
               <label class="swatch"><input id="blue" type="color" /><span data-i18n="orb.color3">Color 3</span></label>
+              <button id="orbOwn" class="orb-own" type="button" data-i18n="orb.ownColors">Original colors</button>
             </div>
             <div id="orbPresets" class="orb-presets" data-i18n-attr="aria-label=orb.presets" aria-label="Color combos"></div>
+          </div>
+          <div class="orb-picker-extras">
+            <h3 data-i18n="orb.finish">Finish</h3>
+            <div id="orbFinishes" class="orb-crowns orb-finishes" role="radiogroup" data-i18n-attr="aria-label=orb.finish" aria-label="Finish"></div>
+            <p class="orb-crown-hint" data-i18n="orb.finishHint">Changes what the Orb is made of and keeps the drawing. Won in Survival on waves 100, 150 and 200.</p>
             <div id="orbTypeBox" hidden>
               <h3 data-i18n="orb.typeTitle">Type (test)</h3>
               <div id="orbTypes" class="orb-types" role="radiogroup" data-i18n-attr="aria-label=orb.typeTitle" aria-label="Type (test)"></div>

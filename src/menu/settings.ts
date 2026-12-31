@@ -3,15 +3,19 @@ import { audio } from '../client/audio/audio';
 import { ROOM_MODES, cleanName, isReservedName, type RoomMode } from '../net/protocol';
 import type { SkinInfo } from '../sim/player';
 import { loadWavesRecord } from '../client/waves';
-import { WAVES_SKINS, loadProgress, ownsType, skinUnlocked, skinWave, typeFullOnly } from '../client/wavesProgress';
+import { hexToRgb, ownColors, PRESETS, sameColors, type SkinColors } from '../client/skins';
+import { VETERAN_KEY, WAVES_SKINS, isVeteran, loadProgress, ownsType, skinUnlocked, skinWave, typeFullOnly } from '../client/wavesProgress';
 import { SKIN_COUNT } from '../net/protocol';
 import { CROWN_TIERS, CROWN_WAVES, isCrownTier, type CrownTier } from '../sim/crowns';
+import { FINISHES, FINISH_WAVES, isFinish, type Finish } from '../sim/finishes';
 import { isOrbType, type OrbType } from '../sim/orbTypes';
 import { RETIRED_SKINS } from '../sim/constants';
 
+export { hexToRgb };
+
 const KEY = 'madorbs.settings';
 
-/** Every Orb style: the original game's 23, then Mad Orbs' own (the waves' exclusive ones, skin24..26, the 8 ball, the camo; the skull, skin29, free). */
+/** Every Orb style: the original game's 23, then Mad Orbs' own. */
 export const SKINS = Array.from({ length: SKIN_COUNT }, (_, i) => `skin${String(i + 1).padStart(2, '0')}`);
 /** The styles anyone can pick, and the bots wear (the waves' milestones give the others). */
 export const FREE_SKINS = SKINS.filter((s) => !WAVES_SKINS.includes(s) && !(s in RETIRED_SKINS));
@@ -43,11 +47,33 @@ export const typeOpen = (type: OrbType): boolean => !typeFullOnly(type) && (test
 /** The Orb type worn: the one chosen when it is open, else none. */
 export const wornType = (s: Settings): OrbType | null => (s.orbType !== 'default' && typeOpen(s.orbType) ? s.orbType : null);
 
+/** The accounts made before the prizes changed (src/client/wavesProgress.ts KEPT_SKINS) keep the styles that stopped being free. */
+const VETERANS_BEFORE = Date.parse('2027-01-01T00:00:00Z');
+/** An account signed in, made `createdAt`. */
+export function keepVeteran(createdAt: string | undefined): void {
+  if (!createdAt || !(Date.parse(createdAt) < VETERANS_BEFORE)) return;
+  try {
+    localStorage.setItem(VETERAN_KEY, '1');
+  } catch {
+    /* storage unavailable */
+  }
+}
+
 /** The styles this player can pick: the free ones and the ones won in the waves. */
 export function availableSkins(): string[] {
   const record = loadWavesRecord()?.wave ?? 0;
-  return SKIN_ORDER.filter((s) => testUnlock || skinUnlocked(s, record));
+  const veteran = isVeteran();
+  return SKIN_ORDER.filter((s) => testUnlock || skinUnlocked(s, record, veteran));
 }
+
+/** The finishes this player has won (src/sim/finishes.ts), by this browser's record. */
+export function availableFinishes(): Finish[] {
+  const record = loadWavesRecord()?.wave ?? 0;
+  return FINISHES.filter((f) => testUnlock || record >= FINISH_WAVES[f]);
+}
+
+/** The finish worn: the one chosen, if won. */
+export const wornFinish = (s: Settings): Finish | undefined => (s.finish !== 'none' && availableFinishes().includes(s.finish) ? s.finish : undefined);
 
 /** The crowns this player has won (src/sim/crowns.ts), by this browser's record. */
 export function availableCrowns(): CrownTier[] {
@@ -65,16 +91,22 @@ export function wornCrown(s: Settings): CrownTier | null {
 
 export interface Settings {
   name: string;
-  /** skin01..skin29 */
+  /** skin01..skin39 */
   skin: string;
+  /** What the Orb is made of: a finish won in the waves, or none. */
+  finish: 'none' | Finish;
   /** The Survival crown: the best won ('auto'), one of them, or none. */
   crown: 'auto' | 'none' | CrownTier;
   /** The Orb type (testers only for now, src/sim/orbTypes.ts). */
   orbType: OrbType;
-  /** The skin's three decal colours (#rrggbb). */
+  /** The skin's three decal colours (#rrggbb), as it is worn: its own, or painted over. */
   red: string;
   green: string;
   blue: string;
+  /** The skins this player painted, each with its colours (any other has its own: src/client/skins.ts). */
+  paint: Record<string, SkinColors>;
+  /** The last colours made by hand, to paint the other skins with; null: none so far. */
+  mine: SkinColors | null;
   /** Game mode, online and in the training. */
   mode: RoomMode;
   // Offline training: the map of Deathmatch / Team Deathmatch, and the one of Capture the Flag
@@ -97,12 +129,14 @@ export interface Settings {
 export const DEFAULT_SETTINGS: Settings = {
   name: '',
   skin: 'skin10',
+  finish: 'none',
   crown: 'auto',
   orbType: 'default',
-  // cl_redDecal (.5,.5,1), cl_greenDecal (0,0,1), cl_blueDecal (0,0,.5)
-  red: '#8080ff',
-  green: '#0000ff',
-  blue: '#000080',
+  red: ownColors('skin10')[0],
+  green: ownColors('skin10')[1],
+  blue: ownColors('skin10')[2],
+  paint: {},
+  mine: null,
   mode: 'dm',
   map: 'DM-Arena',
   ctfMap: 'CTF-Fort',
@@ -119,35 +153,41 @@ export const DEFAULT_SETTINGS: Settings = {
 };
 
 const isHex = (v: unknown): v is string => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
+const isColors = (v: unknown): v is SkinColors => Array.isArray(v) && v.length === 3 && v.every(isHex);
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 
-/** A random style in one vivid colour: a lighter, the colour itself and a darker shade. */
-export function randomOrb(): Pick<Settings, 'skin' | 'red' | 'green' | 'blue'> {
-  const hue = Math.random() * 360;
-  return {
-    skin: FREE_SKINS[Math.floor(Math.random() * FREE_SKINS.length)],
-    red: hslHex(hue, 0.9, 0.75),
-    green: hslHex(hue, 0.85, 0.5),
-    blue: hslHex(hue, 0.9, 0.25),
-  };
+/** The skin's colours as this player has it: painted, or its own. */
+export const colorsOf = (s: Settings, skin: string): SkinColors => s.paint[skin] ?? ownColors(skin);
+
+/** Puts a skin on, in the colours this player has it in. */
+export function chooseSkin(s: Settings, skin: string): void {
+  s.skin = skin;
+  [s.red, s.green, s.blue] = colorsOf(s, skin);
 }
 
-function hslHex(h: number, s: number, l: number): string {
-  const f = (n: number) => {
-    const k = (n + h / 30) % 12;
-    const c = l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1));
-    return Math.round(c * 255).toString(16).padStart(2, '0');
-  };
-  return `#${f(0)}${f(8)}${f(4)}`;
+/** Paints the skin worn; its own colours take the paint off. `byHand`: the colours are kept, to paint the others with (Settings.mine). */
+export function paintSkin(s: Settings, colors: SkinColors, byHand = false): void {
+  [s.red, s.green, s.blue] = colors;
+  if (sameColors(colors, ownColors(s.skin))) delete s.paint[s.skin];
+  else s.paint[s.skin] = colors;
+  if (byHand) s.mine = colors;
+}
+
+/** An Orb from outside these settings (an account's, or this browser's from before the skins had their own colours): any other colours are its player's. */
+export function adoptOrb(s: Settings, orb: Pick<Settings, 'skin' | 'red' | 'green' | 'blue'>): void {
+  s.skin = liveSkin(orb.skin);
+  const colors: SkinColors = [orb.red, orb.green, orb.blue];
+  paintSkin(s, colors, !s.mine && !sameColors(colors, ownColors(s.skin)) && !PRESETS.some((p) => sameColors(p, colors)));
 }
 
 export function loadSettings(): Settings {
-  const s = { ...DEFAULT_SETTINGS };
+  const s: Settings = { ...DEFAULT_SETTINGS, paint: {} };
   try {
     const saved = localStorage.getItem(KEY);
-    // First visit: a random Orb (otherwise every new player is the same blue one), kept from now on
+    if (localStorage.getItem(VETERAN_KEY) === null) localStorage.setItem(VETERAN_KEY, saved === null ? '0' : '1');
+    // First visit: a random Orb (otherwise every new player is the same one), kept from now on
     if (saved === null) {
-      Object.assign(s, randomOrb());
+      chooseSkin(s, FREE_SKINS[Math.floor(Math.random() * FREE_SKINS.length)]);
       saveSettings(s);
       return s;
     }
@@ -158,11 +198,14 @@ export function loadSettings(): Settings {
       s.name = isReservedName(name) ? '' : name;
     }
     if (typeof raw.skin === 'string' && SKINS.includes(raw.skin)) s.skin = liveSkin(raw.skin);
+    if (isFinish(raw.finish)) s.finish = raw.finish;
+    if (isColors(raw.mine)) s.mine = raw.mine;
+    if (raw.paint && typeof raw.paint === 'object') {
+      for (const [skin, colors] of Object.entries(raw.paint)) if (SKINS.includes(skin) && isColors(colors)) s.paint[skin] = colors;
+      chooseSkin(s, s.skin);
+    } else adoptOrb(s, { skin: s.skin, red: isHex(raw.red) ? raw.red : s.red, green: isHex(raw.green) ? raw.green : s.green, blue: isHex(raw.blue) ? raw.blue : s.blue });
     if (raw.crown === 'auto' || raw.crown === 'none' || isCrownTier(raw.crown)) s.crown = raw.crown;
     if (isOrbType(raw.orbType)) s.orbType = raw.orbType;
-    if (isHex(raw.red)) s.red = raw.red;
-    if (isHex(raw.green)) s.green = raw.green;
-    if (isHex(raw.blue)) s.blue = raw.blue;
     if (typeof raw.mode === 'string' && (ROOM_MODES as readonly string[]).includes(raw.mode)) s.mode = raw.mode as RoomMode;
     if (typeof raw.map === 'string') s.map = raw.map;
     if (typeof raw.ctfMap === 'string') s.ctfMap = raw.ctfMap;
@@ -195,13 +238,14 @@ export function saveSettings(s: Settings): void {
   }
 }
 
-export function hexToRgb(hex: string): [number, number, number] {
-  const n = parseInt(hex.slice(1), 16);
-  return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
-}
-
 export function skinInfo(s: Pick<Settings, 'skin' | 'red' | 'green' | 'blue'>): SkinInfo {
   return { skin: s.skin, redDecal: hexToRgb(s.red), greenDecal: hexToRgb(s.green), blueDecal: hexToRgb(s.blue) };
+}
+
+/** This player's Orb as it is worn: the skin, its colours and the finish. */
+export function wornLook(s: Settings): SkinInfo {
+  const finish = wornFinish(s);
+  return { ...skinInfo(s), ...(finish ? { finish } : {}) };
 }
 
 /**

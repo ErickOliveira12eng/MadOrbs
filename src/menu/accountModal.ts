@@ -8,7 +8,7 @@ import { t } from '../i18n';
 import { MAX_NAME_LENGTH, cleanName, isReservedName, limitNameInput } from '../net/protocol';
 import type { Account, SaveError } from './account';
 import type { OrbStudio } from './orbStudio';
-import { skinInfo, wornCrown, type Settings } from './settings';
+import { wornCrown, wornLook, type Settings } from './settings';
 
 const DEBUG_ZOOM_KEY = 'madorbs.debugZoom';
 /** The testers' switch: every Orb style and crown open (settings.setTestUnlock). */
@@ -198,7 +198,7 @@ export class AccountModal {
     $('accountDebugFull').hidden = !this.account.debugTools.zoom || !DEMO_BUILD || !!desktop;
     $('accountDebugReset').hidden = !this.account.debugTools.zoom;
     if (document.activeElement !== this.nameInput) this.nameInput.value = p?.name ?? this.settings.name;
-    void this.studio.picture(skinInfo(this.settings), 144, undefined, true, wornCrown(this.settings)).then((src) => ($<HTMLImageElement>('accountOrb').src = src));
+    void this.studio.picture(wornLook(this.settings), 144, undefined, true, wornCrown(this.settings)).then((src) => ($<HTMLImageElement>('accountOrb').src = src));
   }
 
   /** Google's button, drawn once per page (its script loads the first time). */

@@ -108,7 +108,12 @@ and is never distributed, so it is not part of that repository.
   (Mad Orbs' own work, GPL v3 like the rest). The Flames, the 8 Ball and the Camo are 256x128, the others 64x32 like the
   original skins. The Royal left the game on 31/10/2026 (its file stays), and the Camo lost its bandana that day.
 - `skins/skin29.tga` (the Skull): a new skin, not from the original game, drawn by `tools/make-exclusive-skins.mjs` on
-  31/10/2026 (Mad Orbs' own work, GPL v3), 256x128, free to pick.
+  31/10/2026 (Mad Orbs' own work, GPL v3), 256x128.
+- `skins/skin30.tga` to `skin39.tga` (Soccer Ball, Lava, Crystal, Galaxy, Leopard, Tiger, Watermelon, Jupiter, Dragon
+  Scales, Volleyball): new skins, not from the original game, drawn by `tools/make-exclusive-skins.mjs` on 31/12/2026
+  (Mad Orbs' own work, GPL v3), 256x128. The same day `skin15.tga` (Nuclear) was redrawn there at 256x128, the warning
+  sign six times around the Orb.
+- The finishes (gold, chrome, neon) are computed in code, no files: `src/client/render/finish.ts`.
 - The Survival crowns (`menu/crown-bronze.png`, `crown-silver.png`, `crown-gold.png`): pictures of the crown model
   that `src/client/render/crown.ts` builds in code, not from the original game (Mad Orbs' own work, GPL v3).
 - Files of the original folder that the game doesn't use (old menus, medals, arrows, cursors, the

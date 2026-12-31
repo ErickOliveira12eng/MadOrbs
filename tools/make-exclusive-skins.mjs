@@ -1,13 +1,15 @@
 // Draws Mad Orbs' own Orb skins (skin24..skin26: Honeycomb, Flames, Royal; Royal was named Crown until 29/10/2026, when the
 // crowns came, and left the game on 31/10/2026; skin27: the 8 ball, 29/10/2026; skin28: the camo, 30/10/2026), won at the
-// waves' milestones (src/client/wavesProgress.ts); skin29: the skull, 31/10/2026, free; and the original game's styles
+// waves' milestones (src/client/wavesProgress.ts); skin29: the skull, 31/10/2026; and the original game's styles
 // redrawn, one by one (30 and 31/10/2026, Erick: drawn by hand at 64x32, they came out blurred or lumpy on the Orb; each
 // one's comment in SKINS says what it was), and on 28/11/2026 the last ones, simple patterns written as code with the same
-// look: every skin of the game comes from here. Mad Orbs' own art, made here, not the original game's (the world map's
-// coastlines are Natural Earth's, public domain). A skin is a 64x32 equirectangular texture (all but the honeycomb and the
-// royal 256x128, for their detail: SIZES) whose red, green and blue say how much of each of the player's three colours
-// goes on each texel, black where all three are 0 (src/client/render/baboRenderer.ts, Player::updateSkin).
+// look: every skin of the game comes from here. skin30..skin39 (31/12/2026) are all-over drawings, made to be told apart
+// from above, where the game sees the Orb rolling (a face or a single mark is out of sight most of the time). Mad Orbs' own
+// art, made here, not the original game's (the world map's coastlines are Natural Earth's, public domain). A skin is a 64x32
+// equirectangular texture (most are 256x128, for their detail: SIZES) whose red, green and blue say how much of each of the
+// three colours goes on each texel, black where all three are 0 (src/client/render/baboRenderer.ts, Player::updateSkin).
 //   node tools/make-exclusive-skins.mjs            -> public/assets/skins/<each skin in SKINS>.tga
+//   node tools/make-exclusive-skins.mjs --only=skin30,skin31  -> just those
 //   node tools/make-exclusive-skins.mjs --preview  -> also shots/exclusive-skins.ppm (8x, to look at)
 //   node tools/make-exclusive-skins.mjs --drafts   -> also shots/drafts/<name>.tga: the draws kept for later (DRAFTS)
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -16,11 +18,12 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 const W = 64;
 const H = 32;
 const SIZES = { skin19: [256, 128], skin01: [256, 128], skin03: [256, 128], skin04: [256, 128], skin06: [256, 128], skin07: [256, 128], skin08: [256, 128], skin11: [256, 128], skin12: [256, 128], skin14: [256, 128], skin16: [256, 128], skin18: [256, 128], skin21: [256, 128], skin22: [256, 128], skin23: [256, 128], skin25: [256, 128], skin27: [256, 128], skin28: [256, 128], skin29: [256, 128] };
+// The Nuclear redrawn and the ten of 31/12/2026
+for (const n of [15, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39]) SIZES[`skin${n}`] = [256, 128];
 /** Samples per texel side: the edges come out smooth. */
 const SS = 6;
 
 const fract = (x) => x - Math.floor(x);
-/** One of the three colours (0, 1, 2) as shares. */
 /** The checkers' 4x4 cells (skin17): 0, 1, 2 the three colours. */
 const CHECKERS = [
   [1, 0, 1, 2],
@@ -28,6 +31,7 @@ const CHECKERS = [
   [1, 2, 1, 0],
   [2, 1, 0, 1],
 ];
+/** One of the three colours (0, 1, 2) as shares. */
 const pick = (c) => [c === 0 ? 1 : 0, c === 1 ? 1 : 0, c === 2 ? 1 : 0];
 const smooth = (a, b, x) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
@@ -569,6 +573,90 @@ const T15 = Math.tan(Math.PI / 12);
 /** The seams' half width, in radians of the Orb. */
 const VOLLEY_SEAM = 0.022;
 
+// ------------------------------------------------------------------ for the drawings of 31/12/2026
+/** The Orb at rest as the viewer sees it: how far to their right, up and towards them the point (u, v) is. */
+function seen(u, v) {
+  const p = dirOf(u, v);
+  return { p, x: dot(p, FRONT_RIGHT), y: dot(p, FRONT_UP), z: dot(p, FRONT) };
+}
+/** Upright axes at the direction `c`: z out of the Orb, y as near to `up` as it goes, x to the right. */
+function axesAt(c, up) {
+  const z = norm(c);
+  const y = norm(up.map((a, i) => a - z[i] * dot(up, z)));
+  return { x: cross(y, z), y, z };
+}
+/** `n` points spread evenly over the Orb (a spiral), each moved by up to half `wobble`. */
+const spread = (n, wobble, seed) =>
+  Array.from({ length: n }, (_, i) => {
+    const z = 1 - (2 * (i + 0.5)) / n;
+    const r = Math.sqrt(1 - z * z);
+    const a = i * 2.399963;
+    const off = (k) => (rand(i, seed + k) - 0.5) * wobble;
+    return norm([r * Math.cos(a) + off(0), r * Math.sin(a) + off(1), z + off(2)]);
+  });
+/** The nearest of `pts` to `p`: which one (`k`), how far it is (`near`) and how far the border with the next one is (`border`), in radians. */
+function cells(pts, p) {
+  let best = -2;
+  let next = -2;
+  let k = 0;
+  let k2 = 0;
+  for (let i = 0; i < pts.length; i++) {
+    const d = dot(p, pts[i]);
+    if (d > best) {
+      [next, k2] = [best, k];
+      [best, k] = [d, i];
+    } else if (d > next) [next, k2] = [d, i];
+  }
+  const apart = Math.hypot(...pts[k].map((a, i) => a - pts[k2][i]));
+  return { k, near: Math.acos(Math.min(1, best)), border: Math.asin(Math.min(1, (best - next) / apart)) };
+}
+/** How far a repeating stripe pattern is from its line, 0 on it and 1 half way to the next (`x` counted in stripes). */
+const toLine = (x) => Math.abs(fract(x + 0.5) - 0.5) * 2;
+
+// The radiation sign: six of them, one on each side, so the rolling Orb always shows one from above
+const SIGN_FACES = [FRONT, FRONT_RIGHT, FRONT_UP].flatMap((c) => [c, c.map((a) => -a)]).map((c) => axesAt(c, Math.abs(dot(c, FRONT_UP)) > 0.9 ? FRONT.map((a) => -a) : FRONT_UP));
+/** Its parts, in radians from its middle: the hub, the blades from and to, and the ring round it from and to. */
+const SIGN = { hub: 0.1, from: 0.16, to: 0.5, ring: [0.58, 0.635] };
+
+// The football: a truncated icosahedron, its twelve pentagons on the corners of an icosahedron and its twenty hexagons
+// on the faces; `d`: how far each flat face is from the middle (the pentagons a little farther)
+const GOLDEN = (1 + Math.sqrt(5)) / 2;
+const ICO = [0, 1, 2].flatMap((turn) => [[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([a, b]) => norm([0, 1, 2].map((i) => [0, a, b * GOLDEN][(i + 3 - turn) % 3]))));
+const HEXAGONS = ICO.flatMap((a, i) => ICO.slice(i + 1).flatMap((b, j) => ICO.slice(i + j + 2).filter((c) => [dot(a, b), dot(b, c), dot(a, c)].every((d) => d > 0.4)).map((c) => norm(a.map((x, k) => x + b[k] + c[k])))));
+const PANELS = [...ICO.map((n) => ({ n, d: 2.327, dark: true })), ...HEXAGONS.map((n) => ({ n, d: 2.267, dark: false }))];
+/** Turned so a pentagon faces the viewer, a little high. */
+const FOOTBALL = (() => {
+  const near = ICO.reduce((a, b) => (dot(b, ICO[0]) > dot(a, ICO[0]) && b !== ICO[0] ? b : a), ICO[1]);
+  const { x, y, z } = axesAt(ICO[0], near);
+  const [c, s] = [Math.cos(0.22), Math.sin(0.22)];
+  return (p) => {
+    const right = dot(p, FRONT_RIGHT);
+    const up = dot(p, FRONT_UP) * c - dot(p, FRONT) * s;
+    const out = dot(p, FRONT_UP) * s + dot(p, FRONT) * c;
+    return [0, 1, 2].map((i) => x[i] * right + y[i] * up + z[i] * out);
+  };
+})();
+const FOOTBALL_SEAM = 0.028;
+
+// The cracks of the lava, the facets of the crystal, the leopard's spots, the galaxy's stars
+const CRUST = spread(46, 0.32, 3);
+const FACETS = spread(64, 0.3, 21);
+const SPOTS = spread(58, 0.2, 40).map((c) => ({ c, axes: axesAt(c, Math.abs(c[2]) > 0.9 ? [1, 0, 0] : [0, 0, 1]) }));
+const SPOT_AT = SPOTS.map((s) => s.c);
+const STARS = spread(170, 0.35, 77);
+
+// The scales: a spiral of them round the Orb's upright axis, the points down, each one over those under it (so a
+// point is on the highest one that covers it); no pinch at the poles, like a pine cone
+const SCALES = Array.from({ length: 170 }, (_, i) => {
+  const h = 1 - (2 * (i + 0.5)) / 170;
+  const r = Math.sqrt(1 - h * h);
+  const a = i * 2.399963 + 0.55;
+  const c = [0, 1, 2].map((k) => FRONT_UP[k] * h + FRONT_RIGHT[k] * r * Math.sin(a) + FRONT[k] * r * Math.cos(a));
+  return { c, axes: axesAt(c, Math.abs(h) > 0.995 ? FRONT.map((x) => -x) : FRONT_UP) };
+});
+/** A scale's half width, its rise above its middle and its fall to the point, in radians. */
+const SCALE = { w: 0.158, up: 0.15, down: 0.225, edge: 0.021 };
+
 /**
  * Each skin: (u, v) -> [red, green, blue] shares, u around the Orb (0..1), v from the top row (0) to
  * the bottom one (1). All three 0 is black.
@@ -850,16 +938,17 @@ const SKINS = {
     if (x % 8 === 0) return [0, 1, 0];
     return Math.floor(x / 8) % 2 ? [1, 0, 0] : [0, 0, 1];
   },
-  // Nuclear (skin15): a band of colour 2 round the middle, between two of colour 1 with three windows of colour 3 each,
-  // and caps of colour 3
+  // Nuclear (skin15; until 31/12/2026 a dark band between two yellow ones, nothing of the sort to see): the radiation
+  // sign on six sides, its blades in colour 2 and its ring in colour 3, on colour 1
   skin15(u, v) {
-    const x = Math.floor(u * 64);
-    const y = Math.floor(v * 32);
-    if (y < 2 || y > 29) return [0, 0, 1];
-    if (y >= 11 && y <= 20) return [0, 1, 0];
-    const row = (y >= 3 && y <= 9) || (y >= 22 && y <= 28);
-    const window = (x >= 5 && x <= 14) || (x >= 26 && x <= 35) || (x >= 48 && x <= 57);
-    return row && window ? [0, 0, 1] : [1, 0, 0];
+    const p = dirOf(u, v);
+    const f = SIGN_FACES.reduce((a, b) => (dot(p, b.z) > dot(p, a.z) ? b : a));
+    const far = Math.acos(Math.min(1, dot(p, f.z)));
+    if (far < SIGN.hub) return [0, 1, 0];
+    // One blade up, one down on each side
+    const turn = ((Math.atan2(dot(p, f.y), dot(p, f.x)) * 180) / Math.PI + 360) % 120;
+    if (far > SIGN.from && far < SIGN.to && turn > 60) return [0, 1, 0];
+    return far > SIGN.ring[0] && far < SIGN.ring[1] ? [0, 0, 1] : [1, 0, 0];
   },
   // Checkers (skin17): 2x1 cells of the three colours in diagonals, colour 2 every other cell
   skin17(u, v) {
@@ -958,11 +1047,138 @@ const SKINS = {
     if (d > 0) return [0, 0, 1];
     return [0, 1, 0];
   },
+  // The football (skin30): the hexagons in colour 1, the pentagons in colour 2, the seams in colour 3
+  skin30(u, v) {
+    const q = FOOTBALL(dirOf(u, v));
+    // The panel a ray from the middle crosses first, and how soon after it crosses the next one's plane
+    let first = Infinity;
+    let second = Infinity;
+    let panel = null;
+    for (const f of PANELS) {
+      const c = dot(q, f.n);
+      if (c <= 0) continue;
+      const t = f.d / c;
+      if (t < first) {
+        second = first;
+        first = t;
+        panel = f;
+      } else if (t < second) second = t;
+    }
+    if (second - first < FOOTBALL_SEAM) return [0, 0, 1];
+    return panel.dark ? [0, 1, 0] : [1, 0, 0];
+  },
+  // Lava (skin31): a dark crust of colour 1 split by cracks, colour 2 at their edges and colour 3 inside, a few plates
+  // still glowing
+  skin31(u, v) {
+    const p = dirOf(u, v);
+    const bent = norm(p.map((x, i) => x + 0.09 * fbm(p, 3.2, 5.1 + i * 4)));
+    const { border, k } = cells(CRUST, bent);
+    const wide = 0.035 + 0.045 * smooth(-0.2, 0.4, noise(p[0] * 2.2, p[1] * 2.2 + 9, p[2] * 2.2));
+    if (border < wide * 0.45) return [0, 0, 1];
+    if (border < wide) return [0, 1, 0];
+    return rand(k, 5) < 0.12 ? [0.65, 0.35, 0] : [1, 0, 0];
+  },
+  // The crystal (skin32): facets in colour 1, colour 2, half of each and nearly colour 3, colour 3 along the cuts
+  skin32(u, v) {
+    const { k, border } = cells(FACETS, dirOf(u, v));
+    if (border < 0.012) return [0, 0, 1];
+    const light = rand(k, 9);
+    return light < 0.34 ? [1, 0, 0] : light < 0.62 ? [0, 1, 0] : light < 0.84 ? [0.5, 0.5, 0] : [0.35, 0, 0.65];
+  },
+  // The galaxy (skin33): clouds of colour 2 over colour 1, brighter here and there, and stars in colour 3
+  skin33(u, v) {
+    const p = dirOf(u, v);
+    const { near, k } = cells(STARS, p);
+    if (near < 0.012 + 0.03 * rand(k, 8) ** 3) return [0, 0, 1];
+    const q = p.map((x, i) => x + 0.5 * fbm(p, 1.3, 2 + i * 5));
+    const cloud = smooth(-0.05, 0.42, fbm(q, 1.6, 14.2)) * 0.85;
+    const core = smooth(0.24, 0.5, fbm(q, 2.1, 31)) * 0.3;
+    return [Math.max(0, 1 - cloud - core), cloud, core];
+  },
+  // The leopard (skin34): broken rings of colour 3 round a spot of colour 2, on colour 1
+  skin34(u, v) {
+    const p = dirOf(u, v);
+    const q = norm(p.map((x, i) => x + 0.05 * noise(p[0] * 4 + i * 7, p[1] * 4, p[2] * 4)));
+    const { near, k } = cells(SPOT_AT, q);
+    const out = 0.13 + 0.035 * rand(k, 3);
+    if (near > out) return [1, 0, 0];
+    if (near < out * 0.52) return [0, 1, 0];
+    const { x, y } = SPOTS[k].axes;
+    const a = Math.atan2(dot(q, y), dot(q, x)) + rand(k, 4) * Math.PI * 2;
+    return Math.abs(Math.sin(a * 1.5)) > 0.34 ? [0, 0, 1] : [1, 0, 0];
+  },
+  // The tiger (skin35): torn stripes of colour 3 on colour 1, the belly in colour 2
+  skin35(u, v) {
+    const { p, y } = seen(u, v);
+    const bend = 0.55 * noise(p[0] * 1.7, p[1] * 1.7, p[2] * 1.7) + 0.2 * noise(p[0] * 4.3, p[1] * 4.3, p[2] * 4.3);
+    const thin = 0.6 + 0.75 * noise(p[0] * 2.6 + 4, p[1] * 2.6, p[2] * 2.6);
+    if (Math.sin((y + bend) * 15) > thin) return [0, 0, 1];
+    return y < -0.62 + bend * 0.5 ? [0, 1, 0] : [1, 0, 0];
+  },
+  // The watermelon (skin36): jagged stripes of colour 2 from pole to pole on colour 1, each light one with a pale thread
+  // of colour 3, and the stalk in it
+  skin36(u, v) {
+    const { p, x, y, z } = seen(u, v);
+    if (y > 0.975) return [0, 0, 1];
+    const lon = Math.atan2(x, z) + 0.16 * noise(p[0] * 3.1, p[1] * 3.1, p[2] * 3.1);
+    const jag = 0.16 * noise(p[0] * 9, p[1] * 9, p[2] * 9) + 0.12 * noise(p[0] * 19, p[1] * 19, p[2] * 19);
+    const off = toLine((lon / (2 * Math.PI)) * 9);
+    if (off > 0.52 + jag) return [0, 1, 0];
+    return off < 0.1 + jag * 0.4 ? [0.72, 0, 0.28] : [1, 0, 0];
+  },
+  // Jupiter (skin37): bands of colours 1 and 2, wavy, and the great spot in colour 3
+  skin37(u, v) {
+    const { p, x, y, z } = seen(u, v);
+    if (z > 0) {
+      const spot = Math.hypot((x - 0.18) / 0.27, (y + 0.26) / 0.15);
+      if (spot < 0.74) return [0, 0, 1];
+      if (spot < 1) return [0, 0.6, 0.4];
+      if (spot < 1.2) return [1, 0, 0];
+    }
+    const h = y + 0.05 * noise(p[0] * 3, p[1] * 3, p[2] * 3) + 0.022 * noise(p[0] * 9, p[1] * 9, p[2] * 9);
+    const band = Math.sin(h * 13 + 0.6) + 0.45 * Math.sin(h * 29 + 1.2);
+    if (band > 0.55) return [0, 1, 0];
+    if (band > 0.05) return [0.5, 0.5, 0];
+    return band < -0.95 ? [0.75, 0, 0.25] : [1, 0, 0];
+  },
+  // The scales (skin38): colour 1, lighter with colour 2 down their middle, colour 3 between them
+  skin38(u, v) {
+    const p = dirOf(u, v);
+    for (const { c, axes } of SCALES) {
+      if (dot(p, c) < 0.95) continue;
+      const x = Math.abs(dot(p, axes.x));
+      const y = dot(p, axes.y);
+      if (y > SCALE.up || y < -SCALE.down) continue;
+      const half = SCALE.w * (y > 0 ? Math.sqrt(1 - (y / SCALE.up) ** 2) : 1 - (-y / SCALE.down) ** 1.9);
+      if (x > half) continue;
+      const edge = Math.min(half - x, (y + SCALE.down) * 0.55);
+      if (edge < SCALE.edge) return [0, 0, 1];
+      const light = smooth(0.62, 0.1, x / SCALE.w) * smooth(0.1, -0.12, y) * 0.85;
+      return [1 - light, light, 0];
+    }
+    return [0, 0, 1];
+  },
+  // The volleyball (skin39; a draft of 31/10/2026, Erick: "guarda a de vôlei"): the sphere split into the six faces of a
+  // cube, three strips on each, the neighbours' strips across theirs (the strips of the face around axis k run along axis
+  // (k + 2) % 3); the outer strips in colour 1, the middle ones in colour 2, the seams in colour 3
+  skin39(u, v) {
+    const p = dirOf(u, v);
+    const a = p.map(Math.abs);
+    const k = a[0] >= a[1] && a[0] >= a[2] ? 0 : a[1] >= a[2] ? 1 : 2;
+    const m = (k + 2) % 3;
+    // The face's edges (the planes |p_k| = |p_j|) and the strips' borders (p_m = ±tan 15° |p_k|)
+    let edge = Infinity;
+    for (const j of [0, 1, 2]) if (j !== k) edge = Math.min(edge, Math.asin((a[k] - a[j]) / Math.SQRT2));
+    const c = p[m];
+    const border = Math.min(Math.abs(c - T15 * a[k]), Math.abs(c + T15 * a[k])) / Math.sqrt(1 + T15 * T15);
+    if (edge < VOLLEY_SEAM || Math.asin(Math.min(1, border)) < VOLLEY_SEAM) return [0, 0, 1];
+    return Math.abs(c) < T15 * a[k] ? [0, 1, 0] : [1, 0, 0];
+  },
 };
 
 /**
- * Draws kept for later, not in the game (Erick, 31/10/2026, choosing the star for Style 4: "guarda a de vôlei"; and the
- * grille band for Style 8: "guarda a B", the robot). `--drafts` writes each one to shots/drafts/<name>.tga (256x128):
+ * Draws kept for later, not in the game (Erick, 31/10/2026, choosing the grille band for Style 8: "guarda a B", the
+ * robot). `--drafts` writes each one to shots/drafts/<name>.tga (256x128):
  * copy it over a skin to try it.
  */
 const DRAFTS = {
@@ -981,22 +1197,6 @@ const DRAFTS = {
     if (big > 0.13) return [0, 0, 1];
     if (fbm2(q, 1.6, 77.7) > 0.2 && big < 0.07) return [1, 0, 0];
     return [0, 1, 0];
-  },
-  // A volleyball: the sphere split into the six faces of a cube, three strips on each, the neighbours' strips across
-  // theirs (the strips of the face around axis k run along axis (k + 2) % 3); the outer strips in colour 1, the middle
-  // ones in colour 2, the seams in colour 3
-  volleyball(u, v) {
-    const p = dirOf(u, v);
-    const a = p.map(Math.abs);
-    const k = a[0] >= a[1] && a[0] >= a[2] ? 0 : a[1] >= a[2] ? 1 : 2;
-    const m = (k + 2) % 3;
-    // The face's edges (the planes |p_k| = |p_j|) and the strips' borders (p_m = ±tan 15° |p_k|)
-    let edge = Infinity;
-    for (const j of [0, 1, 2]) if (j !== k) edge = Math.min(edge, Math.asin((a[k] - a[j]) / Math.SQRT2));
-    const c = p[m];
-    const border = Math.min(Math.abs(c - T15 * a[k]), Math.abs(c + T15 * a[k])) / Math.sqrt(1 + T15 * T15);
-    if (edge < VOLLEY_SEAM || Math.asin(Math.min(1, border)) < VOLLEY_SEAM) return [0, 0, 1];
-    return Math.abs(c) < T15 * a[k] ? [0, 1, 0] : [1, 0, 0];
   },
   // A robot's head: a visor (colour 3) with two eyes (colour 1) and a mouth grille at the front, a bolt on each side, a
   // seam over the back and a panel with three vents there; the head in colour 2
@@ -1078,7 +1278,9 @@ function tga(px, W, H) {
 
 const preview = process.argv.includes('--preview');
 const rendered = [];
+const only = process.argv.find((a) => a.startsWith('--only='))?.slice(7).split(',');
 for (const [name, fn] of Object.entries(SKINS)) {
+  if (only && !only.includes(name)) continue;
   const [w, h] = SIZES[name] ?? [W, H];
   const px = render(fn, w, h);
   writeFileSync(`public/assets/skins/${name}.tga`, tga(px, w, h));

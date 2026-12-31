@@ -22,7 +22,7 @@ import { essenceBalance, hordeAffordable } from '../hordeProgress';
 import type { TutorialAction, TutorialCard, TutorialHud } from '../tutorial';
 import { WAVES, WAVE_MODS, type WaveMod } from '../waves';
 import { MILESTONES, affordable, balance, checkpoints, nextMilestone } from '../wavesProgress';
-import { orbName, prizeArt, prizeName, prizeText } from '../wavesPrize';
+import { orbName, prizeArt, prizeLook, prizeName, prizeText } from '../wavesPrize';
 import { cardDef, cardValue, type CardID } from '../wavesCards';
 import { powerIconUrl } from '../powerIcons';
 import { loadMap } from '../../sim/map';
@@ -724,7 +724,7 @@ ${arrowSvg()}
     const newCheckpoint = checkpoints(e.recordWave).filter((w) => w > 1 && !before.includes(w)).pop();
     const next = nextMilestone(record);
     if (next) {
-      const prev = [...MILESTONES].reverse().find((m) => m.wave < next.wave)?.wave ?? 0;
+      const prev = MILESTONES.filter((m) => m.wave <= record).pop()?.wave ?? 0;
       const share = Math.max(0, Math.min(1, (record - prev) / (next.wave - prev)));
       side +=
         `<div class="wu-next"><small>${t('wend.next')}</small><div class="wu-line">${prizeArt(next)}<span><b>${prizeText(next)}</b>` +
@@ -757,13 +757,13 @@ ${arrowSvg()}
       { KeyW: 'shop' },
     );
     this.r.campcard.classList.add('waves');
-    // The Core's icon, and the exclusive Orbs in the player's colours (drawn on demand: asked again a moment later)
+    // The Core's icon, and the Orbs won (drawn on demand: asked again a moment later)
     for (const el of this.r.campcard.querySelectorAll<HTMLElement>('.wc-ico')) el.innerHTML = CORE_SVG;
     const fill = () => {
       let missing = false;
       for (const img of this.r.campcard.querySelectorAll<HTMLImageElement>('img[data-orb]')) {
         if (img.src) continue;
-        const url = this.art.orb({ ...e.skin, skin: img.dataset.orb! });
+        const url = this.art.orb(prizeLook(img.dataset.orb!, e.skin));
         if (url) img.src = url;
         else missing = true;
       }

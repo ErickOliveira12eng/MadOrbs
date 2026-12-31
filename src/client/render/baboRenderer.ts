@@ -10,6 +10,8 @@ import { loadTextureAsync } from '../engine/textures';
 import { recolorMix, upscaleSkinMix, type SkinMix, type SkinPixels } from './skinUpscale';
 import { makeCrown } from './crown';
 import { makeGear, type Gear } from './gear';
+import { neonFloorLight, setFinish } from './finish';
+import { drawnColors } from '../skins';
 import type { OrbType } from '../../sim/orbTypes';
 import type { CrownTier } from '../../sim/crowns';
 import { getModel, getTexture, MODEL_SHIELD_MAGNET, TEXTURES } from '../assets';
@@ -69,9 +71,12 @@ const skinCache = new Map<string, Promise<THREE.Texture>>();
 /** The babos in game get their skin 4x bigger, with sharp edges (skinUpscale.ts). */
 const GAME_SKIN_SCALE = 4;
 
+/** What a skin's texture depends on: the skin, and its colours or its finish. */
+export const skinKey = (info: SkinInfo): string => `${info.skin}|${info.finish ?? `${info.redDecal}|${info.greenDecal}|${info.blueDecal}`}`;
+
 /** Player::updateSkin for the babos in game (cached per skin and colours). */
 export function getSkinTexture(info: SkinInfo): Promise<THREE.Texture> {
-  const key = `${info.skin}|${info.redDecal}|${info.greenDecal}|${info.blueDecal}`;
+  const key = skinKey(info);
   let p = skinCache.get(key);
   if (!p) {
     p = loadSkinBase(info.skin).then((src) => recolorSkinHD(src, info, GAME_SKIN_SCALE));
@@ -101,7 +106,7 @@ export function recolorSkinHD(src: THREE.Texture, info: SkinInfo, scale: number,
     if (mixCache.size <= 32) break;
     mixCache.delete(k);
   }
-  const tex = new THREE.DataTexture(recolorMix(mix, [info.redDecal, info.greenDecal, info.blueDecal]), mix.width, mix.height, THREE.RGBAFormat);
+  const tex = new THREE.DataTexture(recolorMix(mix, drawnColors(info)), mix.width, mix.height, THREE.RGBAFormat);
   tex.flipY = src.flipY;
   tex.colorSpace = THREE.NoColorSpace;
   tex.magFilter = THREE.LinearFilter;
@@ -129,9 +134,7 @@ export function recolorSkin(src: THREE.Texture, info: SkinInfo): THREE.DataTextu
   const w = img.width;
   const h = img.height;
   const out = new Uint8Array(w * h * 4);
-  const [rr, rg, rb] = info.redDecal;
-  const [gr, gg, gb] = info.greenDecal;
-  const [br, bg, bb] = info.blueDecal;
+  const [[rr, rg, rb], [gr, gg, gb], [br, bg, bb]] = drawnColors(info);
   for (let i = 0; i < w * h; i++) {
     const r = img.data[i * 4] / 255;
     const g = img.data[i * 4 + 1] / 255;
@@ -214,6 +217,7 @@ function nuzzleCrossGeometry(): THREE.BufferGeometry {
 
 const shadowGeom = quad(-0.5, -0.5, 0.5, 0.5);
 const botShadowGeom = quad(-0.25, -0.25, 0.25, 0.25);
+const neonGeom = quad(-0.95, -0.95, 0.95, 0.95);
 const glowGeom500 = quad(-500, -500, 500, 500);
 const glowGeom25 = quad(-25, -25, 25, 25);
 const glowGeom1000 = quad(-1000, -1000, 1000, 1000);
@@ -386,6 +390,10 @@ export class BaboVisual {
   private shadow: THREE.Mesh;
   private sphere: THREE.Mesh;
   private sphereMat: THREE.MeshLambertMaterial;
+  /** The Orb's material while it wears a finish (SkinInfo.finish). */
+  private finishMat: THREE.MeshMatcapMaterial | null = null;
+  /** A neon Orb's light on the floor around it. */
+  private neonLight: THREE.Mesh | null = null;
   private weaponHolder = new THREE.Group();
   private weapon: WeaponVisual | null = null;
   private melee: WeaponVisual | null = null;
@@ -472,13 +480,24 @@ export class BaboVisual {
   }
 
   setSkin(info: SkinInfo): void {
-    const key = `${info.skin}|${info.redDecal}|${info.greenDecal}|${info.blueDecal}`;
+    const key = skinKey(info);
     if (key === this.skinKey) return;
     this.skinKey = key;
     void getSkinTexture(info).then((tex) => {
       if (this.skinKey !== key) return;
-      this.sphereMat.map = tex;
-      this.sphereMat.needsUpdate = true;
+      if (info.finish) setFinish((this.finishMat ??= new THREE.MeshMatcapMaterial()), info.finish, tex);
+      else {
+        this.sphereMat.map = tex;
+        this.sphereMat.needsUpdate = true;
+      }
+      this.sphere.material = this.botSphere.material = info.finish ? this.finishMat! : this.sphereMat;
+      const neon = info.finish === 'neon';
+      if (neon && !this.neonLight) {
+        this.neonLight = new THREE.Mesh(neonGeom, neonFloorLight());
+        this.neonLight.renderOrder = -949; // (over the shadow, floor decal layer)
+        this.root.add(this.neonLight);
+      }
+      if (this.neonLight) this.neonLight.visible = neon;
     });
   }
 
@@ -492,6 +511,8 @@ export class BaboVisual {
   /** Called after every simulation tick. */
   tick(player: Player, delay: number): void {
     this.setSkin(player.displaySkin);
+    // (the Avatar card darkens the Orb: its colours, Player.displaySkin, or the finish it wears)
+    this.finishMat?.color.setScalar(player.shade);
     if (player.crown !== this.crownTier) this.setCrown(player.crown);
     const gearType = player.foe ?? player.orbType;
     if (gearType !== this.gearType || player.loot !== this.gearLoot) this.setGear(gearType, player.loot);
@@ -604,6 +625,8 @@ export class BaboVisual {
     const k = player.radius / 0.25;
     this.shadow.position.set(x + 0.1 * k, y - 0.1 * k, 0.025);
     this.shadow.scale.setScalar(k);
+    this.neonLight?.position.set(x, y, 0.026);
+    this.neonLight?.scale.setScalar(k);
     this.sphere.position.set(x, y, z + (k - 1) * 0.25);
     this.sphere.scale.setScalar(k);
     this.weaponHolder.scale.setScalar(WEAPON_SCALE * k);
@@ -670,6 +693,7 @@ export class BaboVisual {
     this.reflector?.dispose();
     this.setCrown(null);
     this.setGear(null);
+    this.finishMat?.dispose();
     this.root.removeFromParent();
     this.botRoot.removeFromParent();
   }

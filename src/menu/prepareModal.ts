@@ -16,7 +16,7 @@ import { ORB_TYPES, ORB_TYPE_PRICE, type OrbType } from '../sim/orbTypes';
 import { icon } from './icons';
 import { crownSway, frontFor, turning, type OrbStudio } from './orbStudio';
 import { AscensionModal } from './ascensionModal';
-import { saveSettings, skinInfo, testUnlocked, typeOpen, wornCrown, type Settings } from './settings';
+import { saveSettings, testUnlocked, typeOpen, wornCrown, wornLook, type Settings } from './settings';
 import { WavesModal, coreIcon } from './wavesModal';
 
 
@@ -282,13 +282,13 @@ export class PrepareModal {
 
   /** Each type's little Orb: the player's skin and colours wearing its gear. */
   private async drawTypes(): Promise<void> {
-    const info = skinInfo(this.settings);
+    const info = wornLook(this.settings);
     const tex = await this.studio.texture(info);
     for (const c of this.root.querySelectorAll<HTMLCanvasElement>('canvas[data-pic]')) this.studio.draw(c, tex, frontFor(info.skin), null, crownSway(0), c.dataset.pic as OrbType);
   }
 
   private async drawBig(): Promise<void> {
-    const info = skinInfo(this.settings);
+    const info = wornLook(this.settings);
     const tex = await this.studio.texture(info, true);
     // As many pixels as the screen shows (a scaled Windows desktop blurred and jagged a fixed canvas)
     const px = Math.round(this.big.clientWidth * Math.min(2, window.devicePixelRatio || 1));

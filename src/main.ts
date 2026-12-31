@@ -45,7 +45,7 @@ import type { PrivateRoomJoin } from './menu/roomModal';
 import { ROOM_LINK_RE } from './net/protocol';
 import { OrbStudio } from './menu/orbStudio';
 import { trainingMaps } from './menu/training';
-import { applyAudioSettings, loadSettings, saveSettings, skinInfo, wornCrown, wornType } from './menu/settings';
+import { applyAudioSettings, loadSettings, saveSettings, wornCrown, wornLook, wornType } from './menu/settings';
 import type { SkinInfo } from './sim/player';
 import { lang, t, translateDom } from './i18n';
 import { steamUi } from './menu/steamMenu';
@@ -186,7 +186,7 @@ async function startGame(mode: PlayMode, level?: CampaignLevel, waves = false, r
     // The original movement and recoil, to compare (offline only, the same accounts)
     classicHandling: account.debugTools.zoom && debugClassicMoveOn(),
     playerName: settings.name,
-    skin: skinInfo(settings),
+    skin: wornLook(settings),
     // The Survival crown worn (online the server checks the account's record before the others see it)
     crown: wornCrown(settings),
     orbType: wornType(settings),

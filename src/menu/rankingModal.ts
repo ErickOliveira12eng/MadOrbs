@@ -301,7 +301,11 @@ export class RankingModal {
       const key = img.dataset.orb!;
       let src = this.orbs.get(key);
       if (!src) {
-        src = await this.studio.picture(skinInfo({ skin, red, green, blue }), Number(size) * 2, undefined, false, isCrownTier(crown) ? crown : null);
+        try {
+          src = await this.studio.picture(skinInfo({ skin, red, green, blue }), Number(size) * 2, undefined, false, isCrownTier(crown) ? crown : null);
+        } catch {
+          continue; // (a skin this version doesn't have: the row's colours stay)
+        }
         this.orbs.set(key, src);
       }
       img.src = src;

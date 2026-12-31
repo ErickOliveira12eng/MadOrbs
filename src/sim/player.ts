@@ -1,5 +1,6 @@
 // Port of Player.cpp / PlayerUpdate.cpp (simulation side).
 import type { CrownTier } from './crowns';
+import type { Finish } from './finishes';
 import { BOMBER_DAMAGE, BOMBER_GRENADES, GLASS_CRIT, RUNNER_SPEED, SOLDIER_DAMAGE, TANK_ARMOR, type OrbType } from './orbTypes';
 import { newFeats, onDeath, onKill } from './feats';
 import {
@@ -77,6 +78,8 @@ export interface SkinInfo {
   redDecal: [number, number, number];
   greenDecal: [number, number, number];
   blueDecal: [number, number, number];
+  /** What the Orb is made of (src/sim/finishes.ts), a look only its own player sees: the drawing in that finish's tones, not in the three colours. */
+  finish?: Finish;
 }
 
 export const DEFAULT_SKIN: SkinInfo = {
@@ -515,7 +518,7 @@ export class Player {
     if (this.shade >= 1) return s;
     const k = this.shade;
     const dim = (c: [number, number, number]): [number, number, number] => [c[0] * k, c[1] * k, c[2] * k];
-    return { skin: s.skin, redDecal: dim(s.redDecal), greenDecal: dim(s.greenDecal), blueDecal: dim(s.blueDecal) };
+    return { ...s, redDecal: dim(s.redDecal), greenDecal: dim(s.greenDecal), blueDecal: dim(s.blueDecal) };
   }
 
   /** The waves' Avatar card: the babo's colours darker (1: as they are). */

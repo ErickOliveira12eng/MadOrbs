@@ -6,7 +6,9 @@ import type { OrbType } from '../sim/orbTypes';
 import type { CrownTier } from '../sim/crowns';
 import * as THREE from 'three';
 import '../client/engine/renderer'; // colour management off, like the game
-import { createGluSphere, loadSkinBase, recolorSkin, recolorSkinHD } from '../client/render/baboRenderer';
+import { createGluSphere, loadSkinBase, recolorSkin, recolorSkinHD, skinKey } from '../client/render/baboRenderer';
+import { setFinish } from '../client/render/finish';
+import type { Finish } from '../sim/finishes';
 import type { SkinInfo } from '../sim/player';
 import { weaponDefs } from '../sim/gameVar';
 import { WEAPON_SMG } from '../sim/constants';
@@ -25,9 +27,16 @@ export const FRONT = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.P
 export const EYE_SKIN = 'skin14';
 const EYE_FRONT = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, -1.9, 1.25).normalize());
 
+/** The skins with a side to show: the smile (its other side is sad), the helmet's visor. */
+const FRONTS: Readonly<Record<string, THREE.Quaternion>> = {
+  [EYE_SKIN]: EYE_FRONT,
+  skin18: new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.57, 0, Math.PI)),
+  skin08: new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.9, 0, 0.25)),
+};
+
 /** How a skin faces the viewer at rest. */
 export function frontFor(skin: string): THREE.Quaternion {
-  return skin === EYE_SKIN ? EYE_FRONT : FRONT;
+  return FRONTS[skin] ?? FRONT;
 }
 
 /**
@@ -40,7 +49,7 @@ export function turning(skin: string, t: number, speed: number): THREE.Quaternio
     return sway.multiply(EYE_FRONT);
   }
   const roll = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0.2).normalize(), -t * speed);
-  return roll.multiply(FRONT);
+  return roll.multiply(frontFor(skin));
 }
 
 /** A crown at rest faces the viewer with a point (its five points: one at the front). */
@@ -139,7 +148,10 @@ export class OrbStudio {
   /** The crowns, made when first worn (src/client/render/crown.ts). */
   private readonly crowns = new Map<CrownTier, THREE.Group>();
   private readonly material = new THREE.MeshLambertMaterial({ color: 0xffffff });
-  private readonly sphere: THREE.Mesh;
+  /** The Orb's material with a finish on (src/client/render/finish.ts), and which one each texture was drawn for. */
+  private readonly finishMaterial = new THREE.MeshMatcapMaterial();
+  private readonly finishes = new WeakMap<THREE.Texture, Finish>();
+  private readonly sphere: THREE.Mesh<THREE.BufferGeometry, THREE.Material>;
   /** Recoloured skins, least recently used first. */
   private readonly textures = new Map<string, THREE.DataTexture>();
 
@@ -180,7 +192,7 @@ export class OrbStudio {
    */
   /** `hd`: the skin upscaled HD_SCALE times (a number: that many, with the edges rounded, for a big still picture). */
   async texture(info: SkinInfo, hd: boolean | number = false): Promise<THREE.DataTexture> {
-    const key = `${info.skin}|${info.redDecal}|${info.greenDecal}|${info.blueDecal}|${hd}`;
+    const key = `${skinKey(info)}|${hd}`;
     const cached = this.textures.get(key);
     if (cached) {
       this.textures.delete(key);
@@ -190,6 +202,7 @@ export class OrbStudio {
     const base = await loadSkinBase(info.skin);
     const tex = hd ? recolorSkinHD(base, info, hd === true ? HD_SCALE : hd, this.renderer.capabilities.getMaxAnisotropy(), hd !== true) : recolorSkin(base, info);
     this.textures.set(key, tex);
+    if (info.finish) this.finishes.set(tex, info.finish);
     for (const [k, t] of this.textures) {
       if (this.textures.size <= MAX_TEXTURES) break;
       t.dispose();
@@ -275,10 +288,13 @@ export class OrbStudio {
       group.visible = true;
       group.rotation.z = crownTurn;
     }
-    if (this.material.map !== tex) {
+    const finish = this.finishes.get(tex);
+    if (finish) setFinish(this.finishMaterial, finish, tex);
+    else if (this.material.map !== tex) {
       if (!this.material.map) this.material.needsUpdate = true;
       this.material.map = tex;
     }
+    this.sphere.material = finish ? this.finishMaterial : this.material;
     this.sphere.quaternion.copy(rotation);
     // 1.25 times the pixels the target needs, scaled down smoothly (smoother edges than the GPU's own antialiasing alone)
     const n = Math.min(SIZE, Math.ceil(Math.max(canvas.width, canvas.height) * 1.25));

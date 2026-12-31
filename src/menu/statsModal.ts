@@ -12,7 +12,7 @@ import { ROOM_MODES, type RoomMode } from '../net/protocol';
 import { NO_STATS, type Account, type ModeStats } from './account';
 import { icon } from './icons';
 import { frontFor, type OrbStudio } from './orbStudio';
-import { SKIN_ORDER, availableCrowns, availableSkins, skinInfo, wornCrown, type Settings } from './settings';
+import { SKIN_ORDER, availableCrowns, availableSkins, wornCrown, wornLook, type Settings } from './settings';
 import { steamUi } from './steamMenu';
 import { coreIcon } from './wavesModal';
 
@@ -158,7 +158,7 @@ export class StatsModal {
 
   /** Your Orb as a picture, with the crown worn. */
   private orbPicture(size: number, hd: boolean | number = true): Promise<string> {
-    const info = skinInfo(this.settings);
+    const info = wornLook(this.settings);
     return this.studio.picture(info, size, frontFor(info.skin), hd, wornCrown(this.settings));
   }
 

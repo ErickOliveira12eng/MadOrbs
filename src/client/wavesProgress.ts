@@ -4,6 +4,7 @@
 // Kept in this browser (madorbs.wavesProgress) and, signed in, in the account (waves_progress).
 import { DEMO, DEMO_ABILITY_LEVELS, DEMO_LAST_WAVE } from './demo';
 import type { CrownTier } from '../sim/crowns';
+import type { Finish } from '../sim/finishes';
 import { DEMO_TYPES, ORB_TYPE_PRICE, isOrbType, type OrbType } from '../sim/orbTypes';
 import { WEAPON_BAZOOKA, WEAPON_CHAIN_GUN, WEAPON_DUAL_MACHINE_GUN, WEAPON_FLAME_THROWER, WEAPON_SMG } from '../sim/constants';
 import { FINAL, PERM_KINDS, expectedLevel, waveSpec, type PermKind } from './waves';
@@ -200,40 +201,67 @@ export const SHOCK = { radius: 3.5, lives: 1.6, push: 7 };
 
 // ------------------------------------------------------------------ milestones and checkpoints
 
-export type Milestone = { wave: number; weapon: number } | { wave: number; skin: string } | { wave: number; crown: CrownTier };
+export type Milestone = { wave: number; weapon: number } | { wave: number; skin: string } | { wave: number; crown: CrownTier } | { wave: number; finish: Finish };
 
 /**
- * Reach the wave once and the prize stays: a weapon to start with, an Orb style, or a crown (src/sim/crowns.ts). Since
- * 29/10/2026 (Erick: more styles locked, won as the player goes on) ten of the original game's styles are won here
- * too, with the 8 ball (skin27); the others stay free (and are the bots' ones). The camo (skin28) since 30/10/2026. The
- * Royal (skin26, wave 50) left the game on 31/10/2026 (RETIRED_SKINS): wave 50 gives the silver crown.
+ * Reach the wave once and the prize stays: a weapon to start with, an Orb style, a crown (src/sim/crowns.ts) or a finish
+ * (src/sim/finishes.ts). Since 31/12/2026 (Erick, the skins gone over) the prizes are the striking styles and the simple
+ * ones are free, the other way round until then (stripes and bricks were won, the skull and the world map free): whoever
+ * played before keeps the three that stopped being free (KEPT_SKINS), and no style is won later than it was. Wave 20's
+ * is the demo's last, wave 90's the full game's last (the ALL_SKINS achievement, src/client/achievements.ts).
  */
 export const MILESTONES: Milestone[] = [
-  { wave: 5, skin: 'skin02' },
+  { wave: 3, skin: 'skin11' },
+  { wave: 5, skin: 'skin30' },
   { wave: 8, skin: 'skin27' },
   // (the shotgun until 23/10/2026: the dual machine gun in its place, Erick)
   { wave: 10, weapon: WEAPON_DUAL_MACHINE_GUN },
-  { wave: 12, skin: 'skin05' },
+  { wave: 12, skin: 'skin36' },
   { wave: 15, skin: 'skin24' },
-  { wave: 18, skin: 'skin12' },
+  { wave: 18, skin: 'skin34' },
   { wave: 20, weapon: WEAPON_CHAIN_GUN },
+  { wave: 20, skin: 'skin29' },
   { wave: 22, skin: 'skin15' },
   { wave: 25, skin: 'skin25' },
   { wave: 25, crown: 'bronze' },
-  { wave: 28, skin: 'skin13' },
+  { wave: 28, skin: 'skin32' },
   { wave: 30, weapon: WEAPON_BAZOOKA },
   { wave: 32, skin: 'skin28' },
-  { wave: 35, skin: 'skin20' },
+  { wave: 35, skin: 'skin35' },
   { wave: 40, weapon: WEAPON_FLAME_THROWER },
-  { wave: 45, skin: 'skin17' },
+  { wave: 45, skin: 'skin31' },
   { wave: 50, crown: 'silver' },
-  { wave: 60, skin: 'skin10' },
+  { wave: 55, skin: 'skin06' },
+  { wave: 60, skin: 'skin38' },
+  { wave: 65, skin: 'skin37' },
   { wave: 75, skin: 'skin16' },
+  { wave: 80, skin: 'skin33' },
   { wave: 90, skin: 'skin14' },
   { wave: 100, crown: 'gold' },
+  { wave: 100, finish: 'gold' },
+  { wave: 150, finish: 'chrome' },
   // (Erick, 02/11/2026: a little bigger than the others)
   { wave: 200, crown: 'platinum' },
+  { wave: 200, finish: 'neon' },
 ];
+
+/** The styles that were free until 31/12/2026 and are won now: whoever played before that keeps them (isVeteran). */
+export const KEPT_SKINS = ['skin06', 'skin11', 'skin29'];
+
+/**
+ * Who played before the prizes changed: '1' when this browser had a saved Orb by then (src/menu/settings.ts loadSettings,
+ * once) or the account is older (its keepVeteran), '0' for anyone newer.
+ */
+export const VETERAN_KEY = 'madorbs.veteran';
+export function isVeteran(): boolean {
+  try {
+    return localStorage.getItem(VETERAN_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+/** A style this player has from when it was free: no prize for them. */
+const keptStyle = (m: Milestone): boolean => 'skin' in m && KEPT_SKINS.includes(m.skin) && isVeteran();
 
 /** The Orbs only the waves give (src/menu/settings.ts keeps them out of the others' reach). */
 export const WAVES_SKINS = MILESTONES.flatMap((m) => ('skin' in m ? [m.skin] : []));
@@ -244,10 +272,10 @@ export function startWeapons(record: number): number[] {
   return [WEAPON_SMG, ...MILESTONES.flatMap((m) => ('weapon' in m && record >= m.wave && (!DEMO || m.wave < DEMO_LAST_WAVE) ? [m.weapon] : []))];
 }
 
-/** Whether an exclusive Orb was won (any other skin: always). */
-export function skinUnlocked(skin: string, record: number): boolean {
+/** Whether an exclusive Orb was won (any other skin: always); `veteran`: who played before the prizes changed (KEPT_SKINS). */
+export function skinUnlocked(skin: string, record: number, veteran = false): boolean {
   const m = MILESTONES.find((x) => 'skin' in x && x.skin === skin);
-  return !m || record >= m.wave;
+  return !m || record >= m.wave || (veteran && KEPT_SKINS.includes(skin));
 }
 
 /** The wave that gives an exclusive Orb, or null for the others. */
@@ -255,13 +283,19 @@ export function skinWave(skin: string): number | null {
   return MILESTONES.find((x) => 'skin' in x && x.skin === skin)?.wave ?? null;
 }
 
-/** The next milestone above the record, or null when all were reached. */
+/** The next prize above the record, or null when all were won. */
 export function nextMilestone(record: number): Milestone | null {
   // (none past the last wave of the full game, FINAL, before it was won: the endless waves after it bring them)
-  return MILESTONES.find((m) => m.wave > record && demoGives(m) && (DEMO || m.wave <= FINAL.wave || record >= FINAL.wave)) ?? null;
+  return MILESTONES.find((m) => m.wave > record && demoGives(m) && !keptStyle(m) && (DEMO || m.wave <= FINAL.wave || record >= FINAL.wave)) ?? null;
 }
 
-/** The demo gives this milestone: a weapon before its last wave, an Orb or a crown up to it (the rest: the full game). */
+/** This player has the milestone's prize, with this record. */
+export const prizeOwned = (m: Milestone, record: number): boolean => (record >= m.wave && demoGives(m)) || keptStyle(m);
+
+/** The prizes won by taking the record from `before` to `now`. */
+export const prizesWon = (before: number, now: number): Milestone[] => MILESTONES.filter((m) => m.wave > before && m.wave <= now && demoGives(m) && !keptStyle(m));
+
+/** The demo gives this milestone: a weapon before its last wave, a look up to it (the rest: the full game). */
 export const demoGives = (m: Milestone): boolean => !DEMO || ('weapon' in m ? m.wave < DEMO_LAST_WAVE : m.wave <= DEMO_LAST_WAVE);
 
 /**

@@ -14,6 +14,8 @@ import { WAVES, bossKind, loadWavesRecord } from '../client/waves';
 import { affordable, balance, dailyState, loadProgress as loadWavesProgress, saveProgress as saveWavesProgress } from '../client/wavesProgress';
 import { LANG_KEY, bigNum, langHref, lang, num, t, type Lang } from '../i18n';
 import { MAX_NAME_LENGTH, ROOM_MODES, cleanName, isReservedName, limitNameInput, type RoomMode, type RoomStatus } from '../net/protocol';
+import { skinKey } from '../client/render/baboRenderer';
+import { ownLook } from '../client/skins';
 import type { Account } from './account';
 import { AccountModal, debugUnlockOn } from './accountModal';
 import { StatsModal } from './statsModal';
@@ -31,7 +33,7 @@ import { Embers } from './embers';
 import { icon, type IconName } from './icons';
 import { OrbPicker } from './orbPicker';
 import { GEAR_ROOM, crownSway, turning, type OrbStudio } from './orbStudio';
-import { FREE_SKINS, availableSkins, liveSkin, saveSettings, setTestUnlock, skinInfo, wornCrown, wornType, setTester, type Settings } from './settings';
+import { FREE_SKINS, adoptOrb, availableSkins, chooseSkin, keepVeteran, saveSettings, setTestUnlock, wornCrown, wornLook, wornType, setTester, type Settings } from './settings';
 import { TrainingModal } from './training';
 import { TutorialModal, tutorialSeen, type TutorialAnswer } from './tutorialModal';
 import { showNoteOnce, showPremiseOnce } from './introScreen';
@@ -194,7 +196,7 @@ export class StartScreen {
     this.waves = new WavesModal(
       account,
       studio,
-      () => skinInfo(this.settings),
+      () => wornLook(this.settings),
       () => {
         this.play('offline', false);
         this.playedTab = 'waves';
@@ -480,11 +482,11 @@ export class StartScreen {
     this.room.open(code);
   }
 
-  /** The arrows beside the orb: the previous or next style, same colours. */
+  /** The arrows beside the orb: the previous or next style, each as this player has it. */
   private cycleSkin(step: number): void {
     const skins = availableSkins();
     const i = Math.max(0, skins.indexOf(this.settings.skin));
-    this.settings.skin = skins[(i + step + skins.length) % skins.length];
+    chooseSkin(this.settings, skins[(i + step + skins.length) % skins.length]);
     this.saveOrb();
   }
 
@@ -503,11 +505,11 @@ export class StartScreen {
     img.hidden = !signed;
     $('accountIcon').hidden = signed;
     if (!signed) return;
-    const { skin, red, green, blue } = this.settings;
-    const key = [skin, red, green, blue].join();
+    const look = wornLook(this.settings);
+    const key = skinKey(look);
     if (key === this.avatarKey) return;
     this.avatarKey = key;
-    void this.studio.picture(skinInfo(this.settings), 72).then((src) => {
+    void this.studio.picture(look, 72).then((src) => {
       if (this.avatarKey === key) img.src = src;
     });
   }
@@ -616,9 +618,10 @@ export class StartScreen {
     const id = account.session?.user.id ?? '';
     if (p && id && this.orbSyncedFor !== id) {
       this.orbSyncedFor = id;
+      keepVeteran(account.session?.user.created_at);
       const { skin, red, green, blue } = this.settings;
       if (p.name) {
-        Object.assign(this.settings, { skin: liveSkin(p.skin), red: p.red, green: p.green, blue: p.blue });
+        adoptOrb(this.settings, p);
         this.setName(p.name);
       } else account.saveOrb({ skin, red, green, blue }, true);
     }
@@ -806,7 +809,7 @@ export class StartScreen {
     this.spin += dt;
     this.drawing = true;
     void this.studio
-      .texture(skinInfo(this.settings), true)
+      .texture(wornLook(this.settings), true)
       .then((tex) => {
         // (with a type's gear on, a wider view in a canvas shown bigger: the gear sticking out isn't cut, menu.css .geared)
         const type = wornType(this.settings);
@@ -838,14 +841,7 @@ export class StartScreen {
       [83, 17, 70, false], [93, 8, 40, true], [58, 20, 30, true],
     ] as const;
     for (const [x, y, size, far] of spots) {
-      const hue = Math.random();
-      const base = hsl(hue, 0.85, 0.45);
-      const info = skinInfo({
-        skin: FREE_SKINS[Math.floor(Math.random() * FREE_SKINS.length)],
-        red: hsl(hue, 0.9, 0.75),
-        green: base,
-        blue: hsl(hue, 0.9, 0.22),
-      });
+      const info = ownLook(FREE_SKINS[Math.floor(Math.random() * FREE_SKINS.length)]);
       const rot = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.random() * 6.28, Math.random() * 6.28, Math.random() * 6.28));
       const img = document.createElement('img');
       img.src = await this.studio.picture(info, 160, rot);
@@ -862,9 +858,4 @@ export class StartScreen {
       layer.appendChild(img);
     }
   }
-}
-
-function hsl(h: number, s: number, l: number): string {
-  const c = new THREE.Color().setHSL(h, s, l);
-  return `#${c.getHexString()}`;
 }
