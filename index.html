@@ -104,6 +104,13 @@
         else document.documentElement.classList.add('steam-ui');
         // (the newer screens, everyone's since 05/12/2026; ?ui=old the ones before: src/menu/nextUi.ts)
         if (!/[?&]ui=old(&|$)/.test(location.search)) document.documentElement.classList.add('next-ui');
+        // (the light menu, only on ?ui=leve, to compare: hidden until its look is here, src/menu/light/look.ts)
+        if (/[?&]ui=leve(&|$)/.test(location.search)) {
+          document.documentElement.classList.add('look-light', 'look-pending');
+          var dim = document.createElement('style');
+          dim.textContent = 'html.look-pending body{background:#0e0c0a}html.look-pending #start{visibility:hidden}';
+          document.head.appendChild(dim);
+        }
         // The demo's note from Erick comes like an intro (06/12/2026, Erick): the start screen stays hidden from the first
         // paint until it is closed (src/menu/introScreen.ts takes the class off). %VITE_DEMO% is filled in by Vite.
         try {

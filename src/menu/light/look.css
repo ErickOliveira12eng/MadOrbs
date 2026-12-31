@@ -1,0 +1,69 @@
+/* The light menu's own rules ("A leve", ?ui=leve: look.ts): the arena behind, solid grey panels, the Orb without the pedestal.
+   Everything else of it is menu.css with its navy turned grey by look.ts. */
+html.look-light {
+  --focus: #ffb52e;
+  --ll-panel: rgba(24, 23, 22, 0.92);
+  --ll-line: rgba(255, 255, 255, 0.09);
+  --ll-item: #33312e;
+  --ll-item-on: #45413b;
+  --ll-text: #efeae1;
+  --ll-soft: #b9b3a8;
+  --ll-gold: #ffb52e;
+}
+
+/* The arena seen as in a run (rendered by the game), darker towards the edges */
+html.look-light .bg { background: #0e0c0a; }
+html.look-light .bg-scene { background: url('./arena.webp') center / cover no-repeat !important; opacity: 1; }
+html.look-light .bg::after {
+  background: radial-gradient(ellipse 62% 72% at 50% 46%, rgba(12, 10, 8, 0.1) 0, rgba(12, 10, 8, 0.46) 70%, rgba(8, 7, 6, 0.84) 100%);
+  -webkit-mask-image: none; mask-image: none;
+}
+html.look-light :is(#bgOrbs, #bgSparks) { display: none; }
+
+/* The two boxes */
+html.look-light.next-ui #start.steam :is(.steam-menu, .ranking-card) {
+  background: var(--ll-panel); border: 1px solid var(--ll-line); border-radius: 8px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5); -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+html.look-light.next-ui .steam-menu .sm-item {
+  background: var(--ll-item); border: 0; border-radius: 6px; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.3); color: var(--ll-text);
+}
+html.look-light.next-ui .steam-menu .sm-item:hover { background: #3c3935; }
+html.look-light.next-ui .steam-menu #smShop {
+  background: var(--ll-item-on); box-shadow: inset 4px 0 0 var(--ll-gold), inset 0 -3px 0 rgba(0, 0, 0, 0.3);
+}
+html.look-light.next-ui .steam-menu #smShop:hover { background: #4e4942; }
+html.look-light.next-ui .steam-menu :is(.sm-item, #smShop) > span:first-child { background: none; color: var(--ll-gold); }
+html.look-light.next-ui .steam-menu .sm-item small { color: var(--ll-soft); }
+
+/* The buttons of the page, the arrows, the ranking's tabs and list */
+html.look-light.next-ui #start.steam :is(.top-chip, .icon-btn, .orb-arrow, .lr-wave, .lr-tabs button, .perf-signin) {
+  background-color: var(--ll-panel); border: 1px solid rgba(255, 255, 255, 0.11); border-radius: 6px; box-shadow: none;
+}
+html.look-light.next-ui #start.steam :is(.icon-btn, .orb-arrow, .lr-tabs button):hover { border-color: rgba(255, 181, 46, 0.7); }
+html.look-light.next-ui #start.steam .lr-tabs { gap: 6px; padding: 0; background: none; border: 0; box-shadow: none; }
+html.look-light.next-ui #start.steam .lr-tabs button { color: var(--ll-soft); }
+html.look-light.next-ui #start.steam .lr-tabs button:is(.on, .active, [aria-checked='true'], [aria-selected='true']) { background: var(--ll-gold); border-color: var(--ll-gold); color: #241503; }
+html.look-light #start .lr-row { background: rgba(255, 255, 255, 0.045); border-radius: 4px; }
+html.look-light #start .lr-row.head { background: none; }
+
+/* PLAY and the wishlist as tall as they are, with a flat foot */
+html.look-light #start .sm-play { border-radius: 8px; box-shadow: 0 6px 0 #a85f08, 0 14px 24px rgba(0, 0, 0, 0.45); }
+html.look-light #start .sm-wish { border-radius: 8px; box-shadow: 0 4px 0 #1b4f80, 0 10px 18px rgba(0, 0, 0, 0.4); }
+
+/* Your Orb straight over the arena, its shadow under it */
+html.look-light #start.steam .hero .pedestal, html.look-light #start.steam .hero .orb-row::before, html.look-light #start.steam .hero .orb-row::after { display: none; }
+html.look-light #start.steam .hero .orb-stage::before { background: radial-gradient(closest-side, rgba(10, 8, 6, 0.5), rgba(10, 8, 6, 0)); animation: none; }
+html.look-light #start.steam .hero .orb-stage canvas { filter: drop-shadow(0 24px 14px rgba(0, 0, 0, 0.6)); }
+html.look-light #start .sm-logo { filter: drop-shadow(0 8px 8px rgba(0, 0, 0, 0.6)); }
+html.look-light #start .name-input { color: #fff; text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9); }
+html.look-light #start.steam .hero .pill-btn { background: var(--ll-panel); border: 1px solid rgba(255, 255, 255, 0.11); border-radius: 6px; color: #d6d0c4; }
+html.look-light #start.steam .hero .pill-btn:hover { background: var(--ll-item-on); color: #fff; }
+/* (texts straight over the arena: the tip like a caption, each line on its own strip) */
+html.look-light #start .sm-tip .sm-tip-line {
+  display: inline; padding: 2px 10px; border-radius: 4px; background: #191715; color: #e2dccf;
+  -webkit-box-decoration-break: clone; box-decoration-break: clone;
+}
+html.look-light #start .sm-demo-tag { color: #fff; text-shadow: 0 2px 6px #000, 0 0 14px rgba(0, 0, 0, 0.8); }
+html.look-light #start .footer { text-shadow: 0 1px 4px #000; }
+html.look-light #start .footer :is(a, button) { color: #b9b3a8; }

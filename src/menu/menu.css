@@ -9176,6 +9176,28 @@ html.next-ui .steam-menu :is(#smStats, #smTutorial, #smSettings, #smQuit) small 
 html.next-ui .steam-menu #smStats > span:first-child { color: var(--gold-1); background: rgba(255, 210, 63, 0.12); }
 html.next-ui .steam-menu #smTutorial > span:first-child { color: #6ee7a0; background: rgba(110, 231, 160, 0.12); }
 
+/* One column for these too (phones, narrow windows below 980 px): the logo, your Orb and PLAY, the menu, the ranking. (31/12/2026: the
+   three columns above had taken the place of the one-column rules since 05/12, and the ranking lay over PLAY and the logo) */
+html.next-ui #start.steam.narrow .lobby-grid {
+  grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-template-areas: 'hero' 'menu' 'side'; gap: 24px;
+}
+html.next-ui #start.steam.narrow .hero { grid-area: hero; padding: 0; }
+html.next-ui #start.steam.narrow .steam-menu { grid-area: menu; }
+html.next-ui #start.steam.narrow .lobby-side { grid-area: side; }
+html.next-ui #start.steam.narrow .sm-logo { width: 100%; margin: 0 0 14px; }
+html.next-ui #start.steam.narrow #smRun { margin-top: 16px; max-width: none; }
+html.next-ui #start.steam.narrow :is(.steam-menu, .lobby-side) { margin-bottom: 0; }
+html.next-ui #start.steam.narrow .steam-menu { grid-template-rows: auto; grid-auto-rows: 84px; }
+html.next-ui #start.steam.narrow .lobby-side > .demo-card { position: static; }
+html.next-ui #start.steam.narrow .topbar { left: 12px; right: 12px; }
+html.next-ui #start.steam.narrow .topbar-right { flex-wrap: wrap; gap: 8px; margin: 0; }
+@media (max-width: 640px) {
+  /* (you and the page's buttons on a line, your numbers under them) */
+  html.next-ui #start.steam.narrow .topbar-right::before { content: ''; order: 1; flex-basis: 100%; }
+  html.next-ui #start.steam.narrow .top-chip { order: 2; flex: 1 1 0; min-width: 0; gap: 6px; padding: 0 4px 0 6px; }
+  html.next-ui #start.steam.narrow .top-chip small { letter-spacing: 0.5px; }
+}
+
 /* (no blur behind them: with a backdrop-filter Chrome on Windows drops ClearType for the text inside and it reads foggy;
    a darker veil instead) */
 .prep, .shopn { padding: 2vh 2vw; -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(4, 6, 18, 0.84); }
@@ -9584,6 +9606,36 @@ button.prep-gun:hover { border-color: #3a4270; }
 }
 .shopn-reset:hover:not(:disabled) { background: rgba(255, 90, 90, 0.2); color: #fff; border-color: #ff7a7a; }
 .shopn-reset:disabled { opacity: 0.35; cursor: default; }
+/* A phone or a narrow window: the kinds one under the other, two upgrades a row, the chosen one at the foot, the numbers under the
+   title (31/12/2026: the five columns were squeezed to a strip and the X was off the screen) */
+@media (max-width: 820px) {
+  .shopn { padding: 0; }
+  .shopn-card { height: 100%; padding: 14px 12px 12px; gap: 12px; border-radius: 0; }
+  .shopn-card .prep-head { flex-wrap: wrap; gap: 8px; }
+  .shopn-tag { display: none; }
+  .shopn-card .prep-x { margin-left: auto; }
+  .shopn-card .prep-head::after { content: ''; order: 1; flex-basis: 100%; }
+  .shopn-power, .shopn-cores, .shopn-reset { order: 2; }
+  .shopn-power { margin-left: 0; }
+  .shopn-reset { margin-left: auto; padding: 0 10px; font-size: 13px; }
+  .shopn-body { flex-direction: column; gap: 12px; }
+  .shopn-grid { min-height: 0; grid-template-columns: minmax(0, 1fr); gap: 18px; padding: 0 0 6px; }
+  .shopn-col { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .shopn-col h3 { grid-column: 1 / -1; }
+  .shopn-panel { width: auto; padding: 12px; gap: 8px; }
+  .shopn-panel .shopn-fill, .shopn-panel .shopn-rows { display: none; }
+  .shopn-ico.big { width: 40px; height: 40px; }
+  .shopn-ico.big svg { width: 26px; height: 26px; }
+  .shopn-who h3 { margin-top: 3px; font-size: 21px; }
+  .shopn-vals { padding: 8px 12px; }
+  .shopn-vals b { margin-top: 3px; font-size: 20px; }
+  .shopn-buy { height: 48px; }
+}
+@media (max-width: 480px) {
+  /* (the reset's icon alone, its words still read aloud) */
+  .shopn-reset { position: relative; justify-content: center; width: 44px; padding: 0; }
+  .shopn-reset span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
 
 /* The scrollbars: the PLAY button's gold (Erick, 05/12/2026) */
 ::-webkit-scrollbar { width: 12px; height: 12px; }
@@ -9826,7 +9878,7 @@ html.intro-pending .modal.intro-screen.noting { opacity: 1; transition: none; }
 .sm-wish .icon { width: 20px; height: 20px; }
 html.itch .sm-wish { display: none !important; }
 html.demo:not(.itch) #start .lobby-side > .demo-card { display: none; }
-html.demo:not(.itch).next-ui #start.steam .lobby-side { grid-row: 1 / 3; }
+html.demo:not(.itch).next-ui #start.steam:not(.narrow) .lobby-side { grid-row: 1 / 3; }
 /* (the Steam program's "Top N%" and the one to pass took the tenth row: Erick, 21/12/2026, ten showing) */
 #start.steam .ranking-card .perf-body { margin-top: 4px; }
 #start.steam .ranking-card .perf-text { margin-bottom: 4px; }

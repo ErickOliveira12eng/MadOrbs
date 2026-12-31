@@ -49,6 +49,7 @@ import { applyAudioSettings, loadSettings, saveSettings, wornCrown, wornLook, wo
 import type { SkinInfo } from './sim/player';
 import { lang, t, translateDom } from './i18n';
 import { steamUi } from './menu/steamMenu';
+import { lightLook } from './menu/nextUi';
 import { initUiSounds } from './client/uiSounds';
 
 installArrow();
@@ -63,6 +64,8 @@ initUiSounds();
 const settings = loadSettings();
 applyAudioSettings(settings);
 const audioPanel = new AudioPanel(settings, () => saveSettings(settings));
+// The light menu to compare, on its own address (?ui=leve): its look loads only there, and the page waits for it
+if (lightLook()) void import('./menu/light/look').catch(() => {}).then(() => document.documentElement.classList.remove('look-pending'));
 // itch.io's build (src/client/itch.ts): its page marked (no sign-in, ranking, footer: menu.css)
 if (ITCH) document.documentElement.classList.add('itch');
 // The desktop program (Steam): its page marked, its Settings and Quit in the menu (src/client/desktop.ts)

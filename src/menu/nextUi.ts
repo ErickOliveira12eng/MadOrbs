@@ -6,3 +6,6 @@
 
 /** The newer screens are on: always, unless ?ui=old (index.html marks html.next-ui the same way before the page shows). */
 export const nextUi = (): boolean => new URLSearchParams(location.search).get('ui') !== 'old';
+
+/** The light menu to compare ("A leve", Erick, 31/12/2026): only on ?ui=leve (src/menu/light/look.ts; index.html marks html.look-light). */
+export const lightLook = (): boolean => new URLSearchParams(location.search).get('ui') === 'leve';
