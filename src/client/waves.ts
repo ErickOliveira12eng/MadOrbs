@@ -499,7 +499,7 @@ export const POD = {
   least: 3,
   most: 8,
   perWave: 0.08,
-  life: 15,
+  life: 12.5,
   turret: 60,
   power: 2.5,
 };

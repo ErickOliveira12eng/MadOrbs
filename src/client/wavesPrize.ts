@@ -8,7 +8,7 @@ import type { SkinInfo } from '../sim/player';
 import { ownLook } from './skins';
 
 /** Raise it when the weapons' pictures change (tools/make-guide.mjs): browsers keep the ones they have for a day. */
-const PICTURES = 2;
+const PICTURES = 3;
 
 /** A weapon's picture and name (the campaign's chapters know them all). */
 export function weaponLook(weaponID: number): { picture: string; name: string } {

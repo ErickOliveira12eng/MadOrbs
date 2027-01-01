@@ -19,6 +19,8 @@ import { AscensionModal } from './ascensionModal';
 import { saveSettings, testUnlocked, typeOpen, wornCrown, wornLook, type Settings } from './settings';
 import { WavesModal, coreIcon } from './wavesModal';
 
+/** How far the little Orbs of the list are turned (half turns) to show what they wear: the turbines and the magnet are behind. */
+const GEAR_TURN: Partial<Record<OrbType, number>> = { soldier: 0.1, runner: -0.78, bomber: -0.3, collector: -0.7 };
 
 export class PrepareModal {
   private readonly root = document.createElement('div');
@@ -206,7 +208,7 @@ export class PrepareModal {
       const tag = open ? '' : typeFullOnly(type) ? `<em class="prep-tag full">${icon('lock', 12)}${t('demo.fullGame')}</em>` : `<em class="prep-tag">${coreIcon(14)}${bigNum(ORB_TYPE_PRICE[type])}</em>`;
       return (
         `<button type="button" role="radio" aria-checked="${on}" class="prep-type${on ? ' on' : ''}${open ? '' : ' locked'}" data-type="${type}">` +
-        `<canvas width="144" height="144" data-pic="${type}" aria-hidden="true"></canvas>` +
+        `<canvas width="216" height="216" data-pic="${type}" aria-hidden="true"></canvas>` +
         `<span><b>${t(`orb.type.${type}`)}</b><small class="${type !== 'default' ? 'good' : ''}">${t(`orb.type.${type}.hint` as 'orb.type.soldier.hint')}</small>${tag}</span></button>`
       );
     }).join('');
@@ -280,11 +282,14 @@ export class PrepareModal {
     hint.classList.toggle('warn', !mine);
   }
 
-  /** Each type's little Orb: the player's skin and colours wearing its gear. */
+  /** Each type's little Orb: the player's skin and colours wearing its gear (the wider view, its canvas shown bigger: menu.css). */
   private async drawTypes(): Promise<void> {
     const info = wornLook(this.settings);
     const tex = await this.studio.texture(info);
-    for (const c of this.root.querySelectorAll<HTMLCanvasElement>('canvas[data-pic]')) this.studio.drawStill(c, tex, frontFor(info.skin), null, crownSway(0), c.dataset.pic as OrbType);
+    for (const c of this.root.querySelectorAll<HTMLCanvasElement>('canvas[data-pic]')) {
+      const type = c.dataset.pic as OrbType;
+      this.studio.drawStill(c, tex, frontFor(info.skin), null, crownSway(0) + (GEAR_TURN[type] ?? 0) * Math.PI, type, null, true);
+    }
   }
 
   private async drawBig(): Promise<void> {

@@ -147,7 +147,7 @@ const MAKERS: Partial<Record<number, () => THREE.BufferGeometry>> = {
     const b = new Build();
     // (a little up and out from the muzzle's point, so the tube lies on the Orb and not in it)
     const [x, z] = [43.2, 91.8];
-    b.add(DARK, hug([52, 128], [26, 60], 54.4), ...[-17, 11].map((y) => tube([[y, 10.9], [y + 6, 10.9]], x, z, 18)));
+    b.add(DARK, hug([52, 117], [24, 49], 54.4), ...[-17, 11].map((y) => tube([[y, 10.9], [y + 6, 10.9]], x, z, 18)));
     b.add(OLIVE, tube([[-52, 9.4], [60, 9.4]], x, z, 18));
     // The cone at the back, the rounder mouth, the bands
     b.add(DARK, tube([[-68, 15.6], [-66, 16.2], [-54, 10.4], [-50, 10.4]], x, z, 18));
@@ -200,16 +200,16 @@ const MAKERS: Partial<Record<number, () => THREE.BufferGeometry>> = {
     b.add(STEEL, tube([[54, 1.6], [76, 1.6]], x, 61.6, 8));
     b.add(lit(0.4, 1.2, 2.4), tube([[76, 1.8], [78.6, 2.1], [84, 0.4]], x, 61.6, 8));
     b.add(RED, box([11, 9, 2.8], [x + 0.6, 49, 59.6], 1));
-    // Two tanks on its back, strapped, with a valve and the hose to the lance
+    // Two tanks on its back, strapped, with a valve (below a crown's points) and the hose to the lance
     for (const s of [-1, 1]) {
       const tx = s * 13.5;
-      const lean = (g: THREE.BufferGeometry) => turned(g, 'x', 65, [tx, 0, 70]).translate(0, -64, -3);
+      const lean = (g: THREE.BufferGeometry) => turned(g, 'x', 65, [tx, 0, 70]).translate(0, -67, -9.3);
       b.add(RED, lean(tube([[-27, 5], [-24, 10], [-20, 12.5], [20, 12.5], [24, 10], [27, 5]], tx, 70, 14)));
       b.add(PALE, lean(tube([[26, 3.4], [32, 3.4]], tx, 70, 9)));
       for (const y of [-12, 9]) b.add(DARK, lean(tube([[y, 13.2], [y + 3.6, 13.2]], tx, 70, 14)));
       b.add(AMBER, lean(tube([[-2, 12.8], [3, 12.8]], tx, 70, 14)));
     }
-    b.add(GRIP, hose([[13.5, -51, 96], [32, -42, 92], [53, -22, 79], [61, 2, 65], [57, 26, 56], [47, 46, 53]], 2.8, 20));
+    b.add(GRIP, hose([[13.5, -54, 89.5], [33, -45, 86], [54, -23, 76], [61, 2, 65], [57, 26, 56], [47, 46, 53]], 2.8, 20));
     return b.done();
   },
 };

@@ -16,11 +16,14 @@ export interface Paint {
   metal: number;
   /** The cut edges worn to a lighter tone (times the colour). */
   worn?: number;
+  /** How much of the colour each point shows (glass lit from one side, the creases of a cloth). */
+  shade?: (x: number, y: number, z: number) => number;
 }
 export const paint = (hex: number, metal = 0, worn = 1.5): Paint => ({ tint: [((hex >> 16) & 255) / 255, ((hex >> 8) & 255) / 255, (hex & 255) / 255], metal, worn });
 export const lit = (r: number, g: number, b: number): Paint => ({ tint: [r, g, b], metal: 0, worn: 1 });
 
 export const STEEL = paint(0x6b7180, 1, 1.45);
+export const ARMOUR = paint(0x9199aa, 1, 1.3);
 export const PALE = paint(0xa9afbd, 1, 1.25);
 export const DARK = paint(0x3b3f4b, 0.75, 1.7);
 export const GRIP = paint(0x24262e, 0, 1.6);
@@ -203,6 +206,22 @@ export const upright = (g: THREE.BufferGeometry): THREE.BufferGeometry => {
   return g;
 };
 
+/** Which of a part's triangles are cut edges (a thin sloping strip), to be drawn worn; ask before turning it off the axes. */
+export function cutEdges(g: THREE.BufferGeometry): boolean[] {
+  if (g.userData.edge) return g.userData.edge as boolean[];
+  const pos = g.getAttribute('position');
+  const [a, b, c, f] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+  return Array.from({ length: pos.count / 3 }, (_, t) => {
+    a.fromBufferAttribute(pos, t * 3);
+    b.fromBufferAttribute(pos, t * 3 + 1).sub(a);
+    c.fromBufferAttribute(pos, t * 3 + 2).sub(a);
+    f.crossVectors(b, c);
+    const thin = f.length() / (Math.max(b.length(), c.length(), b.distanceTo(c)) || 1);
+    f.normalize();
+    return Math.max(Math.abs(f.x), Math.abs(f.y), Math.abs(f.z)) < 0.93 && thin < 1.9;
+  });
+}
+
 /** The parts of a model, put together as one shape. */
 export class Build {
   private readonly parts: THREE.BufferGeometry[] = [];
@@ -213,20 +232,10 @@ export class Build {
       const n = pos.count;
       const color = new Float32Array(n * 3);
       const metal = new Float32Array(n).fill(p.metal);
-      const [a, b, c, f] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
-      for (let t = 0; t < n; t += 3) {
-        a.fromBufferAttribute(pos, t);
-        b.fromBufferAttribute(pos, t + 1).sub(a);
-        c.fromBufferAttribute(pos, t + 2).sub(a);
-        f.crossVectors(b, c);
-        const area = f.length() / 2;
-        f.normalize();
-        // A thin sloping strip is a cut edge: worn
-        const known = g.userData.edge as boolean[] | undefined;
-        const long = Math.max(b.length(), c.length(), b.distanceTo(c));
-        const slope = Math.max(Math.abs(f.x), Math.abs(f.y), Math.abs(f.z)) < 0.93;
-        const k = (known ? known[t / 3] : slope && (2 * area) / (long || 1) < 1.9) ? (p.worn ?? 1) : 1;
-        for (let i = 0; i < 3; i++) color.set([p.tint[0] * k, p.tint[1] * k, p.tint[2] * k], (t + i) * 3);
+      const edge = cutEdges(g);
+      for (let t = 0; t < n; t++) {
+        const k = (edge[Math.floor(t / 3)] ? (p.worn ?? 1) : 1) * (p.shade?.(pos.getX(t), pos.getY(t), pos.getZ(t)) ?? 1);
+        color.set([p.tint[0] * k, p.tint[1] * k, p.tint[2] * k], t * 3);
       }
       g.setAttribute('color', new THREE.BufferAttribute(color, 3));
       g.setAttribute('metal', new THREE.BufferAttribute(metal, 1));

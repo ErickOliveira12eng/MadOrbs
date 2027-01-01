@@ -5,6 +5,7 @@ import { loadDko, type DkoModel } from './engine/dko';
 import { loadTextureAsync } from './engine/textures';
 import { weaponDefs } from '../sim/gameVar';
 import { WEAPON_KNIVES, WEAPON_MINIBOT, WEAPON_SHIELD } from '../sim/constants';
+import { prepareGear } from './render/gear';
 import { prepareProps } from './render/props';
 
 // What is still drawn from the original's files (the other weapons and things are made in code: render/guns.ts, props.ts)
@@ -56,4 +57,5 @@ export async function preloadAssets(onProgress?: (done: number, total: number) =
   ]);
   // (now, not the first time each is seen: a new crate in the middle of a fight stalled it. The weapons come with the HUD's pictures)
   prepareProps();
+  prepareGear();
 }
