@@ -11,6 +11,9 @@ import type { OrbType } from '../../sim/orbTypes';
 import type { FoeKind } from '../../sim/player';
 import { powerSymbol } from '../powerIcons';
 import { POWERS, type PowerKind } from '../waves';
+import { newGuns } from './guns';
+import { partMaterial } from './parts';
+import { lootShape } from './props';
 
 /** The Orb's radius, and how far above its surface the cloth sits. */
 const R = 0.25;
@@ -693,12 +696,17 @@ export function makeLoot(kind: PowerKind): Gear {
     b.position.set(x, y, z);
     crate.add(b);
   };
-  part(dark, S, S, S * 0.8, 0, 0, 0);
-  for (const i of [-1, 0, 1]) {
+  const made = newGuns();
+  if (made) {
+    const box3 = new THREE.Mesh(lootShape(tint.getHex()), partMaterial());
+    box3.scale.set(S / 112, S / 112, (S * 0.84) / 100);
+    crate.add(box3);
+  } else part(dark, S, S, S * 0.8, 0, 0, 0);
+  for (const i of made ? [] : [-1, 0, 1]) {
     part(plank, S * 0.86, S * 0.25, S * 0.84, 0, i * S * 0.29, 0);
     part(plank, S * 1.03, S * 0.25, S * 0.62, 0, i * S * 0.29, 0);
   }
-  for (const x of [-1, 1]) for (const y of [-1, 1]) part(bright, S * 0.2, S * 0.2, S * 0.88, x * S * 0.43, y * S * 0.43, 0);
+  if (!made) for (const x of [-1, 1]) for (const y of [-1, 1]) part(bright, S * 0.2, S * 0.2, S * 0.88, x * S * 0.43, y * S * 0.43, 0);
   // (painted flat on the lid, between the corners: Erick didn't like an icon floating over it)
   const icon = new THREE.CanvasTexture(powerSymbol(kind));
   icon.anisotropy = 4;

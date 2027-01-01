@@ -15,6 +15,8 @@ import { Vec3, randRange } from '../../sim/vec';
 import { createDkoObject3D } from '../engine/dko';
 import { FX_RENDER_ORDER } from '../fx/effects';
 import { getModel, getTexture, MODEL_COCKTAIL_MOLOTOV, MODEL_GRENADE, MODEL_LIFE_PACK, MODEL_ROCKET, TEXTURES } from '../assets';
+import { makeGun, newGuns } from './guns';
+import { makeProp, PROP_SCALE, type PropName } from './props';
 
 /** The last seconds of an item on the floor, when it blinks. */
 const ITEM_BLINK_SECONDS = 5;
@@ -55,6 +57,15 @@ function additive(tex: THREE.Texture, color = 0xffffff, depthTest = true): THREE
 }
 
 let shadowMat: THREE.MeshBasicMaterial | null = null;
+
+/** The ones made in code (props.ts). */
+const PROPS: Partial<Record<number, PropName>> = {
+  [PROJECTILE_ROCKET]: 'rocket',
+  [PROJECTILE_GRENADE]: 'grenade',
+  [PROJECTILE_DROPED_GRENADE]: 'grenade',
+  [PROJECTILE_COCKTAIL_MOLOTOV]: 'molotov',
+  [PROJECTILE_LIFE_PACK]: 'life',
+};
 
 class ProjectileVisual {
   readonly root = new THREE.Group();
@@ -124,8 +135,19 @@ class ProjectileVisual {
         break;
     }
     if (modelPath) {
-      this.model = createDkoObject3D(getModel(modelPath), 0);
-      if (this.type === PROJECTILE_LIFE_PACK || this.type === PROJECTILE_DROPED_WEAPON || this.type === PROJECTILE_DROPED_GRENADE) {
+      const onFloor = this.type === PROJECTILE_LIFE_PACK || this.type === PROJECTILE_DROPED_WEAPON || this.type === PROJECTILE_DROPED_GRENADE;
+      const prop = PROPS[this.type];
+      const made = !newGuns() ? null : prop ? makeProp(prop, onFloor) : makeGun(p.weaponID, onFloor);
+      this.model = made ?? createDkoObject3D(getModel(modelPath), 0);
+      if (made && prop) scale = PROP_SCALE[prop] ?? scale;
+      else if (made) {
+        // (a weapon on the floor turns around its own middle, over its shadow: in hand it is beside the Orb. And a third
+        // bigger than in hand: the original's had its straps around it, and was seen from further)
+        new THREE.Box3().setFromObject(made).getCenter(made.position).setZ(0).negate();
+        scale *= 1.35;
+      }
+      if (made && onFloor) made.renderOrder = ITEM_RENDER_ORDER;
+      else if (onFloor) {
         // (each object has its own materials: createDkoObject3D)
         this.model.traverse((o) => {
           if (!(o instanceof THREE.Mesh)) return;

@@ -2,6 +2,8 @@
 // code like the Horde's drone, placed and moved by src/client/render/hordeArmsRenderer.ts from src/client/hordeArms.ts.
 // tools/debug/cardpropshots.mjs shows them in a match.
 import * as THREE from 'three';
+import { newGuns } from './guns';
+import { makeProp, turretParts } from './props';
 
 const GOLD = 0xffc23a;
 const ABOVE_FLOOR = 12;
@@ -14,25 +16,14 @@ const flat = (mesh: THREE.Mesh, z: number) => {
   return mesh;
 };
 
-/** The turret: a dark three-legged base, a steel post, a gold head with two barrels and a cyan eye, turning to its target. */
-export function makeTurret() {
-  const root = new THREE.Group();
-  root.add(flat(new THREE.Mesh(new THREE.CircleGeometry(0.2, 24), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.3, depthWrite: false })), 0.005));
-  root.add(flat(new THREE.Mesh(new THREE.RingGeometry(0.33, 0.35, 48), glow(GOLD, 0.35)), 0.006));
-  for (let i = 0; i < 3; i++) {
-    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.035, 0.03), basic(0x23272f));
-    const a = (i / 3) * Math.PI * 2;
-    leg.position.set(Math.cos(a) * 0.09, Math.sin(a) * 0.09, 0.02);
-    leg.rotation.z = a;
-    root.add(leg);
-  }
+/** The turret as it was: flat colours. */
+function oldTurret(root: THREE.Group, head: THREE.Group): void {
   const base = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 0.05, 8).rotateX(Math.PI / 2), basic(0x2c313b));
   base.position.z = 0.04;
   root.add(base);
   const post = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 0.12, 12).rotateX(Math.PI / 2), basic(0x7d8794));
   post.position.z = 0.12;
   root.add(post);
-  const head = new THREE.Group();
   head.position.z = 0.2;
   const body = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.15, 0.08), basic(GOLD));
   head.add(body);
@@ -52,13 +43,32 @@ export function makeTurret() {
   const eye = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 8), basic(0x3ff0ff));
   eye.position.set(0.085, 0, 0.03);
   head.add(eye);
+}
+
+/** The turret: a dark three-legged base, a steel post, a gold head with two barrels and a cyan eye, turning to its target. */
+export function makeTurret() {
+  const root = new THREE.Group();
+  root.add(flat(new THREE.Mesh(new THREE.CircleGeometry(0.2, 24), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.3, depthWrite: false })), 0.005));
+  root.add(flat(new THREE.Mesh(new THREE.RingGeometry(0.33, 0.35, 48), glow(GOLD, 0.35)), 0.006));
+  const made = newGuns() ? turretParts() : null;
+  if (made) root.add(made.base);
+  for (let i = 0; i < 3 && !made; i++) {
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.035, 0.03), basic(0x23272f));
+    const a = (i / 3) * Math.PI * 2;
+    leg.position.set(Math.cos(a) * 0.09, Math.sin(a) * 0.09, 0.02);
+    leg.rotation.z = a;
+    root.add(leg);
+  }
+  const head = made?.head ?? new THREE.Group();
+  if (!made) oldTurret(root, head);
   const flash = new THREE.Mesh(new THREE.CircleGeometry(0.07, 12), glow(0xffd27a, 0.95));
-  flash.position.set(0.29, 0, 0);
+  flash.position.set(0.29, 0, made ? 0.16 : 0);
   flash.visible = false;
   head.add(flash);
   root.add(head);
   // (as big as an Orb: a little smaller read as a pickup)
-  for (const c of root.children) c.scale.setScalar(1.45), c.position.multiplyScalar(1.45);
+  for (const c of root.children) if (c !== made?.base && c !== made?.head) c.scale.setScalar(1.45), c.position.multiplyScalar(1.45);
+  if (made) flash.position.x = 0.41;
   const tracer = new THREE.Mesh(new THREE.PlaneGeometry(1, 0.025), glow(GOLD, 0.9));
   tracer.renderOrder = 21;
   tracer.visible = false;
@@ -88,24 +98,30 @@ export function makeTurret() {
 export function makeMine() {
   const root = new THREE.Group();
   root.add(flat(new THREE.Mesh(new THREE.CircleGeometry(0.14, 24), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.3, depthWrite: false })), 0.004));
+  const made = newGuns() ? makeProp('mine') : null;
+  if (made) {
+    made.scale.setScalar(0.005 / 1.3);
+    root.add(made);
+  }
   const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.125, 0.035, 24).rotateX(Math.PI / 2), basic(0x3a3f2a));
   disc.position.z = 0.02;
-  root.add(disc);
-  for (let i = 0; i < 10; i++) {
+  if (!made) root.add(disc);
+  for (let i = 0; i < 10 && !made; i++) {
     const seg = new THREE.Mesh(new THREE.RingGeometry(0.075, 0.105, 6, 1, (i / 10) * Math.PI * 2, Math.PI / 5), basic(i % 2 ? 0x15161a : 0xf2c21b, { side: THREE.DoubleSide }));
     seg.position.z = 0.039;
     root.add(seg);
   }
   const cap = new THREE.Mesh(new THREE.CircleGeometry(0.07, 20), basic(0x2a2d22));
   cap.position.z = 0.04;
-  root.add(cap);
+  if (!made) root.add(cap);
   const light = new THREE.Mesh(new THREE.SphereGeometry(0.03, 12, 8), basic(0xff2a2a));
-  light.position.z = 0.045;
+  light.position.z = made ? 0.07 : 0.045;
   root.add(light);
-  const halo = new THREE.Mesh(new THREE.CircleGeometry(0.09, 16), glow(0xff3030, 0.6));
-  halo.position.z = 0.05;
+  // (around the lamp, on the lid: higher it was a disc floating over the mine)
+  const halo = new THREE.Mesh(new THREE.CircleGeometry(made ? 0.056 : 0.09, 20), glow(0xff3030, 0.6));
+  halo.position.z = made ? 0.0745 : 0.05;
   root.add(halo);
-  for (const c of root.children) c.scale.setScalar(1.3), c.position.multiplyScalar(1.3);
+  for (const c of root.children) c.scale.multiplyScalar(1.3), c.position.multiplyScalar(1.3);
   const ring = flat(new THREE.Mesh(new THREE.RingGeometry(0.93, 1, 48), glow(0xff3a3a, 0.4)), 0.006);
   root.add(ring);
   return {

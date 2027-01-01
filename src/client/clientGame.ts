@@ -94,6 +94,8 @@ import { MapRenderer } from './render/mapRender';
 import { BaboVisual } from './render/baboRenderer';
 import { FlagRenderer } from './render/flagRenderer';
 import { ProjectileRenderer } from './render/projectileRenderer';
+import { gunPort, newGuns } from './render/guns';
+import { makeProp } from './render/props';
 import { gameSounds } from './sounds';
 import { barShare, dangerOf } from './danger';
 import { desktop } from './desktop';
@@ -284,7 +286,7 @@ export class ClientGame {
     this.effects = new Effects(this.scene, { showCasing: true, showGroundMark: true });
     // DKO roots use a fixed model matrix: wrap them so the effects can place/scale the clones.
     const wrap = (o: THREE.Object3D) => new THREE.Group().add(o);
-    this.effects.setDouilleModel(0, wrap(createDkoObject3D(getModel(MODEL_DOUILLE), 0)));
+    this.effects.setDouilleModel(0, newGuns() ? makeProp('casing') : wrap(createDkoObject3D(getModel(MODEL_DOUILLE), 0)));
     this.effects.setDouilleModel(1, wrap(createDkoObject3D(getModel(MODEL_GIB), 0)));
     this.projectileRenderer = new ProjectileRenderer(this.scene);
     this.flagRenderer = new FlagRenderer(this.scene);
@@ -2557,7 +2559,8 @@ export class ClientGame {
     const d = ejects[nuzzleID] ?? ejects[0];
     if (!d) return null;
     const angle = p.currentCF.angle;
-    const pos = rotateAboutAxis(Vec3.from(d.position).mul(WEAPON_MODEL_SCALE), angle, Z_AXIS).add(p.currentCF.position).sub(new Vec3(0, 0, 0.25));
+    const port = newGuns() ? gunPort(weaponID, nuzzleID) : undefined;
+    const pos = rotateAboutAxis(Vec3.from(port ?? d.position).mul(WEAPON_MODEL_SCALE), angle, Z_AXIS).add(p.currentCF.position).sub(new Vec3(0, 0, 0.25));
     const up = new Vec3(d.matrix[6], d.matrix[7], d.matrix[8]);
     const right = new Vec3(d.matrix[0], d.matrix[1], d.matrix[2]);
     return { pos, dir: rotateAboutAxis(up, angle, Z_AXIS), right: rotateAboutAxis(right, angle, Z_AXIS) };

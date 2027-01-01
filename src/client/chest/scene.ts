@@ -16,7 +16,9 @@ import { Effects, NuzzleFlashFx, WEAPON_DUAL_MACHINE_GUN, WEAPON_SNIPER } from '
 import { DKP_ONE, DKP_ONE_MINUS_SRC_ALPHA, DKP_SRC_ALPHA } from '../fx/particles';
 import { createGluSphere, loadSkinBase, recolorSkinHD } from '../render/baboRenderer';
 import { finishMaterial, setFinish } from '../render/finish';
+import { gunPort, gunReach, makeGun, newGuns } from '../render/guns';
 import { neonFloorLight, neonHalo, setNeonTime } from '../render/neon';
+import { makeProp } from '../render/props';
 import { CHEST, Chest, beamTexture, coreTexture, cutBox, glowTexture, rayTexture, roomLight, waveTexture, type Piece } from './model';
 import { ChestSounds } from './sound';
 
@@ -334,19 +336,23 @@ export class Opening {
       loadDko('main/models/Douille.DKO'),
     ]);
     const o = new Opening(canvas, shadow, floor, wall, number);
-    const model = createDkoObject3D(smg, 0);
+    const made = newGuns() ? makeGun(GUN) : null;
+    const model = made ?? createDkoObject3D(smg, 0);
     model.updateMatrixWorld(true);
-    model.traverse((m) => {
-      if (m instanceof THREE.Mesh) m.geometry = toCreasedNormals(m.geometry, 0.9);
-    });
+    if (!made) {
+      model.traverse((m) => {
+        if (m instanceof THREE.Mesh) m.geometry = toCreasedNormals(m.geometry, 0.9);
+      });
+    }
     o.hold.scale.setScalar(0.005);
     o.hold.add(model);
     const brass = createDkoObject3D(shell, 0);
     brass.traverse((m) => {
       if (m instanceof THREE.Mesh) m.material = new THREE.MeshStandardMaterial({ color: 0xd9992e, metalness: 0.9, roughness: 0.35 });
     });
-    o.fx.setDouilleModel(0, new THREE.Group().add(brass));
-    o.flashes = weaponDummies[GUN].flashes.map((f) => o.fx.createNuzzleFlash(new Vec3(...f.position)));
+    o.fx.setDouilleModel(0, made ? makeProp('casing') : new THREE.Group().add(brass));
+    const reach = made ? gunReach(GUN) : [0, 0, 0];
+    o.flashes = weaponDummies[GUN].flashes.map((f) => o.fx.createNuzzleFlash(new Vec3(f.position[0] + reach[0], f.position[1] + reach[1], f.position[2] + reach[2])));
     for (const f of o.flashes) o.hold.add(f.object);
     await o.me.wear(me);
     return o;
@@ -568,7 +574,7 @@ export class Opening {
     const { at, dir } = this.muzzle();
     const e = weaponDummies[GUN].ejects[this.barrel] ?? weaponDummies[GUN].ejects[0];
     const me = this.me.root.position;
-    const bp = rotateAboutAxis(new Vec3(...e.position).mul(0.005), this.aim, UP);
+    const bp = rotateAboutAxis(Vec3.from((newGuns() && gunPort(GUN, this.barrel)) || e.position).mul(0.005), this.aim, UP);
     const brass = {
       pos: new Vec3(bp.x + me.x, bp.y + me.y, bp.z),
       dir: rotateAboutAxis(new Vec3(e.matrix[6], e.matrix[7], e.matrix[8]), this.aim, UP),

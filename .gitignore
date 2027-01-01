@@ -11,3 +11,4 @@ steam-build/
 .env.local
 dist-itch/
 release-itch/
+__pycache__/

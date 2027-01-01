@@ -2,12 +2,13 @@
 // rendered once in a throwaway WebGL context), the grenade and molotov icons of the original HUD,
 // and the players' orbs (their recoloured skin, drawn by the start screen's OrbStudio).
 import * as THREE from 'three';
-import { PRIMARY_WEAPONS, WEAPON_KNIVES, WEAPON_NUCLEAR, WEAPON_SHIELD } from '../../sim/constants';
+import { PRIMARY_WEAPONS, WEAPON_COCKTAIL_MOLOTOV, WEAPON_GRENADE, WEAPON_KNIVES, WEAPON_NUCLEAR, WEAPON_SHIELD } from '../../sim/constants';
 import { weaponDefs } from '../../sim/gameVar';
 import type { SkinInfo } from '../../sim/player';
 import { getModel } from '../assets';
 import { createDkoObject3D, disposeDkoObject3D } from '../engine/dko';
 import { makeGun, newGuns } from '../render/guns';
+import { makeProp } from '../render/props';
 import { loadTextureAsync, topDownPixels } from '../engine/textures';
 import { isTextureReady } from '../ui/draw2d';
 
@@ -55,12 +56,14 @@ function renderWeapons(): Promise<Map<number, string>> {
     const camera = new THREE.PerspectiveCamera(18, W / H, 0.01, 1000);
     camera.up.set(0, 0, 1);
 
-    for (const id of [...PRIMARY_WEAPONS, WEAPON_NUCLEAR]) {
+    for (const id of [...PRIMARY_WEAPONS, WEAPON_NUCLEAR, ...(newGuns() ? [WEAPON_GRENADE, WEAPON_COCKTAIL_MOLOTOV] : [])]) {
       const def = weaponDefs[id];
       if (!def) continue;
-      const gun = newGuns() ? makeGun(id) : null;
+      const gun = !newGuns() ? null : id === WEAPON_GRENADE ? makeProp('grenade') : id === WEAPON_COCKTAIL_MOLOTOV ? makeProp('molotov') : id === WEAPON_NUCLEAR ? makeProp('nuke') : makeGun(id);
       const obj = gun ?? createDkoObject3D(getModel(def.model), 0);
       const group = new THREE.Group().add(obj);
+      // (the bottle leaning, like one in a hand: upright it was a thin strip in the HUD's square)
+      if (gun && id === WEAPON_COCKTAIL_MOLOTOV) group.rotation.x = -0.75;
       scene.add(group);
       group.updateMatrixWorld(true);
       await texturesReady(group);
@@ -198,6 +201,10 @@ export class HudArt {
   /** Renders the weapons and loads the icons. */
   async load(): Promise<void> {
     [this.weapons, this.icons] = await Promise.all([renderWeapons(), loadIcons()]);
+    for (const [id, key] of [[WEAPON_GRENADE, 'grenade'], [WEAPON_COCKTAIL_MOLOTOV, 'molotov']] as const) {
+      const url = this.weapons.get(id);
+      if (url) this.icons.set(key, url);
+    }
   }
 
   weapon(id: number): string | undefined {

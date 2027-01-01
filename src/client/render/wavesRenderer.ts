@@ -4,6 +4,9 @@
 import * as THREE from 'three';
 import { type Crate, type CrateTier } from '../../sim/crate';
 import { FX_RENDER_ORDER } from '../fx/effects';
+import { newGuns } from './guns';
+import { ownMaterial, partMaterial } from './parts';
+import { crateShape, splinterShapes } from './props';
 import { powerIcon } from '../powerIcons';
 import { POWERS, type PowerKind } from '../waves';
 
@@ -207,7 +210,8 @@ const LOAD = { width: 1.1, height: 0.13, above: 0.72 };
 
 interface CrateView {
   mesh: THREE.Mesh;
-  material: THREE.MeshBasicMaterial;
+  material: THREE.MeshBasicMaterial | THREE.MeshMatcapMaterial;
+  tier: CrateTier;
   shake: number;
   /** The tech crate's load bar (its back and its fill). */
   load?: { back: THREE.Mesh; fill: THREE.Mesh };
@@ -570,13 +574,15 @@ export class WavesRenderer {
   crateHit(crateID: number, x: number, y: number, broken: boolean): void {
     const view = this.crates.get(crateID);
     if (view) view.shake = 0.18;
-    if (broken) this.crateBurst(x, y);
+    if (broken) this.crateBurst(x, y, view?.tier);
   }
 
   /** A crate's splinters flying apart. */
-  crateBurst(x: number, y: number): void {
+  crateBurst(x: number, y: number, tier: CrateTier = 0): void {
+    const pieces = newGuns() ? splinterShapes(tier) : null;
     for (let i = 0; i < 14; i++) {
-      const mesh = new THREE.Mesh(this.splinterGeometry, this.splinterMaterial);
+      const mesh = pieces ? new THREE.Mesh(pieces[[0, 0, 1, 0, 2][i % 5]], partMaterial()) : new THREE.Mesh(this.splinterGeometry, this.splinterMaterial);
+      if (pieces) mesh.scale.setScalar(0.005);
       mesh.position.set(x + (Math.random() - 0.5) * 0.4, y + (Math.random() - 0.5) * 0.4, 0.1 + Math.random() * 0.4);
       const a = Math.random() * Math.PI * 2;
       const s = 1.5 + Math.random() * 2.5;
@@ -593,7 +599,7 @@ export class WavesRenderer {
   /** The tech crate (POD): bigger, its glow beating faster as it loads, the load's bar over its life's. */
   private renderLoad(crate: Crate, view: CrateView, time: number): void {
     view.mesh.rotation.z = 0;
-    view.mesh.scale.setScalar(1.25);
+    view.mesh.scale.setScalar(newGuns() ? 1.25 * 0.005 : 1.25);
     if (view.glow) view.glow.scale.setScalar(1.2 + 0.6 * crate.charge + 0.12 * Math.sin(time * (3 + 9 * crate.charge)));
     if (!view.load) {
       const back = new THREE.Mesh(this.barGeometry, this.barBack);
@@ -622,8 +628,10 @@ export class WavesRenderer {
       seen.add(crate.id);
       let view = this.crates.get(crate.id);
       if (!view) {
-        const material = new THREE.MeshBasicMaterial({ map: this.crateTextures[crate.tier] });
-        const mesh = new THREE.Mesh(this.crateGeometry, material);
+        const made = newGuns();
+        const material = made ? ownMaterial() : new THREE.MeshBasicMaterial({ map: this.crateTextures[crate.tier] });
+        const mesh = new THREE.Mesh(made ? crateShape(crate.tier) : this.crateGeometry, material);
+        mesh.scale.setScalar(made ? 0.005 : 1);
         mesh.rotation.z = (crate.id * 0.7) % (Math.PI / 2);
         this.root.add(mesh);
         // The better ones: a glow on the floor in their colour
@@ -635,7 +643,7 @@ export class WavesRenderer {
           glow.renderOrder = ABOVE_FLOOR;
           this.root.add(glow);
         }
-        view = { mesh, material, shake: 0, glow, bar: null };
+        view = { mesh, material, tier: crate.tier, shake: 0, glow, bar: null };
         this.crates.set(crate.id, view);
       }
       view.shake = Math.max(0, view.shake - dt);
