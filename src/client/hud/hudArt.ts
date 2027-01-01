@@ -7,6 +7,7 @@ import { weaponDefs } from '../../sim/gameVar';
 import type { SkinInfo } from '../../sim/player';
 import { getModel } from '../assets';
 import { createDkoObject3D, disposeDkoObject3D } from '../engine/dko';
+import { makeGun, newGuns } from '../render/guns';
 import { loadTextureAsync, topDownPixels } from '../engine/textures';
 import { isTextureReady } from '../ui/draw2d';
 
@@ -57,7 +58,8 @@ function renderWeapons(): Promise<Map<number, string>> {
     for (const id of [...PRIMARY_WEAPONS, WEAPON_NUCLEAR]) {
       const def = weaponDefs[id];
       if (!def) continue;
-      const obj = createDkoObject3D(getModel(def.model), 0);
+      const gun = newGuns() ? makeGun(id) : null;
+      const obj = gun ?? createDkoObject3D(getModel(def.model), 0);
       const group = new THREE.Group().add(obj);
       scene.add(group);
       group.updateMatrixWorld(true);
@@ -93,7 +95,7 @@ function renderWeapons(): Promise<Map<number, string>> {
       const url = croppedPng(renderer.domElement);
       if (url) out.set(id, url);
       scene.remove(group);
-      disposeDkoObject3D(obj);
+      if (!gun) disposeDkoObject3D(obj);
     }
     renderer.dispose();
     renderer.forceContextLoss();

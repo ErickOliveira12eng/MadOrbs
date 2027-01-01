@@ -16,6 +16,7 @@ import { weaponDefs } from '../sim/gameVar';
 import { WEAPON_SMG } from '../sim/constants';
 import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { createDkoObject3D, loadDko } from '../client/engine/dko';
+import { makeGun, newGuns } from '../client/render/guns';
 
 const SIZE = 1024;
 const MAX_TEXTURES = 80;
@@ -241,11 +242,12 @@ export class OrbStudio {
       void loadDko(def.model)
         .then((model) => {
           const holder = new THREE.Group();
-          const obj = createDkoObject3D(model, 0);
+          const gun = newGuns() ? makeGun(id) : null;
+          const obj = gun ?? createDkoObject3D(model, 0);
           obj.updateMatrixWorld(true);
           // (seen this big, the models' flat faces showed: a smooth shading over the soft edges, the hard ones kept)
           obj.traverse((o) => {
-            if (o instanceof THREE.Mesh) o.geometry = toCreasedNormals(withoutStrap(o.geometry, o.matrixWorld), WEAPON_CREASE);
+            if (o instanceof THREE.Mesh && !gun) o.geometry = toCreasedNormals(withoutStrap(o.geometry, o.matrixWorld), WEAPON_CREASE);
           });
           holder.add(obj);
           holder.scale.setScalar(0.005);

@@ -6,6 +6,7 @@ import type { FoeKind, Player, SkinInfo } from '../../sim/player';
 import { Vec3 } from '../../sim/vec';
 import { weaponDummies } from '../../sim/weaponDummies';
 import { createDkoObject3D, setDkoFrame } from '../engine/dko';
+import { isGun, makeGun, newGuns } from './guns';
 import { loadTextureAsync } from '../engine/textures';
 import { recolorMix, upscaleSkinMix, type SkinMix, type SkinPixels } from './skinUpscale';
 import { makeCrown } from './crown';
@@ -338,7 +339,7 @@ class WeaponVisual {
         this.group.add(this.nukeGlow);
       }
     } else {
-      this.model = createDkoObject3D(model, 0);
+      this.model = (newGuns() && makeGun(weaponID)) || createDkoObject3D(model, 0);
       this.group.add(this.model);
       const dummies = weaponDummies[weaponID]?.flashes ?? [];
       for (const d of dummies) {
@@ -374,7 +375,7 @@ class WeaponVisual {
   dispose(): void {
     this.group.removeFromParent();
     this.group.traverse((o) => {
-      if (!(o instanceof THREE.Mesh)) return;
+      if (!(o instanceof THREE.Mesh) || isGun(o)) return;
       if (!sharedGeoms.has(o.geometry)) o.geometry.dispose();
       (o.material as THREE.Material).dispose();
     });
