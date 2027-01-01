@@ -51,6 +51,7 @@ import {
 } from '../sim/constants';
 import { BOSS, BOT_SPEED, HEALTH_PACKS, loadProgress, nextLevel, saveWin, starsFor, type CampaignLevel } from './campaign';
 import { bestKills, saveBestKills } from './records';
+import { chestIsOpen, type OpenChest } from './chest/band';
 import { loadAnnouncer, playAnnouncer } from './featSounds';
 import { applyFeatCounts, isAnnouncedToAll } from '../sim/feats';
 import type { GameEvent } from '../sim/events';
@@ -184,6 +185,8 @@ export interface ClientGameOptions {
   onWavesEnd?: (end: WavesEnd) => void;
   /** The waves: a checkpoint beaten, its build saved (the account's copy). */
   onWavesBuild?: (wave: number, build: CheckpointBuild) => void;
+  /** The end of a waves run: open the skins' chest (src/menu/chest.ts); resolves when its window closes. */
+  onChest?: OpenChest;
   /** The Vesuvius (offline, src/client/vesuviusRun.ts) on its map: the Forge's levels, the weapon to go in with. */
   vesuvius?: { levels: ForgeLevels; weapon: number; level: number };
   /** The end of a Vesuvius run: what the player chose (again, the Forge, or back to the menu). */
@@ -918,8 +921,9 @@ export class ClientGame {
     this.renderer.domElement.style.cursor = 'auto';
     // (the demo's last boss down: the demo's own summary, src/client/demo.ts)
     if (end.demo && !end.test) demoEvent('finish', 'end', end.wave);
-    if (end.demo) this.hud.showDemoEnd({ ...end, onAction: (action) => this.opts.onWavesAction?.(action) });
-    else this.hud.showWavesEnd({ ...end, skin: this.me.skin, guest: !this.opts.signedIn, onAction: (action) => this.opts.onWavesAction?.(action) });
+    const { onChest } = this.opts;
+    if (end.demo) this.hud.showDemoEnd({ ...end, onChest, onAction: (action) => this.opts.onWavesAction?.(action) });
+    else this.hud.showWavesEnd({ ...end, skin: this.me.skin, guest: !this.opts.signedIn, onChest, onAction: (action) => this.opts.onWavesAction?.(action) });
   }
 
   /** When our own Mission Failed feat was announced (the campaign's loss doesn't say it twice). */
@@ -1776,6 +1780,11 @@ export class ClientGame {
   private frame(now: number): void {
     if (!this.running) return;
     this.rafId = requestAnimationFrame((t) => this.frame(t));
+    // (the skins' chest being opened over the run's end: nothing of the game shows)
+    if (chestIsOpen()) {
+      this.lastTime = now;
+      return;
+    }
     // The graphics options (src/client/graphics.ts): a frame too soon for the cap is skipped whole (the clock carries
     // on to the next one); the resolution again when it changed
     const gfx = graphics();

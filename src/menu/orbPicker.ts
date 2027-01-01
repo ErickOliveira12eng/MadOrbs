@@ -1,11 +1,12 @@
-// The Collection (the Orb picker): the skins, each in its own colours until the player paints it, the finishes and the
-// crowns won in the waves, and a big Orb that rolls. A prize not won yet can be looked at on that Orb, with the wave that
-// gives it; what is worn stays as it was.
+// The Collection (the Orb picker): the skins, each in its own colours until the player paints it, the finishes (a chest's for
+// one Orb, the waves' for all of them) and the crowns, and a big Orb that rolls. A prize not won yet can be looked at on that
+// Orb, with the wave that gives it; what is worn stays as it was.
 import { DEMO, DEMO_LAST_WAVE } from '../client/demo';
 import { PRESETS, ownColors, randomColors, sameColors, usesColor, type SkinColors } from '../client/skins';
 import { skinKey } from '../client/render/baboRenderer';
 import { crownSway, frontFor, turning, type OrbStudio } from './orbStudio';
-import { SKIN_ORDER, availableCrowns, availableFinishes, availableSkins, chooseSkin, colorsOf, isTester, paintSkin, skinInfo, wornCrown, wornFinish, wornLook, wornType, type Settings } from './settings';
+import { SKIN_ORDER, availableCrowns, availableSkins, chooseFinish, chooseSkin, colorsOf, finishOf, finishOpen, isTester, paintSkin, skinInfo, wornCrown, wornFinish, wornLook, wornType, type Settings } from './settings';
+import { chestWon } from '../client/chest/rules';
 import { ORB_TYPES } from '../sim/orbTypes';
 import { CROWN_TIERS, CROWN_WAVES, type CrownTier } from '../sim/crowns';
 import { FINISHES, FINISH_WAVES, type Finish } from '../sim/finishes';
@@ -56,7 +57,7 @@ export class OrbPicker {
   ) {
     for (const skin of SKIN_ORDER) {
       const wave = skinWave(skin);
-      const b = this.button($('orbGrid'), 'option', `<canvas width="${THUMB}" height="${THUMB}"></canvas>${wave ? lockTag(wave) : ''}`, () => {
+      const b = this.button($('orbGrid'), 'option', `<canvas width="${THUMB}" height="${THUMB}"></canvas><span class="orb-mats"></span>${wave ? lockTag(wave) : ''}`, () => {
         if (b.classList.contains('locked')) this.look({ skin });
         else this.wear(skin);
       });
@@ -85,7 +86,7 @@ export class OrbPicker {
     for (const finish of ['none', ...FINISHES] as const) {
       const b = this.button($('orbFinishes'), 'radio', `<canvas width="${THUMB}" height="${THUMB}"></canvas><b>${t(FINISH_LABEL[finish])}</b>${finish === 'none' ? '' : lockTag(FINISH_WAVES[finish])}`, () => {
         if (finish !== 'none' && b.classList.contains('locked')) return this.look({ finish });
-        this.settings.finish = finish;
+        chooseFinish(this.settings, finish);
         this.changed();
       });
       if (finish !== 'none') b.title = finishName(finish);
@@ -195,10 +196,8 @@ export class OrbPicker {
     this.showTab(false);
     // What was won so far
     const skins = availableSkins();
-    const finishes = availableFinishes();
     const crowns = availableCrowns();
     for (const [skin, b] of this.skinButtons) b.classList.toggle('locked', !skins.includes(skin));
-    for (const [finish, b] of this.finishButtons) b.classList.toggle('locked', finish !== 'none' && !finishes.includes(finish));
     for (const [crown, b] of this.crownButtons) b.classList.toggle('locked', crown !== 'none' && !crowns.includes(crown));
     $('orbCount').textContent = t('steam.collectionHint', { n: skins.length, m: SKIN_ORDER.length });
     this.look({});
@@ -223,7 +222,7 @@ export class OrbPicker {
 
   /** Paints the skin worn. A finish has tones of its own and would hide the paint: it comes off. */
   private paint(colors: SkinColors, byHand = false): void {
-    this.settings.finish = 'none';
+    chooseFinish(this.settings, 'none');
     paintSkin(this.settings, colors, byHand);
     this.changed();
   }
@@ -258,8 +257,11 @@ export class OrbPicker {
     for (const [skin, b] of this.skinButtons) {
       b.setAttribute('aria-selected', String(skin === s.skin));
       b.classList.toggle('peeked', skin === peek.skin);
+      // (a dot for each finish its chests gave it)
+      b.querySelector('.orb-mats')!.innerHTML = FINISHES.filter((f) => chestWon(f, skin)).map((f) => `<i class="${f}"></i>`).join('');
     }
     for (const [f, b] of this.finishButtons) {
+      b.classList.toggle('locked', f !== 'none' && !finishOpen(f, s.skin));
       b.setAttribute('aria-checked', String(f === finish));
       b.classList.toggle('peeked', f === peek.finish);
     }
@@ -276,7 +278,8 @@ export class OrbPicker {
     const won = $('orbWon');
     won.classList.toggle('locked', !!locked);
     const from = skinWave(s.skin);
-    won.innerHTML = locked ? icon('lock', 14) + (fullOnly(locked) ? `${t('demo.fullGame')} · ${t('workshop.atWave', { n: locked })}` : t('orb.reach', { n: locked })) : from && (loadWavesRecord()?.wave ?? 0) >= from ? t('orb.wonAt', { n: from }) : '';
+    const how = fullOnly(locked) ? `${t('demo.fullGame')} · ${t('workshop.atWave', { n: locked })}` : t('orb.reach', { n: locked });
+    won.innerHTML = locked ? icon('lock', 14) + (peek.finish ? `${t('orb.fromChest')}<br />${how}` : how) : from && (loadWavesRecord()?.wave ?? 0) >= from ? t('orb.wonAt', { n: from }) : '';
 
     // The colours the skin's drawing has, numbered as they show
     let n = 0;
@@ -301,7 +304,7 @@ export class OrbPicker {
     for (const [f, b] of this.finishButtons) show(b, { ...look, finish: f === 'none' ? undefined : f });
     for (const [skin, b] of this.skinButtons) {
       const [red, green, blue] = colorsOf(s, skin);
-      show(b, skinInfo({ skin, red, green, blue }));
+      show(b, skinInfo({ skin, red, green, blue }, finishOf(s, skin)));
     }
   }
 

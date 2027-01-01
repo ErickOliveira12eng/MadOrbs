@@ -2,7 +2,8 @@
 // arrow keys and a controller's d-pad or left stick move the focus to the nearest button that way, on the start screen or
 // in the window open over it; A (or Enter, Space) presses it, B (or Esc) closes the window, Start plays. The focus ring
 // shows while moving this way (html.pad-nav, menu.css) and goes with the mouse. Only the menus: in a run the start screen
-// is hidden and nothing here acts.
+// is hidden and nothing here acts. A window that reads the controller itself (data-pad="own", the chest's opening while it
+// is being shot: src/client/chest/opening.ts) keeps everything but B.
 
 const FOCUSABLE = 'button, a[href], input:not([type="hidden"]), select, textarea, [tabindex]:not([tabindex="-1"])';
 
@@ -28,6 +29,9 @@ const visible = (el: HTMLElement) => {
   return st.visibility !== 'hidden' && st.display !== 'none';
 };
 
+/** Where a button is: the band it is in, for one alone in a wide band (data-pad-box, the chest's over PLAY). */
+const place = (el: HTMLElement) => (el.closest('[data-pad-box]') ?? el).getBoundingClientRect();
+
 type Dir = 'up' | 'down' | 'left' | 'right';
 
 /** The focus to the nearest button in `dir` from the focused one (from the first one when none has it). */
@@ -43,14 +47,14 @@ function move(dir: Dir): void {
     (first && visible(first) ? first : all[0])?.focus();
     return;
   }
-  const a = cur.getBoundingClientRect();
+  const a = place(cur);
   const ax = a.left + a.width / 2;
   const ay = a.top + a.height / 2;
   let best: HTMLElement | null = null;
   let bestScore = Infinity;
   for (const el of all) {
     if (el === cur) continue;
-    const b = el.getBoundingClientRect();
+    const b = place(el);
     const bx = b.left + b.width / 2;
     const by = b.top + b.height / 2;
     // (along the way: past the focused one's edge; across: how far off the line, weighted)
@@ -108,6 +112,7 @@ export function startPadNav(play: () => void): void {
       held = {};
       return;
     }
+    const own = openModal()?.dataset.pad === 'own';
     const pad = pads[0];
     const down = (i: number) => !!pad.buttons[i]?.pressed;
     const [x = 0, y = 0] = pad.axes;
@@ -127,6 +132,11 @@ export function startPadNav(play: () => void): void {
       }
       const since = held[name];
       const dir = name in DIRS ? (name as Dir) : null;
+      if (own && name !== 'b') {
+        // (held down when the window gives the controller back: not a new press)
+        held[name] = now;
+        continue;
+      }
       if (since !== undefined) {
         // (a direction held repeats: after 0.35 s, every 0.12 s)
         if (dir && now - since >= REPEAT_AFTER) {

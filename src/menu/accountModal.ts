@@ -1,12 +1,14 @@
 // The account window: signed out, what an account gives and Google's button; signed in, the
 // name, the player ID, sign out and delete the account. The stats have their own window (statsModal.ts). For
 // everyone, the crosshair's look (src/client/crosshair.ts, the same choices as the Esc menu).
+import { clickAt } from '../client/chest/band';
 import { crosshairPicker, pickCrosshair } from '../client/crosshair';
 import { DEMO_BUILD, FULL_GAME_TEST_KEY } from '../client/demo';
 import { desktop } from '../client/desktop';
 import { t } from '../i18n';
 import { MAX_NAME_LENGTH, cleanName, isReservedName, limitNameInput } from '../net/protocol';
 import type { Account, SaveError } from './account';
+import { openTrialChest } from './chest';
 import type { OrbStudio } from './orbStudio';
 import { wornCrown, wornLook, type Settings } from './settings';
 
@@ -117,6 +119,7 @@ export class AccountModal {
         location.reload();
       });
     });
+    $('debugChest').addEventListener('click', (e) => void openTrialChest(this.settings, clickAt(e)));
     for (const [id, key] of [['debugZoomInput', DEBUG_ZOOM_KEY], ['debugUnlockInput', DEBUG_UNLOCK_KEY], ['debugMoveInput', DEBUG_CLASSIC_MOVE_KEY], ['debugNextInput', DEBUG_NEXT_SIM_KEY], ['debugSoundsInput', DEBUG_NEW_SOUNDS_KEY], ['debugCardsInput', DEBUG_NEW_CARDS_KEY]] as const) {
       const box = $<HTMLInputElement>(id);
       box.checked = flagOn(key);

@@ -20,6 +20,7 @@ import { BossMoves, type BossHost } from './wavesBoss';
 import { HORDE, energyToNext } from './horde';
 import { hordeIsBest, loadHorde, runEssence, saveHordeRun, type HordeProgress, type RunEssence } from './hordeProgress';
 import { EnergyRenderer, type FloorEnergy } from './render/energyRenderer';
+import { fillChest } from './chest/rules';
 import { HordeArms } from './hordeArms';
 import { ascensionWon, type Ascension } from './ascension';
 import { FOES, FOE_SKIN, FOE_TINT, WaveFoes, foePower, planFoes, rollFoe, rollLoot, rollThief, type FoePlan } from './wavesFoes';
@@ -178,6 +179,8 @@ export interface WavesEnd {
   /** The end of the Waves (FINAL): the Core fell (`won`), or the NUCLEAR ALERT ran out (`nuked`). */
   won?: boolean;
   nuked?: boolean;
+  /** The energy this run put in the skins' chest (src/client/chest/rules.ts); null: a run that doesn't count. */
+  chest?: number | null;
 }
 
 type TimedPower = 'speed' | 'rapid' | 'shield' | 'fury';
@@ -489,6 +492,8 @@ export class WavesRun {
   private waiting: { afterWave?: number; levelUp: number; crate: CrateCards }[] = [];
   private level = 1;
   private energy = 0;
+  /** The energy picked up for the skins' chest (src/client/chest/rules.ts). */
+  private chestEnergy = 0;
   private levelsOwed = 0;
   private offerLevel = 0;
 
@@ -2678,9 +2683,11 @@ export class WavesRun {
         }
       }
       near.value += value;
+      near.chest = (near.chest ?? 0) + value;
       return;
     }
-    this.energyFloor.push({ x: at.x, y: at.y, value, age: 0 });
+    // (the enemies' alone fills the chest: a crate's is a share of a level, 16,000 in an epic one on level 25)
+    this.energyFloor.push({ x: at.x, y: at.y, value, chest: value, age: 0 });
   }
 
   /**
@@ -2704,6 +2711,7 @@ export class WavesRun {
       const d = Math.hypot(dx, dy);
       if (d < F.take + me.radius) {
         this.ctx.onEnergy?.(e.value);
+        this.chestEnergy += e.chest ?? 0;
         this.gainEnergy(e.value);
         return false;
       }
@@ -3279,6 +3287,8 @@ export class WavesRun {
     const startTime = this.ctx.startWave === 1 ? 0 : (this.record?.splits[this.ctx.startWave] ?? 0);
     const playTime = time === null ? 0 : Math.max(0, time - startTime - WAVES.deathPenalty * this.deathsBefore);
     const splitsBefore = { ...(this.record?.splits ?? {}) };
+    const chest = this.counts ? Math.round(this.chestEnergy) : null;
+    if (chest) fillChest(chest);
     return {
       wave: reached,
       recordWave: wave,
@@ -3304,6 +3314,7 @@ export class WavesRun {
       nuked: this.nuked,
       allDeaths: this.ctx.me.deaths,
       power: wavesPower(this.ctx.levels, this.ctx.startWeapon).power,
+      chest,
     };
   }
 

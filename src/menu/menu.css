@@ -2492,6 +2492,34 @@ kbd.mouse .icon {
   height: 11px;
 }
 
+/* A dot for each finish its chests gave the Orb (src/client/chest/) */
+.orb-mats {
+  position: absolute;
+  left: 5px;
+  bottom: 5px;
+  display: flex;
+  gap: 3px;
+}
+
+.orb-mats i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1.5px rgba(6, 9, 26, 0.9);
+}
+
+.orb-mats .gold {
+  background: linear-gradient(135deg, #fff0a8, #e39a12 60%, #8a5400);
+}
+
+.orb-mats .chrome {
+  background: linear-gradient(135deg, #fff, #a9b8ce 55%, #4a5a74);
+}
+
+.orb-mats .neon {
+  background: linear-gradient(135deg, #27f0ff 35%, #ff4fd8 65%);
+}
+
 .orb-colors {
   display: flex;
   align-items: center;
@@ -9877,6 +9905,161 @@ html.intro-pending .modal.intro-screen.noting { opacity: 1; transition: none; }
 .sm-wish:active { transform: translateY(1px); }
 .sm-wish .icon { width: 20px; height: 20px; }
 html.itch .sm-wish { display: none !important; }
+
+/* The skins' chest (src/client/chest/band.ts; Erick, 01/01/2027): a band over PLAY, and in a run's end panel, where the
+   energy the run put in it is the brighter part of its bar (that panel's buttons: hud.css) */
+.bm { display: grid; align-items: center; column-gap: 14px; box-sizing: border-box; color: #eef0ff; font-family: var(--font-ui); text-align: left; }
+.bm-chest { display: block; pointer-events: none; filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.45)); }
+.bm-mid { display: grid; gap: 8px; min-width: 0; }
+.bm-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.bm-top b { font: 400 20px/1 var(--font-display); letter-spacing: 0.3px; }
+.bm-top b em { margin-left: 8px; padding: 1px 8px 2px; border-radius: 99px; background: #35d9ff; color: #00222e; font: 900 14px/1.2 var(--font-ui); letter-spacing: 0; }
+.bm-n { font: 800 14px/1 var(--font-ui); color: #c9d2f5; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bm-n em { font-style: normal; color: #6fe9ff; }
+/* (the energy's crystal, as it lies on the floor) */
+.bm-n::before, .bm-plus::before { content: ''; display: inline-block; width: 0.58em; height: 0.86em; margin-right: 0.36em; background: linear-gradient(115deg, #d6fbff 0 46%, #35d9ff 46% 72%, #1290bd 72%); clip-path: polygon(50% 0, 100% 42%, 50% 100%, 0 42%); vertical-align: -0.08em; }
+.bm.end .bm-n::before { content: none; }
+.bm-s { font: 700 13.5px/1.25 var(--font-ui); color: #c9d2f5; }
+.bm-bar { display: flex; height: 14px; box-sizing: border-box; border: 1.5px solid rgba(255, 255, 255, 0.16); border-radius: 8px; background: #0a0d2b; overflow: hidden; }
+.bm-bar i { background: linear-gradient(180deg, #8df1ff, #19bfe9); box-shadow: 0 0 12px rgba(53, 217, 255, 0.7); }
+.bm-open { border: 0; border-radius: 12px; background: linear-gradient(180deg, #7ff0ff, #18b6e2); box-shadow: 0 4px 0 #0a6f8f, 0 0 26px rgba(53, 217, 255, 0.55); color: #00222e; font: 400 21px/1 var(--font-display); letter-spacing: 0.6px; cursor: pointer; }
+.bm-open:hover { background: linear-gradient(180deg, #a6f6ff, #2cc6f0); }
+.bm-open:active { transform: translateY(2px); box-shadow: 0 2px 0 #0a6f8f, 0 0 26px rgba(53, 217, 255, 0.55); }
+
+.bm.band { grid-template-columns: 112px minmax(0, 1fr) auto; height: 78px; margin-bottom: 2px; padding: 0 16px 0 6px; border: 1px solid #2f3a78; border-radius: 18px; background: rgba(20, 25, 54, 0.92); }
+.bm.band .bm-chest { width: 176px; height: 105.6px; margin: -30px -32px -6px; }
+.bm.band .bm-open { height: 48px; padding: 0 24px; }
+.bm.band.full { border-color: #35d9ff; box-shadow: 0 0 0 1px rgba(53, 217, 255, 0.35), 0 0 30px rgba(53, 217, 255, 0.28); }
+.bm.full .bm-mid { gap: 5px; }
+html.look-light .bm.band { border-color: rgba(255, 255, 255, 0.1); border-radius: 8px; background: rgba(24, 23, 22, 0.93); }
+html.look-light .bm.band.full { border-color: #35d9ff; }
+.narrow .bm.band { grid-template-columns: 88px minmax(0, 1fr) auto; column-gap: 10px; height: 72px; padding-right: 12px; }
+.narrow .bm.band .bm-chest { width: 146px; height: 87.6px; margin: -22px -29px -4px; }
+.narrow .bm.band .bm-open { height: 46px; padding: 0 18px; font-size: 20px; }
+/* (the demo on a computer has the wishlist there too: the Orb and both a little smaller to make the room) */
+html.demo #start.steam:not(.narrow) .hero .orb-row .orb-stage { zoom: 0.8; }
+html.demo #start.steam:not(.narrow) .sm-demo-tag { margin: -14px 0 6px; }
+html.demo #start.steam:not(.narrow) .name-row { margin-top: -4px; }
+html.demo #start.steam:not(.narrow) .bm.band { height: 66px; margin-bottom: 0; }
+html.demo #start.steam:not(.narrow) .bm.band .bm-chest { width: 156px; height: 93.6px; margin: -30px -22px -6px; }
+html.demo #start.steam:not(.narrow) .bm.band .bm-open { height: 44px; }
+html.demo #start.steam:not(.narrow) .sm-wish { height: 46px; margin-bottom: 2px; }
+
+.bm.end { --font-ui: var(--h-ui); --font-display: var(--h-display); grid-template-columns: 124px minmax(0, 1fr) auto; margin-top: 14px; padding: 10px 16px 10px 8px; border: 1.5px solid rgba(53, 217, 255, 0.4); border-radius: 16px; background: linear-gradient(180deg, rgba(16, 40, 70, 0.92), rgba(12, 20, 46, 0.92)); }
+.bm.end .bm-chest { width: 192px; height: 115px; margin: -26px -34px -10px; }
+.bm.end .bm-top b { font-size: 21px; }
+.bm-plus { font: 400 21px/1 var(--font-display); color: #7ff0ff; text-shadow: 0 0 14px rgba(53, 217, 255, 0.6); }
+.bm.end .bm-s { font-size: 14px; }
+.bm.end .bm-bar { height: 16px; }
+.bm.end .bm-bar i { background: linear-gradient(180deg, #3d9fbd, #1b6f8d); box-shadow: none; }
+.bm.end .bm-bar i + i { background: linear-gradient(180deg, #c5f8ff, #29cdf5); box-shadow: 0 0 14px rgba(53, 217, 255, 0.9); }
+.bm.end.full { border-color: #35d9ff; box-shadow: 0 0 34px rgba(53, 217, 255, 0.3); }
+/* Everybody's Orb in the rankings (Erick, 01/01/2027; src/menu/rankingOrbs.ts). The start screen's column: the first three on
+   a podium, the others in taller rows, and on Steam the player's photo small by the name */
+.rm-pod { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.18fr) minmax(0, 1fr); align-items: end; gap: 6px; margin: 2px 0 2px; }
+.rm-pod.n2 { grid-template-columns: repeat(2, minmax(0, 130px)); justify-content: center; }
+.rm-pod.n1 { grid-template-columns: minmax(0, 140px); justify-content: center; }
+.rm-pod > div { --pc: 190, 202, 235; position: relative; display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 0 2px 7px; border-radius: 14px; background: linear-gradient(180deg, transparent 24%, rgba(var(--pc), 0.16)); }
+.rm-pod > .p1 { --pc: 255, 206, 58; }
+.rm-pod > .p3 { --pc: 224, 140, 80; }
+.rm-pod > .me { background: linear-gradient(180deg, transparent 24%, rgba(95, 226, 125, 0.2)); box-shadow: inset 0 -2px 0 rgba(95, 226, 125, 0.6); }
+/* (the picture has air around the Orb: taken back, a third row of the list fits under the podium in the full game) */
+.rm-pod .o { display: block; width: 74px; height: 74px; margin: -5px 0 -3px; border-radius: 50%; filter: drop-shadow(0 5px 7px rgba(0, 0, 0, 0.5)); }
+.rm-pod .p1 .o { width: 96px; height: 96px; margin: -8px 0 -4px; }
+.rm-pod i { position: absolute; left: 4px; top: 6px; z-index: 1; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; background: rgb(var(--pc)); color: #1d1400; font: 900 12.5px/1 var(--font-ui); }
+.rm-pod b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #fff; font: 800 13.5px/1.3 var(--font-ui); }
+.rm-pod .me b { color: #8af2a3; }
+.rm-pod span { color: rgb(var(--pc)); font: 400 19px/1.1 var(--font-display); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rm-pod span small { margin-left: 4px; color: #a9b2da; font: 800 11.5px/1 var(--font-ui); }
+.unit { text-transform: lowercase; }
+:lang(de) .unit { text-transform: none; }
+/* (drawn by the OrbStudio: the colours' ball behind it goes; Steam's photo where the Orb isn't known) */
+:is(.rm-pod, .rw-step, .rw-row, .rw-show) .o.ready { border-radius: 0; }
+:is(.rm-pod, .rw-step, .rw-row, .rw-show) .o.avatar { border-radius: 16%; object-fit: cover; scale: 0.82; }
+.av { width: 18px; height: 18px; margin: -3px 6px 0 0; border-radius: 4px; vertical-align: middle; object-fit: cover; }
+#start .lr-list > .lr-row.rm { height: 40px; min-height: 34px; grid-template-columns: 26px 38px minmax(0, 1fr) auto; gap: 7px; padding: 0 8px 0 2px; background: rgba(255, 255, 255, 0.04); }
+#start .lr-list > .lr-row.rm.two { grid-template-columns: 26px 38px minmax(0, 1fr) auto minmax(42px, auto); }
+#start .lr-row.rm .orb { width: 38px; height: 38px; }
+#start .lr-row.rm .orb.avatar { scale: 0.82; }
+.lr-row.rm .who { font-size: 14.5px; }
+.lr-row.rm .val { font-size: 15px; font-variant-numeric: tabular-nums; }
+#start .lr-list > .lr-row.rm.me { background: rgba(95, 226, 125, 0.14); }
+
+/* The ranking's window: the podium, the rows and the Orb touched, turning beside them (rankingModal.ts orbBody) */
+.rw-pod { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1fr); align-items: end; gap: 12px; padding: 2px; }
+.rw-pod.n2 { grid-template-columns: repeat(2, minmax(0, 280px)); justify-content: center; }
+.rw-pod.n1 { grid-template-columns: minmax(0, 300px); justify-content: center; }
+.rw-step { --pc: 190, 202, 235; position: relative; display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 4px 10px 10px; border: 1.5px solid rgba(var(--pc), 0.5); border-radius: 18px; background: radial-gradient(120% 60% at 50% 36%, rgba(var(--gl, var(--pc)), 0.34), transparent 70%), linear-gradient(180deg, rgba(var(--pc), 0.16), rgba(var(--pc), 0.04) 70%); color: var(--text); text-align: center; cursor: pointer; }
+.rw-step.p1 { --pc: 255, 206, 58; }
+.rw-step.p3 { --pc: 224, 140, 80; }
+.rw-step.neon { --gl: 0, 220, 255; }
+.rw-step.gold { --gl: 255, 190, 60; }
+.rw-step.chrome { --gl: 200, 215, 255; }
+.rw-step:hover, .rw-step.on { border-color: rgb(var(--pc)); }
+.rw-step i { position: absolute; left: 10px; top: 10px; z-index: 1; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; background: rgb(var(--pc)); color: #221800; font: 900 16px/1 var(--font-ui); }
+.rw-step .o { width: 130px; height: 130px; margin: -4px 0 -6px; border-radius: 50%; filter: drop-shadow(0 10px 12px rgba(0, 0, 0, 0.45)); }
+.rw-step.p1 .o { width: 156px; height: 156px; }
+.rw-step b { display: flex; align-items: center; justify-content: center; max-width: 100%; font: 900 18px/1.25 var(--font-ui); }
+.rw-step .av, .rw-row .av { flex: none; width: 20px; height: 20px; margin-top: 0; }
+:is(.rw-step, .rw-row) .n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:is(.rw-step, .rw-row) em { flex: none; margin-left: 8px; padding: 3px 8px; border-radius: 99px; background: rgba(95, 226, 125, 0.2); color: #8af2a3; font: 900 11.5px/1 var(--font-ui); }
+.rw-step.me { box-shadow: inset 0 0 0 1px rgba(95, 226, 125, 0.45), 0 0 22px rgba(95, 226, 125, 0.18); }
+.rw-n { color: rgb(var(--pc)); font: 400 32px/1.05 var(--font-display); font-variant-numeric: tabular-nums; }
+.rw-n small { margin-left: 6px; color: #a9b2da; font: 800 13px/1 var(--font-ui); }
+.rw-m { color: #c9d2f5; font: 700 13.5px/1.2 var(--font-ui); font-variant-numeric: tabular-nums; }
+.rw-m u { text-decoration: none; }
+.rw-low { display: grid; grid-template-columns: minmax(0, 1fr) 226px; align-items: start; gap: 14px; margin-top: 12px; }
+.rw-list { display: grid; gap: 4px; }
+.rw-row { display: grid; grid-template-columns: 34px 46px minmax(0, 1fr) 54px 62px 74px; align-items: center; gap: 8px; width: 100%; height: 50px; box-sizing: border-box; padding: 0 14px 0 6px; border: 0; border-radius: 12px; background: rgba(255, 255, 255, 0.045); color: var(--text); font: 800 15.5px/1 var(--font-ui); font-variant-numeric: tabular-nums; text-align: right; cursor: pointer; }
+.rw-list.c2 .rw-row { grid-template-columns: 34px 46px minmax(0, 1fr) 54px 70px; }
+.rw-list.c1 .rw-row { grid-template-columns: 34px 46px minmax(0, 1fr) 104px; }
+.rw-row .o { width: 46px; height: 46px; border-radius: 50%; }
+.rw-row b { display: flex; align-items: center; min-width: 0; font-weight: 900; text-align: left; }
+.rw-row b small { margin-left: 8px; color: #7f89ad; font: 800 12px/1 var(--font-ui); }
+.rw-row .pos { color: #a3acd0; text-align: center; }
+.rw-row .w { color: #ffd23f; font-size: 17px; }
+.rw-row .w small { color: #c9d2f5; font-size: 13px; }
+.rw-row:not(.head):hover { background: rgba(255, 255, 255, 0.08); }
+.rw-row.me { background: rgba(95, 226, 125, 0.14); box-shadow: inset 0 0 0 1px rgba(95, 226, 125, 0.45); }
+.rw-row.on { background: rgba(0, 220, 255, 0.12); box-shadow: inset 0 0 0 1.5px rgba(0, 220, 255, 0.55); }
+.rw-row.me.on { background: rgba(95, 226, 125, 0.2); box-shadow: inset 0 0 0 1.5px rgba(95, 226, 125, 0.8); }
+.rw-row.head { height: 24px; background: none; color: #8d97bf; font: 900 11px/1 var(--font-ui); letter-spacing: 0.05em; text-transform: uppercase; white-space: nowrap; cursor: default; }
+.rw-row.head .w { font-size: 11px; }
+/* (a long word, like the Ukrainian Power, goes past its column to the left) */
+.rw-row.head > * { justify-self: end; }
+.rw-row.head > :first-child { justify-self: center; }
+.rw-row.head > :nth-child(3) { justify-self: start; }
+.rw-show { position: sticky; top: 0; display: flex; flex-direction: column; align-items: center; padding: 12px 10px 14px; border: 1.5px solid rgba(var(--gl, 130, 150, 220), 0.5); border-radius: 18px; background: radial-gradient(90% 60% at 50% 45%, rgba(var(--gl, 130, 150, 220), 0.26), transparent 75%), #10153a; text-align: center; }
+.rw-show.neon { --gl: 0, 220, 255; }
+.rw-show.gold { --gl: 255, 190, 60; }
+.rw-show.chrome { --gl: 200, 215, 255; }
+.rw-show small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #c9d2f5; font: 800 14px/1.3 var(--font-ui); }
+.rw-show :is(canvas, .o) { width: 150px; height: 150px; margin: -4px 0 -2px; }
+.rw-show b { font: 400 23px/1.1 var(--font-display); }
+/* (low windows: the material's name in sight without scrolling) */
+@media (max-height: 760px) { .rw-show :is(canvas, .o) { width: 124px; height: 124px; } }
+.rw-show span { min-height: 18px; color: rgb(var(--gl, 130, 150, 220)); font: 900 14.5px/1.25 var(--font-ui); }
+@media (max-width: 600px) {
+  .rw-pod { gap: 6px; grid-template-columns: minmax(0, 1fr) minmax(0, 1.14fr) minmax(0, 1fr); }
+  .rw-step { padding: 2px 4px 9px; border-radius: 14px; }
+  .rw-step .o { width: min(98px, 100%); height: auto; aspect-ratio: 1; margin: 6px 0 -4px; }
+  .rw-step.p1 .o { width: min(118px, 100%); height: auto; }
+  .rw-step i { left: 6px; top: 6px; width: 26px; height: 26px; font-size: 14px; }
+  .rw-step b { font-size: 15px; }
+  .rw-step em { display: none; }
+  .rw-n { font-size: 27px; }
+  .rw-m { font-size: 13px; }
+  .rw-m u, .rw-row b small { display: none; }
+  .rw-low { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .rw-show { order: -1; z-index: 1; display: grid; grid-template-columns: 104px minmax(0, 1fr); grid-template-rows: 1fr auto 1fr; justify-items: start; column-gap: 12px; row-gap: 3px; padding: 6px 12px; text-align: left; }
+  .rw-show :is(canvas, .o) { grid-row: 1 / 4; grid-column: 1; width: 104px; height: 104px; margin: 0; }
+  .rw-show small { align-self: end; }
+  .rw-show span { align-self: start; }
+  .rw-row, .rw-list.c2 .rw-row { grid-template-columns: 26px 44px minmax(0, 1fr) 40px 54px; gap: 6px; padding: 0 10px 0 4px; }
+  /* (one number, at the right of its row: as wide as it is, the rest for the name) */
+  .rw-list.c1 .rw-row { grid-template-columns: 26px 44px minmax(0, 1fr) auto; }
+  .rw-row > :nth-child(6) { display: none; }
+}
 html.demo:not(.itch) #start .lobby-side > .demo-card { display: none; }
 html.demo:not(.itch).next-ui #start.steam:not(.narrow) .lobby-side { grid-row: 1 / 3; }
 /* (the Steam program's "Top N%" and the one to pass took the tenth row: Erick, 21/12/2026, ten showing) */

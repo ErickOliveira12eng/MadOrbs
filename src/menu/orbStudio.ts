@@ -348,4 +348,16 @@ export class OrbStudio {
     this.drawStill(canvas, tex, rotation, crown, CROWN_FRONT);
     return canvas.toDataURL('image/png');
   }
+
+  /** Somebody else's Orb (the rankings' rows): a picture whose skin isn't kept, a list has fifty of them. */
+  async portrait(info: SkinInfo, size: number, hd: boolean | number, crown: CrownTier | null = null): Promise<string> {
+    const key = `${skinKey(info)}|${hd}`;
+    const had = this.textures.has(key);
+    const src = await this.picture(info, size, undefined, hd, crown);
+    if (!had) {
+      this.textures.get(key)?.dispose();
+      this.textures.delete(key);
+    }
+    return src;
+  }
 }

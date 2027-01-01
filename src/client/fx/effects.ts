@@ -94,6 +94,8 @@ export interface EffectsOptions {
   showGroundMark?: boolean;
   /** gameVar.r_particleSort (default false) */
   particleSort?: boolean;
+  /** Plays their sounds instead of the game's audio (the chest's opening, which times and mixes its own: src/client/chest/sound.ts). */
+  sound?: ((sound: SoundHandle, position: Vec3, volume: number) => void) | null;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -578,6 +580,7 @@ export class Effects {
       showCasing: options.showCasing ?? true,
       showGroundMark: options.showGroundMark ?? true,
       particleSort: options.particleSort ?? false,
+      sound: options.sound ?? null,
     };
     this.group.name = 'effects';
     const T = this.textures;
@@ -693,6 +696,13 @@ export class Effects {
       particles: this.dkp.object,
       douilles: this.douilleGroup,
     };
+  }
+
+  /** One of their sounds, where it happens: in the game's audio, or by `options.sound`. */
+  private play3D(sound: SoundHandle, range: number, position: Vec3, volume: number, vary = 0): ReturnType<typeof audio.play3D> {
+    if (!this.options.sound) return audio.play3D(sound, range, position, volume, false, 'sfx', vary);
+    this.options.sound(sound, position, volume);
+    return null;
   }
 
   /** Creates a nuzzle flash to attach to a weapon model (see NuzzleFlashFx). */
@@ -859,7 +869,7 @@ export class Effects {
     d.dkpCreateParticle(p2, front.mul(4.0), [1, 1, 1, 0.75], [1, 1, 1, 0], 0.125, 0.25, 0.25, 0, 0, 90, this.tex_smoke1, DKP_SRC_ALPHA, DKP_ONE_MINUS_SRC_ALPHA, 0);
 
     // on ricoche! (not the cards' extra bullets: the shot they come with rings already; at most SOUND_GAP.impact)
-    if (!card && audio.ready('impact', SOUND_GAP.impact)) audio.play3D(this.sfx_ric[crand() % 5], 2, p2, 150, false, 'sfx', SOUND_VARY.impact);
+    if (!card && audio.ready('impact', SOUND_GAP.impact)) this.play3D(this.sfx_ric[crand() % 5], 2, p2, 150, SOUND_VARY.impact);
   }
 
   /**
@@ -896,7 +906,7 @@ export class Effects {
 
   spawnBlastLight(position: Vec3, radius: number): void {
     const size = radius * 3;
-    const h = audio.play3D(this.sfx_explosion[0], 10, position, 200);
+    const h = this.play3D(this.sfx_explosion[0], 10, position, 200);
     if (h) h.source.playbackRate.value = 1.25;
     const d = this.dkp;
     // A bright flash over the orb that blew up (the ring on the floor: WavesRenderer.blastRing)
@@ -922,7 +932,7 @@ export class Effects {
     size *= 3;
 
     // FSOUND_PlaySoundEx + MinMaxDistance(10, ...) + SetFrequency(5000 | 22050) (Explosion1.wav is 22050 Hz)
-    const h = audio.play3D(this.sfx_explosion[0], 10, position, 255);
+    const h = this.play3D(this.sfx_explosion[0], 10, position, 255);
     if (h) h.source.playbackRate.value = (trueSize >= 4.0 ? 5000 : 22050) / 22050;
 
     let duration = size * 0.5;
@@ -1243,7 +1253,7 @@ export class Effects {
       if (fxRayTest(this.map, p1, p2, normal)) {
         if (!d.soundPlayed) {
           if (d.type === DOUILLE_TYPE_DOUILLE) {
-            if (audio.ready('shell', SOUND_GAP.shell)) audio.play3D(this.sfx_douille[crand() % 3], 1, d.position, 255, false, 'sfx', SOUND_VARY.shell);
+            if (audio.ready('shell', SOUND_GAP.shell)) this.play3D(this.sfx_douille[crand() % 3], 1, d.position, 255, SOUND_VARY.shell);
           }
           else if (d.type === DOUILLE_TYPE_GIB) this.spawnBlood(d.position, 0.1);
           d.soundPlayed = true;

@@ -219,6 +219,8 @@
             </div>
             <!-- The Steam screen's run (src/menu/steamMenu.ts): the wave among the checkpoints, the weapon, Play -->
             <div id="smRun" class="sm-run">
+              <!-- The skins' chest, filling or full (src/client/chest/band.ts) -->
+              <div id="smChest" hidden></div>
               <div class="sm-run-box">
                 <span id="smWaveLabel" class="sm-run-label" data-i18n="workshop.startWave">Start on wave</span>
                 <div class="sm-wave-row">
@@ -610,6 +612,7 @@
           <label id="accountDebugCards" class="account-debug" hidden><input id="debugCardsInput" type="checkbox" /><span data-i18n="account.debugNewCards">The cards being tried: Turret, Mine Layer and Storm (the Waves, for testing)</span></label>
           <div id="accountDebugReset" class="account-debug-reset" hidden>
             <button type="button" class="btn-ghost danger" data-reset="waves"><span data-icon="rotate"></span><span data-i18n="account.resetWaves">Reset the Waves</span></button>
+            <button id="debugChest" type="button" class="btn-ghost"><span data-icon="package"></span><span data-i18n="chest.test">Trial chest (nothing is kept)</span></button>
           </div>
           <footer class="modal-foot account-foot">
             <button id="accountDelete" class="btn-ghost danger" type="button"><span data-icon="trash"></span><span id="accountDeleteText" data-i18n="account.delete">Delete account</span></button>
@@ -794,7 +797,7 @@
           <div class="orb-picker-extras">
             <h3 data-i18n="orb.finish">Finish</h3>
             <div id="orbFinishes" class="orb-crowns orb-finishes" role="radiogroup" data-i18n-attr="aria-label=orb.finish" aria-label="Finish"></div>
-            <p class="orb-crown-hint" data-i18n="orb.finishHint">Changes what the Orb is made of and keeps the drawing. Won in Survival on waves 100, 150 and 200.</p>
+            <p class="orb-crown-hint" data-i18n="orb.finishHint">Changes what the Orb is made of and keeps the drawing. From chests, for one Orb; on waves 100, 150 and 200, for all of them.</p>
             <div id="orbTypeBox" hidden>
               <h3 data-i18n="orb.typeTitle">Type (test)</h3>
               <div id="orbTypes" class="orb-types" role="radiogroup" data-i18n-attr="aria-label=orb.typeTitle" aria-label="Type (test)"></div>

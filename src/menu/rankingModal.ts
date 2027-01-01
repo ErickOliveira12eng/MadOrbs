@@ -3,17 +3,22 @@
 // window was too plain), the rest in rows with the name, the player ID (tag) and the numbers; the visitor's own row
 // stands out (and shows below the list when further down). From Supabase's leaderboard function
 // (supabase/migrations/..._waves_and_leaderboard.sql).
+// Since 01/01/2027 the Waves' window (the Steam screen's, the only one on the site) is made around everybody's Orb: big on the
+// podium, in each row, and the one touched turning beside the list, with its name and what it is made of (orbBody).
 import { DEMO, DEMO_LAST_WAVE } from '../client/demo';
-import { crownFor, isCrownTier } from '../sim/crowns';
+import { crownFor } from '../sim/crowns';
+import { isFinish, type Finish } from '../sim/finishes';
 import { CAMPAIGN, LEVELS_PER_CHAPTER } from '../client/campaign';
 import { modeShort } from '../client/modes';
 import { bigNum, num, t, type Key } from '../i18n';
 import type { Account, RankingMode, RankingRow } from './account';
 import { icon, type IconName } from './icons';
-import type { OrbStudio } from './orbStudio';
-import { skinInfo } from './settings';
+import { turning, type OrbStudio } from './orbStudio';
+import { asWorn, drawOrbPics, esc, lookOfRow, orbImg, orbKnown, photoImg } from './rankingOrbs';
+import { liveSkin, type Settings } from './settings';
 import { steamUi } from './steamMenu';
-import { desktop } from '../client/desktop';import { steamSession, steamToken } from '../client/steam';
+import { desktop } from '../client/desktop';
+import { steamSession, steamToken } from '../client/steam';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -22,10 +27,15 @@ const MODE_ICON: Record<RankingMode, IconName> = { dm: 'crosshair', tdm: 'team',
 
 /** The Vesuvius's ranking isn't in the database yet (supabase/migrations/20261031150000_vesuvius_ranking.sql): "soon". */
 export const notYet = (e: unknown) => /unknown mode/i.test(String(e));
-/** The podium's Orbs, drawn this big (px; the first bigger). */
+/** The podium's Orbs, drawn this big (px; the first bigger): the old start screen's window, and the Waves' (orbBody). */
 const PODIUM_ORB = [0, 104, 84, 84];
-
-export const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const BIG_PODIUM = [0, 156, 130, 130];
+/** The Orb touched, beside the list: how big it is shown (px; drawn at twice that) and how fast it turns. */
+const SHOWN_ORB = 150;
+const SHOWN_SPIN = 0.7;
+/** A row under the mouse shows its Orb once the pointer stays on it this long (ms): passing over the list draws nothing. */
+const HOVER_MS = 110;
+const FINISH_NAME: Record<Finish, Key> = { gold: 'orb.finishGold', chrome: 'orb.finishChrome', neon: 'orb.finishNeon' };
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s) % 60).padStart(2, '0')}`;
 const kd = (r: RankingRow) => num(r.stats.kills / Math.max(1, r.stats.deaths), 2);
 
@@ -72,46 +82,6 @@ export const COLUMNS: Record<RankingMode, { head: Key; cell: (r: RankingRow) => 
     { head: 'ranking.runs', cell: (r) => bigNum(r.stats.runs) },
   ],
 };
-
-/** A row's Orb in its colours (a small ball). */
-export const orbStyle = (r: RankingRow) => `background: radial-gradient(circle at 35% 30%, ${r.red}, ${r.green} 55%, ${r.blue})`;
-
-/** The rows' Orbs drawn for the rankings (this window's and the start screen's column), by skin, colours and size. */
-const orbPics = new Map<string, string>();
-
-/**
- * A row's Orb as its player chose it (Erick, 02/11/2026: the colours' gradient alone wasn't their Orb): its picture
- * once drawn (drawOrbPics), the gradient of its colours until then.
- */
-export function orbImg(r: RankingRow, size: number): string {
-  if (r.avatar) return `<img class="orb ready avatar" alt="" width="${size}" height="${size}" src="${esc(r.avatar)}" referrerpolicy="no-referrer" />`;
-  const key = [r.skin, r.red, r.green, r.blue, size].join('|');
-  const src = orbPics.get(key);
-  return src
-    ? `<img class="orb ready" alt="" width="${size}" height="${size}" src="${src}" />`
-    : `<img class="orb" alt="" width="${size}" height="${size}" style="${orbStyle(r)}" data-orbpic="${esc(key)}" />`;
-}
-
-/** Draws the Orbs orbImg left waiting in `root`, one at a time by the OrbStudio, each kept for the next list. */
-export async function drawOrbPics(root: HTMLElement, studio: OrbStudio): Promise<void> {
-  for (const img of root.querySelectorAll<HTMLImageElement>('img[data-orbpic]')) {
-    const key = img.dataset.orbpic!;
-    let src = orbPics.get(key);
-    if (!src) {
-      const [skin, red, green, blue, size] = key.split('|');
-      try {
-        src = await studio.picture(skinInfo({ skin, red, green, blue }), Number(size) * 2);
-      } catch {
-        continue;
-      }
-      orbPics.set(key, src);
-    }
-    img.src = src;
-    img.removeAttribute('style');
-    img.removeAttribute('data-orbpic');
-    img.classList.add('ready');
-  }
-}
 
 /**
  * Steam's leaderboard of the Waves (the desktop program signed in by Steam: src/server/steam.ts) as ranking rows: the
@@ -175,15 +145,17 @@ export async function steamRankingRows(scope: 'global' | 'friends', top: 10 | 50
   const asc = wave === ASC_RANK;
   const r = await fetch(`/api/steam/ranking?scope=${scope}&top=${top}${asc ? '&asc=1' : wave ? `&wave=${wave}` : ''}${DEMO ? '&demo=1' : ''}`, { headers: { 'x-steam': steamToken() ?? '' }, cache: 'no-store' });
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
-  const got = (await r.json()) as { total: number; rows: { rank: number; name: string; avatar: string; wave: number; time: number | null; is_me: boolean }[] };
+  // (`orb`: the one he wears, told by his game to our server; a player who hasn't opened a version that does: none)
+  const got = (await r.json()) as { total: number; rows: { rank: number; name: string; avatar: string; wave: number; time: number | null; is_me: boolean; orb?: Pick<RankingRow, 'skin' | 'red' | 'green' | 'blue'> & { finish: string } }[] };
   const rows: RankingRow[] = got.rows.map((x) => ({
     rank: x.rank,
     tag: '',
     name: x.name,
-    skin: '',
-    red: '',
-    green: '',
-    blue: '',
+    skin: x.orb?.skin ?? '',
+    red: x.orb?.red ?? '',
+    green: x.orb?.green ?? '',
+    blue: x.orb?.blue ?? '',
+    finish: isFinish(x.orb?.finish) ? x.orb.finish : undefined,
     // (the Ascension's board: its "wave" is the level)
     stats: (asc ? (x.time === null ? { heat: x.wave } : { heat: x.wave, time: x.time }) : x.time === null ? { wave: x.wave } : { wave: x.wave, time: x.time }) as Record<string, number>,
     is_me: x.is_me,
@@ -204,14 +176,18 @@ export class RankingModal {
   private reader = '';
   /** What the body shows now: written again only when it changes (no flicker). */
   private shown = '';
-  /** The podium's Orb pictures already drawn (skin and colours, size). */
-  private readonly orbs = new Map<string, string>();
+  /** The rows on screen, and the place of the one whose Orb turns beside them (0: none). */
+  private rows: RankingRow[] = [];
+  private picked = 0;
+  private hover = 0;
 
   constructor(
     private readonly account: Account,
     /** "Sign in": opens the account window. */
     private readonly onSignIn: () => void,
-    private readonly studio?: OrbStudio,
+    private readonly studio: OrbStudio,
+    /** This browser's Orb, the player's own row's. */
+    private readonly settings: Settings,
   ) {
     for (const el of this.root.querySelectorAll('[data-close]')) el.addEventListener('click', () => this.close());
     this.root.addEventListener('pointerdown', (e) => {
@@ -252,6 +228,15 @@ export class RankingModal {
       void this.render();
     });
     $('rankingBody').before(this.waveSelect);
+    // The Orb touched (or under the mouse, or reached with the keys or a controller) shows big
+    const body = $('rankingBody');
+    const rowOf = (e: Event) => Number((e.target as HTMLElement).closest<HTMLElement>('.rw-step, .rw-row')?.dataset.rank) || 0;
+    for (const type of ['click', 'focusin']) body.addEventListener(type, (e) => this.pick(rowOf(e)));
+    body.addEventListener('pointerover', (e) => {
+      window.clearTimeout(this.hover);
+      const rank = e.pointerType === 'mouse' ? rowOf(e) : 0;
+      if (rank) this.hover = window.setTimeout(() => this.pick(rank), HOVER_MS);
+    });
     $('rankingSave').addEventListener('click', (e) => {
       if (!(e.target as HTMLElement).closest('button')) return;
       this.close();
@@ -279,6 +264,7 @@ export class RankingModal {
       this.waveSelect.value = String(wave);
     }
     this.root.hidden = false;
+    this.picked = 0; // (the Orb beside the list stopped turning as the window closed)
     void this.render();
   }
 
@@ -289,28 +275,64 @@ export class RankingModal {
   private setBody(html: string): void {
     if (html === this.shown) return;
     $('rankingBody').innerHTML = this.shown = html;
-    void this.drawOrbs();
-    if (this.studio) void drawOrbPics($('rankingBody'), this.studio);
+    this.picked = 0;
+    void drawOrbPics($('rankingBody'), this.studio);
   }
 
-  /** The podium's Orbs: drawn by the OrbStudio (kept), the row's colours until then. */
-  private async drawOrbs(): Promise<void> {
-    if (!this.studio) return;
-    for (const img of $('rankingBody').querySelectorAll<HTMLImageElement>('img[data-orb]')) {
-      const [skin, red, green, blue, size, crown] = img.dataset.orb!.split('|');
-      const key = img.dataset.orb!;
-      let src = this.orbs.get(key);
-      if (!src) {
-        try {
-          src = await this.studio.picture(skinInfo({ skin, red, green, blue }), Number(size) * 2, undefined, false, isCrownTier(crown) ? crown : null);
-        } catch {
-          continue; // (a skin this version doesn't have: the row's colours stay)
-        }
-        this.orbs.set(key, src);
-      }
-      img.src = src;
-      img.classList.add('ready');
+  /** The Waves' window: the podium, and the others' rows with the Orb touched beside them. */
+  private orbBody(rows: RankingRow[], cols: { head: Key; cell: (r: RankingRow) => string }[], wave: number): string {
+    const by = cols[0];
+    const name = (r: RankingRow) => `${photoImg(r)}<span class="n">${esc(r.name || 'Orb')}</span>${r.is_me ? `<em>${t('ranking.you')}</em>` : ''}`;
+    const step = (r: RankingRow) =>
+      `<button type="button" class="rw-step p${r.rank} ${r.finish ?? ''}${r.is_me ? ' me' : ''}" data-rank="${r.rank}"><i>${r.rank}</i>` +
+      orbImg(r, BIG_PODIUM[r.rank], 'o', crownFor(wave ? 0 : (r.stats.wave ?? 0))) +
+      `<b>${name(r)}</b><span class="rw-n">${by.cell(r)}${wave ? '' : `<small class="unit">${t('lobby.colWave')}</small>`}</span>` +
+      (cols[1] ? `<span class="rw-m">${cols[1].cell(r)}${cols[2] ? `<u> · ${t(cols[2].head)} ${cols[2].cell(r)}</u>` : ''}</span>` : '') +
+      `</button>`;
+    const order = [2, 1, 3].map((n) => rows.find((r) => r.rank === n)).filter((r): r is RankingRow => !!r);
+    const podium = `<div class="rw-pod n${order.length}">${order.map(step).join('')}</div>`;
+    const rest = rows.filter((r) => r.rank > 3);
+    if (!rest.length) return podium;
+    let list = `<div class="rw-row head" aria-hidden="true"><span>#</span><span></span><span>${t('ranking.player')}</span>${cols.map((c, i) => `<span class="${i ? '' : 'w'}">${t(wave || i ? c.head : 'lobby.colWave')}</span>`).join('')}</div>`;
+    let last = 3;
+    for (const r of rest) {
+      // (the visitor's own, further down, after a gap)
+      if (r.rank > last + 1) list += `<div class="rk-gap">⋯</div>`;
+      last = r.rank;
+      list +=
+        `<button type="button" class="rw-row${r.is_me ? ' me' : ''}" data-rank="${r.rank}"><span class="pos">${bigNum(r.rank)}</span>${orbImg(r, 46, 'o')}` +
+        `<b>${name(r)}${r.tag ? `<small>#${esc(r.tag)}</small>` : ''}</b>${cols.map((c, i) => `<span class="${i ? '' : 'w'}">${c.cell(r)}</span>`).join('')}</button>`;
     }
+    return `${podium}<div class="rw-low"><div class="rw-list c${cols.length}">${list}</div><aside class="rw-show"></aside></div>`;
+  }
+
+  /** The Orb of the row in this place, big and turning beside the list, with its name and what it is made of. */
+  private pick(rank: number): void {
+    const body = $('rankingBody');
+    const box = body.querySelector<HTMLElement>('.rw-show');
+    const r = this.rows.find((x) => x.rank === rank);
+    if (!box || !r || rank === this.picked) return;
+    this.picked = rank;
+    for (const el of body.querySelectorAll<HTMLElement>('[data-rank]')) el.classList.toggle('on', Number(el.dataset.rank) === rank);
+    const known = orbKnown(r);
+    box.className = `rw-show ${r.finish ?? ''}`;
+    box.innerHTML = known
+      ? `<small>${r.is_me ? t('orb.title') : t('ranking.orbOf', { name: esc(r.name || 'Orb') })}</small><canvas width="${SHOWN_ORB * 2}" height="${SHOWN_ORB * 2}"></canvas><b>${t(`orb.${liveSkin(r.skin)}` as Key)}</b><span>${r.finish ? t(FINISH_NAME[r.finish]) : ''}</span>`
+      : `<small></small>${orbImg(r, SHOWN_ORB, 'o')}<b>${esc(r.name || 'Orb')}</b><span></span>`;
+    if (known) void this.turn(box.querySelector('canvas')!, r);
+  }
+
+  private async turn(canvas: HTMLCanvasElement, r: RankingRow): Promise<void> {
+    const look = lookOfRow(r);
+    const tex = await this.studio.texture(look, true).catch(() => null);
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const from = performance.now();
+    const frame = () => {
+      if (!tex || !canvas.isConnected || !this.isOpen) return;
+      this.studio.draw(canvas, tex, turning(look.skin, still ? 0 : (performance.now() - from) / 1000, SHOWN_SPIN));
+      if (!still) requestAnimationFrame(frame);
+    };
+    frame();
   }
 
   private async render(): Promise<void> {
@@ -352,7 +374,7 @@ export class RankingModal {
     }
     if (this.mode !== mode || (mode === 'waves' && this.wave !== wave)) return;
     body.classList.remove('stale');
-    const rows = cached.rows;
+    const rows = (this.rows = asWorn(cached.rows, this.settings));
     if (!rows.length) {
       this.setBody(`<p class="ranking-note">${t('ranking.empty')}</p>`);
       return;
@@ -360,6 +382,14 @@ export class RankingModal {
     // (Steam's list: the wave and the time, no Power nor runs)
     // (a wave's list: the time to it, nothing else)
     const cols = wave ? [rankColumn(wave)] : steam ? COLUMNS.waves.slice(0, 2) : COLUMNS[mode];
+    // The waves' time: a record from before 23/10/2026 has none (until that wave is reached again)
+    const noTime = mode === 'waves' && !wave && !steam && rows.some((r) => typeof r.stats.time !== 'number') ? `<p class="ranking-note small">${t('ranking.noTime')}</p>` : '';
+    const notes = `<p class="ranking-note small">${wave ? rankByText(wave) : t(steam ? 'ranking.note.steam' : (`ranking.note.${mode}` as Key))}</p>${noTime}`;
+    if (steamUi()) {
+      this.setBody(`${this.orbBody(rows, cols.slice(0, 3), wave)}${notes}`);
+      if (!this.picked) this.pick((rows.find((r) => r.is_me) ?? rows.find((r) => r.rank > 3))?.rank ?? 0);
+      return;
+    }
     const by = cols[0];
     const name = (r: RankingRow) => esc(r.name || 'Orb');
     const you = (r: RankingRow) => (r.is_me ? `<em>${t('ranking.you')}</em>` : '');
@@ -369,9 +399,7 @@ export class RankingModal {
     const step = (r: RankingRow) =>
       `<div class="rk-step p${r.rank}${r.is_me ? ' me' : ''}">` +
       `<span class="rk-medal">${r.rank}</span>` +
-      (r.avatar
-        ? `<img class="rk-orb avatar ready" alt="" width="${PODIUM_ORB[r.rank]}" height="${PODIUM_ORB[r.rank]}" src="${esc(r.avatar)}" referrerpolicy="no-referrer" />`
-        : `<img class="rk-orb" alt="" width="${PODIUM_ORB[r.rank]}" height="${PODIUM_ORB[r.rank]}" style="${orbStyle(r)}" data-orb="${[r.skin, r.red, r.green, r.blue, PODIUM_ORB[r.rank], ((mode === 'waves' || mode === 'vesuvius') && crownFor(r.stats.wave ?? 0)) || ''].join('|')}" />`) +
+      orbImg(r, PODIUM_ORB[r.rank], 'rk-orb', mode === 'waves' || mode === 'vesuvius' ? crownFor(r.stats.wave ?? 0) : null) +
       `<b class="rk-name">${name(r)}</b><small class="rk-tag">${r.tag ? `#${esc(r.tag)}` : ''}${you(r)}</small>` +
       `<span class="rk-big">${by.cell(r)}</span><span class="rk-label">${t(by.head)}</span>` +
       (cols[1] ? `<span class="rk-more">${t(cols[1].head)}: <b>${cols[1].cell(r)}</b>${mode === 'waves' && cols[2] ? ` · ${t(cols[2].head)}: <b>${cols[2].cell(r)}</b>` : ''}</span>` : '') +
@@ -401,9 +429,6 @@ export class RankingModal {
       }
       list = `<div class="rk-table">${list}</div>`;
     }
-    // The waves' time: a record from before 23/10/2026 has none (until that wave is reached again)
-    const noTime = mode === 'waves' && !wave && rows.some((r) => typeof r.stats.time !== 'number') ? `<p class="ranking-note small">${t('ranking.noTime')}</p>` : '';
-    const note = wave ? rankByText(wave) : t(steam ? 'ranking.note.steam' : (`ranking.note.${mode}` as Key));
-    this.setBody(`${podium}${list}<p class="ranking-note small">${note}</p>${steam ? '' : noTime}`);
+    this.setBody(`${podium}${list}${notes}`);
   }
 }

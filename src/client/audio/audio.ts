@@ -191,12 +191,30 @@ class AudioSystem {
     return this.ctx;
   }
 
+  /**
+   * Where a scene with its own mix comes in (the chest's opening, src/client/chest/sound.ts): the effects' volume and mute,
+   * past the crowd's level, which would turn its one big bang down. Null before the first click.
+   */
+  get sceneInput(): AudioNode | null {
+    return this.ctx && this.heartBus;
+  }
+
   /** The game's window left (minimized, another one in front; on the site, another tab): every sound fades out. */
   private away = false;
   setAway(away: boolean): void {
     if (this.away === away) return;
     this.away = away;
     this.applyVolumes();
+  }
+
+  /** A scene with its own sounds is open over the menu or a run's end (the chest's opening): the music steps back. */
+  private aside = false;
+  setAside(aside: boolean): void {
+    this.aside = aside;
+    if (this.ctx) this.musicBus.gain.setTargetAtTime(this.musicGain, this.ctx.currentTime, 0.25);
+  }
+  private get musicGain(): number {
+    return this.musicOff ? 0 : this.musicLevel * (this.aside ? 0.3 : 1);
   }
 
   setMasterVolume(v: number): void {
@@ -220,7 +238,7 @@ class AudioSystem {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
     this.master.gain.setTargetAtTime(this.allOff || this.away ? 0 : this.masterVolume, t, this.away ? 0.08 : 0.03);
-    this.musicBus.gain.setTargetAtTime(this.musicOff ? 0 : this.musicLevel, t, 0.03);
+    this.musicBus.gain.setTargetAtTime(this.musicGain, t, 0.03);
     this.sfxBus.gain.setTargetAtTime(this.sfxOff ? 0 : this.sfxLevel, t, 0.03);
     this.ambientBus.gain.setTargetAtTime(this.ambientOff ? 0 : this.ambientLevel, t, 0.03);
     this.heartBus.gain.setTargetAtTime(this.sfxOff ? 0 : this.sfxLevel, t, 0.03);

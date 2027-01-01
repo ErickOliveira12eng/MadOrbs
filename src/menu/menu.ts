@@ -6,6 +6,7 @@
 // the stats, a room with friends and the tutorial below; a banner in a gutter on the left. The background is a
 // picture of a fight rendered by the game itself (tools/make-menu-bg.mjs), with drifting orbs and sparks on top.
 import { desktop } from '../client/desktop';
+import { steamOrb } from '../client/steam';
 import { ITCH } from '../client/itch';
 import * as THREE from 'three';
 import { modeName, modeShort, modeTagline } from '../client/modes';
@@ -16,8 +17,10 @@ import { LANG_KEY, bigNum, langHref, lang, num, t, type Lang } from '../i18n';
 import { MAX_NAME_LENGTH, ROOM_MODES, cleanName, isReservedName, limitNameInput, type RoomMode, type RoomStatus } from '../net/protocol';
 import { skinKey } from '../client/render/baboRenderer';
 import { ownLook } from '../client/skins';
+import { chestIsOpen, type At } from '../client/chest/band';
 import type { Account } from './account';
 import { AccountModal, debugUnlockOn } from './accountModal';
+import { openOwnChest } from './chest';
 import { StatsModal } from './statsModal';
 import { AdblockModal } from './adblockModal';
 import { RankingModal } from './rankingModal';
@@ -33,7 +36,7 @@ import { Embers } from './embers';
 import { icon, type IconName } from './icons';
 import { OrbPicker } from './orbPicker';
 import { GEAR_ROOM, crownSway, turning, type OrbStudio } from './orbStudio';
-import { FREE_SKINS, availableSkins, chooseSkin, keepVeteran, saveSettings, setTestUnlock, wornCrown, wornLook, wornType, setTester, type Settings } from './settings';
+import { FREE_SKINS, availableSkins, chooseSkin, keepVeteran, saveSettings, setTestUnlock, wornCrown, wornFinish, wornLook, wornType, setTester, type Settings } from './settings';
 import { lookOf, orbChanged, syncOrb } from './orbSync';
 import { TrainingModal } from './training';
 import { TutorialModal, tutorialSeen, type TutorialAnswer } from './tutorialModal';
@@ -172,13 +175,14 @@ export class StartScreen {
     for (const [id, name] of opens) $(id).addEventListener('click', () => track('menu_open', { window: name }));
     this.statsModal = new StatsModal(account, () => this.accountModal.open(), studio, settings);
     $('btnStats').addEventListener('click', () => this.statsModal.open());
-    this.ranking = new RankingModal(account, () => this.accountModal.open(), studio);
+    this.ranking = new RankingModal(account, () => this.accountModal.open(), studio, settings);
     this.lobbyRanking = new LobbyRanking(
       account,
       () => this.settings.mode,
       (mode, wave) => this.ranking.open(mode, wave),
       () => this.accountModal.open(),
       studio,
+      settings,
     );
     this.room = new RoomModal(
       () => this.settings.mode,
@@ -281,6 +285,7 @@ export class StartScreen {
         stats: () => $('btnStats').click(),
         // (the Waves only: its tutorial, no training window with the online modes)
         tutorial: () => tutorial('waves'),
+        chest: (at) => void this.openChest(at),
       });
       this.lobbyRanking.steam = true;
       // The demo's note from Erick, once, when the game opens (src/menu/introScreen.ts)
@@ -407,6 +412,7 @@ export class StartScreen {
     this.steamMenu?.toHighest();
     this.renderProgress();
     // Back from a run: the ranking of the mode just played
+    this.tellSteam();
     this.lobbyRanking.refresh(this.playedTab ?? undefined);
     this.playedTab = null;
     this.fit(this.adsAt > 0 && performance.now() - this.adsAt > AD_REFRESH_MS);
@@ -491,12 +497,26 @@ export class StartScreen {
     this.saveOrb();
   }
 
+  /** The skins' chest, from its band here or at a run's end. */
+  async openChest(at?: At): Promise<void> {
+    await openOwnChest(this.settings, this.account, () => this.saveOrb(), at);
+    this.renderProgress();
+  }
+
   /** The Orb is kept in this browser and, signed in, in the account. */
   private saveOrb(): void {
     saveSettings(this.settings);
     orbChanged();
     if (this.account.signedIn) this.sendOrb();
+    this.tellSteam();
+    this.lobbyRanking.orbChanged();
     this.renderAvatar();
+  }
+
+  /** On Steam the Orb worn goes to our server: the others see it in the ranking (src/server/steamOrbs.ts). */
+  private tellSteam(): void {
+    const { skin, red, green, blue } = this.settings;
+    steamOrb({ skin, red, green, blue, finish: wornFinish(this.settings) ?? 'none' });
   }
 
   private sendOrb(now = false): void {
@@ -627,6 +647,7 @@ export class StartScreen {
       keepVeteran(account.session?.user.created_at);
       syncOrb(this.settings, { id, orb: p, look: account.look, save: (now) => this.sendOrb(now) });
       saveSettings(this.settings);
+      this.lobbyRanking.orbChanged();
       if (p.name) this.setName(p.name);
     }
     if (!account.signedIn) this.orbSyncedFor = '';
@@ -808,6 +829,7 @@ export class StartScreen {
     this.rafId = requestAnimationFrame((t) => this.frame(t));
     const dt = Math.min(0.1, (now - this.lastTime) / 1000);
     this.lastTime = now;
+    if (chestIsOpen()) return;
     this.embers?.step(dt);
     if (this.picker.isOpen || this.drawing) return; // the picker has its own preview
     this.spin += dt;

@@ -1,0 +1,198 @@
+/* The chest's window (opening.ts): the scene over the whole page and what is written over it. */
+.modal.chest-open {
+  display: block;
+  z-index: 95;
+  padding: 0;
+  background: #0b0a20;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  overflow: hidden;
+  container-type: size;
+  color: #f3f5ff;
+  font-family: var(--font-ui);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.chest-open canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  outline: none;
+  opacity: 0;
+}
+.chest-open.on canvas {
+  opacity: 1;
+  transition: opacity 0.25s;
+}
+.chest-open p {
+  margin: 0;
+}
+.chest-open .modal-close {
+  position: absolute;
+  top: max(14px, env(safe-area-inset-top));
+  right: max(14px, env(safe-area-inset-right));
+  width: 46px;
+  height: 46px;
+  background: rgba(10, 13, 43, 0.72);
+}
+.co-wait {
+  position: absolute;
+  inset: auto 0 46%;
+  text-align: center;
+  font-weight: 800;
+  color: #c9d2f5;
+}
+.co-live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.co-hud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  font-family: var(--font-display);
+  text-align: center;
+}
+.co-life {
+  position: absolute;
+  top: max(16px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(56cqw, 360px);
+  display: grid;
+  gap: 6px;
+  font-size: clamp(20px, 3cqh, 28px);
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.5);
+}
+.co-life b {
+  font-weight: 400;
+}
+.co-life i {
+  display: block;
+  height: 14px;
+  border: 2px solid rgba(255, 255, 255, 0.18);
+  border-radius: 8px;
+  background: rgba(10, 13, 43, 0.8);
+  overflow: hidden;
+}
+.co-life em {
+  display: block;
+  height: 100%;
+  border-radius: 5px;
+  background: linear-gradient(#ffd45a, #ff9a1c);
+  transform-origin: left;
+}
+.co-say {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 5.5cqh;
+  font-size: clamp(21px, 4.4cqh, 40px);
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.65), 0 0 18px rgba(0, 0, 0, 0.75);
+}
+.co-big {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 7cqh;
+  font-size: min(54px, 16cqw);
+  line-height: 1;
+  text-shadow: 0 4px 0 rgba(0, 0, 0, 0.6), 0 0 44px currentColor;
+}
+.co-nm {
+  position: absolute;
+  left: -70px;
+  top: 0;
+  width: 140px;
+  font-size: clamp(17px, 3cqh, 30px);
+  line-height: 1.05;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.7), 0 0 10px #000;
+}
+.co-aim {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+
+.co-end {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: max(4.5cqh, env(safe-area-inset-bottom));
+  display: grid;
+  gap: 14px;
+  justify-items: center;
+  padding-inline: 12px;
+  text-align: center;
+}
+.co-end[hidden],
+.co-end [hidden] {
+  display: none;
+}
+.co-end b {
+  display: block;
+  font: 400 clamp(32px, 7.4cqh, 72px) / 1.04 var(--font-display);
+  text-shadow: 0 3px 0 rgba(0, 0, 0, 0.6);
+}
+.co-end span {
+  display: block;
+  margin-top: 4px;
+  font-size: clamp(16px, 2.3cqh, 21px);
+  font-weight: 800;
+  text-shadow: 0 1px 3px #000;
+}
+.co-end div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: center;
+}
+.co-end button {
+  min-height: 52px;
+  padding: 9px 24px;
+  border: 0;
+  border-radius: 14px;
+  background: #2b3374;
+  box-shadow: inset 0 0 0 2px #5661c9;
+  color: #f3f5ff;
+  font: 400 21px/1.1 var(--font-display);
+  cursor: pointer;
+}
+.co-end button:hover {
+  background: #353f8c;
+}
+.co-end .go {
+  background: linear-gradient(#ffd050, #ff9f1c);
+  box-shadow: 0 4px 0 #a85f08;
+  color: #2a1600;
+}
+.co-end .go:hover {
+  background: linear-gradient(#ffdb73, #ffae3a);
+}
+.co-end .go:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 #a85f08;
+}
+.chest-open button:focus-visible,
+html.pad-nav .chest-open button:focus {
+  outline: 3px solid #00e7ff;
+  outline-offset: 3px;
+}
+
+/* Wider than tall: the prizes are higher on the screen, and so is the material's name */
+@container (min-aspect-ratio: 1.05) {
+  .co-big {
+    top: 2.5cqh;
+    font-size: min(11.5cqh, 120px);
+  }
+  .co-nm {
+    left: -110px;
+    width: 220px;
+  }
+}

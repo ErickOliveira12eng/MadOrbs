@@ -3,6 +3,7 @@ import { audio } from '../client/audio/audio';
 import { ROOM_MODES, cleanName, isReservedName, type RoomMode } from '../net/protocol';
 import type { SkinInfo } from '../sim/player';
 import { loadWavesRecord } from '../client/waves';
+import { chestWon } from '../client/chest/rules';
 import { hexToRgb, ownColors, PRESETS, sameColors, type SkinColors } from '../client/skins';
 import { VETERAN_KEY, WAVES_SKINS, isVeteran, loadProgress, ownsType, skinUnlocked, skinWave, typeFullOnly } from '../client/wavesProgress';
 import { SKIN_COUNT } from '../net/protocol';
@@ -59,21 +60,36 @@ export function keepVeteran(createdAt: string | undefined): void {
   }
 }
 
-/** The styles this player can pick: the free ones and the ones won in the waves. */
-export function availableSkins(): string[] {
+/** The styles this player can pick: the free ones and the ones won in the waves (`test`: all of them, the testers' switch). */
+export function availableSkins(test = testUnlock): string[] {
   const record = loadWavesRecord()?.wave ?? 0;
   const veteran = isVeteran();
-  return SKIN_ORDER.filter((s) => testUnlock || skinUnlocked(s, record, veteran));
+  return SKIN_ORDER.filter((s) => test || skinUnlocked(s, record, veteran));
 }
 
-/** The finishes this player has won (src/sim/finishes.ts), by this browser's record. */
+/** The finishes every Orb of this player can wear (src/sim/finishes.ts): the waves', by this browser's record. */
 export function availableFinishes(): Finish[] {
   const record = loadWavesRecord()?.wave ?? 0;
   return FINISHES.filter((f) => testUnlock || record >= FINISH_WAVES[f]);
 }
 
-/** The finish worn: the one chosen, if won. */
-export const wornFinish = (s: Settings): Finish | undefined => (s.finish !== 'none' && availableFinishes().includes(s.finish) ? s.finish : undefined);
+/** Whether this skin can wear it: won in the waves for all of them, or out of a chest for this one (src/client/chest/rules.ts). */
+export const finishOpen = (finish: Finish, skin: string): boolean => chestWon(finish, skin) || availableFinishes().includes(finish);
+
+/** The finish a skin comes on in: the one chosen for it, if this player has it. */
+export function finishOf(s: Settings, skin: string): Finish | undefined {
+  const f = s.finishes[skin];
+  return f && finishOpen(f, skin) ? f : undefined;
+}
+
+/** The finish worn. */
+export const wornFinish = (s: Settings): Finish | undefined => finishOf(s, s.skin);
+
+/** Puts a finish on the skin worn, or takes it off. */
+export function chooseFinish(s: Settings, finish: 'none' | Finish): void {
+  if (finish === 'none') delete s.finishes[s.skin];
+  else s.finishes[s.skin] = finish;
+}
 
 /** The crowns this player has won (src/sim/crowns.ts), by this browser's record. */
 export function availableCrowns(): CrownTier[] {
@@ -93,8 +109,8 @@ export interface Settings {
   name: string;
   /** skin01..skin39 */
   skin: string;
-  /** What the Orb is made of: a finish won in the waves, or none. */
-  finish: 'none' | Finish;
+  /** What each Orb is made of (until 01/01/2027, the same finish for all of them). */
+  finishes: Record<string, Finish>;
   /** The Survival crown: the best won ('auto'), one of them, or none. */
   crown: 'auto' | 'none' | CrownTier;
   /** The Orb type (testers only for now, src/sim/orbTypes.ts). */
@@ -129,7 +145,7 @@ export interface Settings {
 export const DEFAULT_SETTINGS: Settings = {
   name: '',
   skin: 'skin10',
-  finish: 'none',
+  finishes: {},
   crown: 'auto',
   orbType: 'default',
   red: ownColors('skin10')[0],
@@ -155,6 +171,14 @@ export const DEFAULT_SETTINGS: Settings = {
 const isHex = (v: unknown): v is string => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
 export const isColors = (v: unknown): v is SkinColors => Array.isArray(v) && v.length === 3 && v.every(isHex);
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+/**
+ * The Orbs' finishes as they came (this browser's settings, or the account's look): what is right in them. Saved before each
+ * Orb had its own: the one finish there was, on the skin worn.
+ */
+export function cleanFinishes(from: Record<string, unknown>, skin: string): Settings['finishes'] {
+  const all = from.finishes && typeof from.finishes === 'object' ? from.finishes : { [skin]: from.finish };
+  return Object.fromEntries(Object.entries(all).filter((e): e is [string, Finish] => SKINS.includes(e[0]) && isFinish(e[1])));
+}
 
 /** The skin's colours as this player has it: painted, or its own. */
 export const colorsOf = (s: Settings, skin: string): SkinColors => s.paint[skin] ?? ownColors(skin);
@@ -181,7 +205,7 @@ export function adoptOrb(s: Settings, orb: Pick<Settings, 'skin' | 'red' | 'gree
 }
 
 export function loadSettings(): Settings {
-  const s: Settings = { ...DEFAULT_SETTINGS, paint: {} };
+  const s: Settings = { ...DEFAULT_SETTINGS, paint: {}, finishes: {} };
   try {
     const saved = localStorage.getItem(KEY);
     if (localStorage.getItem(VETERAN_KEY) === null) localStorage.setItem(VETERAN_KEY, saved === null ? '0' : '1');
@@ -198,7 +222,7 @@ export function loadSettings(): Settings {
       s.name = isReservedName(name) ? '' : name;
     }
     if (typeof raw.skin === 'string' && SKINS.includes(raw.skin)) s.skin = liveSkin(raw.skin);
-    if (isFinish(raw.finish)) s.finish = raw.finish;
+    s.finishes = cleanFinishes(raw, s.skin);
     if (isColors(raw.mine)) s.mine = raw.mine;
     if (raw.paint && typeof raw.paint === 'object') {
       for (const [skin, colors] of Object.entries(raw.paint)) if (SKINS.includes(skin) && isColors(colors)) s.paint[skin] = colors;
@@ -238,15 +262,12 @@ export function saveSettings(s: Settings): void {
   }
 }
 
-export function skinInfo(s: Pick<Settings, 'skin' | 'red' | 'green' | 'blue'>): SkinInfo {
-  return { skin: s.skin, redDecal: hexToRgb(s.red), greenDecal: hexToRgb(s.green), blueDecal: hexToRgb(s.blue) };
+export function skinInfo(s: Pick<Settings, 'skin' | 'red' | 'green' | 'blue'>, finish?: Finish): SkinInfo {
+  return { skin: s.skin, redDecal: hexToRgb(s.red), greenDecal: hexToRgb(s.green), blueDecal: hexToRgb(s.blue), ...(finish && { finish }) };
 }
 
 /** This player's Orb as it is worn: the skin, its colours and the finish. */
-export function wornLook(s: Settings): SkinInfo {
-  const finish = wornFinish(s);
-  return { ...skinInfo(s), ...(finish ? { finish } : {}) };
-}
+export const wornLook = (s: Settings): SkinInfo => skinInfo(s, wornFinish(s));
 
 /**
  * Every channel a little lower whatever its slider (Erick, 29/11/2026: the game too loud, the music more so): the effects

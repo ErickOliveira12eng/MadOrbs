@@ -7,6 +7,7 @@
 // mouse is captured (pointer lock) the page gets no clicks: the death screen's weapon cards are
 // then clicked through clickAt() with the game's own cursor.
 import { uiSound } from '../uiSounds';
+import { chestBand, chestIsOpen, clickAt, type OpenChest } from '../chest/band';
 import { pickTip, tipLine } from '../tips';
 import { DANGER_BELOW } from '../danger';
 import { feedbackForm } from '../feedback';
@@ -637,7 +638,7 @@ ${arrowSvg()}
    * The end of a waves run: the wave reached, the kills, the record; the Cores it earned (and what
    * they buy now), the milestones reached, the next one; the Workshop, play again or the menu.
    */
-  showWavesEnd(e: WavesEnd & { skin: SkinInfo; guest: boolean; onAction: (action: 'retry' | 'shop' | 'menu' | 'signin') => void }): void {
+  showWavesEnd(e: WavesEnd & { skin: SkinInfo; guest: boolean; onChest?: OpenChest; onAction: (action: 'retry' | 'shop' | 'menu' | 'signin') => void }): void {
     if (e.horde) return this.showHordeEnd(e, e.horde);
     const kills = t(e.kills === 1 ? 'end.oneKill' : 'end.kills', { n: e.kills });
     const head =
@@ -751,7 +752,7 @@ ${arrowSvg()}
     this.openEndPanel(
       // (no "you reached wave n" line: the big wave number under it says it; Erick, 20/11/2026: the panel was too tall)
       (e.won ? `<div class="t won">${t('final.won')}</div>${head}` : `<div class="t lost">${t('waves.over')}</div>${head}`) +
-        `<div class="wend-split"><div class="wu-side">${cores}${checkpoint}</div><div class="wu-side">${side}</div></div>${band}${tip}<div class="btns">${buttons}</div>`,
+        `${this.chestEnd(e)}<div class="wend-split"><div class="wu-side">${cores}${checkpoint}</div><div class="wu-side">${side}</div></div>${band}${tip}<div class="btns">${buttons}</div>`,
       nudge ? 'shop' : 'retry',
       (a) => e.onAction(a === 'menu' ? 'menu' : a === 'shop' ? 'shop' : a === 'signin' ? 'signin' : 'retry'),
       { KeyW: 'shop' },
@@ -777,7 +778,7 @@ ${arrowSvg()}
    * deaths, the Power it began with, the kills, the wave) and its cards, the full game's wishlist button, and the
    * feedback box right there ("O que está achando?"); the menu or play again.
    */
-  showDemoEnd(e: WavesEnd & { onAction: (action: 'retry' | 'menu') => void }): void {
+  showDemoEnd(e: WavesEnd & { onChest?: OpenChest; onAction: (action: 'retry' | 'menu') => void }): void {
     const stat = (label: string, value: string) => `<div class="dm-stat"><small>${label}</small><b>${value}</b></div>`;
     const stats =
       `<div class="dm-stats">` +
@@ -797,7 +798,7 @@ ${arrowSvg()}
       `<button type="button" data-a="retry" disabled><span class="h-key">R</span>${t('demo.again')}${wait}</button>` +
       `<button type="button" class="primary dm-wish">${t('demo.wishlist')}</button>`;
     this.openEndPanel(
-      `<div class="t won">${t('demo.endTitle')}</div><div class="sub dm-text">${t('demo.endText')}</div>${stats}${cards}` +
+      `<div class="t won">${t('demo.endTitle')}</div><div class="sub dm-text">${t('demo.endText')}</div>${stats}${cards}${this.chestEnd(e)}` +
         // (what the full game adds, and that the progress goes along: Erick, 30/11/2026)
         `<div class="dm-more">${t('demo.fullList')}</div><div class="dm-carry">${t('demo.carry')}</div>` +
         `<div class="dm-fb"></div><div class="btns">${buttons}</div>`,
@@ -810,6 +811,20 @@ ${arrowSvg()}
     this.r.campcard.querySelector('.dm-wish')!.addEventListener('click', () => wishlistClick('end'));
     requestAnimationFrame(() => this.fitEndPanel());
   }
+
+  /** The skins' chest in a run's end panel (src/client/chest/band.ts): what the run put in it; full, its button opens it. */
+  private chestEnd({ chest, onChest }: { chest?: number | null; onChest?: OpenChest }): string {
+    if (typeof chest !== 'number' || !onChest) return '';
+    this.onChest = async (at) => {
+      await onChest(at);
+      const band = this.r.campcard.querySelector('.bm.end');
+      if (!band) return;
+      band.outerHTML = chestBand(chest);
+      this.fitEndPanel();
+    };
+    return chestBand(chest);
+  }
+  private onChest: OpenChest | null = null;
 
   /**
    * The end of a Horde run (src/client/hordeProgress.ts): the wave and the level reached, a new best, the cards; the
@@ -1054,13 +1069,18 @@ ${arrowSvg()}
       onAction(a);
     };
     this.r.campend.onclick = (ev) => {
-      const b = (ev.target as HTMLElement).closest<HTMLElement>('[data-a]');
+      const el = ev.target as HTMLElement;
+      if (el.closest('.bm-open')) return void this.onChest?.(clickAt(ev));
+      const b = el.closest<HTMLElement>('[data-a]');
       if (b) act(b.dataset.a!);
     };
     this.campEndKeys = (ev: KeyboardEvent) => {
-      // (typing in a box of the panel, the demo's feedback: those keys are the box's)
-      if ((ev.target as HTMLElement | null)?.closest?.('textarea, input')) return;
-      const a = ev.code === 'Enter' || ev.code === 'NumpadEnter' ? primary : ev.code === 'KeyR' ? 'retry' : ev.code === 'Escape' ? 'menu' : (keys[ev.code] ?? null);
+      // (typing in a box of the panel, the demo's feedback: those keys are the box's; the chest's window has its own)
+      const el = ev.target as HTMLElement | null;
+      if (chestIsOpen() || el?.closest?.('textarea, input')) return;
+      const enter = ev.code === 'Enter' || ev.code === 'NumpadEnter';
+      if (enter && el?.closest?.('.bm-open')) return;
+      const a = enter ? primary : ev.code === 'KeyR' ? 'retry' : ev.code === 'Escape' ? 'menu' : (keys[ev.code] ?? null);
       if (!a) return;
       ev.preventDefault();
       ev.stopPropagation();

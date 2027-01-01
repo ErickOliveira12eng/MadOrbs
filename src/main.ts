@@ -7,6 +7,7 @@ import '@fontsource-variable/nunito';
 import './menu/menu.css';
 import { audio } from './client/audio/audio';
 import { installArrow } from './client/arrowCursor';
+import { preloadChest } from './client/chest/band';
 import { ClientGame } from './client/clientGame';
 import { DM_MAPS, MAP_LIST } from './client/mapList';
 import { MENU_MUSIC, gameSounds } from './client/sounds';
@@ -294,10 +295,12 @@ async function startGame(mode: PlayMode, level?: CampaignLevel, waves = false, r
           authToken: await account.accessToken(),
           signedIn: account.signedIn,
           onWavesBuild: (wave, build) => void account.saveWavesBuild(wave, build),
+          onChest: (at) => screen.openChest(at),
           onWavesEnd: () => {
             // The record: the server checks the run and writes it (src/server/wavesRuns.ts); read it once it is in
             setTimeout(() => void account.refreshWaves(), 3000);
             void account.saveWavesProgress();
+            void account.saveChest();
           },
           onWavesAction: (action) => {
             afterQuit =
@@ -314,6 +317,8 @@ async function startGame(mode: PlayMode, level?: CampaignLevel, waves = false, r
         },
         onProgress,
       );
+      // (the chest's opening, for the run's end: an update of the site meanwhile would take its file away)
+      preloadChest().catch(() => undefined);
     } else if (vesuvius) {
       // The Vesuvius (src/client/vesuviusRun.ts) on its map, with the Forge's levels and its weapon
       const forge = loadVesuvius();

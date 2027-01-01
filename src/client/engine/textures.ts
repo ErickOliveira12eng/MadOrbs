@@ -121,6 +121,8 @@ export function loadTextureAsync(path: string, opts: TextureOptions = {}): Promi
     cache.set(k, t);
     return t;
   });
+  // (a download that failed is tried again the next time it is asked for)
+  p.catch(() => pending.delete(k));
   pending.set(k, p);
   return p;
 }

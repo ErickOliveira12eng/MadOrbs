@@ -8,6 +8,8 @@ export interface FloorEnergy {
   x: number;
   y: number;
   value: number;
+  /** What of it the skins' chest counts (src/client/chest/rules.ts): the fallen enemies' energy. */
+  chest?: number;
   /** A magnet was taken: it flies to the player from wherever it is. */
   pulled?: boolean;
   /** Where it was a tick ago (drawn between the two by the frame's alpha). */

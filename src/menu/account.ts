@@ -14,15 +14,22 @@ import { visitor } from '../client/wavesReport';
 import { cleanBuilds, cleanLevels, loadProgress as loadWavesProgress, mergeBuilds, mergeProgress as mergeWavesProgress, type CheckpointBuild } from '../client/wavesProgress';
 import { cleanBest, cleanForge, loadVesuvius, mergeVesuvius } from '../client/vesuviusProgress';
 import { loadHorde, mergeHorde } from '../client/hordeProgress';
+import { chestForAccount, loadChest, mergeChest } from '../client/chest/rules';
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from '../net/supabase';
+import { isFinish, type Finish } from '../sim/finishes';
 import type { VesuviusAccess } from '../sim/vesuvius';
-import { orbSaved, type OrbLook } from './orbSync';
+import { orbSaved, type SentLook } from './orbSync';
 
 /** A waves_records row as a record (null: none). */
 function wavesRow(data: unknown): WavesRecord | null {
   const row = data as { best_wave: number; best_kills: number; best_time?: number | null; best_splits?: unknown } | null;
   return row ? { wave: row.best_wave, kills: row.best_kills, time: row.best_time ?? null, splits: cleanSplits(row.best_splits) } : null;
 }
+
+/** The database's answer for a function it doesn't have (yet). */
+const NO_FUNCTION = /404|could not find/i;
+/** The rankings' lists don't wait longer than this for the Orbs' materials (ms). */
+const FINISHES_WAIT = 1500;
 
 /** The Google OAuth client (Web) of madorbs.com: public, it goes in the page. */
 const GOOGLE_CLIENT_ID = '224448068826-3dfhsa8j80ab13s639g70kh0c1dafpmk.apps.googleusercontent.com';
@@ -35,8 +42,8 @@ const STORAGE_KEY = 'madorbs.auth';
  * Workshop, builds), this browser's copy merged into it. A guest's progress still goes into the first account it meets.
  */
 const OWNER_KEY = 'madorbs.progressOwner';
-/** This browser's progress kept for the account (the waves, their Workshop, the Vesuvius, the campaign, the records). */
-const PROGRESS_KEYS = ['madorbs.waves', 'madorbs.wavesProgress', 'madorbs.vesuvius', 'madorbs.campaign', 'madorbs.records', 'madorbs.wavesKills', 'madorbs.ascension'];
+/** This browser's progress kept for the account (the waves, their Workshop, the skins' chest, the Vesuvius, the campaign, the records). */
+const PROGRESS_KEYS = ['madorbs.waves', 'madorbs.wavesProgress', 'madorbs.chest', 'madorbs.vesuvius', 'madorbs.campaign', 'madorbs.records', 'madorbs.wavesKills', 'madorbs.ascension'];
 /**
  * The Horde's progress (madorbs.horde) goes with them once the account can keep it (horde_progress read: the SQL
  * 20261115120000_horde_progress.sql ran); until then it stays in this browser, or signing out would lose it.
@@ -99,7 +106,9 @@ export interface RankingRow {
   /** The mode's numbers (supabase/migrations/..._waves_and_leaderboard.sql). */
   stats: Record<string, number>;
   is_me: boolean;
-  /** The Steam ranking's rows (the desktop program): the player's Steam avatar in place of his Orb. */
+  /** What the Orb is made of (none: not said, or an ordinary one). */
+  finish?: Finish;
+  /** The Steam ranking's rows (the desktop program): the player's Steam photo, by the name, or in place of an Orb not known (no skin). */
   avatar?: string;
 }
 
@@ -135,8 +144,10 @@ declare global {
 export class Account {
   session: Session | null = null;
   profile: Profile | null = null;
-  /** The Orb's paints and finish as the account has them (profiles.look, src/menu/orbSync.ts); null: none yet, undefined: it can't keep them. */
+  /** The Orb's paints and finishes, and the chest, as the account has them (profiles.look, src/menu/orbSync.ts); null: none yet, undefined: it can't keep them. */
   look: unknown;
+  /** The writes of it, one at a time (saveLook). */
+  private lookWrites: Promise<unknown> = Promise.resolve();
   /** The account's stats per game mode (a mode never played has no row). */
   stats: Partial<Record<RoomMode, ModeStats>> = {};
   /** Debug tools the server gives this account (DEBUG_USER_IDS): the free zoom of the offline modes. */
@@ -147,6 +158,8 @@ export class Account {
   private loading: Promise<SupabaseClient> | null = null;
   /** leaderboard_near isn't in the database (yet): the start screen asks leaderboard. */
   private noNearRanking = false;
+  /** Nor ranking_looks: the rankings don't say what the others' Orbs are made of. */
+  private noFinishes = false;
   private readonly listeners = new Set<() => void>();
   private orbTimer = 0;
   private orbChange = 0;
@@ -239,6 +252,8 @@ export class Account {
     ]);
     if (look.error) console.warn('[account] cannot read the paints', look.error.message);
     this.look = look.error ? undefined : ((look.data as { look: unknown } | null)?.look ?? null);
+    // The skins' chest, kept beside them: the account's and this browser's, the most of each in both
+    if (this.look !== undefined && mergeChest((this.look as { chest?: unknown } | null)?.chest).upload) void this.saveChest();
     // The Ascension's pacts and best: this browser's pacts when it has any, the most of the bests
     if (ascension.error) console.warn('[account] cannot read the Ascension', ascension.error.message);
     else if (mergeAscension(ascension.data as { pacts: unknown; best: number; checked_heat?: number } | null).upload) void this.saveAscension();
@@ -371,6 +386,7 @@ export class Account {
     if (vesuvius.earned || vesuvius.runs) sends.push(this.saveVesuviusProgress());
     if (hordeInAccount && (horde.earned || horde.runs)) sends.push(this.saveHordeProgress());
     if (ascension.best || Object.keys(ascension.pacts).length) sends.push(this.saveAscension());
+    if (loadChest().energy || loadChest().opened) sends.push(this.saveChest());
     for (const [wave, build] of Object.entries(loadWavesProgress().builds)) sends.push(this.saveWavesBuild(Number(wave), build));
     for (const [level, seconds] of Object.entries(loadCampaign())) sends.push(this.saveCampaign(level, seconds));
     const all = Promise.all(sends.map((s) => s.catch(() => false))).then((got) => got.every(Boolean));
@@ -390,8 +406,8 @@ export class Account {
     return this.save({ name });
   }
 
-  /** The Orb, its paints and its finish follow the account to other computers; saved a moment after the last change. */
-  saveOrb(orb: OrbChoice, look: OrbLook, now = false): void {
+  /** The Orb, its paints and its finishes follow the account to other computers; saved a moment after the last change. */
+  saveOrb(orb: OrbChoice, look: SentLook, now = false): void {
     if (!this.profile) return;
     Object.assign(this.profile, orb);
     clearTimeout(this.orbTimer);
@@ -399,14 +415,36 @@ export class Account {
     const change = ++this.orbChange;
     const known = this.look !== undefined;
     const send = async (): Promise<void> => {
-      const error = await this.save(known ? { ...orb, look } : { ...orb });
+      const error = await (known ? this.saveLook((there) => ({ ...there, ...look }), orb) : this.save({ ...orb }));
       if (known && id && !error && change === this.orbChange) orbSaved(id);
     };
     if (now) void send();
     else this.orbTimer = window.setTimeout(() => void send(), 1500);
   }
 
-  private async save(changes: Partial<Profile & { look: OrbLook }>): Promise<SaveError | null> {
+  /**
+   * Writes profiles.look, which the Orb and the chest share: read again first, so that each keeps the other's (and what
+   * another computer wrote since). `change`: the look there is, as it must be (null: it needs nothing); `orb`: the Orb worn,
+   * in the same write.
+   */
+  private saveLook(change: (look: Record<string, unknown>) => Record<string, unknown> | null, orb?: OrbChoice): Promise<SaveError | null> {
+    const write = async (): Promise<SaveError | null> => {
+      const id = this.session?.user.id;
+      if (!this.client || !id) return 'error';
+      const { data, error } = await this.client.from('profiles').select('look').eq('id', id).maybeSingle();
+      if (error || this.session?.user.id !== id) return 'error';
+      const look = change(((data as { look: unknown } | null)?.look ?? {}) as Record<string, unknown>);
+      if (!look) return null;
+      const failed = await this.save({ ...orb, look });
+      if (!failed && this.session?.user.id === id) this.look = look;
+      return failed;
+    };
+    const done = this.lookWrites.then(write).catch((): SaveError => 'error');
+    this.lookWrites = done;
+    return done;
+  }
+
+  private async save(changes: Partial<Profile & { look: Record<string, unknown> }>): Promise<SaveError | null> {
     const client = this.client;
     const id = this.session?.user.id;
     if (!client || !id) return 'error';
@@ -554,94 +592,98 @@ export class Account {
     return this.keep('the Horde progress', 'record_horde_progress', { p_earned: p.earned, p_levels: p.levels, p_best_wave: p.bestWave, p_best_level: p.bestLevel, p_runs: p.runs });
   }
 
-  /** A game mode's ranking (for guests too: Supabase's client loads for it). */
+  /** A game mode's ranking, its top 50 (for guests too). */
   async ranking(mode: RankingMode): Promise<RankingRow[]> {
-    const client = await this.load();
-    const { data, error } = await client.rpc('leaderboard', { p_mode: mode, p_limit: 50 });
-    if (error) throw new Error(error.message);
-    return (data ?? []) as RankingRow[];
+    await this.loading?.catch(() => null); // (a saved session on its way: its own row)
+    return (await this.rankingRows('leaderboard', { p_mode: mode, p_limit: 50 })).rows;
   }
 
   /**
-   * The start screen's ranking column: a mode's top `top`, the rows around the player's own and how many are ranked
-   * (`total`, 0: unknown). A guest's comes over plain HTTP (Supabase's client isn't loaded for it). Until
+   * A ranking's rows from one of the database's functions, and how many are ranked (`total`, 0: unknown). A guest's come
+   * over plain HTTP (Supabase's client isn't loaded for them).
+   */
+  private async rankingRows(fn: string, args: Record<string, unknown>): Promise<{ rows: RankingRow[]; total: number }> {
+    const rows = await this.readRpc<RankingRow & { total?: number }>(fn, args);
+    return { rows: await this.withFinishes(rows), total: rows[0]?.total ?? 0 };
+  }
+
+  private async readRpc<T>(fn: string, args: Record<string, unknown>): Promise<T[]> {
+    if (this.client) {
+      const { data, error } = await this.client.rpc(fn, args);
+      if (error) throw new Error(error.message);
+      return data ?? [];
+    }
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
+      method: 'POST',
+      headers: { apikey: SUPABASE_PUBLISHABLE_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify(args),
+    });
+    // (with the database's reason: "unknown mode", a ranking whose SQL isn't in yet)
+    if (!res.ok) throw new Error(`HTTP ${res.status} ${(await res.text().catch(() => '')).slice(0, 200)}`);
+    return (await res.json()) as T[];
+  }
+
+  /**
+   * The rows with what each Orb is made of (gold, chrome or neon), which the leaderboards don't say: ranking_looks
+   * (supabase/migrations/20270101150000_ranking_orbs.sql). Until it is in the database, or when it takes long, the rows as
+   * they came. (The player's own Orb comes from this browser: rankingModal.ts.)
+   */
+  private async withFinishes(rows: RankingRow[]): Promise<RankingRow[]> {
+    const tags = rows.filter((r) => r.tag && !r.is_me).map((r) => r.tag);
+    if (this.noFinishes || !tags.length) return rows;
+    try {
+      const late = new Promise<never>((_, no) => setTimeout(() => no(new Error('late')), FINISHES_WAIT));
+      const got = await Promise.race([this.readRpc<{ tag: string; finish: string }>('ranking_looks', { p_tags: tags }), late]);
+      const of = new Map(got.map((x) => [x.tag, x.finish]));
+      return rows.map((r) => (isFinish(of.get(r.tag)) ? { ...r, finish: of.get(r.tag) as Finish } : r));
+    } catch (e) {
+      if (NO_FUNCTION.test(String(e))) this.noFinishes = true;
+      return rows;
+    }
+  }
+
+  /**
+   * The start screen's ranking column: a mode's top `top`, the rows around the player's own and how many are ranked. Until
    * leaderboard_near is in the database (supabase/migrations/20261024140000_leaderboard_near.sql), leaderboard's top
    * and the player's own row.
    */
   async rankingNear(mode: RankingMode, top: number, span = 2): Promise<{ rows: RankingRow[]; total: number }> {
-    const call = async (fn: string, args: Record<string, unknown>): Promise<(RankingRow & { total?: number })[]> => {
-      if (this.client) {
-        const { data, error } = await this.client.rpc(fn, args);
-        if (error) throw new Error(error.message);
-        return data ?? [];
-      }
-      const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
-        method: 'POST',
-        headers: { apikey: SUPABASE_PUBLISHABLE_KEY, 'Content-Type': 'application/json' },
-        body: JSON.stringify(args),
-      });
-      // (with the database's reason: "unknown mode", a ranking whose SQL isn't in yet)
-      if (!res.ok) throw new Error(`HTTP ${res.status} ${(await res.text().catch(() => '')).slice(0, 200)}`);
-      return (await res.json()) as (RankingRow & { total?: number })[];
-    };
     if (!this.noNearRanking) {
       try {
-        const rows = await call('leaderboard_near', { p_mode: mode, p_top: top, p_span: span });
-        return { rows, total: rows[0]?.total ?? 0 };
+        return await this.rankingRows('leaderboard_near', { p_mode: mode, p_top: top, p_span: span });
       } catch (e) {
-        // Not there (HTTP 404, "Could not find the function"): leaderboard from now on; anything else fails as it is
-        if (!/404|could not find/i.test(String(e))) throw e;
+        // Not there: leaderboard from now on; anything else fails as it is
+        if (!NO_FUNCTION.test(String(e))) throw e;
         this.noNearRanking = true;
       }
     }
-    const rows = await call('leaderboard', { p_mode: mode, p_limit: top });
-    return { rows, total: 0 };
+    return this.rankingRows('leaderboard', { p_mode: mode, p_limit: top });
   }
 
   /**
    * The Waves' ranking by wave (supabase/migrations/20261129150000_leaderboard_wave.sql): who reached wave `wave` the
    * soonest, the top `top` and the player's own row, and how many are ranked.
    */
-  async rankingWave(wave: number, top: number): Promise<{ rows: RankingRow[]; total: number }> {
-    const args = { p_wave: wave, p_top: top, p_span: 0 };
-    let rows: (RankingRow & { total?: number })[];
-    if (this.client) {
-      const { data, error } = await this.client.rpc('leaderboard_wave', args);
-      if (error) throw new Error(error.message);
-      rows = data ?? [];
-    } else {
-      const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/leaderboard_wave`, {
-        method: 'POST',
-        headers: { apikey: SUPABASE_PUBLISHABLE_KEY, 'Content-Type': 'application/json' },
-        body: JSON.stringify(args),
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status} ${(await res.text().catch(() => '')).slice(0, 200)}`);
-      rows = (await res.json()) as (RankingRow & { total?: number })[];
-    }
-    return { rows, total: rows[0]?.total ?? 0 };
+  rankingWave(wave: number, top: number): Promise<{ rows: RankingRow[]; total: number }> {
+    return this.rankingRows('leaderboard_wave', { p_wave: wave, p_top: top, p_span: 0 });
   }
 
   /**
    * The Ascension's ranking (supabase/migrations/20261220120000_waves_ascension.sql): the highest level checked won at
    * wave 100, then the time; the top `top` and the player's own row, and how many are ranked.
    */
-  async rankingAscension(top: number): Promise<{ rows: RankingRow[]; total: number }> {
-    const args = { p_top: top, p_span: 0 };
-    let rows: (RankingRow & { total?: number })[];
-    if (this.client) {
-      const { data, error } = await this.client.rpc('leaderboard_ascension', args);
-      if (error) throw new Error(error.message);
-      rows = data ?? [];
-    } else {
-      const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/leaderboard_ascension`, {
-        method: 'POST',
-        headers: { apikey: SUPABASE_PUBLISHABLE_KEY, 'Content-Type': 'application/json' },
-        body: JSON.stringify(args),
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status} ${(await res.text().catch(() => '')).slice(0, 200)}`);
-      rows = (await res.json()) as (RankingRow & { total?: number })[];
-    }
-    return { rows, total: rows[0]?.total ?? 0 };
+  rankingAscension(top: number): Promise<{ rows: RankingRow[]; total: number }> {
+    return this.rankingRows('leaderboard_ascension', { p_top: top, p_span: 0 });
+  }
+
+  /** The skins' chest (src/client/chest/rules.ts) to the account, which keeps the most of each, as here. */
+  async saveChest(): Promise<boolean> {
+    if (this.look === undefined) return false;
+    const error = await this.saveLook((look) => {
+      const { save, upload } = mergeChest(look.chest);
+      return upload ? { ...look, chest: chestForAccount(save) } : null;
+    });
+    return !error;
   }
 
   /** The Ascension's pacts and best (src/client/ascension.ts) to the account (waves_ascension). */

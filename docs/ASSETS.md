@@ -133,6 +133,11 @@ The start screen background (`public/menu-bg.webp`, `tools/make-menu-bg.mjs`), t
 (`public/guia/`, `tools/make-guide.mjs`) are rendered by the game; rerun those tools when the
 models or textures change (they live in the private repository with the other browser-driven tools).
 
+The skins' chest (since 01/01/2027) has no model file: `src/client/chest/model.ts` builds and paints it in code, and five of its
+sounds are made in the page (`src/client/chest/sound.ts`; the others are the game's own). Its pictures on the start screen
+(`public/menu/chest-filling.webp`, `chest-full.webp`) are rendered from that model by `tools/make-chest-pics.mjs`; the face on
+its plate (`public/menu/chest-face.webp`) is the logo's head, below.
+
 The site icon (`public/brand/icon.png`: the camouflaged Orb's head with its red bandana) and the logo
 (`public/brand/logo-full.png`, one line, and `logo-stacked.png`, two lines: "MAD ORBS" with that head as the O) are not
 from the original game. Since 16/12/2026 the logo is drawn in code by `tools/make-logo.mjs` (the Lilita One font, OFL, and

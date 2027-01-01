@@ -3515,6 +3515,19 @@
   color: #08240f;
 }
 
+/* (the skins' chest full: menu.css .bm) */
+.h-campend button.bm-open {
+  height: 50px;
+  padding: 0 26px;
+  border: 0;
+  background: linear-gradient(180deg, #7ff0ff, #18b6e2);
+  color: #00222e;
+  font: 400 23px/1 var(--h-display);
+}
+.h-campend button.bm-open:hover {
+  background: linear-gradient(180deg, #a6f6ff, #2cc6f0);
+}
+
 /* The campaign's corner panel: the enemies still standing */
 .h-ecount {
   display: flex;

@@ -96,3 +96,26 @@ export function steamSession(): Promise<string | null> {
 
 /** The session's token now (null before steamSession() answered, or without Steam). */
 export const steamToken = (): string | null => token;
+
+// ---------------------------------------------------------------- the Orb worn, for the ranking
+
+/** The Orb is told once its player has stopped changing it for this long (ms). */
+const ORB_MS = 2500;
+let orbTimer = 0;
+/** The Orb as our server has it, by this visit's telling. */
+let orbTold = '';
+
+/**
+ * The Orb the player wears (its skin, colours and what it is made of), told to our server for the ranking's rows
+ * (src/server/steamOrbs.ts): as the game opens and at each change. Nothing without Steam.
+ */
+export function steamOrb(orb: { skin: string; red: string; green: string; blue: string; finish: string }): void {
+  if (!desktopApi?.steam) return;
+  const body = JSON.stringify(orb);
+  window.clearTimeout(orbTimer);
+  orbTimer = window.setTimeout(async () => {
+    if (body === orbTold || !(await steamSession())) return;
+    const r = await fetch('/api/steam/orb', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-steam': token! }, body }).catch(() => null);
+    if (r?.ok) orbTold = body;
+  }, ORB_MS);
+}

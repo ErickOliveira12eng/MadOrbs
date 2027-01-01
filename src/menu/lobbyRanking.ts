@@ -4,6 +4,8 @@
 // player's own place, the player's row lit; "See all" opens the ranking window on that mode. Under it, "Your
 // performance": the place, the number it goes by and the top share ("Top 12%"); guests are asked to sign in.
 // From Supabase's leaderboard_near (Account.rankingNear).
+// On the Steam screen (the site's too) the list is made around everybody's Orb since 01/01/2027: the first three on a podium,
+// the others in taller rows, each Orb as its player wears it (orbRows; the pictures: rankingOrbs.ts).
 import { desktop } from '../client/desktop';
 import { steamSession, steamToken } from '../client/steam';
 import { modeName } from '../client/modes';
@@ -12,7 +14,9 @@ import type { RoomMode } from '../net/protocol';
 import type { Account, RankingMode, RankingRow } from './account';
 import { icon } from './icons';
 import type { OrbStudio } from './orbStudio';
-import { ASC_RANK, COLUMNS, rankByText, rankColumn, drawOrbPics, esc, notYet, orbImg, rankWaveOptions, saveRankWave, savedRankWave, steamRankingRows } from './rankingModal';
+import { ASC_RANK, COLUMNS, rankByText, rankColumn, notYet, rankWaveOptions, saveRankWave, savedRankWave, steamRankingRows } from './rankingModal';
+import { asWorn, drawOrbPics, esc, orbImg, photoImg } from './rankingOrbs';
+import type { Settings } from './settings';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -42,6 +46,11 @@ const BY: Record<RankingMode, Key> = {
  */
 const TOP = 10;
 const MIN_TOP = 3;
+/** The Steam screen's Orbs (px): the podium's, by place, and the rows'. */
+const PODIUM_ORB = [0, 96, 74, 74];
+const ROW_ORB = 38;
+/** The player's own Orb changed: his row follows this long after the last change (ms). */
+const ORB_MS = 700;
 /** A list read again after this long. */
 const CACHE_MS = 60_000;
 
@@ -64,6 +73,7 @@ export class LobbyRanking {
   /** The Waves' list: 0 the overall one, else who reached that wave the soonest (the dropdown, rankWaves). */
   private wave = savedRankWave();
   private readonly waveSelect = document.createElement('select');
+  private orbTimer = 0;
 
   constructor(
     private readonly account: Account,
@@ -74,6 +84,8 @@ export class LobbyRanking {
     onSignIn: () => void,
     /** Draws each row's Orb as its player chose it. */
     private readonly studio: OrbStudio,
+    /** This browser's Orb, the player's own row's. */
+    private readonly settings: Settings,
   ) {
     for (const b of $('lrTabs').querySelectorAll<HTMLElement>('[data-tab]')) {
       b.addEventListener('click', () => {
@@ -175,6 +187,12 @@ export class LobbyRanking {
     window.setTimeout(() => void this.render().then(() => this.prefetch()), 600);
   }
 
+  /** The player's Orb changed: in his row too, once he stops choosing. */
+  orbChanged(): void {
+    window.clearTimeout(this.orbTimer);
+    if (this.started) this.orbTimer = window.setTimeout(() => void this.render(), ORB_MS);
+  }
+
   /** The other tabs read ahead, one after the other: a click shows them at once. */
   private async prefetch(): Promise<void> {
     if (desktop) await steamSession().catch(() => null);
@@ -204,9 +222,9 @@ export class LobbyRanking {
   }
 
   /**
-   * As many of the top rows as fit the column: the last ones (past MIN_TOP) hide until the list fits, the player's own
-   * row always stays, a "⋯" before it when rows above it are hidden. Nothing hides where the column isn't limited (one
-   * column) or not laid out yet.
+   * As many of the top rows as fit the column: the last ones (past MIN_TOP, which the podium holds) hide until the list fits,
+   * the player's own row always stays, a "⋯" before it when rows above it are hidden. Nothing hides where the column isn't
+   * limited (one column) or not laid out yet.
    */
   private fit(): void {
     const list = $('lrList');
@@ -215,9 +233,10 @@ export class LobbyRanking {
     for (const r of rows) r.hidden = false;
     if (list.clientHeight === 0) return;
     const me = rows.find((r) => r.classList.contains('me'));
+    const podium = list.querySelectorAll('.rm-pod > div').length;
     const hideable = rows.filter((r) => r !== me && Number(r.dataset.rank) > MIN_TOP);
     // Exactly TOP rows, the player's own among them (Erick, 21/12/2026: ten, never nine or eleven)
-    const keep = rows.filter((r) => r !== me).slice(0, me ? TOP - 1 : TOP);
+    const keep = rows.filter((r) => r !== me).slice(0, TOP - podium - (me ? 1 : 0));
     for (const r of rows) if (r !== me && !keep.includes(r)) r.hidden = true;
     for (let i = hideable.length - 1; i >= 0; i--) if (hideable[i].hidden) hideable.splice(i, 1);
     const over = () => list.scrollHeight > list.clientHeight + 1;
@@ -226,7 +245,8 @@ export class LobbyRanking {
     if (!me) return;
     const before = rows.slice(0, rows.indexOf(me)).filter((r) => !r.hidden).pop();
     const prev = me.previousElementSibling;
-    if (before && Number(me.dataset.rank) > Number(before.dataset.rank) + 1 && !prev?.classList.contains('lr-gap')) {
+    const above = before ? Number(before.dataset.rank) : podium;
+    if (above && Number(me.dataset.rank) > above + 1 && !prev?.classList.contains('lr-gap')) {
       const gap = document.createElement('li');
       gap.className = 'lr-gap fit';
       gap.setAttribute('aria-hidden', 'true');
@@ -273,7 +293,16 @@ export class LobbyRanking {
     }
     if (this.mode !== mode || (mode === 'waves' && this.wave !== wave)) return;
     list.classList.remove('stale');
-    const { rows, total } = got;
+    const { total } = got;
+    const rows = asWorn(got.rows, this.settings);
+    if (this.steam) {
+      this.setList(rows.length ? this.orbRows(rows, wave) : `<li class="lr-note">${t('ranking.empty')}</li>`);
+      this.renderPerf(mode, rows.find((r) => r.is_me) ?? null, total);
+      this.renderRival(mode, rows);
+      // (again once what is under it changed: the column's room with it)
+      this.fit();
+      return;
+    }
     const by = COLUMNS[mode][0];
     // The waves: the time in a column of its own (Erick, 24/10/2026: titles over the numbers)
     // (the Vesuvius: the level, and the time on it in a column of its own, 01/11/2026)
@@ -325,6 +354,32 @@ export class LobbyRanking {
     this.renderRival(mode, rows);
     // (again once "Your performance" under it changed: the column's room with it)
     this.fit();
+  }
+
+  /**
+   * The Steam screen's list: the first three on a podium (the second, the first, the third) and a row for each of the others.
+   * The overall list: the wave and the time to it; a wave's: the time; the Ascension's: the level and the time.
+   */
+  private orbRows(rows: RankingRow[], wave: number): string {
+    const name = (r: RankingRow) => `${photoImg(r)}${r.is_me ? t('ranking.you') : esc(r.name || 'Orb')}`;
+    const time = (r: RankingRow) => (typeof r.stats.time === 'number' ? clock(r.stats.time) : '—');
+    const first = (r: RankingRow) => (wave > 0 ? time(r) : bigNum((wave ? r.stats.heat : r.stats.wave) ?? 0));
+    const after = (r: RankingRow) => (wave > 0 ? '' : wave ? `<small>${time(r)}</small>` : `<small class="unit">${t('lobby.colWave')}</small>`);
+    const podium = [2, 1, 3].map((n) => rows.find((r) => r.rank === n)).filter((r): r is RankingRow => !!r);
+    let html = podium.length
+      ? `<li class="rm-pod n${podium.length}">${podium.map((r) => `<div class="p${r.rank}${r.is_me ? ' me' : ''}"><i>${r.rank}</i>${orbImg(r, PODIUM_ORB[r.rank], 'o')}<b>${name(r)}</b><span>${first(r)}${after(r)}</span></div>`).join('')}</li>`
+      : '';
+    let last = podium.length;
+    for (const r of rows) {
+      if (r.rank <= 3) continue;
+      // The player's place further down: a gap before it
+      if (r.rank > last + 1) html += `<li class="lr-gap" aria-hidden="true">⋯</li>`;
+      last = r.rank;
+      html +=
+        `<li class="lr-row rm${wave > 0 ? '' : ' two'}${r.is_me ? ' me' : ''}" data-rank="${r.rank}"><span class="pos">${bigNum(r.rank)}</span>${orbImg(r, ROW_ORB)}` +
+        `<b class="who">${name(r)}</b><span class="val">${first(r)}</span>${wave > 0 ? '' : `<span class="time">${time(r)}</span>`}</li>`;
+    }
+    return html;
   }
 
   /**

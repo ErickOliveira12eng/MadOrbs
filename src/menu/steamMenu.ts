@@ -11,6 +11,8 @@
 // pedestal and ranking; the CSS under #start.steam in menu.css), its buttons calling the lobby's own actions
 // (src/menu/menu.ts).
 import { CardsModal, cardsCount } from './cardsModal';
+import { chestBand, clickAt, preloadChest, type At } from '../client/chest/band';
+import { chestState, loadChest } from '../client/chest/rules';
 import { pickTip, tipLine } from '../client/tips';
 import { DEMO, DEMO_LAST_WAVE } from '../client/demo';
 import { FINAL, bossKind, coreBossWave, loadWavesRecord, WAVES } from '../client/waves';
@@ -19,6 +21,7 @@ import { CHECKPOINT, MILESTONES, affordable, balance, checkpoints, lastCheckpoin
 import { bigNum, num, t } from '../i18n';
 import { icon } from './icons';
 import { openModal, startPadNav } from './padNav';
+import { touchOnly } from './pcOnly';
 import { SKIN_ORDER, availableSkins, loadSettings, wornType } from './settings';
 import { wavesPower } from '../client/wavesPower';
 import { WavesModal, coreIcon } from './wavesModal';
@@ -40,6 +43,8 @@ export interface SteamMenuActions {
   orbs(): void;
   stats(): void;
   tutorial(): void;
+  /** The skins' chest (src/menu/chest.ts), from a click `at` there. */
+  chest(at?: At): void;
 }
 
 export class SteamMenu {
@@ -96,6 +101,9 @@ export class SteamMenu {
     $('smCards').addEventListener('click', () => cards.open());
     $('smStats').addEventListener('click', () => actions.stats());
     $('smTutorial').addEventListener('click', () => actions.tutorial());
+    $('smChest').addEventListener('click', (e) => {
+      if ((e.target as HTMLElement).closest('.bm-open')) actions.chest(clickAt(e));
+    });
     // The prepare screen's choices (the weapon, the type, the wave) as they're made
     window.addEventListener('madorbs:runchoice', () => this.render());
     this.render();
@@ -172,6 +180,20 @@ export class SteamMenu {
     $('smOrbsHint').textContent = t('steam.collectionHint', { n: availableSkins().length, m: SKIN_ORDER.length });
     const deck = cardsCount();
     $('smCardsHint').textContent = deck.n < deck.m ? t('cards.countHint', { n: deck.n, m: deck.m }) : String(deck.m);
+    this.renderChest();
+  }
+
+  /** The skins' chest over PLAY (src/client/chest/band.ts). A phone plays no run: only the chest its account brought. */
+  private renderChest(): void {
+    const box = $('smChest');
+    const chest = loadChest();
+    box.hidden = touchOnly() && !chest.energy && !chest.opened;
+    const html = chestBand();
+    if (box.dataset.html === html) return;
+    const had = box.contains(document.activeElement);
+    box.innerHTML = box.dataset.html = html;
+    if (had) (box.querySelector<HTMLElement>('.bm-open') ?? $('smPlay')).focus();
+    if (chestState(chest).ready) preloadChest().catch(() => undefined);
   }
 
   /** The checkpoint `d` steps from the chosen one (the arrows: none past the first or the last open). */
