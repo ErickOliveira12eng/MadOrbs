@@ -11,7 +11,6 @@ import type { OrbType } from '../../sim/orbTypes';
 import type { FoeKind } from '../../sim/player';
 import { powerSymbol } from '../powerIcons';
 import { POWERS, type PowerKind } from '../waves';
-import { newGuns } from './guns';
 import { partMaterial } from './parts';
 import { lootShape } from './props';
 
@@ -668,9 +667,6 @@ export function makeLoot(kind: PowerKind): Gear {
   const black = k.lambert(0x0c0c10);
   const eye = k.glow(0xffffff);
   const tint = new THREE.Color(POWERS[kind].color);
-  const plank = k.lambert(tint.getHex());
-  const dark = k.lambert(tint.clone().multiplyScalar(0.4).getHex());
-  const bright = k.lambert(tint.clone().lerp(new THREE.Color(0xffffff), 0.75).getHex());
   const strap = k.lambert(0x5b3b22);
   const halo = k.glow(tint.getHex(), 0.3) as THREE.MeshBasicMaterial;
   // (the mask: a band around the front, the knot's two ends behind the sides)
@@ -685,28 +681,13 @@ export function makeLoot(kind: PowerKind): Gear {
     k.patch(R * 1.04, -Math.PI / 2 + side * 1.15, 0.18, 0.1, 1.5, strap);
   }
   // (the crate, a little over the top and out at the back)
-  const box = k.geo(new THREE.BoxGeometry(1, 1, 1));
   const crate = new THREE.Group();
   crate.position.set(0, -R * 0.72, R * 0.78);
   k.group.add(crate);
   const S = 0.32;
-  const part = (m: THREE.Material, w: number, d: number, h: number, x: number, y: number, z: number) => {
-    const b = new THREE.Mesh(box, m);
-    b.scale.set(w, d, h);
-    b.position.set(x, y, z);
-    crate.add(b);
-  };
-  const made = newGuns();
-  if (made) {
-    const box3 = new THREE.Mesh(lootShape(tint.getHex()), partMaterial());
-    box3.scale.set(S / 112, S / 112, (S * 0.84) / 100);
-    crate.add(box3);
-  } else part(dark, S, S, S * 0.8, 0, 0, 0);
-  for (const i of made ? [] : [-1, 0, 1]) {
-    part(plank, S * 0.86, S * 0.25, S * 0.84, 0, i * S * 0.29, 0);
-    part(plank, S * 1.03, S * 0.25, S * 0.62, 0, i * S * 0.29, 0);
-  }
-  if (!made) for (const x of [-1, 1]) for (const y of [-1, 1]) part(bright, S * 0.2, S * 0.2, S * 0.88, x * S * 0.43, y * S * 0.43, 0);
+  const box = new THREE.Mesh(lootShape(tint.getHex()), partMaterial());
+  box.scale.set(S / 112, S / 112, (S * 0.84) / 100);
+  crate.add(box);
   // (painted flat on the lid, between the corners: Erick didn't like an icon floating over it)
   const icon = new THREE.CanvasTexture(powerSymbol(kind));
   icon.anisotropy = 4;

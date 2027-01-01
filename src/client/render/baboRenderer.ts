@@ -6,9 +6,9 @@ import type { FoeKind, Player, SkinInfo } from '../../sim/player';
 import { Vec3 } from '../../sim/vec';
 import { weaponDummies } from '../../sim/weaponDummies';
 import { createDkoObject3D, setDkoFrame } from '../engine/dko';
-import { gunReach, makeGun, newGuns } from './guns';
+import { gunReach, makeGun } from './guns';
 import { isPart } from './parts';
-import { bladesOut, makeProp } from './props';
+import { makeProp } from './props';
 import { loadTextureAsync } from '../engine/textures';
 import { recolorMix, upscaleSkinMix, type SkinMix, type SkinPixels } from './skinUpscale';
 import { makeCrown } from './crown';
@@ -302,14 +302,11 @@ class WeaponVisual {
   constructor(weaponID: number, onBot = false) {
     this.weaponID = weaponID;
     const def = weaponDefs[weaponID];
-    const model = getModel(def.model);
-    if (weaponID === WEAPON_KNIVES && newGuns()) {
-      this.model = makeProp('knives');
-      this.group.add(this.model);
-    } else if (weaponID === WEAPON_KNIVES) {
+    if (weaponID === WEAPON_KNIVES) {
+      // (the original's model: Erick, 01/01/2027, turning the others on)
       // (the picture's soft edge blended in, not cut at 0.3 as the original's GL_ALPHA_TEST: the cut edge was jagged,
       // Erick 21/12/2026; drawn after the Orb, which still hides what is behind it)
-      this.model = createDkoObject3D(model, 0, { alphaTest: 0.04, depthWrite: false });
+      this.model = createDkoObject3D(getModel(def.model), 0, { alphaTest: 0.04, depthWrite: false });
       this.model.traverse((o) => {
         const m = (o as THREE.Mesh).material as THREE.Material | undefined;
         if (m && 'map' in m) m.transparent = true;
@@ -318,6 +315,7 @@ class WeaponVisual {
     } else if (weaponID === WEAPON_SHIELD) {
       this.magnet = createDkoObject3D(getModel(MODEL_SHIELD_MAGNET), 0);
       this.group.add(this.magnet);
+      const model = getModel(def.model);
       this.model = createDkoObject3D(model, 0, { blending: 'additive' });
       this.group.add(this.model);
       for (let i = 1; i <= 10; i++) {
@@ -333,7 +331,7 @@ class WeaponVisual {
       this.shieldGlow.renderOrder = 6;
       this.group.add(this.shieldGlow);
     } else if (weaponID === WEAPON_NUCLEAR) {
-      this.model = newGuns() ? makeProp('nuke') : createDkoObject3D(model, 0);
+      this.model = makeProp('nuke');
       this.group.add(this.model);
       if (onBot) {
         const mat = additiveMaterial(getTexture(TEXTURES.shotGlow), 0xff4040, false);
@@ -344,10 +342,10 @@ class WeaponVisual {
         this.group.add(this.nukeGlow);
       }
     } else {
-      const gun = newGuns() ? makeGun(weaponID) : null;
-      this.model = gun ?? createDkoObject3D(model, 0);
+      // (the Mini Bot's antenna is the original's)
+      this.model = makeGun(weaponID) ?? createDkoObject3D(getModel(def.model), 0);
       this.group.add(this.model);
-      const reach = gun ? gunReach(weaponID) : [0, 0, 0];
+      const reach = gunReach(weaponID);
       const dummies = weaponDummies[weaponID]?.flashes ?? [];
       for (const d of dummies) {
         const f = new NuzzleFlashVisual([d.position[0] + reach[0], d.position[1] + reach[1], d.position[2] + reach[2]]);
@@ -363,8 +361,7 @@ class WeaponVisual {
 
   /** `modelAnim` comes from the sim weapon; `nukeFrameID`/`nukeActive` for the blinking nuke bot. */
   render(modelAnim: number, nukeFrameID = 0, nukeActive = false): void {
-    if (this.weaponID === WEAPON_KNIVES && isPart(this.model)) bladesOut(this.model, modelAnim / 10);
-    else if (this.weaponID === WEAPON_KNIVES) setDkoFrame(this.model, modelAnim);
+    if (this.weaponID === WEAPON_KNIVES) setDkoFrame(this.model, modelAnim);
     else if (this.weaponID === WEAPON_SHIELD) {
       if (this.magnet) setDkoFrame(this.magnet, modelAnim);
       setDkoFrame(this.model, modelAnim);

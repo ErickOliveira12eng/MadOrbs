@@ -4,12 +4,11 @@ import type * as THREE from 'three';
 import { loadDko, type DkoModel } from './engine/dko';
 import { loadTextureAsync } from './engine/textures';
 import { weaponDefs } from '../sim/gameVar';
+import { WEAPON_KNIVES, WEAPON_MINIBOT, WEAPON_SHIELD } from '../sim/constants';
+import { prepareProps } from './render/props';
 
-export const MODEL_ROCKET = 'main/models/Rocket.DKO';
-export const MODEL_GRENADE = 'main/models/Grenade.DKO';
-export const MODEL_DOUILLE = 'main/models/Douille.DKO';
-export const MODEL_LIFE_PACK = 'main/models/LifePack.DKO';
-export const MODEL_COCKTAIL_MOLOTOV = 'main/models/CocktailMolotov.DKO';
+// What is still drawn from the original's files (the other weapons and things are made in code: render/guns.ts, props.ts)
+const MODEL_WEAPONS = [WEAPON_KNIVES, WEAPON_SHIELD, WEAPON_MINIBOT];
 export const MODEL_GIB = 'main/models/Gib.DKO';
 export const MODEL_SHIELD_MAGNET = 'main/models/ShieldMagnet.DKO';
 /** CTF (Map::dko_flag / dko_flagPod): [blue, red]. */
@@ -40,8 +39,7 @@ export function getTexture(path: string): THREE.Texture {
 }
 
 export async function preloadAssets(onProgress?: (done: number, total: number) => void): Promise<void> {
-  const modelPaths = new Set<string>([MODEL_ROCKET, MODEL_GRENADE, MODEL_DOUILLE, MODEL_LIFE_PACK, MODEL_COCKTAIL_MOLOTOV, MODEL_GIB, MODEL_SHIELD_MAGNET, ...MODEL_FLAGS, ...MODEL_FLAG_PODS]);
-  for (const d of weaponDefs) if (d) modelPaths.add(d.model);
+  const modelPaths = new Set<string>([MODEL_GIB, MODEL_SHIELD_MAGNET, ...MODEL_FLAGS, ...MODEL_FLAG_PODS, ...MODEL_WEAPONS.map((id) => weaponDefs[id].model)]);
   const texPaths = Object.values(TEXTURES);
   const total = modelPaths.size + texPaths.length;
   let done = 0;
@@ -56,4 +54,6 @@ export async function preloadAssets(onProgress?: (done: number, total: number) =
       step();
     }),
   ]);
+  // (now, not the first time each is seen: a new crate in the middle of a fight stalled it. The weapons come with the HUD's pictures)
+  prepareProps();
 }

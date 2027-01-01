@@ -3,20 +3,18 @@
 // sensacional"). Seven phases, each ended by the player or by its own clock; opening.ts puts the texts, the pointer, the
 // keys and the controller over it. With nothing left to win, Cores come out instead.
 import * as THREE from 'three';
-import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Finish } from '../../sim/finishes';
 import { weaponDefs } from '../../sim/gameVar';
 import type { SkinInfo } from '../../sim/player';
 import { Vec3, rotateAboutAxis } from '../../sim/vec';
 import { weaponDummies } from '../../sim/weaponDummies';
-import { createDkoObject3D, loadDko } from '../engine/dko';
 import { addGameLights, createRenderer } from '../engine/renderer';
 import { loadTextureAsync } from '../engine/textures';
 import { Effects, NuzzleFlashFx, WEAPON_DUAL_MACHINE_GUN, WEAPON_SNIPER } from '../fx/effects';
 import { DKP_ONE, DKP_ONE_MINUS_SRC_ALPHA, DKP_SRC_ALPHA } from '../fx/particles';
 import { createGluSphere, loadSkinBase, recolorSkinHD } from '../render/baboRenderer';
 import { finishMaterial, setFinish } from '../render/finish';
-import { gunPort, gunReach, makeGun, newGuns } from '../render/guns';
+import { gunPort, gunReach, makeGun } from '../render/guns';
 import { neonFloorLight, neonHalo, setNeonTime } from '../render/neon';
 import { makeProp } from '../render/props';
 import { CHEST, Chest, beamTexture, coreTexture, cutBox, glowTexture, rayTexture, roomLight, waveTexture, type Piece } from './model';
@@ -328,30 +326,16 @@ export class Opening {
 
   /** The scene on `canvas`, with chest `number` closed in it and the player's Orb as it is worn. */
   static async make(canvas: HTMLCanvasElement, number: number, me: SkinInfo): Promise<Opening> {
-    const [shadow, floor, wall, smg, shell] = await Promise.all([
+    const [shadow, floor, wall] = await Promise.all([
       loadTextureAsync('main/textures/BaboShadow.tga'),
       loadTextureAsync('main/textures/themes/modern/tex_floor.tga'),
       loadTextureAsync('main/textures/themes/modern/tex_wall_center.tga'),
-      loadDko(weaponDefs[GUN].model),
-      loadDko('main/models/Douille.DKO'),
     ]);
     const o = new Opening(canvas, shadow, floor, wall, number);
-    const made = newGuns() ? makeGun(GUN) : null;
-    const model = made ?? createDkoObject3D(smg, 0);
-    model.updateMatrixWorld(true);
-    if (!made) {
-      model.traverse((m) => {
-        if (m instanceof THREE.Mesh) m.geometry = toCreasedNormals(m.geometry, 0.9);
-      });
-    }
     o.hold.scale.setScalar(0.005);
-    o.hold.add(model);
-    const brass = createDkoObject3D(shell, 0);
-    brass.traverse((m) => {
-      if (m instanceof THREE.Mesh) m.material = new THREE.MeshStandardMaterial({ color: 0xd9992e, metalness: 0.9, roughness: 0.35 });
-    });
-    o.fx.setDouilleModel(0, made ? makeProp('casing') : new THREE.Group().add(brass));
-    const reach = made ? gunReach(GUN) : [0, 0, 0];
+    o.hold.add(makeGun(GUN)!);
+    o.fx.setDouilleModel(0, makeProp('casing'));
+    const reach = gunReach(GUN);
     o.flashes = weaponDummies[GUN].flashes.map((f) => o.fx.createNuzzleFlash(new Vec3(f.position[0] + reach[0], f.position[1] + reach[1], f.position[2] + reach[2])));
     for (const f of o.flashes) o.hold.add(f.object);
     await o.me.wear(me);
@@ -574,7 +558,7 @@ export class Opening {
     const { at, dir } = this.muzzle();
     const e = weaponDummies[GUN].ejects[this.barrel] ?? weaponDummies[GUN].ejects[0];
     const me = this.me.root.position;
-    const bp = rotateAboutAxis(Vec3.from((newGuns() && gunPort(GUN, this.barrel)) || e.position).mul(0.005), this.aim, UP);
+    const bp = rotateAboutAxis(Vec3.from(gunPort(GUN, this.barrel) ?? e.position).mul(0.005), this.aim, UP);
     const brass = {
       pos: new Vec3(bp.x + me.x, bp.y + me.y, bp.z),
       dir: rotateAboutAxis(new Vec3(e.matrix[6], e.matrix[7], e.matrix[8]), this.aim, UP),

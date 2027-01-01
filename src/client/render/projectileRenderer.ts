@@ -9,13 +9,11 @@ import {
   PROJECTILE_LIFE_PACK,
   PROJECTILE_ROCKET,
 } from '../../sim/constants';
-import { weaponDefs } from '../../sim/gameVar';
 import type { Projectile } from '../../sim/projectile';
 import { Vec3, randRange } from '../../sim/vec';
-import { createDkoObject3D } from '../engine/dko';
 import { FX_RENDER_ORDER } from '../fx/effects';
-import { getModel, getTexture, MODEL_COCKTAIL_MOLOTOV, MODEL_GRENADE, MODEL_LIFE_PACK, MODEL_ROCKET, TEXTURES } from '../assets';
-import { makeGun, newGuns } from './guns';
+import { getTexture, TEXTURES } from '../assets';
+import { makeGun } from './guns';
 import { makeProp, PROP_SCALE, type PropName } from './props';
 
 /** The last seconds of an item on the floor, when it blinks. */
@@ -58,7 +56,7 @@ function additive(tex: THREE.Texture, color = 0xffffff, depthTest = true): THREE
 
 let shadowMat: THREE.MeshBasicMaterial | null = null;
 
-/** The ones made in code (props.ts). */
+/** What each one is (props.ts); a dropped weapon is its own model (guns.ts). */
 const PROPS: Partial<Record<number, PropName>> = {
   [PROJECTILE_ROCKET]: 'rocket',
   [PROJECTILE_GRENADE]: 'grenade',
@@ -113,52 +111,22 @@ class ProjectileVisual {
       this.root.add(this.flame);
     }
 
-    let modelPath: string | null = null;
-    let scale = 0.0025;
-    switch (this.type) {
-      case PROJECTILE_ROCKET:
-        modelPath = MODEL_ROCKET;
-        break;
-      case PROJECTILE_GRENADE:
-      case PROJECTILE_DROPED_GRENADE:
-        modelPath = MODEL_GRENADE;
-        break;
-      case PROJECTILE_COCKTAIL_MOLOTOV:
-        modelPath = MODEL_COCKTAIL_MOLOTOV;
-        break;
-      case PROJECTILE_LIFE_PACK:
-        modelPath = MODEL_LIFE_PACK;
-        break;
-      case PROJECTILE_DROPED_WEAPON:
-        modelPath = weaponDefs[p.weaponID]?.model ?? null;
-        scale = 0.005;
-        break;
-    }
-    if (modelPath) {
-      const onFloor = this.type === PROJECTILE_LIFE_PACK || this.type === PROJECTILE_DROPED_WEAPON || this.type === PROJECTILE_DROPED_GRENADE;
-      const prop = PROPS[this.type];
-      const made = !newGuns() ? null : prop ? makeProp(prop, onFloor) : makeGun(p.weaponID, onFloor);
-      this.model = made ?? createDkoObject3D(getModel(modelPath), 0);
-      if (made && prop) scale = PROP_SCALE[prop] ?? scale;
-      else if (made) {
+    const prop = PROPS[this.type];
+    const onFloor = this.type === PROJECTILE_LIFE_PACK || this.type === PROJECTILE_DROPED_WEAPON || this.type === PROJECTILE_DROPED_GRENADE;
+    this.model = prop ? makeProp(prop, onFloor) : this.type === PROJECTILE_DROPED_WEAPON ? makeGun(p.weaponID, onFloor) : null;
+    if (this.model) {
+      let scale = prop ? PROP_SCALE[prop]! : 0.005;
+      if (!prop) {
         // (a weapon on the floor turns around its own middle, over its shadow: in hand it is beside the Orb. And a third
         // bigger than in hand: the original's had its straps around it, and was seen from further)
-        new THREE.Box3().setFromObject(made).getCenter(made.position).setZ(0).negate();
+        new THREE.Box3().setFromObject(this.model).getCenter(this.model.position).setZ(0).negate();
         scale *= 1.35;
       }
-      if (made && onFloor) made.renderOrder = ITEM_RENDER_ORDER;
-      else if (onFloor) {
-        // (each object has its own materials: createDkoObject3D)
-        this.model.traverse((o) => {
-          if (!(o instanceof THREE.Mesh)) return;
-          (o.material as THREE.Material).transparent = true;
-          o.renderOrder = ITEM_RENDER_ORDER;
-        });
-      }
+      if (onFloor) this.model.renderOrder = ITEM_RENDER_ORDER;
       this.modelHolder.add(this.model);
       this.modelHolder.scale.setScalar(scale * this.size);
       this.root.add(this.modelHolder);
-      if (this.type === PROJECTILE_LIFE_PACK || this.type === PROJECTILE_DROPED_WEAPON || this.type === PROJECTILE_DROPED_GRENADE) {
+      if (onFloor) {
         this.modelHolder.updateMatrixWorld(true);
         const box = new THREE.Box3().setFromObject(this.modelHolder);
         if (Number.isFinite(box.min.z)) this.floorLift = 0.005 - box.min.z;

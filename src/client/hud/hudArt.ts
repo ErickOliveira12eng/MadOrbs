@@ -1,16 +1,12 @@
-// Pictures used by the HTML HUD, made from the game's own files: the weapons (their DKO models
-// rendered once in a throwaway WebGL context), the grenade and molotov icons of the original HUD,
-// and the players' orbs (their recoloured skin, drawn by the start screen's OrbStudio).
+// Pictures used by the HTML HUD, made from the game's own things: the weapons, the grenade and the
+// molotov (their models rendered once in a throwaway WebGL context), the team flags of the original
+// HUD, and the players' orbs (their recoloured skin, drawn by the start screen's OrbStudio).
 import * as THREE from 'three';
 import { PRIMARY_WEAPONS, WEAPON_COCKTAIL_MOLOTOV, WEAPON_GRENADE, WEAPON_KNIVES, WEAPON_NUCLEAR, WEAPON_SHIELD } from '../../sim/constants';
-import { weaponDefs } from '../../sim/gameVar';
 import type { SkinInfo } from '../../sim/player';
-import { getModel } from '../assets';
-import { createDkoObject3D, disposeDkoObject3D } from '../engine/dko';
-import { makeGun, newGuns } from '../render/guns';
+import { makeGun } from '../render/guns';
 import { makeProp } from '../render/props';
 import { loadTextureAsync, topDownPixels } from '../engine/textures';
-import { isTextureReady } from '../ui/draw2d';
 
 /** Draws an orb with its skin as a PNG data URL (OrbStudio.picture on the start screen). */
 export type OrbPictureFn = (skin: SkinInfo, size: number) => Promise<string>;
@@ -32,7 +28,12 @@ function ndcExtent(box: THREE.Box3, camera: THREE.Camera): number {
   return extent;
 }
 
-/** Every weapon picture, rendered once per page (the models are already preloaded). */
+/** What is drawn: the weapons to hold, the nuke, what is thrown. */
+const PICTURES = [...PRIMARY_WEAPONS, WEAPON_NUCLEAR, WEAPON_GRENADE, WEAPON_COCKTAIL_MOLOTOV];
+const modelOf = (id: number): THREE.Mesh | null =>
+  id === WEAPON_NUCLEAR ? makeProp('nuke') : id === WEAPON_GRENADE ? makeProp('grenade') : id === WEAPON_COCKTAIL_MOLOTOV ? makeProp('molotov') : makeGun(id);
+
+/** Every weapon picture, rendered once per page. */
 function renderWeapons(): Promise<Map<number, string>> {
   weaponArt ??= (async () => {
     const out = new Map<number, string>();
@@ -56,22 +57,15 @@ function renderWeapons(): Promise<Map<number, string>> {
     const camera = new THREE.PerspectiveCamera(18, W / H, 0.01, 1000);
     camera.up.set(0, 0, 1);
 
-    for (const id of [...PRIMARY_WEAPONS, WEAPON_NUCLEAR, ...(newGuns() ? [WEAPON_GRENADE, WEAPON_COCKTAIL_MOLOTOV] : [])]) {
-      const def = weaponDefs[id];
-      if (!def) continue;
-      const gun = !newGuns() ? null : id === WEAPON_GRENADE ? makeProp('grenade') : id === WEAPON_COCKTAIL_MOLOTOV ? makeProp('molotov') : id === WEAPON_NUCLEAR ? makeProp('nuke') : makeGun(id);
-      const obj = gun ?? createDkoObject3D(getModel(def.model), 0);
-      const group = new THREE.Group().add(obj);
+    for (const id of PICTURES) {
+      const model = modelOf(id);
+      if (!model) continue;
       // (the bottle leaning, like one in a hand: upright it was a thin strip in the HUD's square)
-      if (gun && id === WEAPON_COCKTAIL_MOLOTOV) group.rotation.x = -0.75;
-      scene.add(group);
-      group.updateMatrixWorld(true);
-      await texturesReady(group);
+      if (id === WEAPON_COCKTAIL_MOLOTOV) model.rotation.x = -0.75;
+      scene.add(model);
+      model.updateMatrixWorld(true);
       // Three-quarter view from the side: the barrel (+y) points right
-      const box = new THREE.Box3();
-      group.traverseVisible((o) => {
-        if ((o as THREE.Mesh).isMesh) box.expandByObject(o);
-      });
+      const box = new THREE.Box3().setFromObject(model);
       const centre = box.getCenter(new THREE.Vector3());
       const radius = box.getSize(new THREE.Vector3()).length() / 2;
       const dir = new THREE.Vector3(1, -0.35, 0.55).normalize();
@@ -97,8 +91,7 @@ function renderWeapons(): Promise<Map<number, string>> {
       renderer.render(scene, camera);
       const url = croppedPng(renderer.domElement);
       if (url) out.set(id, url);
-      scene.remove(group);
-      if (!gun) disposeDkoObject3D(obj);
+      scene.remove(model);
     }
     renderer.dispose();
     renderer.forceContextLoss();
@@ -109,11 +102,11 @@ function renderWeapons(): Promise<Map<number, string>> {
 
 export type IconName = 'grenade' | 'molotov' | 'blueFlag' | 'redFlag';
 
-/** The original HUD icons (grenades, molotovs, the team flags of ClientRender) as PNG data URLs. */
+/** The original HUD's team flags (ClientRender) as PNG data URLs. */
 function loadIcons(): Promise<Map<string, string>> {
   iconArt ??= (async () => {
     const out = new Map<string, string>();
-    const files: [IconName, string][] = [['grenade', 'GrenadeIcon'], ['molotov', 'molotovIcon'], ['blueFlag', 'BlueFlag'], ['redFlag', 'RedFlag']];
+    const files: [IconName, string][] = [['blueFlag', 'BlueFlag'], ['redFlag', 'RedFlag']];
     for (const [key, file] of files) {
       try {
         const img = topDownPixels(await loadTextureAsync(`main/textures/${file}.tga`));
@@ -139,22 +132,6 @@ function loadIcons(): Promise<Map<string, string>> {
     return out;
   })();
   return iconArt;
-}
-
-/** Waits (a little) for the model's textures, so the picture isn't taken untextured. */
-async function texturesReady(root: THREE.Object3D): Promise<void> {
-  const maps: THREE.Texture[] = [];
-  root.traverse((o) => {
-    const m = (o as THREE.Mesh).material;
-    for (const mat of Array.isArray(m) ? m : m ? [m] : []) {
-      const map = (mat as THREE.MeshBasicMaterial).map;
-      if (map) maps.push(map);
-    }
-  });
-  const start = performance.now();
-  while (maps.some((t) => !isTextureReady(t)) && performance.now() - start < 4000) {
-    await new Promise((r) => setTimeout(r, 50));
-  }
 }
 
 /** The canvas cropped to its visible pixels, as a PNG data URL. */

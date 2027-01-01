@@ -1,10 +1,9 @@
-// The waves mode on screen: the crates (wooden boxes drawn here: the original game has no crate
-// model), their splinters when they break, and the power-ups waiting on the floor (a bobbing icon
-// over a glowing ring). Plain materials, like the rest of the game's look.
+// The waves mode on screen: the crates (props.ts: the original game has no crate model), their
+// splinters when they break, and the power-ups waiting on the floor (a bobbing icon over a glowing
+// ring). Plain materials, like the rest of the game's look.
 import * as THREE from 'three';
 import { type Crate, type CrateTier } from '../../sim/crate';
 import { FX_RENDER_ORDER } from '../fx/effects';
-import { newGuns } from './guns';
 import { ownMaterial, partMaterial } from './parts';
 import { crateShape, splinterShapes } from './props';
 import { powerIcon } from '../powerIcons';
@@ -41,7 +40,6 @@ export interface FloorPower {
   life: number;
 }
 
-const CRATE_SIZE = 0.6;
 /**
  * The poison and ice looks: light purple, light blue. The poison was light green until 02/11/2026 (Erick: green looks
  * like life, and the healing is green): purple, the poison of the Japanese games (Pokémon, Dragon Quest).
@@ -55,162 +53,28 @@ const RIPPLE_LIFE = 0.7;
 const CRATE_HEIGHT = 0.5;
 
 /**
- * The crates' colours by kind (src/sim/crate.ts CrateTier): the plain wooden one; the Horde's rare one, blue planks with
- * bright corners; its epic one, purple planks with gold corners. Planks, seams, frame, corners, their rivets; the glow
- * on the floor under the better ones, and their life bar.
+ * What goes with each kind of crate (src/sim/crate.ts CrateTier; its own look is in props.ts): the glow on the floor under
+ * the better ones, and their life bar. The plain wooden one, the Horde's rare and epic ones, the waves' golden challenge
+ * crate (src/client/wavesEvents.ts), the metal one (LEVELS.metal), the tech crate (POD).
  */
 const CRATE_LOOK = [
-  { planks: ['#93622f', '#a8763f'], base: '#9a6a3a', frame: '#5c3a1a', corner: '#b9c0cc', rivet: '#6f7685', glow: 0, bar: 0 },
-  { planks: ['#2f5f9e', '#3b74bd'], base: '#2d5a94', frame: '#173055', corner: '#bfe4ff', rivet: '#4f86c4', glow: 0x3f9bff, bar: 0x5fb4ff },
-  { planks: ['#6a2fa0', '#7f3fbf'], base: '#64309a', frame: '#2f1250', corner: '#ffd56a', rivet: '#b98a2a', glow: 0xb05cff, bar: 0xd08bff },
-  // (the waves' golden challenge crate, src/client/wavesEvents.ts)
-  { planks: ['#c8961e', '#e0b02c'], base: '#c99a22', frame: '#6e4a08', corner: '#fff3c4', rivet: '#9a6c10', glow: 0xffc21a, bar: 0xffd34d },
-  // (the waves' metal crate, LEVELS.metal: steel plates, drawn on their own in crateTexture)
-  { planks: ['#8b94a3', '#9aa3b2'], base: '#848d9c', frame: '#3b424e', corner: '#d9e0ea', rivet: '#e8edf4', glow: 0xb9c8e0, bar: 0xe1e8f2 },
-  // (the tech crate, POD: dark panels with lit circuits, techTexture)
-  { planks: ['#1b2436', '#1b2436'], base: '#1b2436', frame: '#0c111c', corner: '#2ee6ff', rivet: '#0c111c', glow: 0x2ee6ff, bar: 0x5fe27d },
+  { glow: 0, bar: 0 },
+  { glow: 0x3f9bff, bar: 0x5fb4ff },
+  { glow: 0xb05cff, bar: 0xd08bff },
+  { glow: 0xffc21a, bar: 0xffd34d },
+  { glow: 0xb9c8e0, bar: 0xe1e8f2 },
+  { glow: 0x2ee6ff, bar: 0x5fe27d },
 ];
-
-/** The crate's sides: planks with dark seams, a darker frame and metal corners. */
-function crateTexture(tier: CrateTier = 0): THREE.CanvasTexture {
-  const look = CRATE_LOOK[tier];
-  const c = document.createElement('canvas');
-  c.width = c.height = 128;
-  // A canvas in memory: a GPU canvas is wiped when the browser resets the GPU (a long pause), and three.js then
-  // uploads the texture again from it (black crates)
-  const g = c.getContext('2d', { willReadFrequently: true })!;
-  if (tier === 4 || tier === 5) {
-    if (tier === 5) techTexture(g);
-    else metalTexture(g);
-    const tex = new THREE.CanvasTexture(c);
-    tex.colorSpace = THREE.NoColorSpace;
-    tex.anisotropy = 4;
-    return tex;
-  }
-  g.fillStyle = look.base;
-  g.fillRect(0, 0, 128, 128);
-  for (let i = 0; i < 4; i++) {
-    const y = i * 32;
-    g.fillStyle = look.planks[i % 2];
-    g.fillRect(0, y + 2, 128, 28);
-    g.fillStyle = 'rgba(60,32,10,0.35)';
-    for (let k = 0; k < 6; k++) g.fillRect(Math.random() * 128, y + 4 + Math.random() * 24, 20 + Math.random() * 30, 1.5);
-  }
-  // Frame and the cross brace
-  g.strokeStyle = look.frame;
-  g.lineWidth = 12;
-  g.strokeRect(6, 6, 116, 116);
-  g.lineWidth = 9;
-  g.beginPath();
-  g.moveTo(12, 12);
-  g.lineTo(116, 116);
-  g.stroke();
-  // Metal corners
-  g.fillStyle = look.corner;
-  for (const [x, y] of [[0, 0], [104, 0], [0, 104], [104, 104]]) g.fillRect(x, y, 24, 24);
-  g.fillStyle = look.rivet;
-  for (const [x, y] of [[8, 8], [112, 8], [8, 112], [112, 112]]) g.fillRect(x, y, 6, 6);
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.NoColorSpace;
-  tex.anisotropy = 4;
-  return tex;
-}
-
-/** The metal crate's sides: brushed steel, a thick frame with rivets, a riveted X brace. */
-function metalTexture(g: CanvasRenderingContext2D): void {
-  const look = CRATE_LOOK[4];
-  const steel = g.createLinearGradient(0, 0, 128, 128);
-  steel.addColorStop(0, '#a7b0be');
-  steel.addColorStop(0.5, '#7d8696');
-  steel.addColorStop(1, '#9aa3b2');
-  g.fillStyle = steel;
-  g.fillRect(0, 0, 128, 128);
-  // Brushed lines
-  for (let i = 0; i < 60; i++) {
-    g.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,0.12)' : 'rgba(20,24,32,0.12)';
-    g.fillRect(0, Math.random() * 128, 128, 1);
-  }
-  // The frame and the X brace
-  g.strokeStyle = look.frame;
-  g.lineWidth = 14;
-  g.strokeRect(7, 7, 114, 114);
-  g.lineWidth = 10;
-  g.beginPath();
-  g.moveTo(14, 14);
-  g.lineTo(114, 114);
-  g.moveTo(114, 14);
-  g.lineTo(14, 114);
-  g.stroke();
-  // A light edge on the frame
-  g.strokeStyle = 'rgba(255,255,255,0.25)';
-  g.lineWidth = 2;
-  g.strokeRect(1, 1, 126, 126);
-  // Rivets along the frame and in the middle
-  const rivet = (x: number, y: number) => {
-    g.fillStyle = 'rgba(0,0,0,0.45)';
-    g.beginPath();
-    g.arc(x + 1, y + 1, 3.6, 0, Math.PI * 2);
-    g.fill();
-    g.fillStyle = look.rivet;
-    g.beginPath();
-    g.arc(x, y, 3.2, 0, Math.PI * 2);
-    g.fill();
-  };
-  for (const p of [7, 36, 64, 92, 121]) {
-    rivet(p, 7);
-    rivet(p, 121);
-    rivet(7, p);
-    rivet(121, p);
-  }
-  rivet(64, 64);
-}
-
-/** The tech crate's sides: dark panels, cyan circuits running to a lit core in the middle. */
-function techTexture(g: CanvasRenderingContext2D): void {
-  const look = CRATE_LOOK[5];
-  g.fillStyle = look.base;
-  g.fillRect(0, 0, 128, 128);
-  g.strokeStyle = look.frame;
-  g.lineWidth = 12;
-  g.strokeRect(6, 6, 116, 116);
-  g.strokeStyle = 'rgba(140, 200, 255, 0.35)';
-  g.lineWidth = 2;
-  g.strokeRect(13, 13, 102, 102);
-  g.strokeStyle = look.corner;
-  g.shadowColor = look.corner;
-  g.shadowBlur = 8;
-  g.lineWidth = 4;
-  for (let k = 0; k < 4; k++) {
-    g.save();
-    g.translate(64, 64);
-    g.rotate((k * Math.PI) / 2);
-    g.beginPath();
-    g.moveTo(20, 0);
-    g.lineTo(34, 0);
-    g.lineTo(46, 14);
-    g.lineTo(46, 34);
-    g.moveTo(34, 0);
-    g.lineTo(46, -12);
-    g.stroke();
-    g.restore();
-  }
-  g.fillStyle = '#eaffff';
-  g.beginPath();
-  g.arc(64, 64, 15, 0, Math.PI * 2);
-  g.fill();
-  g.stroke();
-  g.shadowBlur = 0;
-  // Lit corners
-  g.fillStyle = look.corner;
-  for (const [x, y] of [[4, 4], [108, 4], [4, 108], [108, 108]]) g.fillRect(x, y, 16, 16);
-}
+/** The crates are drawn in the weapons' units, 200 a cell. */
+const CRATE_SCALE = 0.005;
 
 /** The tech crate's load: a wide cyan bar over its life. */
 const LOAD = { width: 1.1, height: 0.13, above: 0.72 };
 
 interface CrateView {
   mesh: THREE.Mesh;
-  material: THREE.MeshBasicMaterial | THREE.MeshMatcapMaterial;
+  /** Its own, to darken as it breaks. */
+  material: THREE.MeshMatcapMaterial;
   tier: CrateTier;
   shake: number;
   /** The tech crate's load bar (its back and its fill). */
@@ -251,14 +115,10 @@ const MAX_BLASTS = 12;
 
 export class WavesRenderer {
   private readonly root = new THREE.Group();
-  private readonly crateGeometry = new THREE.BoxGeometry(CRATE_SIZE, CRATE_SIZE, CRATE_HEIGHT);
-  private readonly crateTextures = [crateTexture(0), crateTexture(1), crateTexture(2), crateTexture(3), crateTexture(4), crateTexture(5)];
   private readonly crateGlowGeometry = new THREE.CircleGeometry(0.62, 32);
   private readonly barGeometry = new THREE.PlaneGeometry(1, 1).translate(0.5, 0, 0);
   private readonly barBack = new THREE.MeshBasicMaterial({ color: 0x0a0a12, transparent: true, opacity: 0.75, depthWrite: false });
   private readonly barMaterials = new Map<number, THREE.MeshBasicMaterial>();
-  private readonly splinterGeometry = new THREE.BoxGeometry(0.12, 0.04, 0.03);
-  private readonly splinterMaterial = new THREE.MeshBasicMaterial({ color: 0x8a5a2b });
   private readonly ringGeometry = new THREE.RingGeometry(0.22, 0.3, 32);
   private readonly crates = new Map<number, CrateView>();
   private loadMaterial: THREE.MeshBasicMaterial | null = null;
@@ -579,10 +439,10 @@ export class WavesRenderer {
 
   /** A crate's splinters flying apart. */
   crateBurst(x: number, y: number, tier: CrateTier = 0): void {
-    const pieces = newGuns() ? splinterShapes(tier) : null;
+    const pieces = splinterShapes(tier);
     for (let i = 0; i < 14; i++) {
-      const mesh = pieces ? new THREE.Mesh(pieces[[0, 0, 1, 0, 2][i % 5]], partMaterial()) : new THREE.Mesh(this.splinterGeometry, this.splinterMaterial);
-      if (pieces) mesh.scale.setScalar(0.005);
+      const mesh = new THREE.Mesh(pieces[[0, 0, 1, 0, 2][i % 5]], partMaterial());
+      mesh.scale.setScalar(CRATE_SCALE);
       mesh.position.set(x + (Math.random() - 0.5) * 0.4, y + (Math.random() - 0.5) * 0.4, 0.1 + Math.random() * 0.4);
       const a = Math.random() * Math.PI * 2;
       const s = 1.5 + Math.random() * 2.5;
@@ -599,7 +459,7 @@ export class WavesRenderer {
   /** The tech crate (POD): bigger, its glow beating faster as it loads, the load's bar over its life's. */
   private renderLoad(crate: Crate, view: CrateView, time: number): void {
     view.mesh.rotation.z = 0;
-    view.mesh.scale.setScalar(newGuns() ? 1.25 * 0.005 : 1.25);
+    view.mesh.scale.setScalar(1.25 * CRATE_SCALE);
     if (view.glow) view.glow.scale.setScalar(1.2 + 0.6 * crate.charge + 0.12 * Math.sin(time * (3 + 9 * crate.charge)));
     if (!view.load) {
       const back = new THREE.Mesh(this.barGeometry, this.barBack);
@@ -628,10 +488,9 @@ export class WavesRenderer {
       seen.add(crate.id);
       let view = this.crates.get(crate.id);
       if (!view) {
-        const made = newGuns();
-        const material = made ? ownMaterial() : new THREE.MeshBasicMaterial({ map: this.crateTextures[crate.tier] });
-        const mesh = new THREE.Mesh(made ? crateShape(crate.tier) : this.crateGeometry, material);
-        mesh.scale.setScalar(made ? 0.005 : 1);
+        const material = ownMaterial();
+        const mesh = new THREE.Mesh(crateShape(crate.tier), material);
+        mesh.scale.setScalar(CRATE_SCALE);
         mesh.rotation.z = (crate.id * 0.7) % (Math.PI / 2);
         this.root.add(mesh);
         // The better ones: a glow on the floor in their colour
@@ -773,16 +632,12 @@ export class WavesRenderer {
       v.icon.material.dispose();
       (v.ring.material as THREE.Material).dispose();
     }
-    this.crateGeometry.dispose();
-    for (const tex of this.crateTextures) tex.dispose();
     if (this.zoneView) {
       this.zoneView.ring.geometry.dispose();
       this.zoneView.ringMaterial.dispose();
       this.zoneView.discMaterial.dispose();
       (this.zoneView.held.material as THREE.MeshBasicMaterial).dispose();
     }
-    this.splinterGeometry.dispose();
-    this.splinterMaterial.dispose();
     this.ringGeometry.dispose();
     this.streakGeometry.dispose();
     (this.streakLines.material as THREE.Material).dispose();

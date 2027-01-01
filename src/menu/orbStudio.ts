@@ -12,11 +12,7 @@ import { neonHalo, setNeonTime } from '../client/render/neon';
 import type { Finish } from '../sim/finishes';
 import { touchOnly } from './pcOnly';
 import type { SkinInfo } from '../sim/player';
-import { weaponDefs } from '../sim/gameVar';
-import { WEAPON_SMG } from '../sim/constants';
-import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { createDkoObject3D, loadDko } from '../client/engine/dko';
-import { makeGun, newGuns } from '../client/render/guns';
+import { makeGun } from '../client/render/guns';
 
 const SIZE = 1024;
 const MAX_TEXTURES = 80;
@@ -67,70 +63,6 @@ export function turning(skin: string, t: number, speed: number): THREE.Quaternio
 const CROWN_FRONT = -Math.PI / 2;
 /** Where an Orb holding a weapon aims in the studio: to the viewer's right and a little towards them. */
 const WEAPON_AIM = -Math.PI * 0.38;
-/**
- * How far a held weapon sits out of the Orb in the studio (the Orb's radius is 0.25): only the SMG, short, whose body hid
- * inside the Orb seen from the front; the others where the game holds them (Erick: pushed out, the chain gun and the
- * double machine gun came off the Orb and the bazooka sat too far forward).
- */
-const WEAPON_OUT: Partial<Record<number, number>> = { [WEAPON_SMG]: 0.09 };
-/** The studio's weapons smooth over edges under this angle (the round barrels read as round, not as eight flat faces). */
-const WEAPON_CREASE = (52 * Math.PI) / 180;
-
-/**
- * A weapon model without its strap (Erick: on the double machine gun a piece stuck out over the Orb): the straps are loose
- * shells of the same mesh hugging the Orb (every point within STRAP_NEAR of its centre, model units: the Orb's radius is 50,
- * its centre at z 50) and crossing it (STRAP_SPAN wide), on the double machine gun, the chain gun, the shotgun, the sniper
- * and the photon rifle. The game draws them around a top-down Orb; in the studio's front view they float.
- */
-const STRAP_NEAR = 66;
-const STRAP_SPAN = 60;
-export function withoutStrap(geom: THREE.BufferGeometry, toModel: THREE.Matrix4): THREE.BufferGeometry {
-  if (geom.index) return geom;
-  const pos = geom.getAttribute('position');
-  const n = pos.count;
-  // The loose shells: the triangles joined by shared corners
-  const parent = Array.from({ length: n }, (_, i) => i);
-  const find = (i: number): number => (parent[i] === i ? i : (parent[i] = find(parent[i])));
-  const join = (a: number, b: number) => (parent[find(a)] = find(b));
-  const at = new Map<string, number>();
-  for (let i = 0; i < n; i++) {
-    const k = `${pos.getX(i).toFixed(3)},${pos.getY(i).toFixed(3)},${pos.getZ(i).toFixed(3)}`;
-    const j = at.get(k);
-    if (j === undefined) at.set(k, i);
-    else join(i, j);
-  }
-  for (let t = 0; t + 2 < n; t += 3) join(t, t + 1), join(t, t + 2);
-  const centre = new THREE.Vector3(0, 0, 50);
-  const v = new THREE.Vector3();
-  const shells = new Map<number, { far: number; box: THREE.Box3 }>();
-  for (let i = 0; i < n; i++) {
-    const r = find(i);
-    let s = shells.get(r);
-    if (!s) shells.set(r, (s = { far: 0, box: new THREE.Box3() }));
-    v.fromBufferAttribute(pos, i).applyMatrix4(toModel);
-    s.far = Math.max(s.far, v.distanceTo(centre));
-    s.box.expandByPoint(v);
-  }
-  const strap = (r: number) => {
-    const s = shells.get(r)!;
-    const size = s.box.getSize(v);
-    return s.far <= STRAP_NEAR && Math.max(size.x, size.y) >= STRAP_SPAN;
-  };
-  if (![...shells.keys()].some(strap)) return geom;
-  const keep: number[] = [];
-  for (let t = 0; t + 2 < n; t += 3) if (!strap(find(t))) keep.push(t, t + 1, t + 2);
-  const out = new THREE.BufferGeometry();
-  for (const [name, attr] of Object.entries(geom.attributes)) {
-    const a = attr as THREE.BufferAttribute;
-    const data = new Float32Array(keep.length * a.itemSize);
-    keep.forEach((i, j) => {
-      for (let c = 0; c < a.itemSize; c++) data[j * a.itemSize + c] = a.array[i * a.itemSize + c];
-    });
-    out.setAttribute(name, new THREE.BufferAttribute(data, a.itemSize));
-  }
-  return out;
-}
-
 /** A worn crown on a turning orb (the pedestal, the picker): it sways a little around the front, upright. */
 export const crownSway = (t: number): number => CROWN_FRONT + Math.sin(t * 0.7) * 0.45;
 
@@ -230,34 +162,22 @@ export class OrbStudio {
     return tex;
   }
 
-  /** The weapons held (the prepare screen), loaded when first asked for (null: still loading or failed). */
-  private readonly weapons = new Map<number, THREE.Group | null>();
+  /** The weapons held (the prepare screen), made when first asked for. */
+  private readonly weapons = new Map<number, THREE.Group>();
 
-  /** The weapon model in the orb's hand, like the game's (WEAPON_SCALE, from the floor, turned with the aim); null while it loads. */
-  private weaponGroup(id: number): THREE.Group | null {
-    if (this.weapons.has(id)) return this.weapons.get(id)!;
-    this.weapons.set(id, null);
-    const def = weaponDefs[id];
-    if (def)
-      void loadDko(def.model)
-        .then((model) => {
-          const holder = new THREE.Group();
-          const gun = newGuns() ? makeGun(id) : null;
-          const obj = gun ?? createDkoObject3D(model, 0);
-          obj.updateMatrixWorld(true);
-          // (seen this big, the models' flat faces showed: a smooth shading over the soft edges, the hard ones kept)
-          obj.traverse((o) => {
-            if (o instanceof THREE.Mesh && !gun) o.geometry = toCreasedNormals(withoutStrap(o.geometry, o.matrixWorld), WEAPON_CREASE);
-          });
-          holder.add(obj);
-          holder.scale.setScalar(0.005);
-          holder.position.z = -0.25;
-          holder.visible = false;
-          this.scene.add(holder);
-          this.weapons.set(id, holder);
-        })
-        .catch(() => undefined);
-    return null;
+  /** The weapon model in the orb's hand, like the game's (WEAPON_SCALE, from the floor, turned with the aim). */
+  private weaponGroup(id: number): THREE.Group {
+    let holder = this.weapons.get(id);
+    if (!holder) {
+      holder = new THREE.Group();
+      const gun = makeGun(id);
+      if (gun) holder.add(gun);
+      holder.scale.setScalar(0.005);
+      holder.position.z = -0.25;
+      this.scene.add(holder);
+      this.weapons.set(id, holder);
+    }
+    return holder;
   }
 
   /** The types' gear, made when first worn (null: not drawn yet). */
@@ -271,18 +191,11 @@ export class OrbStudio {
     // Holding a weapon (the prepare screen), the Orb aims to the viewer's right, so the weapon shows side on; else the
     // gear faces a little to the side, swaying with the crown (the knot and tails show behind)
     const aim = weapon !== null ? WEAPON_AIM + Math.sin(performance.now() / 1400) * 0.2 : Math.PI * 0.78 + (crownTurn - CROWN_FRONT);
-    for (const [id, g] of this.weapons) if (g) g.visible = id === weapon;
+    for (const [id, g] of this.weapons) g.visible = id === weapon;
     if (weapon !== null) {
       const g = this.weaponGroup(weapon);
-      if (g) {
-        g.visible = true;
-        g.rotation.z = aim;
-        // (pushed out along its barrel: seen from the front, a short weapon's body hid inside the Orb; the game sees it from above.
-        // The ones made in code stand outside it: none)
-        const out = newGuns() ? 0 : (WEAPON_OUT[weapon] ?? 0);
-        g.position.x = -Math.sin(aim) * out;
-        g.position.y = Math.cos(aim) * out;
-      }
+      g.visible = true;
+      g.rotation.z = aim;
     }
     for (const [name, gear] of this.gears) if (gear) gear.group.visible = name === type;
     if (type) {

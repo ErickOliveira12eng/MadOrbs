@@ -250,6 +250,3 @@ const PORTS: Partial<Record<number, readonly V3[]>> = {
   [WEAPON_CHAIN_GUN]: [[71, 26, 55]],
 };
 export const gunPort = (weaponID: number, muzzle: number): V3 | undefined => PORTS[weaponID]?.[muzzle] ?? PORTS[weaponID]?.[0];
-
-/** These weapons and the things of props.ts in place of the old models: for now only on ?armas=novas, to compare (Erick, 01/01/2027). */
-export const newGuns = (): boolean => typeof location !== 'undefined' && new URLSearchParams(location.search).get('armas') === 'novas';

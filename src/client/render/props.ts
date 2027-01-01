@@ -1,7 +1,8 @@
 // The game's other things, made here in code like the weapons (guns.ts) out of the pieces of parts.ts: what flies (the
-// rocket, the grenade, the molotov, the cases), what lies on the floor (the first-aid case), what an Orb carries (the knives,
-// the nuke), the turret, the mine and the crates. One shape each, shared by all of its kind. Units: 200 a map cell like the
-// weapons, 400 for what the original drew at half size (the first four: PROP_SCALE); z up.
+// rocket, the grenade, the molotov, the cases), what lies on the floor (the first-aid case), the nuke an Orb carries, the
+// turret, the mine and the crates. The knives are still the original's (Erick, 01/01/2027). One shape each, shared by all
+// of its kind. Units: 200 a map cell like the weapons, 400 for what the original drew at half size (the first four:
+// PROP_SCALE); z up.
 import * as THREE from 'three';
 import { AMBER, BRASS, box, Build, DARK, GRIP, HOLE, hose, hug, lit, OLIVE, onOrb, paint, PALE, partMaterial, plate, RED, slab, STEEL, tube, turned, upright, WHITE, type Paint, type V3 } from './parts';
 
@@ -68,17 +69,6 @@ const MAKERS = {
       .add(BRASS, tube([[-8, 3.3], [-6.8, 3.3], [-6.2, 2.5], [-5.4, 3.1], [3.6, 3.1], [5.6, 2.3], [7.8, 2.3]], 0, 0, 7))
       .add(HOLE, tube([[7.5, 1.7], [7.95, 1.7]], 0, 0, 7))
       .done(),
-  /** Six blades around the Orb, all the way out (held by the middle: they come out of it, `bladesOut`). */
-  knives: () => {
-    const b = new Build();
-    // (wide and hooked like the original's, which were a picture; the cutting edge red)
-    b.add(PALE, ...ring(6, () => slab([[-11, 44], [-17, 62], [-21, 82], [-19, 102], [-9, 120], [14, 135], [7, 117], [5, 101], [7, 84], [11, 64], [11, 44]], 47.4, 52.6, 2.2)));
-    b.add(paint(0xb01f22, 0.5, 1.3), ...ring(6, () => slab([[-19.4, 70], [-21.6, 83], [-19.6, 102.6], [-9.4, 120.6], [15, 136], [0, 118], [-8, 102], [-12, 84]], 46.9, 53.1, 1.8)));
-    b.add(STEEL, ...ring(6, () => slab([[-4, 56], [-5, 82], [-2, 97], [1.6, 97], [2.6, 82], [5, 56]], 46.7, 53.3, 0.9)));
-    b.add(GRIP, ...ring(6, () => box([26, 15, 10.5], [-1, 52, 50], 2.6)));
-    b.add(AMBER, ...ring(6, () => box([27, 3, 11.4], [-1, 57.8, 50], 1)));
-    return b.done();
-  },
   /** The bomb on a nuke carrier's back, its sign up. */
   nuke: () => {
     const b = new Build();
@@ -155,13 +145,6 @@ export const PROP_SCALE: Partial<Record<PropName, number>> = { life: 0.0025, gre
 export const propShape = (name: PropName): THREE.BufferGeometry => kept(name, MAKERS[name]);
 /** One of them, in the original models' units (`onFloor`: drawn after the blood and the marks, for what lies there). */
 export const makeProp = (name: PropName, onFloor = false): THREE.Mesh => new THREE.Mesh(propShape(name), partMaterial(onFloor));
-
-/** The knives, `k` 0 folded inside the Orb to 1 all the way out, sweeping a little as they come. */
-export function bladesOut(knives: THREE.Object3D, k: number): void {
-  const s = 0.34 + 0.66 * k;
-  knives.scale.set(s, s, 1);
-  knives.rotation.z = (1 - k) * 0.9;
-}
 
 // ------------------------------------------------------------------ crates
 
@@ -276,6 +259,12 @@ export const splinterShapes = (tier: number): THREE.BufferGeometry[] => {
   const p = CRATES[tier];
   return [0, 1, 2].map((i) => kept(`splinter${tier}-${i}`, () => new Build().add(i === 0 ? p.planks[0] : i === 1 ? p.beam : p.metal, i === 0 ? box([34, 15, 5], at0, 1.6) : i === 1 ? box([24, 9, 8], at0, 1.8) : box([13, 13, 9], at0, 2)).done()));
 };
+
+/** Makes every shape the waves may need (once a page). */
+export function prepareProps(): void {
+  for (const name of Object.keys(MAKERS) as PropName[]) propShape(name);
+  for (let tier = 0; tier < CRATES.length; tier++) crateShape(tier), splinterShapes(tier);
+}
 
 // ------------------------------------------------------------------ the turret's two parts, placed
 

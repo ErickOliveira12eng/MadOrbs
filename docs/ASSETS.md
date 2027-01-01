@@ -72,6 +72,12 @@ and is never distributed, so it is not part of that repository.
 - `models/LifePack.DKO`: the cross is green (material "02 - Default", ambient and diffuse colour)
   instead of red. A red cross on white is the Red Cross emblem, protected by the Geneva Conventions
   and national laws; the Red Cross asks games not to use it.
+- Since 01/01/2027 the game draws its weapons and most of what is picked up, thrown or left on the floor from shapes built in
+  code (`src/client/render/parts.ts`, `guns.ts`, `props.ts`: Mad Orbs' own work, GPL v3). The original models of those
+  (`SMG.DKO`, `ShotGun.DKO`, `Sniper.DKO`, `DualMachineGun.DKO`, `ChainGun.DKO`, `Bazooka.DKO`, `PhotonRifle.DKO`,
+  `FlameThrower.DKO`, `Grenade.DKO`, `CocktailMolotov.DKO`, `Nuclear.DKO`, `LifePack.DKO`, `Rocket.DKO`, `Douille.DKO`,
+  `Hand.DKO`) stay in the folder, no longer downloaded; the knives, the shield, the gibs, the flags and the mini bot are
+  still the original's.
 - `models/Knife.tga` (the popup knives' picture): redrawn at 512x512 (it was 64x64) keeping the original drawing, by
   `tools/redraw-knife.py` on 21/12/2026: the same two blades, the shape traced from the original and smoothed, the steel
   shaded where the original was light and dark, a bright cutting edge, the blood stains where the original had them.

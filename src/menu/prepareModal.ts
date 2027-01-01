@@ -6,7 +6,6 @@
 import { achieveProgress } from '../client/achievements';
 import { ascensionOpen, heatOf, loadAscension } from '../client/ascension';
 import { DEMO, DEMO_LAST_WAVE } from '../client/demo';
-import { newGuns } from '../client/render/guns';
 import { FINAL, bossKind, coreBossWave, loadWavesRecord, WAVES } from '../client/waves';
 import { wavesPower } from '../client/wavesPower';
 import { uiSound } from '../client/uiSounds';
@@ -43,7 +42,6 @@ export class PrepareModal {
   ) {
     this.root.id = 'prepModal';
     this.root.className = 'modal prep';
-    this.root.classList.toggle('made-guns', newGuns());
     this.root.hidden = true;
     this.root.innerHTML =
       `<div class="prep-card" role="dialog" aria-modal="true" aria-labelledby="prepTitle">` +

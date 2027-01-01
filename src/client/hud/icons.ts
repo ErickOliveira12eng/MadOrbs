@@ -25,8 +25,8 @@ function shield(color: boolean): string {
 }
 
 /**
- * A weapon as HTML: its rendered model (white silhouette on the HUD, in colour on the cards), the
- * original icon for grenades and molotovs, or its short name when there is no picture.
+ * A weapon as HTML: its rendered model (white silhouette on the HUD, in colour on the cards; always in
+ * colour what is thrown), or its short name when there is no picture.
  */
 export function weaponIcon(art: HudArt, id: number, mode: 'white' | 'color'): string {
   if (id === WEAPON_KNIVES) return `<span class="h-svg">${knives(mode === 'color')}</span>`;
