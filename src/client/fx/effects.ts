@@ -904,6 +904,27 @@ export class Effects {
     if (!gone) this.dkp.dkpCreateParticle(at, new Vec3(), [0.4, 1, 0.5, 0.9], [0.2, 0.8, 0.3, 0], 0.6, 0.9, 0.5, 0, 0, 0, this.tex_shotGlow, DKP_SRC_ALPHA, DKP_ONE, 0);
   }
 
+  /** The Waves' tech crate takes a blow: sparks off the side it came from. */
+  crateSparks(crate: Vec3, from: Vec3): void {
+    const out = new Vec3(from.x - crate.x, from.y - crate.y, 0).normalizeIn();
+    const at = new Vec3(crate.x + out.x * 0.42, crate.y + out.y * 0.42, 0.5);
+    this.dkp.dkpCreateParticleEx(at, at, out.add(new Vec3(0, 0, 0.8)).normalizeIn(), 1.6, 4, 0, 50, 0.07, 0.1, 0.02, 0.03, 0.25, 0.5,
+      [1, 0.9, 0.55, 1], [1, 0.75, 0.3, 1], [1, 0.4, 0.1, 0.6], [1, 0.3, 0.05, 0], 0, 360, 0, 0, 1, 0, 5, 7, this.tex_shotGlow, 0, DKP_SRC_ALPHA, DKP_ONE);
+  }
+
+  /** Every tick of the Waves' tech crate falling apart (`wear`, props.ts crateWear): a thread of smoke, then thicker and on fire. */
+  crateSmoke(crate: Vec3, wear: number): void {
+    const d = this.dkp;
+    const spot = (r: number) => new Vec3(crate.x + randRange(-r, r), crate.y + randRange(-r, r), 0.72);
+    if (Math.random() < 0.1 * wear) {
+      const grey = randRange(0.12, 0.26);
+      d.dkpCreateParticle(spot(0.16), new Vec3(0.35, 0.3, 0.7), [grey, grey, grey, 0.55], [grey + 0.2, grey + 0.2, grey + 0.2, 0], 0.1, 0.36, 1.5, 0, 0, randRange(0, 360), this.tex_smoke1, DKP_SRC_ALPHA, DKP_ONE_MINUS_SRC_ALPHA, 30);
+    }
+    if (wear > 1 && Math.random() < 0.45) {
+      d.dkpCreateParticle(spot(0.24), new Vec3(0.1, 0.1, 0.8), randColor([1, 0.35, 0, 0.9], [1, 0.75, 0, 0.9]), [1, 0.2, 0, 0], 0.17, 0.03, 0.55, 0, 0, randRange(0, 360), this.tex_smoke1, DKP_SRC_ALPHA, DKP_ONE, 0);
+    }
+  }
+
   spawnBlastLight(position: Vec3, radius: number): void {
     const size = radius * 3;
     const h = this.play3D(this.sfx_explosion[0], 10, position, 200);

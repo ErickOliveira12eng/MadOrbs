@@ -315,11 +315,20 @@ function shineTexture(): THREE.DataTexture {
 }
 
 let shine: THREE.DataTexture | null = null;
-/** A material of one's own, to tint or fade by itself (a crate, darker as it breaks); it costs no more than the shared one. */
+/**
+ * A material of one's own, to tint or fade by itself (a crate, darker as it breaks); it costs no more than the shared one.
+ * Its `userData.alarm.value`, 0 to 1, turns what is lit red (the tech crate under attack).
+ */
 export function ownMaterial(onFloor = false): THREE.MeshMatcapMaterial {
   const m = new THREE.MeshMatcapMaterial({ matcap: (shine ??= shineTexture()), vertexColors: true, transparent: onFloor });
+  const alarm = { value: 0 };
+  m.userData.alarm = alarm;
   m.onBeforeCompile = (s) => {
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float metal;\nvarying float vMetal;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvMetal = metal;');
+    s.uniforms.alarm = alarm;
+    s.vertexShader = s.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute float metal;\nvarying float vMetal;\nuniform float alarm;')
+      .replace('#include <color_vertex>', '#include <color_vertex>\nif ( max( color.g, color.b ) > 1.2 ) vColor.rgb = mix( vColor.rgb, vec3( 2.5, 0.5, 0.3 ), alarm );')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvMetal = metal;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vMetal;').replace(
       'vec4 matcapColor = texture2D( matcap, uv );',
       // (each kind in its half of the picture, scaled by 1.9: the colours are the paint's own in full light)

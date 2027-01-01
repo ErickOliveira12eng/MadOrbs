@@ -127,8 +127,25 @@ export interface HudFrame {
   scope: number;
   /** The aim line's two ends on the screen (ClientGame.aimLine), or null: nothing to draw. */
   aim: { x1: number; y1: number; x2: number; y2: number } | null;
+  /** Just over the Waves' tech crate on the screen, or null: none. */
+  crate: { x: number; y: number } | null;
   project: (p: Player) => ScreenPoint | null;
 }
+
+/** A life bar's white trail, what the last hits took: how much life it still shows, and until when it holds. */
+interface LifeTrail {
+  life: number;
+  holdUntil: number;
+}
+/** It holds 0.45 s after a hit, then goes down to the life; a heal moves it up at once. */
+function followLife(trail: LifeTrail | undefined, life: number, now: number, dt: number): LifeTrail {
+  if (!trail || life > trail.life) return { life, holdUntil: 0 };
+  if (life < trail.life - 0.001 && trail.holdUntil < now - 0.05) trail.holdUntil = now + 0.45;
+  if (now > trail.holdUntil) trail.life = Math.max(life, trail.life - dt * 1.2);
+  return trail;
+}
+/** A life bar's colour (.h-tbar, .h-cratebar, .h-podlife). */
+const lifeTone = (life: number): 'hi' | 'mid' | 'lo' => (life > 0.6 ? 'hi' : life > 0.3 ? 'mid' : 'lo');
 
 /** A kill, or something that happened to a CTF flag. Teams are -1 outside team games. */
 type FeedEntry =
@@ -209,8 +226,11 @@ export class HudLayer {
   private tutKeys: ((e: KeyboardEvent) => void) | null = null;
   /** The damage numbers on screen (damage, dodge). */
   private readonly damages: DamageNumber[] = [];
-  /** Each name tag's life bar: the white trail of the last damage (its life, and until when it holds). */
-  private readonly hpTrail = new Map<number, { life: number; holdUntil: number }>();
+  /** Each name tag's life bar: the white trail of the last damage; the tech crate's. */
+  private readonly hpTrail = new Map<number, LifeTrail>();
+  private crateTrail: LifeTrail | undefined;
+  private crateBar: HTMLElement | null = null;
+  private crateMark: HTMLElement | null = null;
   private hpTime = 0;
   /** Our own Orb's bar over it (updateOwnBar). */
   private ownBar: HTMLElement | null = null;
@@ -249,8 +269,8 @@ export class HudLayer {
   private mineHtml = '';
   /** Kill feat announcements waiting, and the one on screen (until `until`, HUD time). */
   private rebirthEl: { el: HTMLElement; ring: SVGElement; fill: SVGElement; total: number; until: number; seen: number } | null = null;
-  private featQueue: { html: string; dur: number; prio: number; onShow?: () => void }[] = [];
-  private featShown: { html: string; until: number } | null = null;
+  private featQueue: { html: string; dur: number; prio: number; onShow?: () => void; topic?: string }[] = [];
+  private featShown: { html: string; until: number; topic?: string } | null = null;
   /** Team modes: names take their team's colour. */
   private teamGame = false;
   /** The banner on the right (death screen, Esc menu): showing now, and when it was loaded (HUD time, -1: not yet). */
@@ -567,7 +587,7 @@ ${arrowSvg()}
     if (this.featShown && this.time >= this.featShown.until) this.featShown = null;
     if (!this.featShown && this.featQueue.length) {
       const next = this.featQueue.shift()!;
-      this.featShown = { html: next.html, until: this.time + next.dur };
+      this.featShown = { html: next.html, until: this.time + next.dur, topic: next.topic };
       next.onShow?.();
       // A new element each time: its entrance animation plays again
       setHTML(this.r.feat, `<div class="fbox">${next.html}</div>`);
@@ -1238,10 +1258,15 @@ ${arrowSvg()}
     this.finaleEl!.classList.add('banner');
   }
 
-  announceText(title: string, sub: string, color: { c1: string; c2: string; glow: string }, dur = 2.2, onShow?: () => void): void {
+  /** A banner. `news`: what it is about, and whether it outdates the earlier ones on it: none of them is shown any longer. */
+  announceText(title: string, sub: string, color: { c1: string; c2: string; glow: string }, dur = 2.2, onShow?: () => void, news?: { topic: string; outdates: boolean }): void {
     const html = `<div class="ft" style="--c1:${color.c1};--c2:${color.c2};--glow:${color.glow}">${esc(title)}</div>` + (sub ? `<div class="fs">${esc(sub)}</div>` : '');
+    if (news?.outdates) {
+      this.featQueue = this.featQueue.filter((q) => q.topic !== news.topic);
+      if (this.featShown?.topic === news.topic) this.featShown = null;
+    }
     if (this.featQueue.length >= 4) this.featQueue.shift();
-    this.featQueue.push({ html, dur, prio: 9, onShow });
+    this.featQueue.push({ html, dur, prio: 9, onShow, topic: news?.topic });
   }
 
   /** The waves' header: the wave, what is going on (the break's countdown, the enemies left), the lives, the power-ups on. */
@@ -1282,7 +1307,9 @@ ${arrowSvg()}
     if (ev?.goal) {
       const g = ev.goal;
       const done = g.kind === 'frenzy' ? `${g.have} / ${g.need}` : g.kind === 'zone' ? `${num(Math.floor(g.have * 10) / 10)} / ${g.need} s` : '';
-      html += `<div class="h-wev goal ${g.kind}">${GOAL_ICON}<b>${t(`wev.goal.${g.kind}` as Key).replace(/^¡|\s*[!！]$/g, '')}</b><span>${done ? `${done} · ` : ''}${t('wev.goal.left', { s: Math.ceil(g.left) })}</span></div>`;
+      html += `<div class="h-wev goal ${g.kind}${g.pod?.hit ? ' hit' : ''}">${GOAL_ICON}<b>${t(`wev.goal.${g.kind}` as Key).replace(/^¡|\s*[!！]$/g, '')}</b><span>${done ? `${done} · ` : ''}${t('wev.goal.left', { s: Math.ceil(g.left) })}</span></div>`;
+      // (the tech crate's life, for when it is off the screen)
+      if (g.pod) html += `<div class="h-podlife${g.pod.hit ? ' hit' : ''}"><i class="f ${lifeTone(g.pod.life)}" style="width:${Math.round(g.pod.life * 100)}%"></i></div>`;
     }
     // Every boss standing, the oldest first (one may outlive its wave), its wave beside its name
     for (const b of w.bossLives) {
@@ -1952,6 +1979,17 @@ ${arrowSvg()}
           ctx.stroke();
           continue;
         }
+        // Who attacks the Waves' tech crate: always too, in the yellow of their helmets
+        if (p.raider) {
+          ctx.fillStyle = '#ffbe17';
+          ctx.strokeStyle = 'rgba(30, 14, 4, 0.95)';
+          ctx.lineWidth = 1.2 * s;
+          ctx.beginPath();
+          ctx.arc(X(pos.x), Y(pos.y), 3.4 * s, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          continue;
+        }
         // Enemies only show while they shoot (Player::firedShowDelay), fading out
         if (p.firedShowDelay <= 0) continue;
         const a = Math.min(1, p.firedShowDelay * 0.5);
@@ -1969,11 +2007,11 @@ ${arrowSvg()}
         }
       }
     }
-    // The Waves' tech crate to defend (POD): always, a blinking cyan square
+    // The Waves' tech crate to defend (POD): always, a beating cyan square, red while it is hit
     for (const c of g.crates) {
       if (c.side < 0) continue;
       const r = (Math.sin(performance.now() / 140) > 0 ? 5 : 4) * s;
-      ctx.fillStyle = '#2ee6ff';
+      ctx.fillStyle = f.waves?.events?.goal?.pod?.hit ? '#ff4a36' : '#2ee6ff';
       ctx.strokeStyle = 'rgba(4, 16, 28, 0.95)';
       ctx.lineWidth = 1.4 * s;
       ctx.beginPath();
@@ -2174,11 +2212,8 @@ ${arrowSvg()}
       n++;
       show(el, true);
       const life = Math.max(0, Math.min(1, p.life));
-      // The trail: held 0.45 s after a hit, then down to the life; a heal moves it up at once
-      let trail = this.hpTrail.get(p.playerID);
-      if (!trail || life > trail.life) this.hpTrail.set(p.playerID, (trail = { life, holdUntil: 0 }));
-      else if (life < trail.life - 0.001 && trail.holdUntil < now - 0.05) trail.holdUntil = now + 0.45;
-      if (now > trail.holdUntil) trail.life = Math.max(life, trail.life - dt * 1.2);
+      const trail = followLife(this.hpTrail.get(p.playerID), life, now, dt);
+      this.hpTrail.set(p.playerID, trail);
       const hurt = life < 0.995 || trail.life > life + 0.005;
       const big = p.radius > 0.3;
       // (nothing over it but the bar: no pill around an empty name)
@@ -2195,18 +2230,74 @@ ${arrowSvg()}
         const fill = bar.lastElementChild as HTMLElement;
         (bar.firstElementChild as HTMLElement).style.width = `${(trail.life * 100).toFixed(1)}%`;
         fill.style.width = `${(life * 100).toFixed(1)}%`;
-        const tone = life > 0.6 ? 'hi' : life > 0.3 ? 'mid' : 'lo';
+        const tone = lifeTone(life);
         if (fill.className !== `f ${tone}`) fill.className = `f ${tone}`;
       }
       const [x, y] = this.toStage(pt.x, pt.top);
       el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
     }
     for (let i = n; i < this.tagEls.length; i++) show(this.tagEls[i], false);
+    this.updateCrateBar(f, now, dt);
     this.updateOwnBar(f);
     if (this.rebirthEl) this.updateRebirth(f.me, f.project(f.me));
     // Trails of players gone (left, dead) are forgotten
     if (this.hpTrail.size > 64) this.hpTrail.clear();
     for (const [id] of this.hpTrail) if (!f.players[id]?.isAlive) this.hpTrail.delete(id);
+  }
+
+  /**
+   * The life of the Waves' tech crate (POD) over it: the Orbs' bar, bigger and always there, its edge red while it is hit
+   * (Erick, 01/01/2027: a friend of his never saw it taking damage; it was a thin line under its load's bar, in the smoke).
+   * The crate off the screen, a mark at the screen's edge instead, with the way to it and its life.
+   */
+  private updateCrateBar(f: HudFrame, now: number, dt: number): void {
+    const pod = f.waves?.events?.goal?.pod;
+    if (!pod || !f.crate) {
+      for (const el of [this.crateBar, this.crateMark]) if (el) show(el, false);
+      if (!pod) this.crateTrail = undefined;
+      return;
+    }
+    const [x, y] = this.toStage(f.crate.x, f.crate.y);
+    const wide = this.view.w / this.k;
+    const off = x < 0 || x > wide || y < 0 || y > STAGE_H + 40;
+    const tone = `f ${lifeTone(pod.life)}`;
+    const width = `${(pod.life * 100).toFixed(1)}%`;
+    if (this.crateMark) show(this.crateMark, off);
+    if (off) {
+      if (!this.crateMark) {
+        this.crateMark = document.createElement('span');
+        this.crateMark.innerHTML = `<i class="w"></i>${CRATE_ICON}<span><i></i></span>`;
+        this.r.tags.appendChild(this.crateMark);
+      }
+      const mark = this.crateMark;
+      const cls = `h-cratemark${pod.hit ? ' hit' : ''}`;
+      if (mark.className !== cls) mark.className = cls;
+      // On the way to it from the middle, inside the panels
+      const [dx, dy] = [x - wide / 2, y - STAGE_H / 2];
+      const k = Math.min((wide / 2 - MARK_IN.side) / Math.abs(dx || 1), (dy > 0 ? STAGE_H / 2 - MARK_IN.bottom : STAGE_H / 2 - MARK_IN.top) / Math.abs(dy || 1));
+      mark.style.transform = `translate(${(wide / 2 + dx * k).toFixed(1)}px, ${(STAGE_H / 2 + dy * k).toFixed(1)}px)`;
+      (mark.firstElementChild as HTMLElement).style.transform = `rotate(${Math.atan2(dy, dx).toFixed(3)}rad)`;
+      const fill = mark.lastElementChild!.firstElementChild as HTMLElement;
+      if (fill.className !== tone) fill.className = tone;
+      fill.style.width = width;
+      if (this.crateBar) show(this.crateBar, false);
+      return;
+    }
+    if (!this.crateBar) {
+      this.crateBar = document.createElement('span');
+      this.crateBar.innerHTML = '<i class="g"></i><i class="f"></i>';
+      this.r.tags.appendChild(this.crateBar);
+    }
+    const bar = this.crateBar;
+    show(bar, true);
+    this.crateTrail = followLife(this.crateTrail, pod.life, now, dt);
+    const cls = `h-cratebar${pod.hit ? ' hit' : ''}`;
+    if (bar.className !== cls) bar.className = cls;
+    const [trail, fill] = bar.children as unknown as HTMLElement[];
+    trail.style.width = `${(this.crateTrail.life * 100).toFixed(1)}%`;
+    fill.style.width = width;
+    if (fill.className !== tone) fill.className = tone;
+    bar.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
   }
 
   /**
@@ -2808,6 +2899,10 @@ const MOD_ICON: Record<WaveMod, string> = {
 };
 /** The radiation sign: the NUCLEAR ALERT (the end of the Waves). */
 const NUKE_ICON = '<svg class="h-wevico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM10.3 9.1 6.6 2.7A10 10 0 0 0 2 11h7.4a2.6 2.6 0 0 1 .9-1.9zm3.4 0a2.6 2.6 0 0 1 .9 1.9H22a10 10 0 0 0-4.6-8.3zm-.4 5.7a2.6 2.6 0 0 1-2.6 0l-3.7 6.4a10 10 0 0 0 10 0z"/></svg>';
+/** The tech crate, in its mark at the screen's edge (Lucide's box). */
+const CRATE_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>';
+/** How far inside the screen that mark stays (stage pixels): clear of the clock and of the panels at the bottom. */
+const MARK_IN = { side: 76, top: 240, bottom: 205 };
 const GOAL_ICON = '<svg class="h-wevico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5 21V3h1.6l.4 1h11.3l-2.6 4.5 2.6 4.5H7.4v8z"/></svg>';
 
 /** A Core, the waves' currency (as src/menu/icons.ts draws it). */

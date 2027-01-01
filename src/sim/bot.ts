@@ -31,7 +31,7 @@ const NEXT_AIM = 1.2;
  * about 0.3 s. It shoots only once within `fire` of where it aims, and lets a grenade go within `toss`.
  */
 export const BOT_AIM = { slow: 9, top: 14, gain: 16, accel: 170, fire: 0.3, toss: 0.12, tossWait: 0.6, memory: 0.8 };
-import { CRATE_RADIUS, type Crate } from './crate';
+import { CRATE_RADIUS, SIEGE, siegePlace, type Crate } from './crate';
 import type { Game } from './game';
 import type { Player, SkinInfo } from './player';
 import { Vec3, distance, randRange } from './vec';
@@ -42,7 +42,7 @@ interface Node {
 }
 
 /** How many cells of way (straight steps) each of the map's cells is from `at`; Infinity: no way there. The crates block. */
-function floodFrom(game: Game, at: Vec3): Float32Array {
+export function floodFrom(game: Game, at: Vec3): Float32Array {
   const [w, h] = game.map.size;
   const out = new Float32Array(w * h).fill(Infinity);
   const start = Math.floor(at.y) * w + Math.floor(at.x);
@@ -140,9 +140,6 @@ const CLOSE_STAND = 2.2;
  * of his sight counts `hidden` cells farther.
  */
 const FLEE = { rest: 10, run: 7.5, every: 0.35, reach: 14, hidden: 2 } as const;
-
-/** A bot after a crate (BotController.raid), in cells: how close it comes, and how close an enemy turns it on him. */
-const RAID = { stand: 2.6, close: 1.5, wary: 2.2 } as const;
 
 /** From angle `b` to angle `a`, the short way round. */
 const angleDiff = (a: number, b: number): number => Math.atan2(Math.sin(a - b), Math.cos(a - b));
@@ -244,11 +241,13 @@ export class BotController {
   flee: Player | null = null;
   private fleeTimer = 0;
   private resting = false;
-  /**
-   * Goes for this crate instead of anybody (the waves' tech crate, src/client/wavesEvents.ts): up to RAID.stand cells of it,
-   * shooting it, unless an enemy is in sight within RAID.wary cells.
-   */
-  raid: Crate | null = null;
+  /** Attacks this crate instead of anybody, from its place on the ring round it (the waves' tech crate: SIEGE, besiege). */
+  raid: { crate: Crate; place: number } | null = null;
+  /** In its place beside it; its clock there, up to `ramEvery` (about SIEGE.every), and whether it is running at the crate. */
+  posted = false;
+  private ramClock = 0;
+  private ramEvery: number = SIEGE.every;
+  private ramming = false;
   /** Seconds a charging bot goes by the map's way though it sees him: a corner caught it on the straight line. */
   private chargeRoute = 0;
 
@@ -349,8 +348,10 @@ export class BotController {
       bestScore = score;
       target = o;
     }
-    const raid = this.raid && this.raid.life > 0 && best > RAID.wary ? this.raid : null;
+    // (attacking the tech crate: nobody else matters to it, but for who stands in its way there)
+    const raid = this.raid && this.raid.crate.life > 0 && (this.posted || best > SIEGE.wary) ? this.raid : null;
     if (raid) target = null;
+    else this.posted = false;
     if (target !== this.lastTarget) {
       this.reaction = 0.25 + (1 - this.skill) * 0.5;
       this.lastTarget = target;
@@ -372,27 +373,7 @@ export class BotController {
     if (this.chargeRoute > 0) this.chargeRoute -= delay;
     const fleeing = !!this.flee?.isAlive;
     if (raid) {
-      // The crate: the way to it, and in sight and close enough it stays there and shoots
-      const at = raid.position;
-      const held = p.weapon?.weaponID === WEAPON_SHOTGUN || p.weapon?.weaponID === WEAPON_FLAME_THROWER ? RAID.close : RAID.stand;
-      const seen = !game.map.rayTest(pos.clone(), at.clone(), new Vec3());
-      if (seen && distance(pos, at) < held) {
-        this.strafeTimer -= delay;
-        if (this.strafeTimer <= 0) {
-          this.strafeTimer = randRange(0.6, 1.6);
-          this.strafeDir = Math.random() < 0.5 ? -1 : 1;
-        }
-        const to = at.sub(pos).normalizeIn();
-        moveTo = pos.add(new Vec3(-to.y, to.x, 0).mul(this.strafeDir * 0.4));
-        this.path = [];
-      } else {
-        if (this.path.length === 0 || this.repathTimer <= 0) {
-          this.repathTimer = 1;
-          this.path = findPath(game, pos, at.clone());
-        }
-        while (this.path.length && distance(this.path[0], new Vec3(pos.x, pos.y, 0)) < 0.35) this.path.shift();
-        moveTo = this.path[0] ?? new Vec3(at.x, at.y, 0);
-      }
+      moveTo = this.besiege(raid, delay);
     } else if (fleeing) {
       moveTo = this.wayOut(pos, this.flee!.currentCF.position, delay);
     } else if (charge && chargeInSight && this.chargeRoute <= 0) {
@@ -546,9 +527,9 @@ export class BotController {
       const at = moveTo ? moveTo.sub(pos).normalizeIn().mul(3).add(pos) : this.flee!.currentCF.position;
       input.mousePosOnMap = new Vec3(at.x, at.y, 0);
     } else if (raid) {
-      input.mousePosOnMap = new Vec3(raid.position.x + this.aimError.x * 0.4, raid.position.y + this.aimError.y * 0.4, 0);
-      const seen = distance(pos, raid.position) < RAID.stand + 1 && !game.map.rayTest(pos.clone(), raid.position.clone(), new Vec3());
-      if (seen && this.reaction <= 0 && this.offAim(pos, input.mousePosOnMap) < BOT_AIM.fire) this.shootHold = 0.3;
+      // It looks where it goes, and at the crate from its place
+      const at = moveTo ? moveTo.sub(pos).normalizeIn().mul(3).add(pos) : raid.crate.position;
+      input.mousePosOnMap = new Vec3(at.x, at.y, 0);
     } else if (target) {
       // Lead the target a bit
       const lead = target.currentCF.vel.mul(Math.min(0.4, best / 20) * this.lead);
@@ -614,6 +595,58 @@ export class BotController {
     }
     this.wasShooting = input.shoot;
     input.camPosZ = p.weapon?.weaponID === WEAPON_SNIPER ? 10 : 7;
+  }
+
+  /**
+   * The tech crate's siege (SIEGE): where the keys take it, the way to its place beside the crate. There, null: the keys'
+   * eight ways could neither keep it on the ring nor run it straight at the crate, so its speed is set right (what pushes it,
+   * a shot or a blast, still moves it, and throws it off its place).
+   */
+  private besiege(raid: { crate: Crate; place: number }, delay: number): Vec3 | null {
+    const p = this.player;
+    const { position: pos, vel } = p.currentCF;
+    const { crate } = raid;
+    const s = siegePlace(crate, raid.place, p.radius);
+    this.posted = Math.hypot(s.x - pos.x, s.y - pos.y) < (this.posted ? SIEGE.lost : SIEGE.near);
+    if (!this.posted) {
+      // (its first blow soon after it gets there)
+      this.ramClock = SIEGE.every * randRange(0.4, 0.8);
+      this.ramEvery = SIEGE.every;
+      this.ramming = false;
+      if (this.path.length === 0 || this.repathTimer <= 0) {
+        this.repathTimer = 1;
+        this.path = findPath(p.game, pos, new Vec3(s.x, s.y, 0));
+      }
+      while (this.path.length && distance(this.path[0], new Vec3(pos.x, pos.y, 0)) < 0.35) this.path.shift();
+      return this.path[0] ?? new Vec3(s.x, s.y, 0);
+    }
+    this.path = [];
+    this.escapeTime = 0;
+    if (p.frozenLeft > 0) return null;
+    // (the ice shots slow its blows as they slow its way; never quite the same time between two: they don't beat as one)
+    this.ramClock += delay * (1 - p.chill);
+    if (this.ramClock >= this.ramEvery) {
+      this.ramClock = 0;
+      this.ramEvery = SIEGE.every * randRange(0.85, 1.15);
+    }
+    const t = this.ramClock;
+    // The end of its run: the blow, if nothing held it or pushed it off
+    const running = t < SIEGE.run;
+    if (this.ramming && !running && Math.hypot(pos.x - crate.position.x, pos.y - crate.position.y) < s.touch + 0.12) p.game.ramCrate(crate, p);
+    // (its knives out for it: they cut nobody)
+    if (running && !this.ramming) p.meleeWeapon?.shootMelee();
+    this.ramming = running;
+    // How far from the crate's middle it goes now
+    const k = Math.min(1, (t + delay - SIEGE.run) / SIEGE.back);
+    const out = running
+      ? s.ring + (s.touch - s.ring) * Math.min(1, (t + delay) / SIEGE.run)
+      : k < 1
+        ? s.touch + (s.ring - s.touch) * (1 - (1 - k) ** 2)
+        : s.ring + (t > this.ramEvery - SIEGE.windup ? 0.1 : 0);
+    const pull = running ? 1 : 0.35;
+    vel.x += ((crate.position.x + s.dx * out - pos.x) / delay - vel.x) * pull;
+    vel.y += ((crate.position.y + s.dy * out - pos.y) / delay - vel.y) * pull;
+    return null;
   }
 
   /** How far its aim is from pointing at `at`, in radians (none when it hasn't aimed yet). */

@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { powerSymbol } from '../powerIcons';
 import { POWERS, type PowerKind } from '../waves';
 import { bolt, facing, fade, horn, kept, kit, lights, pot, rad, radial, ringed, sheet, spot, stood, wall, wrap, type Gear, type P2 } from './gearKit';
-import { AMBER, ARMOUR, around, bore, box, Build, DARK, HOLE, hose, lit, onOrb, ownMaterial, paint, PALE, partMaterial, plate, RED, slab, solid, STEEL, tube, turned, WHITE, type V3 } from './parts';
+import { AMBER, ARMOUR, around, bore, box, Build, DARK, GRIP, HOLE, hose, lit, onOrb, ownMaterial, paint, PALE, partMaterial, plate, RED, slab, solid, STEEL, tube, turned, WHITE, type V3 } from './parts';
 import { lootShape } from './props';
 
 // ------------------------------------------------------------------ the Shield-bearer
@@ -244,6 +244,47 @@ function nest(): Gear {
   });
 }
 
+// ------------------------------------------------------------------ the tech crate's attackers
+
+const HAT = paint(0xffbe17, 0.1, 1.35);
+/** A builder's helmet: a shell with three ridges, a brim around it, longer in front. */
+function helmetShape(): THREE.BufferGeometry {
+  const b = new Build();
+  // (v grows to the back there)
+  const top = spot(0, 90);
+  const ring = (r: number, n = 26): P2[] => Array.from({ length: n }, (_, i) => [Math.cos((i / n) * Math.PI * 2) * r, Math.sin((i / n) * Math.PI * 2) * r] as const);
+  const swell = (u: number, v: number): number => 6 * Math.cos((Math.min(33, Math.hypot(u, v)) / 33) * (Math.PI / 2));
+  b.add(HAT, wrap(top, ring(33), 56.6, 50.4, 2.2, { swell, step: 5 }));
+  const ridge = (u: number, w: number, v: number, high: number): THREE.BufferGeometry =>
+    sheet(14, 6, (i, j) => {
+      const [side, up] = ([[-1, 0], [-1, 0.72], [-0.6, 1], [0.6, 1], [1, 0.72], [1, 0], [0, 0]] as const)[j];
+      const at = (v * (i - 7)) / 7;
+      const r = 55 + swell(u, at) + (high - 55) * up * Math.min(1, (v - Math.abs(at)) / 3);
+      const d = top(u + side * w, at).multiplyScalar(r);
+      return [d.x, d.y, d.z + 50];
+    }, true, [0, 0, 104]);
+  b.add(HAT, ridge(0, 3.8, 29.5, 59.8), ridge(-13.5, 2.3, 26, 58.5), ridge(13.5, 2.3, 26, 58.5));
+  // The band under it, and the brim: smaller than the Orb, its red shows all around it from above
+  b.add(GRIP, wall(33.6, 37, -180, 180, 89.4, 93.6, 0.8, 30));
+  b.add(HAT, wall(34.4, 40.4, -180, 180, 87, 90, 1.2, 30));
+  const bill = (r: number, by: number): P2[] => Array.from({ length: 13 }, (_, i) => {
+    const az = (-66 + i * 11) * rad;
+    return [Math.sin(az) * (r + by * Math.cos(az * 1.36)), Math.cos(az) * (r + by * Math.cos(az * 1.36))] as const;
+  });
+  b.add(HAT, slab([...bill(39, 11), ...bill(36.4, 0).reverse()], 86.2, 89.2, 1.1));
+  return b.done();
+}
+/** What an enemy puts on to attack the Waves' tech crate (Player.raider): it drops onto its head as it sets off. */
+function helmet(): Gear {
+  const k = kit();
+  const hat = k.wear(kept('helmet', helmetShape));
+  let from = 0;
+  return k.done((time) => {
+    from ||= time;
+    hat.position.z = -0.25 + 0.5 * Math.max(0, 1 - (time - from) / 0.2) ** 2;
+  });
+}
+
 // ------------------------------------------------------------------ the Thief
 
 const R = 0.25;
@@ -335,7 +376,7 @@ function bubble(): Gear {
 
 // ------------------------------------------------------------------
 
-/** What a special enemy of `type` wears (`loot`: what the Thief's crate holds), or null for an ordinary Orb. */
+/** What a special enemy of `type` wears (`loot`: what the Thief's crate holds), or a raider; null for an ordinary Orb. */
 export function makeFoeGear(type: string, loot: PowerKind): Gear | null {
   switch (type) {
     case 'guard': {
@@ -357,6 +398,8 @@ export function makeFoeGear(type: string, loot: PowerKind): Gear | null {
       return thief(loot);
     case 'bubble':
       return bubble();
+    case 'raider':
+      return helmet();
     default:
       return null;
   }
@@ -372,4 +415,5 @@ export const foeShapes: readonly (readonly [string, () => THREE.BufferGeometry])
   ['healer', healerShape],
   ['healer-cross', crossShape],
   ['nest', nestShape],
+  ['helmet', helmetShape],
 ];

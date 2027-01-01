@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { PI, WEAPON_KNIVES, WEAPON_NUCLEAR, WEAPON_SHIELD, WEAPON_FLAME_THROWER } from '../../sim/constants';
 import { weaponDefs } from '../../sim/gameVar';
-import type { FoeKind, Player, SkinInfo } from '../../sim/player';
+import type { Player, SkinInfo } from '../../sim/player';
 import { Vec3 } from '../../sim/vec';
 import { weaponDummies } from '../../sim/weaponDummies';
 import { createDkoObject3D, setDkoFrame } from '../engine/dko';
@@ -12,7 +12,7 @@ import { makeProp } from './props';
 import { loadTextureAsync } from '../engine/textures';
 import { recolorMix, upscaleSkinMix, type SkinMix, type SkinPixels } from './skinUpscale';
 import { makeCrown } from './crown';
-import { makeGear, type Gear } from './gear';
+import { makeGear, type Gear, type GearKind } from './gear';
 import { finishMaterial, setFinish } from './finish';
 import { neonFloorLight, neonMix, setNeonTime } from './neon';
 import { drawnColors, neonTones } from '../skins';
@@ -418,7 +418,7 @@ export class BaboVisual {
   private crownTier: CrownTier | null = null;
   /** The Orb type's gear (Player.orbType), on the Orb and turned with the aim like the crown; its tails' pace. */
   private gear: Gear | null = null;
-  private gearType: OrbType | FoeKind | null = null;
+  private gearType: GearKind | null = null;
   private gearLoot: string | null = null;
   /** The Shield-bearer's shield as drawn (degrees), eased toward Player.guardAngle (it moves at 30 Hz). */
   private guardShown: number | null = null;
@@ -480,7 +480,7 @@ export class BaboVisual {
     this.root.add(this.crown);
   }
 
-  private setGear(type: OrbType | FoeKind | null, loot: string | null = null): void {
+  private setGear(type: GearKind | null, loot: string | null = null): void {
     this.gearType = type;
     this.gearLoot = loot;
     if (this.gear) {
@@ -528,7 +528,7 @@ export class BaboVisual {
     // (the Avatar card darkens the Orb: its colours, Player.displaySkin, or the finish it wears)
     this.finishMat?.color.setScalar(player.shade);
     if (player.crown !== this.crownTier) this.setCrown(player.crown);
-    const gearType = player.foe ?? player.orbType;
+    const gearType = player.foe ?? (player.raider ? 'raider' : player.orbType);
     if (gearType !== this.gearType || player.loot !== this.gearLoot) this.setGear(gearType, player.loot);
     this.guardTarget = player.foe === 'guard' ? player.guardAngle : null;
     this.gear?.level?.(player.barrierMax > 0 ? player.barrier / player.barrierMax : 0);

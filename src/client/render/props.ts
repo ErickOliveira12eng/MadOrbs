@@ -210,42 +210,102 @@ function crate(p: CratePaint, steel: boolean, lid = true): THREE.BufferGeometry 
   return b.done();
 }
 
-/** The tech crate: a dark hull of panels with lit seams, a lit core on each side and on top. */
-function techCrate(p: CratePaint): THREE.BufferGeometry {
+/**
+ * The tech crate: a dark hull of panels with lit seams, a lit core on each side and on top. `wear` shows how much of its life
+ * is gone (Erick, 01/01/2027: a friend of his "didn't notice the crate taking damage"): 1 a panel torn off its lid, its wires
+ * bare, bullet holes, a beam bent; 2 about to break: one panel left, hanging, the frame open, its insides burning.
+ */
+function techCrate(p: CratePaint, wear = 0): THREE.BufferGeometry {
   const b = new Build();
   const glow = lit(0.25, 1.75, 2.15);
-  b.add(glow, box([109, 109, 91], at0, 2));
+  const ember = lit(2.3, 0.95, 0.2);
+  const burnt = paint(0x2b211f, 0.15, 1.9);
+  const bare = paint(0xb9c3d4, 1, 1.2);
+  // The lid's panels that are gone, and how far the one that hangs is turned
+  const gone = (x: number, y: number): boolean => (wear === 1 ? x > 0 && y > 0 : wear === 2 ? x > 0 || y > 0 : false);
+  const panel = (x: number, y: number): Paint => (wear === 2 || (wear === 1 && x < 0 && y > 0) ? burnt : p.planks[x + y === 0 ? 1 : 0]);
+  if (!wear) b.add(glow, box([109, 109, 91], at0, 2));
+  else b.add(glow, box([109, 109, 78], [0, 0, -6.5], 2));
   // Four panels on the lid and on each side, their seams lit, a core in the middle of each
-  for (const x of [-1, 1]) for (const y of [-1, 1]) b.add(p.planks[x + y === 0 ? 1 : 0], box([48, 48, 7], [x * 25.4, y * 25.4, 44.6], 2.2));
+  for (const x of [-1, 1])
+    for (const y of [-1, 1]) {
+      if (gone(x, y)) {
+        // Torn off: a dark hole, its wires and cells burning in it, what is left of the panel along its edges
+        const [cx, cy] = [x * 25.4, y * 25.4];
+        b.add(HOLE, box([50, 50, 3], [cx, cy, 33], 0.5));
+        b.add(ember, box([13, 19, 6], [cx + 9, cy - 8, 35], 1.5), box([17, 8, 6], [cx - 10, cy + 12, 35], 1.5), hose([[cx - 21, cy - 15, 35], [cx - 9, cy - 5, 42], [cx + 2, cy - 17, 37], [cx + 4, cy - 23, 36]], 1.9));
+        b.add(p.metal, box([9, 46, 5], [cx + 21, cy, 36], 1.5), hose([[cx - 20, cy + 2, 35], [cx - 4, cy + 6, 44], [cx + 8, cy + 18, 38], [cx + 21, cy + 15, 36]], 2.3));
+        b.add(burnt, turned(box([22, 8, 6], [cx - 13, cy + 21, 43.5], 1.6), 'z', 9, [cx - 13, cy + 21, 43.5]), turned(box([8, 17, 6], [cx - 21, cy - 15, 43.5], 1.6), 'z', -11, [cx - 21, cy - 15, 43.5]));
+        continue;
+      }
+      const top = [box([48, 48, 7], [x * 25.4, y * 25.4, 44.6], 2.2)];
+      b.add(panel(x, y), ...(wear === 2 ? top.map((g) => turned(turned(g, 'x', -7, [0, y * 49, 44.6]), 'y', 6, [x * 49, 0, 44.6])) : top));
+      if (wear) b.add(glow, box([50.6, 50.6, 12], [x * 25.4, y * 25.4, 35.6], 1));
+    }
+  // (the sides' too: a few of them gone)
+  const open = (side: number, x: number, z: number): boolean => (wear === 1 ? z > 0 && ((side === 0 && x < 0) || (side === 2 && x > 0) || (side === 3 && x > 0)) : wear === 2 && (z > 0 ? x > 0 || side !== 1 : side === 3 && x < 0));
   for (let side = 0; side < 4; side++)
-    for (const x of [-1, 1]) for (const z of [-1, 1]) b.add(p.planks[x + z === 0 ? 1 : 0], turned(box([48, 7, 39], [x * 25.4, 54, z * 20.6], 2.2), 'z', side * 90, at0));
-  // The circuits, from each core to the edges
+    for (const x of [-1, 1])
+      for (const z of [-1, 1]) {
+        const way = (g: THREE.BufferGeometry): THREE.BufferGeometry => turned(g, 'z', side * 90, at0);
+        if (open(side, x, z)) {
+          b.add(HOLE, way(box([47, 3, 36], [x * 25.4, 53.6, z * 20.6], 0.6)));
+          b.add(ember, way(box([18, 5, 7], [x * 25.4 - 6, 54.4, z * 20.6 + 5], 1)), way(box([7, 5, 16], [x * 25.4 + 12, 54.4, z * 20.6 - 4], 1)));
+        } else b.add(wear === 2 ? burnt : p.planks[x + z === 0 ? 1 : 0], way(box([48, 7, 39], [x * 25.4, 54, z * 20.6], 2.2)));
+      }
+  // The circuits, from each core to the edges (the ones on a panel that is gone went with it)
   const line = (ax: number, ay: number, bx: number, by: number): THREE.BufferGeometry => {
     const l = Math.hypot(bx - ax, by - ay) + 3;
     return turned(box([l, 3.4, 2.4], [0, 0, 48.4], 0.6), 'z', (Math.atan2(by - ay, bx - ax) * 180) / Math.PI, at0).translate((ax + bx) / 2, (ay + by) / 2, 0);
   };
-  const traces = (): THREE.BufferGeometry[] =>
-    [0, 90, 180, 270].flatMap((a) => [line(20, 9, 31, 9), line(31, 9, 41, 19), line(41, 19, 41, 38), line(20, -9, 29, -9), line(29, -9, 41, -21), line(41, -21, 41, -29)].map((g) => turned(g, 'z', a, at0)));
-  b.add(glow, ...traces());
+  const traces = (off?: (x: number, y: number) => boolean): THREE.BufferGeometry[] =>
+    [0, 90, 180, 270].flatMap((a) =>
+      [line(20, 9, 31, 9), line(31, 9, 41, 19), line(41, 19, 41, 38), line(20, -9, 29, -9), line(29, -9, 41, -21), line(41, -21, 41, -29)]
+        .map((g) => turned(g, 'z', a, at0))
+        .filter((g) => {
+          if (!off) return true;
+          g.computeBoundingBox();
+          const c = g.boundingBox!.getCenter(new THREE.Vector3());
+          return !off(c.x, c.y);
+        }),
+    );
+  if (wear < 2) b.add(glow, ...traces(wear ? gone : undefined));
   // (the same on the sides, a little lower than they are wide)
-  for (let side = 0; side < 4; side++) b.add(glow, ...traces().map((g) => turned(turned(g.scale(1, 0.82, 1).translate(0, 0, 8.6), 'x', -90, at0), 'z', side * 90, at0)));
+  if (!wear) for (let side = 0; side < 4; side++) b.add(glow, ...traces().map((g) => turned(turned(g.scale(1, 0.82, 1).translate(0, 0, 8.6), 'x', -90, at0), 'z', side * 90, at0)));
+  // Bullet holes: bare metal around a dark middle
+  for (const [x, y, r] of wear === 1 ? [[-34, -12, 6.5], [-15, -36, 5], [33, -33, 7], [14, -28, 4.5], [-37, 31, 6]] : wear === 2 ? [[-36, -33, 7], [-22, -14, 6], [-13, -38, 5]] : []) {
+    const h = wear === 2 ? 50 : 47.6;
+    b.add(bare, pot([[h, r], [h + 1, r * 0.92]], x, y, 9));
+    b.add(HOLE, pot([[h + 0.6, r * 0.62], [h + 1.4, r * 0.6]], x, y, 8));
+  }
   b.add(p.beam, pot([[46, 23], [50, 23], [52, 20.5]], 0, 0, 8, Math.PI / 8));
-  b.add(p.gem!, pot([[51, 16.5], [53.4, 16.5], [55.4, 13]], 0, 0, 8, Math.PI / 8));
+  b.add(wear === 2 ? ember : p.gem!, pot([[51, 16.5], [53.4, 16.5], [55.4, 13]], 0, 0, 8, Math.PI / 8));
+  if (wear) b.add(p.beam, turned(box([35, 3.2, 3], [0, 0, 55], 0.6), 'z', 28, at0), turned(box([17, 2.6, 3], [7, 0, 55.2], 0.6), 'z', -42, at0));
   b.add(p.beam, ...ring(4, () => tube([[56, 16], [58, 16], [59, 14]], 0, 0, 8, Math.PI / 8)));
-  b.add(p.gem!, ...ring(4, () => tube([[58.4, 11], [59.6, 11], [60.4, 9]], 0, 0, 8, Math.PI / 8)));
+  b.add(wear === 2 ? ember : p.gem!, ...ring(4, () => tube([[58.4, 11], [59.6, 11], [60.4, 9]], 0, 0, 8, Math.PI / 8)));
   for (const s of [-1, 1]) {
-    b.add(p.beam, box([118, 11, 9], [0, s * 54, 45.6], 2), box([11, 98, 9], [s * 54, 0, 45.6], 2));
+    // (the beams of the lid that give way: bent, then broken in two with a gap)
+    const broken = (g: (from: number, to: number) => THREE.BufferGeometry, at: (v: number) => V3): THREE.BufferGeometry[] =>
+      wear === 1 ? [turned(g(-59, 4), 'z', -3.5, at(-59)), turned(g(0, 59), 'z', 3.5, at(59))] : [turned(g(-59, -20), 'z', -9, at(-59)), turned(g(24, 59), 'z', 13, at(59))];
+    b.add(p.beam, ...(wear && s > 0 ? broken((u, v) => box([v - u, 11, 9], [(u + v) / 2, 54, 45.6], 2), (v) => [v, 54, 45.6]) : [box([118, 11, 9], [0, s * 54, 45.6], 2)]));
+    b.add(p.beam, ...(wear === 2 && s > 0 ? broken((u, v) => box([11, v - u, 9], [54, (u + v) / 2, 45.6], 2), (v) => [54, v, 45.6]) : [box([11, 98, 9], [s * 54, 0, 45.6], 2)]));
     b.add(p.beam, box([118, 11, 9], [0, s * 54, -45.6], 2), box([11, 98, 9], [s * 54, 0, -45.6], 2));
     for (const t of [-1, 1]) {
-      b.add(p.beam, box([17, 17, 97], [s * 51.5, t * 51.5, 0], 3));
-      b.add(glow, turned(box([9, 9, 3], [s * 51.5, t * 51.5, 50], 0.8), 'z', 45, [s * 51.5, t * 51.5, 50]));
+      // (the corner by the torn panel goes dark, then short)
+      const hurt = s > 0 && t > 0 && wear > 0;
+      const tall = hurt && wear === 2 ? 76 : 97;
+      b.add(p.beam, box([17, 17, tall], [s * 51.5, t * 51.5, (tall - 97) / 2], 3));
+      if (!hurt) b.add(glow, turned(box([9, 9, 3], [s * 51.5, t * 51.5, 50], 0.8), 'z', 45, [s * 51.5, t * 51.5, 50]));
     }
   }
   return b.done();
 }
 
-/** The crate of a kind, 200 units a cell, around its middle. */
-export const crateShape = (tier: number): THREE.BufferGeometry => kept(`crate${tier}`, () => (tier === 5 ? techCrate(CRATES[5]) : crate(CRATES[tier], tier === 4)));
+/** How worn the tech crate looks with this much of its life left (crateShape's `wear`). */
+export const crateWear = (left: number): number => (left > 0.66 ? 0 : left > 0.33 ? 1 : 2);
+
+/** The crate of a kind, 200 units a cell, around its middle; `wear`: the tech crate's, 0 to 2 (crateWear). */
+export const crateShape = (tier: number, wear = 0): THREE.BufferGeometry => kept(`crate${tier}-${wear}`, () => (tier === 5 ? techCrate(CRATES[5], wear) : crate(CRATES[tier], tier === 4)));
 
 /** The Thief's crate, in the colour of what it holds, its lid clear for the sign. */
 export const lootShape = (color: number): THREE.BufferGeometry => {
@@ -264,6 +324,7 @@ export const splinterShapes = (tier: number): THREE.BufferGeometry[] => {
 export function prepareProps(): void {
   for (const name of Object.keys(MAKERS) as PropName[]) propShape(name);
   for (let tier = 0; tier < CRATES.length; tier++) crateShape(tier), splinterShapes(tier);
+  for (const wear of [1, 2]) crateShape(5, wear);
 }
 
 // ------------------------------------------------------------------ the turret's two parts, placed

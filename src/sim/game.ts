@@ -50,7 +50,7 @@ import { EventQueue } from './events';
 import { nextSim, type NextFire, type NextFlag, type NextGrid, type NextGunSpec } from './hooks';
 import { bazookaDamage, sv, weaponDefs } from './gameVar';
 import { distanceToSegment, segmentToSphere } from './helpers';
-import { CRATE_GUARD, CRATE_RADIUS, Crate, type CrateTier } from './crate';
+import { CRATE_RADIUS, Crate, type CrateTier } from './crate';
 import type { GameMap } from './map';
 import { Player } from './player';
 import { MIN_THROW, Projectile } from './projectile';
@@ -1533,13 +1533,18 @@ export class Game {
     return crate;
   }
 
-  /** Damage to a crate; broken, it goes (the 'crate' event tells the mode, which drops something). */
+  /** Damage to a crate (never the tech crate's: ramCrate); broken, it goes (the 'crate' event tells the mode, which drops something). */
   hitCrate(crate: Crate, damage: number, from: Player): void {
+    if (crate.side < 0) this.wearCrate(crate, damage, from);
+  }
+
+  /** A blow of the tech crate's siege (SIEGE). */
+  ramCrate(crate: Crate, from: Player): void {
+    this.wearCrate(crate, 1, from);
+  }
+
+  private wearCrate(crate: Crate, damage: number, from: Player): void {
     if (!this.crates.includes(crate) || damage <= 0) return;
-    if (crate.side >= 0) {
-      if (from.teamID === crate.side) return;
-      damage = Math.min(damage / Math.max(0.01, from.damageBoost), crate.maxLife * CRATE_GUARD.most);
-    }
     crate.life -= damage;
     const broken = crate.life <= 0;
     if (broken) this.crates.splice(this.crates.indexOf(crate), 1);

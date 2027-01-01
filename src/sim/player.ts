@@ -219,8 +219,8 @@ export class Player {
   wallRadius = 0;
   /** The waves' dash (the Workshop): seconds the speed limit stays lifted after a dash. */
   /**
-   * The share of its speed it keeps (1: all): the waves' player in an armed nuke bot's reach wades (WAVES.nuke.drag).
-   * Not while it dashes: the dash still gets it out.
+   * The share of its speed it keeps (1: all): the waves' player in an armed nuke bot's reach wades (WAVES.nuke.drag), an
+   * enemy on its way to the tech crate runs (POD.sprint). Not while it dashes: the dash still gets it out.
    */
   drag = 1;
   dashLeft = 0;
@@ -324,6 +324,8 @@ export class Player {
   foe: FoeKind | null = null;
   /** What the crate the waves' Thief runs away with holds (a power-up's name, src/client/waves.ts), drawn on it; null: none. */
   loot: string | null = null;
+  /** One of those who attack the Waves' tech crate (src/client/wavesRun.ts): a helmet on, nobody else matters to it. */
+  raider = false;
   guardAngle = 0;
   guardBlock = 0;
   /** The Leech stuck on its prey (src/client/wavesFoes.ts): nothing bumps it, and it bumps nothing. */

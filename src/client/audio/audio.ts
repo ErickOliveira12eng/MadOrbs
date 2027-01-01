@@ -302,6 +302,15 @@ class AudioSystem {
     return handle;
   }
 
+  /** A short sound made in code, with no file: `wave` gives its level (-1 to 1) at each moment, in seconds from its start. */
+  make(name: string, seconds: number, wave: (t: number) => number): SoundHandle {
+    const sampleRate = 44100;
+    const buffer = new AudioBuffer({ length: Math.ceil(seconds * sampleRate), sampleRate });
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = wave(i / sampleRate);
+    return { buffer, url: name };
+  }
+
   /** Loads a sound and resolves once decoded (or failed). */
   loadAsync(url: string): Promise<SoundHandle> {
     const handle = this.load(url);

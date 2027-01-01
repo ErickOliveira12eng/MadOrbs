@@ -20,6 +20,8 @@ export interface GameSounds {
   siren: SoundHandle;
   /** The low-life heartbeat (audio.setDanger): four beats to loop. */
   heartbeat: SoundHandle;
+  /** The Waves' tech crate is attacked, or about to break (POD). */
+  alert: SoundHandle;
   chat: SoundHandle;
   button: SoundHandle;
   /** CTF (Game.cpp sfx_fcapture / sfx_ecapture / sfx_return): our team / the enemy took a flag, a flag went home. */
@@ -37,6 +39,15 @@ export interface GameSounds {
  * them all, ~3 MB of WAV that every visitor of the start page downloaded until 20/10/2026, the crawlers too).
  */
 export const MENU_MUSIC = '/assets/sounds/Menu.ogg';
+
+/** Two notes falling, each ringing out: [pitch (Hz), from, to (seconds)]. */
+const ALERT = [[880, 0, 0.17], [622, 0.17, 0.5]] as const;
+const alertWave = (t: number): number => {
+  const [pitch, from, to] = t < ALERT[0][2] ? ALERT[0] : ALERT[1];
+  const u = t - from;
+  const level = 0.5 * Math.min(1, u / 0.006) * Math.min(1, (to - t) / 0.02) * Math.exp(-5 * u);
+  return level * [1, 0.32, 0.16].reduce((sum, k, i) => sum + k * Math.sin(2 * Math.PI * pitch * (i + 1) * u), 0);
+};
 
 let sounds: GameSounds | null = null;
 
@@ -58,6 +69,7 @@ export function gameSounds(): GameSounds {
     shotgunReload: S('shotgunReload.wav'),
     siren: S('Siren.WAV'),
     heartbeat: S('Heartbeat.wav'),
+    alert: audio.make('alert', 0.5, alertWave),
     chat: S('Chat.wav'),
     button: S('Button.wav'),
     flagTookFriend: S('ftook.wav'),

@@ -17,8 +17,11 @@ import { AMBER, ARMOUR, around, box, BRASS, Build, DARK, HOLE, hose, lit, onOrb,
 
 export type { Gear } from './gearKit';
 
-/** What an Orb of `type` wears (an Orb type's, or a special enemy's; `loot`: what the Thief's crate holds), or null for nothing. */
-export function makeGear(type: OrbType | FoeKind, loot: string | null = null): Gear | null {
+/** What an Orb may wear: an Orb type's gear, a special enemy's, or the helmet of those who attack the Waves' tech crate. */
+export type GearKind = OrbType | FoeKind | 'raider';
+
+/** What an Orb of `type` wears (`loot`: what the Thief's crate holds), or null for nothing. */
+export function makeGear(type: GearKind, loot: string | null = null): Gear | null {
   switch (type) {
     case 'soldier':
       return soldier();

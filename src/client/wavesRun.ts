@@ -7,7 +7,7 @@ import { achieve, achieveCard, achieveKills, achieveMod, achieveProgress, achiev
 import { steamPresence } from './steam';
 import { desktopApi } from './desktop';
 import * as THREE from 'three';
-import { BotController } from '../sim/bot';
+import { BotController, floodFrom } from '../sim/bot';
 import { PLAYER_STATUS_DEAD, PLAYER_TEAM_BLUE, PLAYER_TEAM_RED, PROJECTILE_DROPED_WEAPON, PROJECTILE_ROCKET, TICK, WEAPON_BAZOOKA, WEAPON_COCKTAIL_MOLOTOV, WEAPON_DUAL_MACHINE_GUN, WEAPON_GRENADE, WEAPON_KNIVES, WEAPON_NUCLEAR, WEAPON_PHOTON_RIFLE, WEAPON_SHOTGUN, WEAPON_SMG, WEAPON_SNIPER } from '../sim/constants';
 import { COLLECTOR_ENERGY } from '../sim/orbTypes';
 import type { Game } from '../sim/game';
@@ -25,7 +25,7 @@ import { HordeArms } from './hordeArms';
 import { ascensionWon, type Ascension } from './ascension';
 import { FOES, FOE_SKIN, FOE_TINT, WaveFoes, foePower, planFoes, rollFoe, rollLoot, rollThief, type FoePlan } from './wavesFoes';
 import { HordeArmsRenderer } from './render/hordeArmsRenderer';
-import type { CrateTier } from '../sim/crate';
+import { SIEGE, siegePlace, type Crate, type CrateTier } from '../sim/crate';
 
 /** A card taken (WavesContext.onCardPicked): the kind of offer, its cards, the one taken, its level after it, its climb. */
 export interface CardPick {
@@ -1399,6 +1399,8 @@ export class WavesRun {
     p.hurtOnlyBy = null;
     this.fresh = this.fresh.filter((f) => f.p !== p);
     p.weaponBoost = 1;
+    p.armorBoost = p.drag = 1;
+    p.raider = false;
     p.spreadScale = 1;
     p.recoilScale = 1;
     p.foe = null;
@@ -2207,9 +2209,10 @@ export class WavesRun {
   }
 
   /** A crate was hit (the game's 'crate' event): it shakes; broken, it drops a power-up. */
-  onCrate(crateID: number, position: Vec3, broken: boolean): void {
-    this.renderer.crateHit(crateID, position.x, position.y, broken);
-    if (!broken || this.over) return;
+  onCrate(crateID: number, position: Vec3, broken: boolean, from?: Vec3): void {
+    this.renderer.crateHit(crateID, position.x, position.y, broken, from);
+    if (this.over) return;
+    if (!broken) return this.events?.onCrateHit(crateID);
     // The challenge's golden crate (src/client/wavesEvents.ts)
     if (this.events?.goal?.crate === crateID) {
       this.events.onCrate(crateID);
@@ -3050,25 +3053,64 @@ export class WavesRun {
     if (o.left <= 0) this.orbital = null;
   }
 
-  /** The tech crate's (POD): the nearest of the ordinary enemies go for it, a share of those standing; none left without it. */
+  /**
+   * The tech crate's (POD): the ordinary enemies nearest to it, by the way there, attack it, a share of those standing, each
+   * from a place of its own on the ring round it (SIEGE); whoever got there stays. None left without the crate.
+   */
   private sendRaiders(): void {
-    const pod = this.events?.goal?.pod ?? null;
+    const { pod } = this;
     if (!pod && !this.raiding) return;
     if (pod && (this.raidClock += TICK) < 0.5) return;
     this.raidClock = 0;
     this.raiding = !!pod;
-    const able: { bot: BotController; d: number }[] = [];
-    for (const bot of this.ctx.bots) {
+    const { game, me, bots } = this.ctx;
+    // (who goes for it runs there, and takes less: else the player had them down before they touched it)
+    const send = (bot: BotController, raid: BotController['raid']): void => {
+      bot.raid = raid;
+      bot.player.raider = !!raid;
+      bot.player.armorBoost = raid ? POD.guard : 1;
+      bot.player.drag = raid ? POD.sprint : 1;
+    };
+    const able = bots.filter((bot) => {
       const p = bot.player;
-      const kept = bot.raid;
-      bot.raid = null;
-      if (!pod || !p.isAlive || p.teamID === this.ctx.me.teamID || !p.weapon || p.foe || bot.charge || bot.escort || this.isBoss(p) || this.minis.some((m) => m.p === p)) continue;
-      // (who is already at it stays at it)
-      able.push({ bot, d: Math.hypot(p.currentCF.position.x - pod.position.x, p.currentCF.position.y - pod.position.y) * (kept ? 0.6 : 1) });
+      const fit = !!pod && p.isAlive && p.teamID !== me.teamID && !!p.weapon && !p.foe && !bot.charge && !bot.escort && !this.isBoss(p) && !this.minis.some((m) => m.p === p);
+      if (bot.raid && (!fit || bot.raid.crate !== pod)) send(bot, null);
+      return fit;
+    });
+    if (!pod) return;
+    // The nearest first: who is in its place, then by the way there (who was on its way counts nearer, not to turn back for little)
+    const way = floodFrom(game, pod.position);
+    const left = (bot: BotController) => {
+      if (bot.raid && bot.posted) return 0;
+      const { x, y } = bot.player.currentCF.position;
+      return (way[Math.floor(y) * game.map.size[0] + Math.floor(x)] ?? Infinity) * (bot.raid ? 0.7 : 1);
+    };
+    const most = Math.min(podRaiders(this.wave), Math.ceil(able.length * POD.share));
+    const nearest = able.map((bot) => ({ bot, left: left(bot) })).filter((a) => a.left < Infinity).sort((a, b) => a.left - b.left);
+    const raiders = nearest.slice(0, most).map((a) => a.bot);
+    for (const bot of able) if (bot.raid && !raiders.includes(bot)) send(bot, null);
+    const taken = new Set(raiders.flatMap((b) => (b.raid ? [b.raid.place] : [])));
+    for (const bot of raiders) {
+      if (bot.raid) continue;
+      const { x, y } = bot.player.currentCF.position;
+      let best = -1;
+      let least = Infinity;
+      for (let i = 0; i < SIEGE.places; i++) {
+        const s = siegePlace(pod, i, 0.25);
+        // (a wall there, or between: nobody's place)
+        if (taken.has(i) || !game.map.cellAt(Math.floor(s.x), Math.floor(s.y))?.passable || game.map.rayTest(pod.position.clone(), new Vec3(s.x, s.y, 0.25), new Vec3())) continue;
+        // The nearest to it; beside another's, a little farther: they spread round the crate
+        const beside = [i + 1, i + SIEGE.places - 1].filter((k) => taken.has(k % SIEGE.places)).length;
+        const cost = Math.hypot(s.x - x, s.y - y) + beside * 1.2;
+        if (cost < least) {
+          least = cost;
+          best = i;
+        }
+      }
+      if (best < 0) return;
+      taken.add(best);
+      send(bot, { crate: pod, place: best });
     }
-    const n = Math.min(podRaiders(this.wave), Math.ceil(able.length * POD.share));
-    able.sort((a, b) => a.d - b.d);
-    for (const { bot } of able.slice(0, n)) bot.raid = pod;
   }
 
   /**
@@ -3405,6 +3447,11 @@ export class WavesRun {
 
   private cardList(): { id: CardID; level: number }[] {
     return (Object.keys(this.cards) as CardID[]).map((id) => ({ id, level: this.cards[id]! }));
+  }
+
+  /** The tech crate to defend (POD), while it stands. */
+  get pod(): Crate | null {
+    return this.events?.goal?.pod ?? null;
   }
 
   /** The wave being fought, for analytics. */

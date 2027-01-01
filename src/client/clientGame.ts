@@ -95,7 +95,7 @@ import { BaboVisual } from './render/baboRenderer';
 import { FlagRenderer } from './render/flagRenderer';
 import { ProjectileRenderer } from './render/projectileRenderer';
 import { gunPort } from './render/guns';
-import { makeProp } from './render/props';
+import { crateWear, makeProp } from './render/props';
 import { gameSounds } from './sounds';
 import { barShare, dangerOf } from './danger';
 import { desktop } from './desktop';
@@ -634,9 +634,12 @@ export class ClientGame {
       onArmsBolt: (position) => audio.play3D(this.sounds.weapon[WEAPON_PHOTON_RIFLE], 8, position, 200),
       // The waves between the bosses (src/client/wavesEvents.ts): a modifier, a mini-boss, a challenge begins, is done or lost
       onWaveEvent: (key, params) => {
-        const look = key === 'goal.pod' || key === 'pod.done' ? banner('#dcfbff', '#16c8ea') : key === 'thief' ? banner('#e3f2ff', '#3f9bff') : key === 'goal.done' ? banner('#fff4c8', '#ffc21a') : key === 'goal.fail' || key === 'pod.fail' || key === 'thief.gone' ? banner('#e8e8ee', '#8890a8') : key.startsWith('goal.') ? banner('#fff4c8', '#ffb000') : banner('#ffd8c8', '#ff5a2e');
-        this.hud.announceText(t(`wev.${key}` as Key), t(`wev.${key}.sub` as Key, params) + (params?.loot ? ` · ${t(`power.${params.loot}` as Key)}` : ''), look, key === 'mini' || key.startsWith('mod.') ? 2.6 : 2.2);
+        const look = key === 'goal.pod' || key === 'pod.done' ? banner('#dcfbff', '#16c8ea') : key === 'thief' ? banner('#e3f2ff', '#3f9bff') : key === 'goal.done' ? banner('#fff4c8', '#ffc21a') : key === 'pod.low' || key === 'pod.fail' ? banner('#ffd9d4', '#ff3a2c') : key === 'goal.fail' || key === 'thief.gone' ? banner('#e8e8ee', '#8890a8') : key.startsWith('goal.') ? banner('#fff4c8', '#ffb000') : banner('#ffd8c8', '#ff5a2e');
+        this.hud.announceText(t(`wev.${key}` as Key), t(`wev.${key}.sub` as Key, params) + (params?.loot ? ` · ${t(`power.${params.loot}` as Key)}` : ''), look, key === 'mini' || key.startsWith('mod.') ? 2.6 : 2.2, undefined,
+          // (the tech crate's: how it ended, or about to, outdates what was said of it)
+          key === 'goal.pod' || key.startsWith('pod.') ? { topic: 'pod', outdates: key !== 'goal.pod' && key !== 'pod.hit' } : undefined);
         if (key === 'goal.done' || key === 'pod.done') audio.play(this.sounds.lifePack, 220);
+        if (key === 'pod.hit' || key === 'pod.low') audio.play(this.sounds.alert, 160);
       },
       onCrateReward: (tier, what) => {
         // (the metal crate's choice of cards says it itself)
@@ -2203,6 +2206,9 @@ export class ClientGame {
         }
       }
     }
+    // The Waves' tech crate falling apart
+    const pod = this.waves?.pod;
+    if (pod) this.effects.crateSmoke(pod.position, crateWear(pod.life / pod.maxLife));
   }
 
   /** Game::update client part: rain drips, lava steam under the babos. */
@@ -2447,12 +2453,18 @@ export class ClientGame {
         if (p?.minibot) audio.play3D(S.weapon[WEAPON_NUCLEAR], 5, p.minibot.currentCF.position, 255);
         break;
       }
-      case 'crate':
-        // The waves mode: a crate hit (it shakes) or broken (splinters, a power-up)
-        this.waves?.onCrate(e.crateID, e.position, e.broken);
+      case 'crate': {
+        // The waves mode: a crate hit (it shakes) or broken (splinters, a power-up); the tech crate throws sparks and, lost, blows up
+        const from = game.players[e.fromID]?.currentCF.position;
+        if (this.waves?.pod?.id === e.crateID) {
+          if (e.broken) this.effects.spawnExplosion(e.position, new Vec3(0, 0, 1), 1.2);
+          else if (from && audio.ready('podSparks', 1 / 10)) this.effects.crateSparks(e.position, from);
+          if (!e.broken && audio.ready('pod', SOUND_GAP.impact)) audio.play3D(this.sounds.grenadeRebond, 6, e.position, 140, false, 'sfx', SOUND_VARY.impact);
+        } else audio.play3D(this.sounds.grenadeRebond, 6, e.position, e.broken ? 255 : 140);
+        this.waves?.onCrate(e.crateID, e.position, e.broken, from);
         this.vesuvius?.onCrate(e.crateID, e.position, e.broken);
-        audio.play3D(this.sounds.grenadeRebond, 6, e.position, e.broken ? 255 : 140);
         break;
+      }
       case 'playerJoin': {
         const p = game.players[e.playerID];
         // Offline the page says who joined; not in the campaign, the waves or the tutorials (the bots are the game itself)
@@ -2624,6 +2636,8 @@ export class ClientGame {
   private hudFrame(scope: number): HudFrame {
     const view = this.view;
     const top = new Vec3();
+    const pod = this.waves?.pod?.position;
+    const over = pod && this.cam.project(top.set(pod.x, pod.y + 0.5, 0.75), view.w, view.h);
     return {
       game: this.game,
       players: this.game.players,
@@ -2644,6 +2658,7 @@ export class ClientGame {
       chatInput: this.chat.active ? this.chat.text : null,
       scope,
       aim: this.aimLine(),
+      crate: over?.visible ? { x: over.x + view.x, y: over.y + view.y } : null,
       // Player::renderName: where a babo is on the screen (its drawn position), and just above it
       project: (p) => {
         const v = this.babos.get(p.playerID);

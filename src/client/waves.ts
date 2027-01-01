@@ -485,23 +485,37 @@ export const GOALS = {
 
 /**
  * The tech crate (Erick, 28/12/2026, after Brotato's egg to defend: "a rare event, a crate loading, part of the enemies go for
- * it; if I defend it for a minute, a turret is born"). It loads for `seconds` of fighting, into the next wave; every wave from
- * `from` may bring one (`chance`), not a boss's nor a mini-boss's nor the one before, never in the dark. `share` of the
- * ordinary enemies standing go for it, `least` to `most` of them (`perWave` more a wave); its `life` (in SMG bullets of 0.1:
- * CRATE_LIFE) for each of those. Whole at the end, a turret stands there for `turret` seconds, `power` times the Workshop's.
+ * it; if I defend it, a turret is born"). It comes down `after` seconds into its wave, its first enemies there already, and
+ * loads for `seconds`, always within that wave (60 s, into the next one, until 01/01/2027: "maybe that it takes long, and the
+ * waves, confuses a lot"); the wave cleared with it standing is enough. Every wave from `from` may bring one (`chance`), not a
+ * boss's nor a mini-boss's nor the one before, never in the dark.
+ *
+ * `share` of the ordinary enemies standing attack it, `least` to `most` of them (`perWave` more a wave): they put a helmet on,
+ * run to it (`sprint`), stand in a ring around it and hit it from up close, shooting nobody (src/sim/crate.ts SIEGE: until
+ * 01/01/2027 they shot at it from afar, mixed with the rest, and nobody saw that it was being attacked). While at it they take
+ * `guard` of the damage, or a good deck would clear them before they arrive. It takes `life` of their blows for each of them.
+ * Whole at the end, a turret stands there for `turret` seconds, `power` times the Workshop's.
+ *
+ * A blow keeps it "under attack" for `alarm` seconds, longer than one enemy takes between two (red: itself, its line, its mark
+ * on the map); below `low` of its life a banner says it is about to break.
  */
 export const POD = {
   from: 12,
   chance: 0.15,
-  seconds: 60,
+  after: 5,
+  seconds: 20,
   near: [3, 5.5] as const,
   share: 0.35,
-  least: 3,
+  least: 5,
   most: 8,
   perWave: 0.08,
-  life: 12.5,
+  life: 7.5,
+  guard: 0.4,
+  sprint: 1.5,
   turret: 60,
   power: 2.5,
+  alarm: 1.4,
+  low: 0.3,
 };
 
 /** Whether wave n brings the tech crate (POD), at random. */

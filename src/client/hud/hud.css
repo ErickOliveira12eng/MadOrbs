@@ -433,6 +433,117 @@
   background: #ff4d5e;
 }
 
+/* The Waves' tech crate's (HudLayer.updateCrateBar): bigger, always there, its edge red while it is hit */
+.h-cratebar {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 104px;
+  height: 11px;
+  border-radius: 6px;
+  overflow: hidden;
+  background: rgba(8, 10, 24, 0.85);
+  box-shadow: 0 0 0 2px rgba(4, 16, 28, 0.85);
+  transition: box-shadow 0.15s;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.h-cratebar.hit {
+  box-shadow: 0 0 0 2px #ff4a36, 0 0 12px 2px rgba(255, 74, 54, 0.55);
+}
+
+.h-cratebar i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+}
+
+.h-cratebar .g {
+  background: rgba(255, 255, 255, 0.85);
+}
+
+.h-cratebar .f,
+.h-cratemark .f,
+.h-podlife .f {
+  background: #4be07a;
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.25);
+}
+
+.h-cratebar .f.mid,
+.h-cratemark .f.mid,
+.h-podlife .f.mid {
+  background: #ffd23f;
+}
+
+.h-cratebar .f.lo,
+.h-cratemark .f.lo,
+.h-podlife .f.lo {
+  background: #ff4d5e;
+}
+
+/* The crate off the screen: a mark at its edge, the arrow round it pointing the way, its life in it */
+.h-cratemark {
+  position: absolute;
+  left: -30px;
+  top: -30px;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: rgba(8, 10, 24, 0.86);
+  box-shadow: 0 0 0 3px currentColor, 0 2px 14px rgba(0, 0, 0, 0.5);
+  color: #6ff0ff;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.h-cratemark.hit {
+  color: #ff5a44;
+}
+
+.h-cratemark > i {
+  position: absolute;
+  left: 30px;
+  top: 30px;
+  width: 0;
+  height: 0;
+}
+
+.h-cratemark > i::after {
+  content: '';
+  position: absolute;
+  left: 38px;
+  top: -11px;
+  border: 11px solid transparent;
+  border-left: 15px solid currentColor;
+  border-right: 0;
+}
+
+.h-cratemark svg {
+  position: absolute;
+  left: 16px;
+  top: 8px;
+  width: 28px;
+  height: 28px;
+}
+
+.h-cratemark > span {
+  position: absolute;
+  left: 12px;
+  top: 41px;
+  width: 36px;
+  height: 6px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.h-cratemark > span i {
+  display: block;
+  height: 100%;
+}
+
 /* Team modes: the bar's edge in the team's colour */
 .h-tag.t0 .h-tbar {
   box-shadow: 0 0 0 1px rgba(91, 149, 255, 0.95);
@@ -5032,9 +5143,43 @@
 .h-wev.goal {
   color: #ffd34d;
 }
-/* (the tech crate: its own cyan) */
+/* (the tech crate: its own cyan, on the same dark strip as the line of the enemies left, as it has to be read on any floor) */
 .h-wev.goal.pod {
+  width: fit-content;
+  margin: 8px auto 0;
+  padding: 2px 12px;
+  border-radius: 999px;
+  background: rgba(8, 10, 24, 0.62);
   color: #6ff0ff;
+}
+
+.h-wev.goal.pod span {
+  opacity: 1;
+  color: #fff;
+}
+
+.h-wev.goal.pod.hit {
+  color: #ff8a78;
+}
+
+/* (and its life under the line: red-edged while it is hit) */
+.h-podlife {
+  width: 240px;
+  height: 8px;
+  margin: 5px auto 0;
+  border-radius: 4px;
+  overflow: hidden;
+  background: rgba(0, 0, 0, 0.55);
+  box-shadow: 0 0 0 1px rgba(111, 240, 255, 0.55);
+}
+
+.h-podlife.hit {
+  box-shadow: 0 0 0 1.5px #ff4a36;
+}
+
+.h-podlife i {
+  display: block;
+  height: 100%;
 }
 
 /* The end of the Waves (FINAL): the NUCLEAR ALERT, its clock bigger, beating faster near the end */
