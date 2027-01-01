@@ -9319,6 +9319,8 @@ html.next-ui #start.steam.narrow .topbar-right { flex-wrap: wrap; gap: 8px; marg
   border: 2px solid rgba(120, 200, 255, 0.5);
 }
 .prep-stage .prep-name { margin: 6px 0 0; text-transform: none; letter-spacing: 0; color: #eef0ff; font-family: var(--font-display); font-weight: 400; font-size: 50px; line-height: 1; }
+/* (the weapons made in code, ?armas=novas: the chain gun's drum hangs in front of the Orb, over the name; a narrow window has the room) */
+@media (min-width: 1241px) { .prep.made-guns .prep-name { margin-top: calc(min(560px, 58vh) * 0.068); } }
 .prep-bonus { margin: 4px 0 0; font-size: 19px; font-weight: 900; color: #a9b0d8; }
 .prep-custom {
   position: relative; z-index: 2; margin-top: 12px; display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 20px; border-radius: 999px;

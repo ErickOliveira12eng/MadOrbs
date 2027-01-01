@@ -1,6 +1,7 @@
 // The waves' milestone prizes in words and pictures (the Workshop, the end of a run).
 import { t } from '../i18n';
 import { CAMPAIGN } from './campaign';
+import { newGuns } from './render/guns';
 import type { Milestone } from './wavesProgress';
 import type { CrownTier } from '../sim/crowns';
 import { isFinish, type Finish } from '../sim/finishes';
@@ -10,7 +11,8 @@ import { ownLook } from './skins';
 /** A weapon's picture and name (the campaign's chapters know them all). */
 export function weaponLook(weaponID: number): { picture: string; name: string } {
   const c = CAMPAIGN.find((x) => x.chapter.weaponID === weaponID)?.chapter;
-  return c ? { picture: `/guia/${c.picture}`, name: t(`w.${c.weaponKey}.name`) } : { picture: '', name: '' };
+  // (the weapons made in code, for now only on ?armas=novas: node tools/debug/gunshots.mjs --cards)
+  return c ? { picture: `/guia/${newGuns() ? 'novas/' : ''}${c.picture}`, name: t(`w.${c.weaponKey}.name`) } : { picture: '', name: '' };
 }
 
 /** An Orb style's name. */

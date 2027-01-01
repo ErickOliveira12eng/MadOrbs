@@ -277,8 +277,9 @@ export class OrbStudio {
       if (g) {
         g.visible = true;
         g.rotation.z = aim;
-        // (pushed out along its barrel: seen from the front, a short weapon's body hid inside the Orb; the game sees it from above)
-        const out = WEAPON_OUT[weapon] ?? 0;
+        // (pushed out along its barrel: seen from the front, a short weapon's body hid inside the Orb; the game sees it from above.
+        // The ones made in code stand outside it: none)
+        const out = newGuns() ? 0 : (WEAPON_OUT[weapon] ?? 0);
         g.position.x = -Math.sin(aim) * out;
         g.position.y = Math.cos(aim) * out;
       }
