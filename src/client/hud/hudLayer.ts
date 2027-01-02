@@ -23,7 +23,8 @@ import { essenceBalance, hordeAffordable } from '../hordeProgress';
 import type { TutorialAction, TutorialCard, TutorialHud } from '../tutorial';
 import { WAVES, WAVE_MODS, type WaveMod } from '../waves';
 import { MILESTONES, affordable, balance, checkpoints, nextMilestone } from '../wavesProgress';
-import { orbName, prizeArt, prizeLook, prizeName, prizeText } from '../wavesPrize';
+import { ownLook } from '../skins';
+import { orbName, prizeArt, prizeName, prizeText } from '../wavesPrize';
 import { cardDef, cardValue, type CardID } from '../wavesCards';
 import { powerIconUrl } from '../powerIcons';
 import { loadMap } from '../../sim/map';
@@ -40,15 +41,15 @@ import type { GameMap } from '../../sim/map';
 import type { Player, SkinInfo } from '../../sim/player';
 import { flagName, modeName, modeOfGameType, teamName } from '../modes';
 import { bigNum, capitalize, num, t, type Key } from '../../i18n';
-import type { ViewRect } from '../view';
+import { STAGE_H, type ViewRect } from '../view';
+import { OrbLabels, type DamageKind } from '../ui/orbLabels';
 import { HudArt, type OrbPictureFn } from './hudArt';
 import { esc, mouseIcon, pingColor, plain, signalIcon, weaponIcon } from './icons';
 import { bindings, keyLabel } from '../input';
 import { WeaponPicker, type PauseView } from './weaponPicker';
-import { CROSSHAIR_COLORS, CROSSHAIR_SIZES, crosshair as crosshairLook, crosshairShapes, type Crosshair } from '../crosshair';
+import { CROSSHAIR_SIZES, crosshair as crosshairLook, crosshairShapes, type Crosshair } from '../crosshair';
 import { enabledPrimaries, enabledSecondaries, weaponInfo } from './weaponInfo';
 
-const STAGE_H = 900;
 const FEED_LIFE = 8;
 const CHAT_LIFE = 10; // TimedMessage in the original
 const MINIMAP_SIZE = 146;
@@ -125,8 +126,6 @@ export interface HudFrame {
   chatInput: string | null;
   /** Sniper scope opacity: the crosshair fades out behind it. */
   scope: number;
-  /** The aim line's two ends on the screen (ClientGame.aimLine), or null: nothing to draw. */
-  aim: { x1: number; y1: number; x2: number; y2: number } | null;
   /** Just over the Waves' tech crate on the screen, or null: none. */
   crate: { x: number; y: number } | null;
   project: (p: Player) => ScreenPoint | null;
@@ -184,6 +183,36 @@ function setHTML(el: HTMLElement, s: string): void {
   htmlCache.set(el, s);
   el.innerHTML = s;
 }
+/**
+ * What a board was last written from, number by number: while none of it changes, its text isn't made again (the waves'
+ * two boards, written out whole every frame to find them the same, were a good part of the memory a late wave threw away).
+ */
+class Written {
+  private readonly was: (string | number | boolean | null | undefined)[] = [];
+  private n = 0;
+  private fresh = false;
+  start(): this {
+    this.n = 0;
+    this.fresh = false;
+    return this;
+  }
+  with(v: string | number | boolean | null | undefined): this {
+    if (this.was[this.n] !== v || this.n >= this.was.length) {
+      this.was[this.n] = v;
+      this.fresh = true;
+    }
+    this.n++;
+    return this;
+  }
+  /** Anything of it changed since the last time. */
+  get changed(): boolean {
+    if (this.was.length !== this.n) {
+      this.was.length = this.n;
+      this.fresh = true;
+    }
+    return this.fresh;
+  }
+}
 /** Shows or hides with the `hidden` attribute (SVG elements have no `hidden` property). */
 function show(el: Element, on: boolean): void {
   if (el.hasAttribute('hidden') === on) el.toggleAttribute('hidden', !on);
@@ -198,7 +227,7 @@ function ranked(players: readonly (Player | null)[]): Player[] {
 }
 
 /** Team colour class of a player in team games ("t0" blue, "t1" red), "" otherwise. */
-const teamClass = (game: Game, teamID: number): string => (game.isTeamGame && (teamID === PLAYER_TEAM_BLUE || teamID === PLAYER_TEAM_RED) ? `t${teamID}` : '');
+const teamClass = (game: Game, teamID: number): 't0' | 't1' | '' => (!game.isTeamGame ? '' : teamID === PLAYER_TEAM_BLUE ? 't0' : teamID === PLAYER_TEAM_RED ? 't1' : '');
 
 /** The team scores that count: captures in CTF, frags in TDM. */
 function teamScores(game: Game): [blue: number, red: number, limit: number] {
@@ -220,20 +249,24 @@ export class HudLayer {
   /** The crosshair drawn (src/client/crosshair.ts, chosen in the Esc menu) and its size. */
   private xhairDrawn: Crosshair | null = null;
   private xhairScale = 1;
+  /** The crosshair is on the screen: the aim line with it (ui/aimLine.ts). */
+  aiming = false;
+  /** The bars, the elites' marks, the damage numbers and the Darkness, drawn with the view (by ClientGame, after `update`). */
+  readonly labels: OrbLabels;
   private readonly tagEls: HTMLElement[] = [];
   /** The shooting range's lines under its targets; the keys of a tutorial's card (Enter). */
   private readonly meterEls: HTMLElement[] = [];
   private tutKeys: ((e: KeyboardEvent) => void) | null = null;
   /** The damage numbers on screen (damage, dodge). */
-  private readonly damages: DamageNumber[] = [];
+  private damages: DamageNumber[] = [];
   /** Each name tag's life bar: the white trail of the last damage; the tech crate's. */
   private readonly hpTrail = new Map<number, LifeTrail>();
   private crateTrail: LifeTrail | undefined;
   private crateBar: HTMLElement | null = null;
   private crateMark: HTMLElement | null = null;
   private hpTime = 0;
-  /** Our own Orb's bar over it (updateOwnBar). */
-  private ownBar: HTMLElement | null = null;
+  /** Our own Orb's bar over it (updateOwnBar): what it shows now, on its way to what it is, and how much of it is seen. */
+  private readonly own = { green: 1, grey: 0, seen: 0 };
   private view: ViewRect = { x: 0, y: 0, w: 1, h: 1 };
   private k = 1;
   private time = 0;
@@ -250,6 +283,8 @@ export class HudLayer {
   private mapName = '';
   private mapSize: [number, number] = [1, 1];
   private walls: HTMLCanvasElement | null = null;
+  /** When the minimap is drawn next (`time`). */
+  private miniAt = 0;
   private isWall: ((x: number, y: number) => boolean) | null = null;
   private deadScreen = false;
   private hovered: HTMLElement | null = null;
@@ -267,6 +302,10 @@ export class HudLayer {
    */
   private recordBefore: number | null = null;
   private mineHtml = '';
+  private readonly headerWritten = new Written();
+  private readonly boardWritten = new Written();
+  /** When the header's height is next looked at (updateWavesHeader). */
+  private headerMeasure = 0;
   /** Kill feat announcements waiting, and the one on screen (until `until`, HUD time). */
   private rebirthEl: { el: HTMLElement; ring: SVGElement; fill: SVGElement; total: number; until: number; seen: number } | null = null;
   private featQueue: { html: string; dur: number; prio: number; onShow?: () => void; topic?: string }[] = [];
@@ -286,6 +325,7 @@ export class HudLayer {
     this.art = new HudArt(opts.orbPicture);
     this.root = document.createElement('div');
     this.root.className = 'mo-hud';
+    this.labels = new OrbLabels(this.root, BADGE_ICON);
     this.stage = document.createElement('div');
     this.stage.className = 'h-stage';
     this.stage.innerHTML = this.template(opts.online);
@@ -321,17 +361,14 @@ export class HudLayer {
 
   private template(online: boolean): string {
     return `
-<svg class="h-aim" data-r="aim" aria-hidden="true" hidden><line class="u"/><line class="c"/></svg>
-<div class="h-dark" data-r="dark" hidden></div>
 <div class="h-tags" data-r="tags"></div>
 <div class="h-meters" data-r="meters"></div>
-<div class="h-dmgs" data-r="dmgs"></div>
 <div class="h-kring" data-r="kring" hidden></div>
 <span class="h-tag killer" data-r="ktag" hidden></span>
 <svg class="h-xhair" data-r="xhair" viewBox="-28 -28 56 56" aria-hidden="true">
   <circle data-r="reload" r="21" fill="none" stroke="#9dffb0" stroke-width="3" stroke-linecap="round" stroke-dasharray="${2 * Math.PI * 21} ${2 * Math.PI * 21}" transform="rotate(-90)" opacity=".9"/>
   <g data-r="xshape"></g>
-  <g data-r="hitmark" stroke="#ff4d4d" stroke-width="3" stroke-linecap="round" opacity="0"><path d="M6 6L11 11M-6 6L-11 11M6 -6L11 -11M-6 -6L-11 -11"/></g>
+  <g data-r="hitmark" stroke="#ff4d4d" stroke-width="3" stroke-linecap="round" stroke-opacity="0"><path d="M6 6L11 11M-6 6L-11 11M6 -6L11 -11M-6 -6L-11 -11"/></g>
 </svg>
 ${arrowSvg()}
 
@@ -428,6 +465,7 @@ ${arrowSvg()}
     const cv = this.r.mini as HTMLCanvasElement;
     const px = Math.max(16, Math.round(MINIMAP_SIZE * this.k * (window.devicePixelRatio || 1)));
     cv.width = cv.height = px;
+    this.miniAt = 0;
     if (!this.isWall) return;
     // Walls in white at 50%, like the original minimap texture
     const [w, h] = this.mapSize;
@@ -784,7 +822,7 @@ ${arrowSvg()}
       let missing = false;
       for (const img of this.r.campcard.querySelectorAll<HTMLImageElement>('img[data-orb]')) {
         if (img.src) continue;
-        const url = this.art.orb(prizeLook(img.dataset.orb!, e.skin));
+        const url = this.art.orb(ownLook(img.dataset.orb!));
         if (url) img.src = url;
         else missing = true;
       }
@@ -1269,8 +1307,35 @@ ${arrowSvg()}
     this.featQueue.push({ html, dur, prio: 9, onShow, topic: news?.topic });
   }
 
+  /** Everything the waves' header shows, as it shows it (the clocks in whole seconds, the bars in whole hundredths). */
+  private headerChanged(w: WavesHud): boolean {
+    const k = this.headerWritten.start();
+    k.with(w.wave).with(w.phase).with(w.timer).with(w.lives).with(w.livesFull).with(w.kills).with(w.left);
+    k.with(w.phase === 'break' ? Math.ceil(w.breakLeft) : Math.ceil(w.waveLeft));
+    for (const p of w.powers) k.with(p.kind).with(Math.round((p.left / 15) * 100));
+    k.with(w.horde?.level).with(w.horde?.energy).with(w.horde?.need);
+    k.with(w.final?.towers).with(w.final && Math.ceil(w.final.left)).with(!!w.final && w.final.left < 30);
+    const ev = w.events;
+    const g = ev?.goal;
+    k.with(ev?.mod).with(g?.kind).with(g?.need).with(g && Math.floor(g.have * 10)).with(g && Math.ceil(g.left));
+    k.with(g?.pod?.hit).with(g?.pod && lifeTone(g.pod.life)).with(g?.pod && Math.round(g.pod.life * 100));
+    for (const b of w.bossLives) k.with(b.name).with(b.wave).with(Math.round(Math.max(0, b.life) * 100));
+    return k.changed;
+  }
+
   /** The waves' header: the wave, what is going on (the break's countdown, the enemies left), the lives, the power-ups on. */
   private updateWavesHeader(w: WavesHud): void {
+    // (its height is asked of the page only after a change, or twice a second: asking makes the page lay itself out)
+    const changed = this.headerChanged(w);
+    if (!changed && this.time < this.headerMeasure) return;
+    this.headerMeasure = this.time + 0.5;
+    if (changed) this.writeWavesHeader(w);
+    // The announcements go under the header, however tall (the Horde's level bar, each boss's bar: they shared the spot)
+    const below = this.r.match.offsetTop + this.r.match.offsetHeight + 14;
+    this.r.feat.style.top = below > 104 ? `${below}px` : '';
+  }
+
+  private writeWavesHeader(w: WavesHud): void {
     const hearts = '♥'.repeat(Math.min(6, Math.max(0, w.lives))) + (w.lives > 6 ? `+${w.lives - 6}` : '') + (w.livesFull ? `<b class="max">${t('waves.livesMax')}</b>` : '');
     // (the tutorial has no clocks: its script brings the waves)
     const left = w.left === 1 ? t('waves.leftOne') : t('waves.left', { n: w.left });
@@ -1316,9 +1381,6 @@ ${arrowSvg()}
       html += `<div class="h-boss"><b>${esc(b.name)} <small>· ${t('workshop.waveN', { n: b.wave })}</small></b><span><i style="width:${Math.round(Math.max(0, b.life) * 100)}%"></i></span></div>`;
     }
     setHTML(this.r.match, html);
-    // The announcements go under the header, however tall (the Horde's level bar, each boss's bar: they shared the spot)
-    const below = this.r.match.offsetTop + this.r.match.offsetHeight + 14;
-    this.r.feat.style.top = below > 104 ? `${below}px` : '';
   }
 
   /** The waves' Tab (Erick, 01/11/2026: the bots' table told nothing): the player's stats. */
@@ -1411,6 +1473,12 @@ ${arrowSvg()}
 
   /** The waves' corner panel: the enemies of the wave still to beat, the record. */
   private updateWavesBoard(w: WavesHud): void {
+    const k = this.boardWritten.start();
+    k.with(w.phase).with(w.left).with(w.total).with(w.record).with(w.cores).with(w.horde?.essence);
+    k.with(w.perms.length);
+    for (const p of w.perms) k.with(p.kind).with(p.level).with(p.full);
+    for (const c of w.cards) k.with(c.id).with(c.level);
+    if (!k.changed) return;
     let html = `<div class="h-bhead"><span class="h-label">${t('campaign.enemies')}</span><span class="sp"></span></div>`;
     html +=
       w.phase === 'fight'
@@ -1886,6 +1954,9 @@ ${arrowSvg()}
   }
 
   private drawMinimap(f: HudFrame): void {
+    // (what it shows moves 30 times a second, the simulation's pace: no more than that, whatever the screen's)
+    if (this.time < this.miniAt) return;
+    this.miniAt = this.time + 0.03;
     const cv = this.r.mini as HTMLCanvasElement;
     const ctx = cv.getContext('2d');
     if (!ctx) return;
@@ -2176,15 +2247,14 @@ ${arrowSvg()}
     this.hpTime = now;
     let n = 0;
     // The Darkness modifier (WAVE_MODS.dark): light only around the player; no tags out in the dark
-    const dark = !!f.waves?.events?.dark;
-    show(this.r.dark, dark);
+    const dark = !!f.waves?.events?.dark && !this.finaleEl;
+    if (!dark) this.labels.light = null;
     let light: [number, number] | null = null;
     if (dark) {
       const me = f.project(f.me);
       if (me) {
         light = this.toStage(me.x, me.y);
-        const D = WAVE_MODS.dark;
-        this.r.dark.style.background = `radial-gradient(circle at ${light[0].toFixed(0)}px ${light[1].toFixed(0)}px, transparent ${D.clear}px, rgb(2, 3, 8) ${D.dark}px)`;
+        this.labels.light = { x: light[0], y: light[1], ...WAVE_MODS.dark };
       }
     }
     for (const p of f.players) {
@@ -2201,6 +2271,24 @@ ${arrowSvg()}
         if (Math.hypot(sx - light[0], sy - light[1]) > WAVE_MODS.dark.dark) continue;
       }
       if (swarm && !p.badges.length && p.countdown <= 0 && p.life >= 0.995 && !this.hpTrail.has(p.playerID)) continue;
+      const life = Math.max(0, Math.min(1, p.life));
+      const trail = followLife(this.hpTrail.get(p.playerID), life, now, dt);
+      this.hpTrail.set(p.playerID, trail);
+      const hurt = life < 0.995 || trail.life > life + 0.005;
+      const big = p.radius > 0.3;
+      // (nothing over it but the bar: no pill around an empty name)
+      const bare = swarm && !p.badges.length && (p.countdown <= 0 || p.foe === 'thief');
+      const [x, y] = this.toStage(pt.x, pt.top);
+      // The Waves' (no name, no seconds left): drawn with the view, all in one go
+      if (swarm && p.countdown <= 0) {
+        if (this.finaleEl) continue;
+        const team = teamClass(f.game, p.teamID);
+        // (the marks step up for the bar under them, as in hud.css: .h-tag.hurt, .h-tbar)
+        const feet = y - (hurt ? (big ? 13 : 11) : 0);
+        if (!bare) this.labels.pill(x, feet, p.badges, team);
+        if (hurt) this.labels.bar(x, bare ? y - 6 : feet + 3, big, life, trail.life, lifeTone(life), team);
+        continue;
+      }
       let el = this.tagEls[n];
       if (!el) {
         el = document.createElement('span');
@@ -2211,13 +2299,6 @@ ${arrowSvg()}
       }
       n++;
       show(el, true);
-      const life = Math.max(0, Math.min(1, p.life));
-      const trail = followLife(this.hpTrail.get(p.playerID), life, now, dt);
-      this.hpTrail.set(p.playerID, trail);
-      const hurt = life < 0.995 || trail.life > life + 0.005;
-      const big = p.radius > 0.3;
-      // (nothing over it but the bar: no pill around an empty name)
-      const bare = swarm && !p.badges.length && (p.countdown <= 0 || p.foe === 'thief');
       const cls = `h-tag ${teamClass(f.game, p.teamID)}${hurt ? ' hurt' : ''}${big ? ' big' : ''}${bare ? ' bare' : ''}`.replace(/\s+/g, ' ').trim();
       if (el.className !== cls) el.className = cls;
       // ping > 12 network frames: the original's *LAGGER* tag; online, the bots filling the room say so
@@ -2233,12 +2314,11 @@ ${arrowSvg()}
         const tone = lifeTone(life);
         if (fill.className !== `f ${tone}`) fill.className = `f ${tone}`;
       }
-      const [x, y] = this.toStage(pt.x, pt.top);
       el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
     }
     for (let i = n; i < this.tagEls.length; i++) show(this.tagEls[i], false);
     this.updateCrateBar(f, now, dt);
-    this.updateOwnBar(f);
+    this.updateOwnBar(f, dt);
     if (this.rebirthEl) this.updateRebirth(f.me, f.project(f.me));
     // Trails of players gone (left, dead) are forgotten
     if (this.hpTrail.size > 64) this.hpTrail.clear();
@@ -2307,37 +2387,25 @@ ${arrowSvg()}
    * bar shrinks from the right; the shield coming back fills the grey again after the green, and the bar grows. The green
    * turns red when the whole bar (green and grey) is at the low life's danger (DANGER_BELOW). It shows once hurt and fades away when everything is back.
    */
-  private updateOwnBar(f: HudFrame): void {
+  private updateOwnBar(f: HudFrame, dt: number): void {
     const me = f.me;
-    let el = this.ownBar;
-    if (!el) {
-      el = document.createElement('span');
-      el.className = 'h-mybar';
-      el.innerHTML = '<span class="in"><i class="f"></i><i class="s"></i></span>';
-      this.r.tags.appendChild(el);
-      this.ownBar = el;
-    }
     const life = Math.max(0, Math.min(1, me.life));
     const shieldMax = Math.max(0, me.barrierMax);
     const shield = shieldMax > 0 ? Math.max(0, Math.min(1, me.barrier / shieldMax)) : 0;
     const pt = me.isAlive ? f.project(me) : null;
     const hurt = life < 0.995 || (shieldMax > 0 && shield < 0.995);
-    el.classList.toggle('on', !!pt && hurt);
+    const bar = this.own;
+    bar.seen = Math.max(0, Math.min(1, bar.seen + (pt && hurt ? dt : -dt) / OWN_BAR.fade));
     if (!pt) return;
     // (in points of the bar: the life's `lifeMax`, the shield's `barrierMax`)
     const total = me.lifeMax + shieldMax;
     const green = (life * me.lifeMax) / total;
     const grey = (shield * shieldMax) / total;
-    const inner = el.firstElementChild as HTMLElement;
-    const fill = inner.firstElementChild as HTMLElement;
-    const sh = inner.lastElementChild as HTMLElement;
-    fill.style.width = `${(green * 100).toFixed(1)}%`;
-    sh.style.left = `${(green * 100).toFixed(1)}%`;
-    sh.style.width = `${(grey * 100).toFixed(1)}%`;
-    const tone = green + grey > DANGER_BELOW ? 'hi' : 'lo';
-    if (fill.className !== `f ${tone}`) fill.className = `f ${tone}`;
+    const near = 1 - Math.exp(-dt / OWN_BAR.step);
+    bar.green += (green - bar.green) * near;
+    bar.grey += (grey - bar.grey) * near;
     const [x, y] = this.toStage(pt.x, pt.top);
-    el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, calc(-100% - 7px))`;
+    if (bar.seen > 0 && !this.finaleEl) this.labels.own(x, y - 7, bar.green, bar.grey, green + grey <= DANGER_BELOW, bar.seen);
   }
 
   /**
@@ -2367,41 +2435,35 @@ ${arrowSvg()}
   }
 
   private addDamage(target: Player, kind: DamageKind, value: number, now: number): void {
-    const el = document.createElement('span');
-    el.className = `h-dmg ${kind}`;
-    this.r.dmgs.appendChild(el);
     // A little to one side at random; the poison and fire a step left and right of the hits, never on top of each other
     const side = kind === 'poison' ? -30 : kind === 'burn' ? 30 : 0;
-    this.damages.push({ el, target, kind, value, last: now, x: NaN, y: NaN, dx: side + (Math.random() - 0.5) * 24, text: '' });
-    if (this.damages.length > DAMAGE_MAX) this.damages.shift()!.el.remove();
+    this.damages.push({ target, kind, value, last: now, x: NaN, y: NaN, dx: side + (Math.random() - 0.5) * 24, text: '', said: -1 });
+    if (this.damages.length > DAMAGE_MAX) this.damages.shift();
   }
 
   /** The numbers follow their orb (where it fell, once dead), stay while it keeps being hit, then rise and fade. */
   private updateDamage(f: HudFrame): void {
     const now = performance.now() / 1000;
-    for (let i = this.damages.length - 1; i >= 0; i--) {
-      const d = this.damages[i];
-      const age = now - d.last;
-      if (age > DAMAGE_LIFE) {
-        d.el.remove();
-        this.damages.splice(i, 1);
-        continue;
-      }
+    this.damages = this.damages.filter((d) => now - d.last <= DAMAGE_LIFE);
+    for (const d of this.damages) {
       if (d.target.isAlive) {
         const pt = f.project(d.target);
         if (pt) [d.x, d.y] = this.toStage(pt.x, pt.top);
       }
-      if (!Number.isFinite(d.x)) continue;
-      const points = d.value * 100 * d.target.pointScale;
-      const word = d.kind === 'dodge' ? t('hud.dodge') : d.kind === 'immune' ? t('tut.immune') : '';
-      // (too little to read, "0": nothing, until the next hits add up to a tenth; the fire's first ticks in the late waves)
-      const text = word || (points < 0.05 ? '' : (points >= 10 ? bigNum(Math.round(points)) : num(points, 1)) + (d.kind === 'crit' ? '!' : ''));
-      if (text !== d.text) d.el.textContent = d.text = text;
+      if (!Number.isFinite(d.x) || this.finaleEl) continue;
+      if (d.said !== d.value) {
+        d.said = d.value;
+        const points = d.value * 100 * d.target.pointScale;
+        const word = d.kind === 'dodge' ? t('hud.dodge') : d.kind === 'immune' ? t('tut.immune') : '';
+        // (too little to read, "0": nothing, until the next hits add up to a tenth; the fire's first ticks in the late waves)
+        d.text = word.toLocaleUpperCase(t('meta.htmlLang')) || (points < 0.05 ? '' : (points >= 10 ? bigNum(Math.round(points)) : num(points, 1)) + (d.kind === 'crit' ? '!' : ''));
+      }
+      if (!d.text) continue;
       // From above the name tag (and its life bar) upwards
+      const age = now - d.last;
       const rise = 30 + 32 * (age / DAMAGE_LIFE);
       const pop = age < 0.12 ? 1.25 - age * 2 : 1;
-      d.el.style.opacity = String(age < 0.55 ? 1 : 1 - (age - 0.55) / (DAMAGE_LIFE - 0.55));
-      d.el.style.transform = `translate(${(d.x + d.dx).toFixed(1)}px, ${(d.y - rise).toFixed(1)}px) translate(-50%, -100%) scale(${pop.toFixed(2)})`;
+      this.labels.text(d.x + d.dx, d.y - rise, d.text, d.kind, age < 0.55 ? 1 : 1 - (age - 0.55) / (DAMAGE_LIFE - 0.55), pop);
     }
   }
 
@@ -2420,30 +2482,13 @@ ${arrowSvg()}
     this.r.ktag.style.transform = `translate(${x.toFixed(1)}px, ${(top - 30).toFixed(1)}px) translate(-50%, -100%)`;
   }
 
-  /** The aim line, under the Darkness (it doesn't light it) and every panel, in the crosshair's colour. */
-  private updateAimLine(aim: HudFrame['aim'], scope: number): void {
-    const el = this.r.aim;
-    show(el, !!aim);
-    if (!aim) return;
-    const [x1, y1] = this.toStage(aim.x1, aim.y1);
-    const [x2, y2] = this.toStage(aim.x2, aim.y2);
-    for (const line of el.children) {
-      line.setAttribute('x1', x1.toFixed(1));
-      line.setAttribute('y1', y1.toFixed(1));
-      line.setAttribute('x2', x2.toFixed(1));
-      line.setAttribute('y2', y2.toFixed(1));
-    }
-    setStyle(el, 'color', CROSSHAIR_COLORS[crosshairLook().color]);
-    setStyle(el, 'opacity', (1 - scope).toFixed(2));
-  }
-
   private updateCursors(f: HudFrame, crosshair: boolean, arrow: boolean): void {
     if (this.cursorFree) crosshair = arrow = false;
     const r = this.r;
     const [mx, my] = this.toStage(f.mouseX, f.mouseY);
     show(r.xhair, crosshair);
     show(r.arrow, arrow);
-    this.updateAimLine(crosshair ? f.aim : null, f.scope);
+    this.aiming = crosshair;
     if (crosshair) {
       const look = crosshairLook();
       if (look !== this.xhairDrawn) {
@@ -2453,7 +2498,8 @@ ${arrowSvg()}
       }
       r.xhair.style.transform = `translate(${mx.toFixed(1)}px, ${my.toFixed(1)}px) scale(${this.xhairScale})`;
       setStyle(r.xhair, 'opacity', (1 - f.scope).toFixed(2));
-      setStyle(r.hitmark, 'opacity', this.hit.toFixed(2));
+      // (the stroke's, painted again on its own: a part's `opacity` changing makes the browser sort all the page's layers again)
+      setStyle(r.hitmark, 'stroke-opacity', this.hit.toFixed(2));
       // Reloads (fireDelay >= 1, the shotgun's 6-shell reload): a ring instead of "Reloading"
       const w = f.me.weapon;
       const cfd = w ? w.currentFireDelay : 0;
@@ -2773,6 +2819,7 @@ ${arrowSvg()}
     if (this.cardKeys) window.removeEventListener('keydown', this.cardKeys, true);
     if (this.campEndKeys) window.removeEventListener('keydown', this.campEndKeys, true);
     if (this.tutKeys) window.removeEventListener('keydown', this.tutKeys, true);
+    this.labels.dispose();
     this.root.remove();
   }
 }
@@ -2840,9 +2887,7 @@ const PLEA_HEART =
   '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>';
 
 /** A damage number (HudLayer.damage): ours on an orb; a crit, poison and fire each their colour; a dodge says so. */
-type DamageKind = 'hit' | 'crit' | 'poison' | 'burn' | 'dodge' | 'immune';
 interface DamageNumber {
-  el: HTMLElement;
   target: Player;
   kind: DamageKind;
   value: number;
@@ -2851,8 +2896,12 @@ interface DamageNumber {
   x: number;
   y: number;
   dx: number;
+  /** What it says, written from this `value`. */
   text: string;
+  said: number;
 }
+/** Our own bar: the seconds it takes to come and to go away, and to get most of the way to a new life. */
+const OWN_BAR = { fade: 0.35, step: 0.045 };
 /** Seconds a number stays after its last hit; the hits within this much of the last one add up; at most so many at once. */
 const DAMAGE_LIFE = 0.9;
 const DAMAGE_MERGE = 0.45;

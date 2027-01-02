@@ -10,6 +10,9 @@
     "skipLibCheck": true,
     "resolveJsonModule": true,
     "isolatedModules": true,
+    // (a class's fields come with their first value: declared empty first, the browser kept every number of a Vec3 as a new
+    // object at each write, half of what a fight threw away)
+    "useDefineForClassFields": false,
     "allowImportingTsExtensions": false,
     "types": ["node"],
     "noEmit": true

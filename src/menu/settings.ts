@@ -8,7 +8,7 @@ import { hexToRgb, ownColors, PRESETS, sameColors, type SkinColors } from '../cl
 import { VETERAN_KEY, WAVES_SKINS, isVeteran, loadProgress, ownsType, skinUnlocked, skinWave, typeFullOnly } from '../client/wavesProgress';
 import { SKIN_COUNT } from '../net/protocol';
 import { CROWN_TIERS, CROWN_WAVES, isCrownTier, type CrownTier } from '../sim/crowns';
-import { FINISHES, FINISH_WAVES, isFinish, type Finish } from '../sim/finishes';
+import { isFinish, type Finish } from '../sim/finishes';
 import { isOrbType, type OrbType } from '../sim/orbTypes';
 import { RETIRED_SKINS } from '../sim/constants';
 
@@ -67,19 +67,16 @@ export function availableSkins(test = testUnlock): string[] {
   return SKIN_ORDER.filter((s) => test || skinUnlocked(s, record, veteran));
 }
 
-/** The finishes every Orb of this player can wear (src/sim/finishes.ts): the waves', by this browser's record. */
-export function availableFinishes(): Finish[] {
-  const record = loadWavesRecord()?.wave ?? 0;
-  return FINISHES.filter((f) => testUnlock || record >= FINISH_WAVES[f]);
-}
+/** Whether this skin can wear it: won in it, out of a chest (src/client/chest/rules.ts). */
+export const finishOpen = (finish: Finish, skin: string): boolean => testUnlock || chestWon(finish, skin);
 
-/** Whether this skin can wear it: won in the waves for all of them, or out of a chest for this one (src/client/chest/rules.ts). */
-export const finishOpen = (finish: Finish, skin: string): boolean => chestWon(finish, skin) || availableFinishes().includes(finish);
+/** The record that gave each finish to every Orb, until 02/01/2027: one put on by then stays on that Orb. */
+const WAVES_GAVE: Record<Finish, number> = { gold: 100, chrome: 150, neon: 200 };
 
 /** The finish a skin comes on in: the one chosen for it, if this player has it. */
 export function finishOf(s: Settings, skin: string): Finish | undefined {
   const f = s.finishes[skin];
-  return f && finishOpen(f, skin) ? f : undefined;
+  return f && (finishOpen(f, skin) || (loadWavesRecord()?.wave ?? 0) >= WAVES_GAVE[f]) ? f : undefined;
 }
 
 /** The finish worn. */

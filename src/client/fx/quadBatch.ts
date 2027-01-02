@@ -9,6 +9,10 @@
 //   rgb_out = colour * srcFactor, alpha_out = 1 - dstFactor.
 // So a "premultiplied" batch renders mixed blend modes in their exact original order. Any other
 // GL blend pair goes to a "straight" batch that uses THREE.CustomBlending with the real factors.
+//
+// A round picture (a puff of smoke, a glow) leaves its square's corners empty, and a weak video card pays for them all
+// the same: a wave of the forties covers the screen some ten times over with smoke. Those are drawn as an octagon
+// (FxTextureArray.round), a quarter less to fill, the same picture.
 import * as THREE from 'three';
 import type { FxTextureArray, FxTexture } from './fxTextures';
 
@@ -60,30 +64,39 @@ attribute vec3 iCenter;
 attribute vec3 iAxisX;
 attribute vec3 iAxisY;
 attribute vec4 iColor;
-attribute vec4 iParams; // layer, vScale, srcMode, dstMode
+attribute vec4 iParams; // layer, vScale, srcMode + 3 * dstMode, the octagon's half size (0: the whole square)
 varying vec2 vUv;
 varying vec4 vColor;
 flat varying float vLayer;
 flat varying vec2 vBlend;
 void main() {
-  vec3 p = iCenter + iAxisX * position.x + iAxisY * position.y;
+  // (position.z: which of its corner's two points this is, one on each side of the cut)
+  vec2 q = position.xy;
+  if (iParams.w > 0.0) q *= iParams.w * (position.z < 0.5 ? vec2(0.41421356, 1.0) : vec2(1.0, 0.41421356));
+  vec3 p = iCenter + iAxisX * q.x + iAxisY * q.y;
   // Corner (-1,-1) -> uv (0,0), (1,1) -> (1,vScale) exactly like the original quads.
-  vUv = vec2((position.x + 1.0) * 0.5, (position.y + 1.0) * 0.5 * iParams.y);
+  vUv = vec2((q.x + 1.0) * 0.5, (q.y + 1.0) * 0.5 * iParams.y);
   vColor = clamp(iColor, 0.0, 1.0); // glColor4f values are clamped by fixed-function GL
   vLayer = iParams.x;
-  vBlend = iParams.zw;
+  vBlend = vec2(mod(iParams.z, 3.0), floor(iParams.z / 3.0));
   gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
 }
 `;
 
 const FRAG = /* glsl */ `
+#ifndef SOLID
 uniform sampler2DArray uMaps;
+#endif
 varying vec2 vUv;
 varying vec4 vColor;
 flat varying float vLayer;
 flat varying vec2 vBlend;
 void main() {
+#ifdef SOLID
+  vec4 c = vColor;
+#else
   vec4 c = texture(uMaps, vec3(vUv, vLayer)) * vColor; // GL_MODULATE
+#endif
 #ifdef PREMULTIPLIED
   vec3 rgb = vBlend.x < 0.5 ? vec3(0.0) : (vBlend.x < 1.5 ? c.rgb : c.rgb * c.a);
   float a = vBlend.y < 0.5 ? 1.0 : (vBlend.y < 1.5 ? 0.0 : c.a);
@@ -101,32 +114,39 @@ export interface QuadBatchOptions {
   straightBlend?: { src: number; dst: number };
   initialCapacity?: number;
   name?: string;
+  /** Another flat shape in place of the square (its x and y go with the axes), in plain colours: no picture. */
+  shape?: THREE.BufferGeometry;
 }
 
 const FLOATS = 17; // centre 3, axisX 3, axisY 3, colour 4, params 4
+/** The square as a fan of eight points, two a corner: together, the square's two triangles; apart, an octagon. */
+const SQUARE = [-1, -1, 1, -1, -1, 0, 1, -1, 0, 1, -1, 1, 1, 1, 1, 1, 1, 0, -1, 1, 0, -1, 1, 1];
+const FAN = [1, 2, 3, 4, 5, 6].flatMap((i) => [0, i, i + 1]);
 
 export class QuadBatch {
   readonly mesh: THREE.Mesh;
   readonly premultiplied: boolean;
   private readonly geometry: THREE.InstancedBufferGeometry;
   private readonly material: THREE.ShaderMaterial;
+  private readonly textures: FxTextureArray | null;
   private capacity = 0;
   private buf = new Float32Array(0);
   private interleaved: THREE.InstancedInterleavedBuffer | null = null;
   count = 0;
 
-  constructor(textures: FxTextureArray, opts: QuadBatchOptions) {
+  constructor(textures: FxTextureArray | null, opts: QuadBatchOptions) {
     this.premultiplied = !opts.straightBlend;
+    this.textures = textures;
     const g = new THREE.InstancedBufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3));
-    g.setIndex([0, 1, 2, 0, 2, 3]);
+    g.setAttribute('position', opts.shape?.attributes.position ?? new THREE.Float32BufferAttribute(SQUARE, 3));
+    g.setIndex(opts.shape?.index ?? FAN);
     this.geometry = g;
     const m = new THREE.ShaderMaterial({
       name: opts.name ?? 'fxQuads',
       vertexShader: VERT,
       fragmentShader: FRAG,
-      uniforms: { uMaps: textures.uniform },
-      defines: this.premultiplied ? { PREMULTIPLIED: 1 } : {},
+      uniforms: textures ? { uMaps: textures.uniform } : {},
+      defines: { ...(this.premultiplied ? { PREMULTIPLIED: 1 } : {}), ...(textures ? {} : { SOLID: 1 }) },
       transparent: true,
       depthWrite: false, // glDepthMask(GL_FALSE)
       depthTest: opts.depthTest ?? true,
@@ -193,8 +213,8 @@ export class QuadBatch {
     f[o + 6] = bx; f[o + 7] = by; f[o + 8] = bz;
     f[o + 9] = r; f[o + 10] = g; f[o + 11] = b; f[o + 12] = a;
     f[o + 13] = layer; f[o + 14] = vScale;
-    f[o + 15] = this.premultiplied ? premulSrcMode(srcBlend) : 0;
-    f[o + 16] = this.premultiplied ? premulDstMode(dstBlend) : 0;
+    f[o + 15] = this.premultiplied ? premulSrcMode(srcBlend) + 3 * premulDstMode(dstBlend) : 0;
+    f[o + 16] = vScale === 1 && this.textures ? this.textures.round[layer] : 0;
     this.count++;
   }
 

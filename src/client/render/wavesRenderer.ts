@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { TECH_CRATE_SIZE, type Crate, type CrateTier } from '../../sim/crate';
 import { FX_RENDER_ORDER } from '../fx/effects';
+import { DKP_ONE, DKP_ONE_MINUS_SRC_ALPHA, DKP_SRC_ALPHA, QuadBatch } from '../fx/quadBatch';
 import { ownMaterial, partMaterial } from './parts';
 import { crateShape, crateWear, splinterShapes } from './props';
 import { powerIcon } from '../powerIcons';
@@ -145,11 +146,14 @@ export class WavesRenderer {
   private readonly streakColors = new Float32Array(MAX_STREAKS * 6);
   private readonly streakGeometry = new THREE.BufferGeometry();
   private readonly streakLines: THREE.LineSegments;
-  private readonly rippleGeometry = new THREE.RingGeometry(0.05, 0.075, 20);
-  private ripples: { mesh: THREE.Mesh; material: THREE.MeshBasicMaterial; age: number }[] = [];
-  private spareRipples: { mesh: THREE.Mesh; material: THREE.MeshBasicMaterial; age: number }[] = [];
+  /** (all in one draw: one each, a wave of the forties under the ailments had a hundred and more) */
+  private readonly rippleRings = new QuadBatch(null, { renderOrder: ON_FLOOR, name: 'ripples', shape: new THREE.RingGeometry(0.05, 0.075, 20), initialCapacity: MAX_RIPPLES });
+  private ripples: { x: number; y: number; color: THREE.Color; age: number }[] = [];
   /** Per enemy: time to its next streak and next ripple. */
   private readonly ailmentClock = new Map<number, { streak: number; ripple: number }>();
+  /** (renderAilments' own, filled again each frame) */
+  private readonly ailing = new Set<number>();
+  private readonly ailColors: THREE.Color[] = [];
   // The Blast card's look: a ring of fire running out to the blast's reach over a quick glow (BLAST_LIFE)
   private readonly blastRingGeometry = new THREE.RingGeometry(0.72, 1, 48);
   private readonly blastDiscGeometry = new THREE.CircleGeometry(1, 40);
@@ -175,17 +179,22 @@ export class WavesRenderer {
     );
     this.streakLines.frustumCulled = false;
     this.streakLines.renderOrder = ABOVE_FLOOR;
-    this.root.add(this.streakLines);
+    this.root.add(this.streakLines, this.rippleRings.mesh);
   }
 
   /** Streaks falling over the poisoned or chilled enemies, ripples left on the floor where they go. */
   private renderAilments(ailments: readonly AilmentMark[], dt: number): void {
-    const seen = new Set<number>();
+    const seen = this.ailing;
+    seen.clear();
+    const colors = this.ailColors;
     for (const a of ailments) {
       seen.add(a.id);
       let clock = this.ailmentClock.get(a.id);
       if (!clock) this.ailmentClock.set(a.id, (clock = { streak: 0, ripple: 0 }));
-      const colors = [a.poison ? POISON_LOOK : null, a.ice ? ICE_LOOK : null, a.burn ? BURN_LOOK : null].filter((c): c is THREE.Color => !!c);
+      colors.length = 0;
+      if (a.poison) colors.push(POISON_LOOK);
+      if (a.ice) colors.push(ICE_LOOK);
+      if (a.burn) colors.push(BURN_LOOK);
       clock.streak -= dt;
       while (clock.streak <= 0 && this.streaks.length < MAX_STREAKS) {
         clock.streak += 0.035;
@@ -212,57 +221,55 @@ export class WavesRenderer {
       this.streaks[n++] = st;
     }
     this.streaks.length = n;
-    for (let i = 0; i < MAX_STREAKS; i++) {
-      const st = this.streaks[i];
+    const pos = this.streakPositions;
+    const col = this.streakColors;
+    for (let i = 0; i < n; i++) {
+      const { x, y, z, color: c } = this.streaks[i];
       const o = i * 6;
-      if (!st) {
-        this.streakPositions.fill(0, o, o + 6);
-        this.streakColors.fill(0, o, o + 6);
-        continue;
-      }
-      this.streakPositions.set([st.x, st.y, st.z, st.x, st.y, Math.max(0.03, st.z - 0.22)], o);
-      this.streakColors.set([st.color.r, st.color.g, st.color.b, st.color.r * 0.3, st.color.g * 0.3, st.color.b * 0.3], o);
+      pos[o] = pos[o + 3] = x;
+      pos[o + 1] = pos[o + 4] = y;
+      pos[o + 2] = z;
+      pos[o + 5] = Math.max(0.03, z - 0.22);
+      col[o] = c.r;
+      col[o + 1] = c.g;
+      col[o + 2] = c.b;
+      col[o + 3] = c.r * 0.3;
+      col[o + 4] = c.g * 0.3;
+      col[o + 5] = c.b * 0.3;
     }
-    this.streakGeometry.attributes.position.needsUpdate = true;
-    this.streakGeometry.attributes.color.needsUpdate = true;
-    this.streakGeometry.setDrawRange(0, this.streaks.length * 2);
-
-    // Ripples grow and fade
-    this.ripples = this.ripples.filter((r) => {
-      r.age += dt;
-      const k = r.age / RIPPLE_LIFE;
-      if (k >= 1) {
-        r.mesh.visible = false;
-        this.spareRipples.push(r);
-        return false;
+    this.streakLines.visible = n > 0;
+    if (n) {
+      for (const attr of [this.streakGeometry.attributes.position, this.streakGeometry.attributes.color] as THREE.BufferAttribute[]) {
+        attr.clearUpdateRanges();
+        attr.addUpdateRange(0, n * 6);
+        attr.needsUpdate = true;
       }
-      r.mesh.scale.setScalar(1 + k * 3.5);
-      r.material.opacity = 0.75 * (1 - k);
-      return true;
-    });
+      this.streakGeometry.setDrawRange(0, n * 2);
+    }
+
+    this.renderRipples(dt);
+  }
+
+  /** The ripples on the floor grow and fade (by themselves: see Effects.render). */
+  private renderRipples(dt: number): void {
+    let m = 0;
+    for (const r of this.ripples) {
+      r.age += dt;
+      if (r.age < RIPPLE_LIFE) this.ripples[m++] = r;
+    }
+    this.ripples.length = m;
+    this.rippleRings.begin();
+    for (const { x, y, color: c, age } of this.ripples) {
+      const k = age / RIPPLE_LIFE;
+      const size = 1 + k * 3.5;
+      // The poison's purple laid over the floor (added to a light sand floor it turned pink); the ice's light added to it
+      this.rippleRings.push(x, y, 0.025, size, 0, 0, 0, size, 0, c.r, c.g, c.b, 0.75 * (1 - k), 0, 1, DKP_SRC_ALPHA, c === POISON_LOOK ? DKP_ONE_MINUS_SRC_ALPHA : DKP_ONE);
+    }
+    this.rippleRings.end();
   }
 
   private addRipple(x: number, y: number, color: THREE.Color): void {
-    if (this.ripples.length >= MAX_RIPPLES) return;
-    let r = this.spareRipples.pop();
-    if (!r) {
-      const material = new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
-      const mesh = new THREE.Mesh(this.rippleGeometry, material);
-      mesh.renderOrder = ON_FLOOR;
-      this.root.add(mesh);
-      r = { mesh, material, age: 0 };
-    }
-    r.age = 0;
-    r.material.color.copy(color);
-    // The poison's purple laid over the floor (added to a light sand floor it turned pink); the ice's light added to it
-    const blending = color === POISON_LOOK ? THREE.NormalBlending : THREE.AdditiveBlending;
-    if (r.material.blending !== blending) {
-      r.material.blending = blending;
-      r.material.needsUpdate = true;
-    }
-    r.mesh.position.set(x, y, 0.025);
-    r.mesh.visible = true;
-    this.ripples.push(r);
+    if (this.ripples.length < MAX_RIPPLES) this.ripples.push({ x, y, color, age: 0 });
   }
 
   /** The Blast card: a kill blew up there, this far. */
@@ -683,8 +690,7 @@ export class WavesRenderer {
     this.ringGeometry.dispose();
     this.streakGeometry.dispose();
     (this.streakLines.material as THREE.Material).dispose();
-    this.rippleGeometry.dispose();
-    for (const r of [...this.ripples, ...this.spareRipples]) r.material.dispose();
+    this.rippleRings.dispose();
     this.blastRingGeometry.dispose();
     this.blastDiscGeometry.dispose();
     this.beamStrip.dispose();

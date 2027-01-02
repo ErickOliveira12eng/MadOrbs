@@ -3,7 +3,6 @@
 import { track } from '../client/analytics';
 import { openChest, type At } from '../client/chest/band';
 import { CHEST_CORES, CHEST_SHOWS, chestState, loadChest, nextDraw, takeCores, takePrize, type ChestDraw } from '../client/chest/rules';
-import { loadWavesRecord } from '../client/waves';
 import { addCores } from '../client/wavesProgress';
 import type { Account } from './account';
 import { availableSkins, chooseFinish, chooseSkin, wornLook, type Settings } from './settings';
@@ -18,7 +17,7 @@ export function openOwnChest(settings: Settings, account: Account, worn: () => v
     me: wornLook(settings),
     at,
     next,
-    draw: () => nextDraw(availableSkins(false), loadWavesRecord()?.wave ?? 0),
+    draw: () => nextDraw(availableSkins(false)),
     take(skin) {
       const { number } = next();
       const finish = loadChest().draw?.finish;

@@ -201,7 +201,6 @@ export class StartScreen {
     this.waves = new WavesModal(
       account,
       studio,
-      () => wornLook(this.settings),
       () => {
         this.play('offline', false);
         this.playedTab = 'waves';
@@ -821,8 +820,6 @@ export class StartScreen {
     else if (room.maxPlayers && room.players >= room.maxPlayers) sub.textContent = t('menu.full');
   }
 
-  private drawing = false;
-
   /** The player's orb rolls slowly on its pedestal, the sparks drift. */
   private frame(now: number): void {
     if (this.root.hidden) return;
@@ -831,20 +828,16 @@ export class StartScreen {
     this.lastTime = now;
     if (chestIsOpen()) return;
     this.embers?.step(dt);
-    if (this.picker.isOpen || this.drawing) return; // the picker has its own preview
+    if (this.picker.isOpen) return; // the picker has its own preview
     this.spin += dt;
-    this.drawing = true;
-    void this.studio
-      .texture(wornLook(this.settings), true)
-      .then((tex) => {
-        // (with a type's gear on, a wider view in a canvas shown bigger: the gear sticking out isn't cut, menu.css .geared)
-        const type = wornType(this.settings);
-        const room = !!type && type !== 'default';
-        this.preview.classList.toggle('geared', room);
-        this.sizePreview();
-        this.studio.draw(this.preview, tex, turning(this.settings.skin, this.spin, 1.1), wornCrown(this.settings), crownSway(this.spin), type, null, room);
-      })
-      .finally(() => (this.drawing = false));
+    const tex = this.studio.big(this.preview, wornLook(this.settings));
+    if (!tex) return;
+    // (with a type's gear on, a wider view in a canvas shown bigger: the gear sticking out isn't cut, menu.css .geared)
+    const type = wornType(this.settings);
+    const room = !!type && type !== 'default';
+    this.preview.classList.toggle('geared', room);
+    this.sizePreview();
+    this.studio.draw(this.preview, tex, turning(this.settings.skin, this.spin, 1.1), wornCrown(this.settings), crownSway(this.spin), type, null, room);
   }
 
   /** The rendered fight fades in; orbs of every style drift far behind the menu. */

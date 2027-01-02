@@ -57,6 +57,8 @@ export class FxTextureArray {
   private data: Uint8Array<ArrayBuffer>;
   private capacity: number;
   private readonly layers = new Map<string, FxTexture>();
+  /** By layer, the half size (1: the square's) of the octagon that holds all that shows of it; 0, it fills the square (quadBatch.ts). */
+  readonly round: number[] = [];
   private readonly ready = new Set<FxTexture>();
   private count = 0;
 
@@ -102,6 +104,7 @@ export class FxTextureArray {
     if (hit !== undefined) return hit;
     if (this.count >= this.capacity) this.grow();
     const layer = this.count++;
+    this.round[layer] = 0;
     this.layers.set(path, layer);
     void loadTextureAsync(path)
       .then((tex) => waitForImage(tex))
@@ -137,6 +140,7 @@ export class FxTextureArray {
     const base = layer * S * S * 4;
     const sx = w / S;
     const sy = h / S;
+    let reach = 0;
     for (let y = 0; y < S; y++) {
       // Destination row y counts from the bottom (v = (y+.5)/S); source rows count from the top.
       const fy = (y + 0.5) * sy - 0.5;
@@ -160,8 +164,16 @@ export class FxTextureArray {
           const bot = src[i01 + c] * (1 - tx) + src[i11 + c] * tx;
           out[o + c] = Math.round(top * (1 - ty) + bot * ty);
         }
+        if (out[o + 3] > 1) {
+          // (its far corner, from the middle; and as far as the octagon's slanted sides)
+          const across = (Math.abs(x + 0.5 - S / 2) + 0.5) / (S / 2);
+          const up = (Math.abs(y + 0.5 - S / 2) + 0.5) / (S / 2);
+          reach = Math.max(reach, across, up, (across + up) * Math.SQRT1_2);
+        }
       }
     }
+    // (a pixel more: the card blends each with the next)
+    this.round[layer] = reach > 1 ? 0 : Math.min(1, reach + 2 / S);
     this.ready.add(layer);
     this.uniform.value.needsUpdate = true;
   }

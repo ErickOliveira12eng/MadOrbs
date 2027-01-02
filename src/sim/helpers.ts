@@ -1,4 +1,20 @@
 import { Vec3, dot } from './vec';
+import type { NextCircle } from './hooks';
+
+/**
+ * Circle `i` of a list kept from one use to the next. Each bullet, flame and rocket is told who is in its way: a new list of
+ * new objects for each of them was a good part of what a late wave threw away, and the browser stops the game to clean up.
+ */
+export function putCircle(list: NextCircle[], i: number, at: Vec3, r: number): void {
+  const c = list[i];
+  if (!c) {
+    list[i] = { x: at.x, y: at.y, r };
+    return;
+  }
+  c.x = at.x;
+  c.y = at.y;
+  c.r = r;
+}
 
 /**
  * Port of Helper.cpp segmentToSphere: does segment p1-p2 touch the sphere (c, radius)?

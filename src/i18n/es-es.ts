@@ -1067,7 +1067,7 @@ export const esEs: Partial<Record<Key, string>> = {
   'finish.gold': "Acabado de oro",
   'finish.chrome': "Acabado cromado",
   'finish.neon': "Acabado neón",
-  'orb.finishHint': "Cambia el material de la Orb y mantiene el dibujo. Sale en los cofres, para una Orb; en las oleadas 100, 150 y 200, para todas.",
+  'orb.finishHint': "Cambia el material de la Orb y mantiene el dibujo. Sale en los cofres, para una Orb cada vez.",
   'orb.reach': "Se gana en la oleada {n}",
   'orb.wonAt': "Ganada en la oleada {n}",
   'orb.fromChest': "Sale en los cofres",

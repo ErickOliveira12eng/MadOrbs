@@ -227,7 +227,8 @@ export class GameCamera {
 
   /** World -> screen pixels (dkglProject), e.g. for names over babos. */
   project(p: Vec3, width: number, height: number): { x: number; y: number; visible: boolean } {
-    const v = new THREE.Vector3(p.x, p.y, p.z).project(this.camera);
+    const v = this.projected.set(p.x, p.y, p.z).project(this.camera);
     return { x: (v.x * 0.5 + 0.5) * width, y: (-v.y * 0.5 + 0.5) * height, visible: v.z < 1 };
   }
+  private readonly projected = new THREE.Vector3();
 }

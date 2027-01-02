@@ -1067,7 +1067,7 @@ export const it: Partial<Record<Key, string>> = {
   'finish.gold': "Finitura oro",
   'finish.chrome': "Finitura cromata",
   'finish.neon': "Finitura neon",
-  'orb.finishHint': "Cambia il materiale dell'Orb e mantiene il disegno. Dai forzieri, per un'Orb; alle ondate 100, 150 e 200, per tutte.",
+  'orb.finishHint': "Cambia il materiale dell'Orb e mantiene il disegno. Esce dai forzieri, per un'Orb alla volta.",
   'orb.reach': "Si ottiene all'ondata {n}",
   'orb.wonAt': "Ottenuta all'ondata {n}",
   'orb.fromChest': "Esce dai forzieri",

@@ -1,17 +1,17 @@
-// The Collection (the Orb picker): the skins, each in its own colours until the player paints it, the finishes (a chest's for
-// one Orb, the waves' for all of them) and the crowns, and a big Orb that rolls. A prize not won yet can be looked at on that
-// Orb, with the wave that gives it; what is worn stays as it was.
+// The Collection (the Orb picker): the skins, each in its own colours until the player paints it, the finishes (won in the
+// chest, one Orb at a time) and the crowns, and a big Orb that rolls. A prize not won yet can be looked at on that Orb, with
+// what gives it, the wave or the chest; what is worn stays as it was.
 import { DEMO, DEMO_LAST_WAVE } from '../client/demo';
-import { PRESETS, ownColors, randomColors, sameColors, usesColor, type SkinColors } from '../client/skins';
+import { PRESETS, ownColors, ownLook, randomColors, sameColors, usesColor, type SkinColors } from '../client/skins';
 import { skinKey } from '../client/render/baboRenderer';
 import { crownSway, frontFor, turning, type OrbStudio } from './orbStudio';
 import { SKIN_ORDER, availableCrowns, availableSkins, chooseFinish, chooseSkin, colorsOf, finishOf, finishOpen, isTester, paintSkin, skinInfo, wornCrown, wornFinish, wornLook, wornType, type Settings } from './settings';
 import { chestWon } from '../client/chest/rules';
 import { ORB_TYPES } from '../sim/orbTypes';
 import { CROWN_TIERS, CROWN_WAVES, type CrownTier } from '../sim/crowns';
-import { FINISHES, FINISH_WAVES, type Finish } from '../sim/finishes';
+import { FINISHES, type Finish } from '../sim/finishes';
 import type { SkinInfo } from '../sim/player';
-import { crownName, crownPicture, finishName, orbName, prizeArt, prizeLook, prizeName } from '../client/wavesPrize';
+import { crownName, crownPicture, finishName, orbName, prizeArt, prizeName } from '../client/wavesPrize';
 import { MILESTONES, demoGives, nextMilestone, prizeOwned, skinWave } from '../client/wavesProgress';
 import { loadWavesRecord } from '../client/waves';
 import { nextUi } from './nextUi';
@@ -22,8 +22,8 @@ const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as 
 
 /** The full game's prize, in the demo. */
 const fullOnly = (wave: number): boolean => DEMO && wave > DEMO_LAST_WAVE;
-/** The tag on a locked button: the lock and the wave (the full game's prizes in the demo: the lock alone). */
-const lockTag = (wave: number): string => `<span class="orb-lock">${icon('lock', 12)}${fullOnly(wave) ? '' : wave}</span>`;
+/** The tag on a locked button: the lock and the wave (the full game's prizes in the demo, and the chest's: the lock alone). */
+const lockTag = (wave = 0): string => `<span class="orb-lock">${icon('lock', 12)}${!wave || fullOnly(wave) ? '' : wave}</span>`;
 
 /** The crowns' and the finishes' buttons say only the metal (the section's title says the rest); the full name is the tooltip. */
 const CROWN_LABEL = { bronze: 'orb.crownBronze', silver: 'orb.crownSilver', gold: 'orb.crownGold', platinum: 'orb.crownPlatinum' } as const satisfies Record<CrownTier, string>;
@@ -84,7 +84,7 @@ export class OrbPicker {
     $('orbOwn').addEventListener('click', () => this.paint(ownColors(this.settings.skin)));
 
     for (const finish of ['none', ...FINISHES] as const) {
-      const b = this.button($('orbFinishes'), 'radio', `<canvas width="${THUMB}" height="${THUMB}"></canvas><b>${t(FINISH_LABEL[finish])}</b>${finish === 'none' ? '' : lockTag(FINISH_WAVES[finish])}`, () => {
+      const b = this.button($('orbFinishes'), 'radio', `<canvas width="${THUMB}" height="${THUMB}"></canvas><b>${t(FINISH_LABEL[finish])}</b>${finish === 'none' ? '' : lockTag()}`, () => {
         if (finish !== 'none' && b.classList.contains('locked')) return this.look({ finish });
         chooseFinish(this.settings, finish);
         this.changed();
@@ -174,9 +174,7 @@ export class OrbPicker {
         `<span class="orb-mark-bar"><i style="width:${Math.min(100, (100 * best) / next.wave).toFixed(1)}%"></i></span></div>`
       : '';
     this.marks.innerHTML = head + `<div class="orb-mark-grid">${MILESTONES.map(card).join('')}</div>`;
-    // (the skins in their own colours, the finishes on the Orb worn)
-    const worn = wornLook(this.settings);
-    for (const img of this.marks.querySelectorAll<HTMLImageElement>('img[data-orb]')) void this.studio.picture(prizeLook(img.dataset.orb!, worn), 128).then((src) => (img.src = src));
+    for (const img of this.marks.querySelectorAll<HTMLImageElement>('img[data-orb]')) void this.studio.picture(ownLook(img.dataset.orb!), 128).then((src) => (img.src = src));
   }
 
   get isOpen(): boolean {
@@ -242,8 +240,7 @@ export class OrbPicker {
   private shown(): { look: SkinInfo; crown: CrownTier | null } {
     const s = this.settings;
     const { skin, finish, crown } = this.peek;
-    const worn = wornLook(s);
-    const look = skin ? { ...prizeLook(skin, worn), finish: worn.finish } : worn;
+    const look = skin ? ownLook(skin) : wornLook(s);
     return { look: finish ? { ...look, finish } : look, crown: crown ?? wornCrown(s) };
   }
 
@@ -261,7 +258,7 @@ export class OrbPicker {
       b.querySelector('.orb-mats')!.innerHTML = FINISHES.filter((f) => chestWon(f, skin)).map((f) => `<i class="${f}"></i>`).join('');
     }
     for (const [f, b] of this.finishButtons) {
-      b.classList.toggle('locked', f !== 'none' && !finishOpen(f, s.skin));
+      b.classList.toggle('locked', f !== 'none' && f !== finish && !finishOpen(f, s.skin));
       b.setAttribute('aria-checked', String(f === finish));
       b.classList.toggle('peeked', f === peek.finish);
     }
@@ -273,13 +270,13 @@ export class OrbPicker {
     $('orbTypeHint').textContent = t(`orb.type.${s.orbType}.hint` as Key);
 
     // What the big Orb is, and how it is won
-    const [name, locked] = peek.finish ? [finishName(peek.finish), FINISH_WAVES[peek.finish]] : peek.crown ? [crownName(peek.crown), CROWN_WAVES[peek.crown]] : peek.skin ? [orbName(peek.skin), skinWave(peek.skin)!] : [orbName(s.skin), 0];
+    const [name, locked] = peek.finish ? [finishName(peek.finish), 0] : peek.crown ? [crownName(peek.crown), CROWN_WAVES[peek.crown]] : peek.skin ? [orbName(peek.skin), skinWave(peek.skin)!] : [orbName(s.skin), 0];
     $('orbName').textContent = name;
     const won = $('orbWon');
-    won.classList.toggle('locked', !!locked);
+    won.classList.toggle('locked', !!locked || !!peek.finish);
     const from = skinWave(s.skin);
     const how = fullOnly(locked) ? `${t('demo.fullGame')} · ${t('workshop.atWave', { n: locked })}` : t('orb.reach', { n: locked });
-    won.innerHTML = locked ? icon('lock', 14) + (peek.finish ? `${t('orb.fromChest')}<br />${how}` : how) : from && (loadWavesRecord()?.wave ?? 0) >= from ? t('orb.wonAt', { n: from }) : '';
+    won.innerHTML = peek.finish ? icon('lock', 14) + t('orb.fromChest') : locked ? icon('lock', 14) + how : from && (loadWavesRecord()?.wave ?? 0) >= from ? t('orb.wonAt', { n: from }) : '';
 
     // The colours the skin's drawing has, numbered as they show
     let n = 0;
@@ -314,19 +311,20 @@ export class OrbPicker {
     const dt = Math.min(0.1, (now - this.lastTime) / 1000);
     this.lastTime = now;
     this.spin += dt;
-    void this.drawAll();
+    // Rolls slowly towards the viewer, like on the ground (the eye looks at us)
+    const { look, crown } = this.shown();
+    const tex = this.studio.big(this.big, look);
+    if (tex) this.studio.draw(this.big, tex, turning(look.skin, this.spin, 1.4), crown, crownSway(this.spin), wornType(this.settings));
+    void this.drawSmall();
   }
 
   private drawing = false;
 
-  private async drawAll(): Promise<void> {
+  /** (a few small ones per frame, so the page stays responsive) */
+  private async drawSmall(): Promise<void> {
     if (this.drawing) return;
     this.drawing = true;
     try {
-      // Rolls slowly towards the viewer, like on the ground (the eye looks at us)
-      const { look, crown } = this.shown();
-      this.studio.draw(this.big, await this.studio.texture(look, true), turning(look.skin, this.spin, 1.4), crown, crownSway(this.spin), wornType(this.settings));
-      // (a few small ones per frame, so the page stays responsive)
       for (const [canvas, info] of this.queue.splice(0, 6)) {
         this.drawn.set(canvas, skinKey(info));
         this.studio.drawStill(canvas, await this.studio.texture(info), frontFor(info.skin));

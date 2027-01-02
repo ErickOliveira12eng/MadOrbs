@@ -6,15 +6,18 @@ import type { Player, SkinInfo } from '../../sim/player';
 import { Vec3 } from '../../sim/vec';
 import { weaponDummies } from '../../sim/weaponDummies';
 import { createDkoObject3D, setDkoFrame } from '../engine/dko';
+import type { Flats } from './flats';
 import { gunReach, makeGun } from './guns';
 import { isPart } from './parts';
 import { makeProp } from './props';
 import { loadTextureAsync } from '../engine/textures';
-import { recolorMix, upscaleSkinMix, type SkinMix, type SkinPixels } from './skinUpscale';
+import { paintSkin, type Painted, type PaintJob } from './skinPaint';
+import { paintLater } from './skinPainter';
+import type { SkinPixels } from './skinUpscale';
 import { makeCrown } from './crown';
 import { makeGear, type Gear, type GearKind } from './gear';
 import { finishMaterial, setFinish } from './finish';
-import { neonFloorLight, neonMix, setNeonTime } from './neon';
+import { neonFloorLight, setNeonTime } from './neon';
 import { drawnColors, neonTones } from '../skins';
 import type { OrbType } from '../../sim/orbTypes';
 import type { CrownTier } from '../../sim/crowns';
@@ -23,6 +26,8 @@ import { getModel, getTexture, MODEL_SHIELD_MAGNET, TEXTURES } from '../assets';
 /** NUZZLE_DELAY (Weapon.h) */
 const NUZZLE_DELAY = 0.1;
 const WEAPON_SCALE = 0.005;
+/** How dark an Orb's shadow is. */
+const SHADOW_ALPHA = 0.75;
 
 // ------------------------------------------------------------------ GLU sphere
 
@@ -70,53 +75,43 @@ const botSphere = createGluSphere(0.15, 8, 8);
 
 // ------------------------------------------------------------------ skins
 
-const skinCache = new Map<string, Promise<THREE.Texture>>();
+/** The looks asked for so far: the texture, once it is ready. */
+const looks = new Map<string, { tex: THREE.Texture | null; wait: Promise<THREE.Texture> }>();
 
 /** The babos in game get their skin 4x bigger, with sharp edges (skinUpscale.ts). */
-const GAME_SKIN_SCALE = 4;
+export const GAME_SKIN_SCALE = 4;
 
 /** What a skin's texture depends on: the skin, and its colours or its finish. */
 export const skinKey = (info: SkinInfo): string => `${info.skin}|${info.finish ?? `${info.redDecal}|${info.greenDecal}|${info.blueDecal}`}`;
 
-/** Player::updateSkin for the babos in game (cached per skin and colours). */
-export function getSkinTexture(info: SkinInfo): Promise<THREE.Texture> {
+const sameTone = (a: readonly number[], b: readonly number[]): boolean => a[0] === b[0] && a[1] === b[1] && a[2] === b[2];
+
+/** Player::updateSkin for the babos in game (one per skin and colours, kept), worked out away from the page: a wave's new enemies stalled it. */
+function lookOf(info: SkinInfo): { tex: THREE.Texture | null; wait: Promise<THREE.Texture> } {
   const key = skinKey(info);
-  let p = skinCache.get(key);
-  if (!p) {
-    p = loadSkinBase(info.skin).then((src) => recolorSkinHD(src, info, GAME_SKIN_SCALE));
-    skinCache.set(key, p);
-  }
-  return p;
+  const known = looks.get(key);
+  if (known) return known;
+  const wait = loadSkinBase(info.skin).then((src) => recolorSkinLater(src, info, GAME_SKIN_SCALE));
+  const look: { tex: THREE.Texture | null; wait: Promise<THREE.Texture> } = { tex: null, wait };
+  looks.set(key, look);
+  // (its file didn't come: the next one to wear it asks again)
+  wait.then((tex) => (look.tex = tex), () => looks.delete(key));
+  return look;
 }
 
-/** Upscaled skins (the slow part, the same whatever the colours), per skin and scale. */
-const mixCache = new Map<string, SkinMix>();
-/** The most they take: 12 of the menu's big ones. */
-const MIX_BYTES = 12 * 1024 * 512 * 4;
+/** The looks a fight will bring, asked for while it loads; `ready`: each one, when it is. */
+export function prepareSkins(infos: readonly SkinInfo[], ready: (tex: THREE.Texture) => void): void {
+  for (const info of infos) lookOf(info).wait.then(ready, () => {});
+}
 
-/**
- * Player::updateSkin at `scale` times the 64x32 skin: drawn edges come out smooth and sharp,
- * gradients stay gradients (src/client/render/skinUpscale.ts). Not cached: the caller owns the texture.
- */
-export function recolorSkinHD(src: THREE.Texture, info: SkinInfo, scale: number, anisotropy = 4, smooth = false): THREE.DataTexture {
-  // `scale` is for the original 64-wide skins: a bigger one (the 8 ball, 256 wide) is scaled less, to the same size
-  const image = src.image as SkinPixels;
-  const k = Math.max(1, Math.round((scale * 64) / image.width));
-  const key = `${info.skin}|${k}|${smooth}`;
-  let mix = mixCache.get(key);
-  if (mix) mixCache.delete(key);
-  else mix = upscaleSkinMix(image, k, smooth);
-  mixCache.set(key, mix);
-  // Least recently used out (a 4x skin is 128 KB, a 16x one 2 MB)
-  let bytes = 0;
-  for (const m of mixCache.values()) bytes += m.mix.length;
-  for (const [k, m] of mixCache) {
-    if (mixCache.size <= 32 && bytes <= MIX_BYTES) break;
-    bytes -= m.mix.length;
-    mixCache.delete(k);
-  }
-  const pixels = info.finish === 'neon' ? neonMix(mix, neonTones(info.skin)) : recolorMix(mix, drawnColors(info));
-  const tex = new THREE.DataTexture(pixels, mix.width, mix.height, THREE.RGBAFormat);
+/** What skinPaint.ts needs for `info` at `scale` times the 64x32 skins (a bigger picture, 256 wide, is made less bigger: the same size). */
+function paintJob(src: THREE.Texture, info: SkinInfo, scale: number, still: boolean): PaintJob {
+  const base = src.image as SkinPixels;
+  return { skin: info.skin, base, scale: Math.max(1, Math.round((scale * 64) / base.width)), still, paint: info.finish === 'neon' ? neonTones(info.skin) : drawnColors(info) };
+}
+
+function skinTexture(src: THREE.Texture, { data, width, height }: Painted, anisotropy: number): THREE.DataTexture {
+  const tex = new THREE.DataTexture(data, width, height, THREE.RGBAFormat);
   tex.flipY = src.flipY;
   tex.colorSpace = THREE.NoColorSpace;
   tex.magFilter = THREE.LinearFilter;
@@ -128,6 +123,17 @@ export function recolorSkinHD(src: THREE.Texture, info: SkinInfo, scale: number,
   tex.needsUpdate = true;
   return tex;
 }
+
+/**
+ * Player::updateSkin at `scale` times the 64x32 skin: drawn edges come out smooth and sharp,
+ * gradients stay gradients (src/client/render/skinUpscale.ts). Not cached: the caller owns the texture.
+ */
+export const recolorSkinHD = (src: THREE.Texture, info: SkinInfo, scale: number, anisotropy = 4, still = false): THREE.DataTexture =>
+  skinTexture(src, paintSkin(paintJob(src, info, scale, still)), anisotropy);
+
+/** The same worked out in the page's worker (skinPainter.ts): the page goes on meanwhile. */
+export const recolorSkinLater = async (src: THREE.Texture, info: SkinInfo, scale: number, anisotropy = 4, still = false): Promise<THREE.DataTexture> =>
+  skinTexture(src, await paintLater(paintJob(src, info, scale, still)), anisotropy);
 
 /** The skin's original texture (its red, green and blue areas take the three decal colours). */
 export function loadSkinBase(skin: string): Promise<THREE.Texture> {
@@ -178,20 +184,6 @@ export function recolorSkin(src: THREE.Texture, info: SkinInfo): THREE.DataTextu
 
 // ------------------------------------------------------------------ shared materials
 
-let shadowMat: THREE.MeshBasicMaterial | null = null;
-function getShadowMaterial(): THREE.MeshBasicMaterial {
-  if (!shadowMat) {
-    shadowMat = new THREE.MeshBasicMaterial({
-      map: getTexture(TEXTURES.baboShadow),
-      color: 0xffffff,
-      transparent: true,
-      opacity: 0.75,
-      depthWrite: false,
-    });
-  }
-  return shadowMat;
-}
-
 function additiveMaterial(tex: THREE.Texture, color = 0xffffff, depthTest = true): THREE.MeshBasicMaterial {
   return new THREE.MeshBasicMaterial({
     map: tex,
@@ -214,76 +206,41 @@ function quad(x0: number, y0: number, x1: number, y1: number): THREE.BufferGeome
   return g;
 }
 
-/** NuzzleFlash::render geometry: two crossed quads (XY and YZ planes), model units. */
-function nuzzleCrossGeometry(): THREE.BufferGeometry {
-  const g = new THREE.BufferGeometry();
-  g.setAttribute(
-    'position',
-    new THREE.Float32BufferAttribute([-50, 100, 0, -50, 0, 0, 50, 0, 0, 50, 100, 0, 0, 100, 50, 0, 0, 50, 0, 0, -50, 0, 100, -50], 3),
-  );
-  g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1], 2));
-  g.setIndex([0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]);
-  return g;
-}
-
-const shadowGeom = quad(-0.5, -0.5, 0.5, 0.5);
-const botShadowGeom = quad(-0.25, -0.25, 0.25, 0.25);
 const neonGeom = quad(-0.95, -0.95, 0.95, 0.95);
-const glowGeom500 = quad(-500, -500, 500, 500);
 const glowGeom25 = quad(-25, -25, 25, 25);
 const glowGeom1000 = quad(-1000, -1000, 1000, 1000);
-const crossGeom = nuzzleCrossGeometry();
 /** The shapes every weapon shares: not a model's own (WeaponVisual.dispose). */
-const sharedGeoms = new Set<THREE.BufferGeometry>([glowGeom500, glowGeom25, glowGeom1000, crossGeom]);
+const sharedGeoms = new Set<THREE.BufferGeometry>([glowGeom25, glowGeom1000]);
 
 // ------------------------------------------------------------------ weapon visual
 
+/** NuzzleFlash: a muzzle's light on the floor and its flash, drawn with everybody's (flats.ts). `at` in model units. */
 class NuzzleFlashVisual {
-  delay = 0;
-  angle = 0;
-  readonly group = new THREE.Group();
-  private glow: THREE.Mesh;
-  private cross: THREE.Mesh;
-  private glowMat: THREE.MeshBasicMaterial;
-  private crossMat: THREE.MeshBasicMaterial;
+  private delay = 0;
+  private spin = 0;
 
-  constructor(position: [number, number, number]) {
-    this.glowMat = additiveMaterial(getTexture(TEXTURES.shotGlow));
-    this.crossMat = additiveMaterial(getTexture(TEXTURES.nuzzleFlash));
-    this.glow = new THREE.Mesh(glowGeom500, this.glowMat);
-    // The original draws the glow below the ground with the depth test off; we keep it just above
-    // the ground (in world units) so walls drawn later still hide it.
-    this.glow.position.set(position[0], position[1], 4); // model units (.02 world units above the ground)
-    this.glow.renderOrder = 5;
-    this.cross = new THREE.Mesh(crossGeom, this.crossMat);
-    this.cross.position.set(position[0], position[1], position[2]);
-    this.cross.renderOrder = 6;
-    this.group.add(this.glow, this.cross);
-    this.group.visible = false;
-  }
+  constructor(private readonly at: readonly [number, number, number]) {}
 
   shoot(): void {
     this.delay = NUZZLE_DELAY;
-    this.angle = Math.random() * 360;
+    this.spin = Math.random() * 2 * PI;
   }
 
   update(delay: number): void {
-    this.delay -= delay;
-    if (this.delay <= 0) this.delay = 0;
+    this.delay = Math.max(0, this.delay - delay);
   }
 
-  render(): void {
-    if (this.delay <= 0) {
-      this.group.visible = false;
-      return;
-    }
-    this.group.visible = true;
+  /** NuzzleFlash::render, of a weapon held at (x, y), turned by `angle` and drawn at `scale`. */
+  draw(flats: Flats, x: number, y: number, angle: number, scale: number): void {
+    if (this.delay <= 0) return;
     const k = this.delay / NUZZLE_DELAY;
-    this.glowMat.opacity = k * k * 0.25;
-    this.crossMat.opacity = k;
-    const s = (1 - k) * 2 + 0.5;
-    this.cross.scale.set(s, s, s);
-    this.cross.rotation.set(0, this.angle * (PI / 180), 0);
+    const [c, s] = [Math.cos(angle) * scale, Math.sin(angle) * scale];
+    const [px, py, pz] = this.at;
+    const [wx, wy] = [x + c * px - s * py, y + s * px + c * py];
+    // The original draws the light below the ground with the depth test off; here just above it (4 units), so the walls hide it
+    flats.muzzleLight(wx, wy, 4 * scale, 500 * scale, k * k * 0.25);
+    const size = ((1 - k) * 2 + 0.5) * scale;
+    flats.flash(wx, wy, pz * scale, angle, this.spin, 50 * size, 100 * size, k);
   }
 }
 
@@ -348,9 +305,7 @@ class WeaponVisual {
       const reach = gunReach(weaponID);
       const dummies = weaponDummies[weaponID]?.flashes ?? [];
       for (const d of dummies) {
-        const f = new NuzzleFlashVisual([d.position[0] + reach[0], d.position[1] + reach[1], d.position[2] + reach[2]]);
-        this.flashes.push(f);
-        this.group.add(f.group);
+        this.flashes.push(new NuzzleFlashVisual([d.position[0] + reach[0], d.position[1] + reach[1], d.position[2] + reach[2]]));
       }
     }
   }
@@ -373,7 +328,6 @@ class WeaponVisual {
     } else if (this.nukeGlow) {
       this.nukeGlow.visible = nukeActive && nukeFrameID % 45 < 23;
     }
-    for (const f of this.flashes) f.render();
   }
 
   /** The model's own shapes and materials go from the video card (every enemy of the waves is born with a new one). */
@@ -386,6 +340,9 @@ class WeaponVisual {
     });
   }
 }
+
+/** What an Orb holds that is drawn from the original's files, to draw them before the fight (src/client/rehearsal.ts). */
+export const heldSamples = (): THREE.Object3D[] => [WEAPON_KNIVES, WEAPON_SHIELD].map((id) => new WeaponVisual(id).group);
 
 /**
  * The Reflector's bubble: the Instant Shield's animation (Shield.DKO: frames 1-12 open, 13-20 closing)
@@ -401,7 +358,6 @@ function reflectorFrame(elapsed: number, left: number): number {
 
 export class BaboVisual {
   readonly root = new THREE.Group();
-  private shadow: THREE.Mesh;
   private sphere: THREE.Mesh;
   private sphereMat: THREE.MeshLambertMaterial;
   /** The Orb's material while it wears a finish (SkinInfo.finish). */
@@ -432,11 +388,11 @@ export class BaboVisual {
   private prevAngle = 0;
   private curAngle = 0;
   private skinKey = '';
+  private skinAsked: SkinInfo | null = null;
   private wasAlive = false;
   // Nuke bot
   private botRoot = new THREE.Group();
   private botSphere: THREE.Mesh;
-  private botShadow: THREE.Mesh;
   private botWeaponHolder = new THREE.Group();
   private botNuke: WeaponVisual | null = null;
   private botAntenna: THREE.Object3D;
@@ -447,20 +403,16 @@ export class BaboVisual {
   private botAngle = 0;
 
   constructor(scene: THREE.Object3D) {
-    this.shadow = new THREE.Mesh(shadowGeom, getShadowMaterial());
-    this.shadow.renderOrder = -950; // floor decal layer (see MAP_RENDER_ORDER)
     this.sphereMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
     this.sphere = new THREE.Mesh(baboSphere, this.sphereMat);
     this.weaponHolder.scale.setScalar(WEAPON_SCALE);
-    this.root.add(this.shadow, this.sphere, this.weaponHolder);
+    this.root.add(this.sphere, this.weaponHolder);
 
-    this.botShadow = new THREE.Mesh(botShadowGeom, getShadowMaterial());
-    this.botShadow.renderOrder = -950;
     this.botSphere = new THREE.Mesh(botSphere, this.sphereMat);
     this.botWeaponHolder.scale.setScalar(0.003);
     this.botAntenna = createDkoObject3D(getModel(weaponDefs[13].model), 0);
     this.botWeaponHolder.add(this.botAntenna);
-    this.botRoot.add(this.botShadow, this.botSphere, this.botWeaponHolder);
+    this.botRoot.add(this.botSphere, this.botWeaponHolder);
     this.botRoot.visible = false;
 
     scene.add(this.root, this.botRoot);
@@ -494,25 +446,36 @@ export class BaboVisual {
   }
 
   setSkin(info: SkinInfo): void {
+    // (asked every tick, for every Orb: the same look as the last one before its name is written out)
+    const was = this.skinAsked;
+    if (was && was.skin === info.skin && was.finish === info.finish && sameTone(was.redDecal, info.redDecal) && sameTone(was.greenDecal, info.greenDecal) && sameTone(was.blueDecal, info.blueDecal)) return;
+    this.skinAsked = { skin: info.skin, finish: info.finish, redDecal: [...info.redDecal], greenDecal: [...info.greenDecal], blueDecal: [...info.blueDecal] };
     const key = skinKey(info);
     if (key === this.skinKey) return;
     this.skinKey = key;
-    void getSkinTexture(info).then((tex) => {
-      if (this.skinKey !== key) return;
-      if (info.finish) setFinish((this.finishMat ??= finishMaterial()), info.finish, tex);
-      else {
-        this.sphereMat.map = tex;
-        this.sphereMat.needsUpdate = true;
-      }
-      this.sphere.material = this.botSphere.material = info.finish ? this.finishMat! : this.sphereMat;
-      const neon = info.finish === 'neon';
-      if (neon && !this.neonLight) {
-        this.neonLight = new THREE.Mesh(neonGeom, neonFloorLight());
-        this.neonLight.renderOrder = -949; // (over the shadow, floor decal layer)
-        this.root.add(this.neonLight);
-      }
-      if (this.neonLight) this.neonLight.visible = neon;
-    });
+    const { tex, wait } = lookOf(info);
+    if (tex) return this.wearSkin(info, tex);
+    // (not ready: it keeps what it wears until then; a new one, its plain colour)
+    if (!this.sphereMat.map) this.sphereMat.color.setRGB(...info.greenDecal);
+    void wait.then((t) => this.skinKey === key && this.wearSkin(info, t), () => {});
+  }
+
+  private wearSkin(info: SkinInfo, tex: THREE.Texture): void {
+    if (info.finish) setFinish((this.finishMat ??= finishMaterial()), info.finish, tex);
+    else {
+      // (one picture for another needs no new program)
+      if (!this.sphereMat.map) this.sphereMat.needsUpdate = true;
+      this.sphereMat.map = tex;
+      this.sphereMat.color.setHex(0xffffff);
+    }
+    this.sphere.material = this.botSphere.material = info.finish ? this.finishMat! : this.sphereMat;
+    const neon = info.finish === 'neon';
+    if (neon && !this.neonLight) {
+      this.neonLight = new THREE.Mesh(neonGeom, neonFloorLight());
+      this.neonLight.renderOrder = -949; // (over the shadow, floor decal layer)
+      this.root.add(this.neonLight);
+    }
+    if (this.neonLight) this.neonLight.visible = neon;
   }
 
   /** Nuzzle flash trigger (Weapon::shoot -> nuzzleFlashes[firingNuzzle]->shoot()). */
@@ -624,9 +587,9 @@ export class BaboVisual {
     }
   }
 
-  /** Called every rendered frame; `alpha` interpolates between the last two ticks. */
-  render(player: Player, alpha: number): void {
-    const alive = player.isAlive;
+  /** Called every rendered frame; `alpha` interpolates between the last two ticks. `gone`: not drawn at all. */
+  render(player: Player, alpha: number, flats: Flats, gone = false): void {
+    const alive = player.isAlive && !gone;
     this.root.visible = alive;
     if (!alive) {
       this.botRoot.visible = false;
@@ -637,8 +600,7 @@ export class BaboVisual {
     const z = this.prevPos.z + (this.curPos.z - this.prevPos.z) * alpha;
     // A bigger babo (the campaign's bosses): scaled from the floor, so it still sits on it
     const k = player.radius / 0.25;
-    this.shadow.position.set(x + 0.1 * k, y - 0.1 * k, 0.025);
-    this.shadow.scale.setScalar(k);
+    flats.shadow(x + 0.1 * k, y - 0.1 * k, 0.5 * k, SHADOW_ALPHA);
     if (this.neonLight?.visible) {
       this.neonLight.position.set(x, y, 0.026);
       this.neonLight.scale.setScalar(k);
@@ -673,6 +635,7 @@ export class BaboVisual {
       this.gear.animate(performance.now() / 1000, this.gearSpeed);
     }
     this.weapon?.render(player.weapon?.modelAnim ?? 0);
+    for (const f of this.weapon?.flashes ?? []) f.draw(flats, x, y, this.weaponHolder.rotation.z, WEAPON_SCALE * k);
     if (this.melee) {
       // (folded, the knives are inside the Orb: 8 draws an enemy for nothing)
       const anim = player.meleeWeapon?.modelAnim ?? 0;
@@ -689,7 +652,7 @@ export class BaboVisual {
       const bx = this.botPrev.x + (this.botCur.x - this.botPrev.x) * alpha;
       const by = this.botPrev.y + (this.botCur.y - this.botPrev.y) * alpha;
       const bz = this.botPrev.z + (this.botCur.z - this.botPrev.z) * alpha;
-      this.botShadow.position.set(bx + 0.06, by - 0.06, 0.025);
+      flats.shadow(bx + 0.06, by - 0.06, 0.25, SHADOW_ALPHA);
       this.botSphere.position.set(bx, by, bz);
       this.botSphere.quaternion.slerpQuaternions(this.botPrevRoll, this.botRoll, alpha);
       this.botWeaponHolder.position.set(bx, by, 0);

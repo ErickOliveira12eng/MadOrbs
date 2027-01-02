@@ -2,23 +2,11 @@
 // language and full-screen buttons go into a Settings window in the menu; 26/11/2026: a game's options menu, tabs on the
 // left, the crosshair's choice back and better than the site's, and the mouse's sensitivity): the display (full screen
 // or a window, and its size), the sound (the start screen's own panel, docked), the controls (the mouse's sensitivity,
-// with a pad to try it), the crosshair (a big preview over two real scenes of the game, shapes, colours, sizes) and the
-// language.
+// with a pad to try it), the crosshair (the page of the pause and of the account window: src/client/crosshairPicker.ts) and
+// the language.
 import { desktopApi } from '../client/desktop';
-import {
-  CROSSHAIR_COLORS,
-  CROSSHAIR_SHAPES,
-  CROSSHAIR_SIZES,
-  DEFAULT_CROSSHAIR,
-  aimLinePreview,
-  crosshair,
-  crosshairShapes,
-  setCrosshair,
-  type Crosshair,
-  type CrosshairColor,
-  type CrosshairShape,
-  type CrosshairSize,
-} from '../client/crosshair';
+import { crosshair, crosshairShapes } from '../client/crosshair';
+import { crosshairPicker, setupCrosshairPicker } from '../client/crosshairPicker';
 import { SENSITIVITY, mouseSensitivity, setMouseSensitivity } from '../client/mouse';
 import { FPS_CAPS, defaultGraphics, graphics, resetGraphics, setGraphics, type Graphics } from '../client/graphics';
 import { REBINDABLE, bindings, defaultBindings, keyLabel, resetBindings, setBinding, type Action } from '../client/input';
@@ -31,10 +19,8 @@ import { icon } from './icons';
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 type Tab = 'screen' | 'graphics' | 'sound' | 'controls' | 'crosshair' | 'language' | 'credits';
 
-/** The crosshair's preview: a light scene (the sand of the Giant Eye's) and a dark one (the Vesuvius's lava). */
-const SCENES = ['/menu/card-waves-eye.webp', '/menu/card-vesuvius.webp'];
-
-const xhSvg = (c: Crosshair, px: number) => `<svg viewBox="-28 -28 56 56" width="${px}" height="${px}" aria-hidden="true">${crosshairShapes(c)}</svg>`;
+/** Behind the sensitivity's try pad: the sand of the Giant Eye's picture. */
+const PAD_SCENE = '/menu/card-waves-eye.webp';
 
 export class SettingsModal {
   private readonly root = $('settingsModal');
@@ -66,7 +52,7 @@ export class SettingsModal {
     this.setupGraphics();
     this.setupControls();
     this.setupKeys();
-    this.setupCrosshair();
+    setupCrosshairPicker($('setXhair'));
     this.setupLanguages();
     for (const el of this.root.querySelectorAll('[data-close]')) el.addEventListener('click', () => this.close());
     this.root.addEventListener('pointerdown', (e) => {
@@ -113,7 +99,7 @@ export class SettingsModal {
       this.renderControls();
       this.renderKeys();
     }
-    if (tab === 'crosshair') this.renderCrosshair();
+    if (tab === 'crosshair') $('setXhair').innerHTML = crosshairPicker();
   }
 
   // ---------------------------------------------------------------- display
@@ -219,8 +205,7 @@ export class SettingsModal {
     // The try pad: the crosshair goes as far as in the game, each move times the sensitivity
     const pad = $('setSensPad');
     const dot = $('setSensDot');
-    // (a scene of the game behind it: the Giant Eye's sand)
-    pad.style.setProperty('--scene', `url('${versioned(SCENES[0])}')`);
+    pad.style.setProperty('--scene', `url('${versioned(PAD_SCENE)}')`);
     const place = () => {
       dot.style.transform = `translate(${this.pad.x}px, ${this.pad.y}px)`;
     };
@@ -248,7 +233,7 @@ export class SettingsModal {
     slider.style.setProperty('--fill', `${((v - SENSITIVITY.min) / (SENSITIVITY.max - SENSITIVITY.min)) * 100}%`);
     $('setSensValue').textContent = `${num(v, 2)}×`;
     $('setSensReset').hidden = v === SENSITIVITY.default;
-    $('setSensDot').innerHTML = xhSvg(crosshair(), 44);
+    $('setSensDot').innerHTML = `<svg viewBox="-28 -28 56 56" width="44" height="44" aria-hidden="true">${crosshairShapes(crosshair())}</svg>`;
   }
 
   // ---------------------------------------------------------------- controls: the keys (src/client/input.ts)
@@ -316,53 +301,6 @@ export class SettingsModal {
       );
     }).join('');
     $('setKeysReset').hidden = defaultBindings();
-  }
-
-  // ---------------------------------------------------------------- the crosshair
-
-  private setupCrosshair(): void {
-    const pick = (e: Event) => {
-      const b = (e.target as HTMLElement).closest<HTMLElement>('[data-xh]');
-      if (!b) return;
-      const v = b.dataset.v!;
-      if (b.dataset.xh === 'shape') setCrosshair({ shape: v as CrosshairShape });
-      else if (b.dataset.xh === 'color') setCrosshair({ color: v as CrosshairColor });
-      else if (b.dataset.xh === 'size') setCrosshair({ size: v as CrosshairSize });
-      else if (b.dataset.xh === 'line') setCrosshair({ line: v === 'on' });
-      this.renderCrosshair();
-    };
-    for (const id of ['setXhShapes', 'setXhColors', 'setXhSizes', 'setXhLine']) $(id).addEventListener('click', pick);
-    $('setXhReset').addEventListener('click', () => {
-      setCrosshair(DEFAULT_CROSSHAIR);
-      this.renderCrosshair();
-    });
-  }
-
-  private renderCrosshair(): void {
-    const c = crosshair();
-    const px = Math.round(56 * 1.6 * CROSSHAIR_SIZES[c.size]);
-    $('setXhPrev').innerHTML = SCENES.map((src) => `<span class="set-xh-scene" style="background-image:url('${versioned(src)}')">${aimLinePreview(c)}${xhSvg(c, px)}</span>`).join('');
-    $('setXhShapes').innerHTML = CROSSHAIR_SHAPES.map((shape) => {
-      const on = shape === c.shape;
-      return `<button type="button" class="${on ? 'on' : ''}" data-xh="shape" data-v="${shape}" aria-pressed="${on}">${xhSvg({ ...c, shape, size: 'm' }, 46)}<span>${t(`xhair.s.${shape}`)}</span></button>`;
-    }).join('');
-    $('setXhColors').innerHTML = (Object.keys(CROSSHAIR_COLORS) as CrosshairColor[])
-      .map((color) => {
-        const on = color === c.color;
-        return `<button type="button" class="${on ? 'on' : ''}" data-xh="color" data-v="${color}" aria-pressed="${on}" title="${t(`xhair.c.${color}`)}" aria-label="${t(`xhair.c.${color}`)}" style="--c:${CROSSHAIR_COLORS[color]}">${on ? icon('check', 18) : ''}</button>`;
-      })
-      .join('');
-    $('setXhSizes').innerHTML = (Object.keys(CROSSHAIR_SIZES) as CrosshairSize[])
-      .map((size) => {
-        const on = size === c.size;
-        return `<button type="button" class="${on ? 'on' : ''}" data-xh="size" data-v="${size}" aria-pressed="${on}">${t(`xhair.z.${size}`)}</button>`;
-      })
-      .join('');
-    $('setXhLine').innerHTML = [true, false]
-      .map((v) => `<button type="button" class="${v === c.line ? 'on' : ''}" data-xh="line" data-v="${v ? 'on' : 'off'}" aria-pressed="${v === c.line}">${t(v ? 'xhair.l.on' : 'xhair.l.off')}</button>`)
-      .join('');
-    const D = DEFAULT_CROSSHAIR;
-    $('setXhReset').hidden = c.shape === D.shape && c.color === D.color && c.size === D.size && c.line === D.line;
   }
 
   // ---------------------------------------------------------------- the language

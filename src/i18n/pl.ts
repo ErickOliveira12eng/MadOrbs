@@ -1067,7 +1067,7 @@ export const pl: Partial<Record<Key, string>> = {
   'finish.gold': "Złote wykończenie",
   'finish.chrome': "Chromowane wykończenie",
   'finish.neon': "Neonowe wykończenie",
-  'orb.finishHint': "Zmienia materiał Orba, a wzór zostaje. Z kufrów dla jednego Orba; na falach 100, 150 i 200 dla wszystkich.",
+  'orb.finishHint': "Zmienia materiał Orba, a wzór zostaje. Do znalezienia w kufrach, za każdym razem dla jednego Orba.",
   'orb.reach': "Do zdobycia na fali {n}",
   'orb.wonAt': "Zdobyty na fali {n}",
   'orb.fromChest': "Do znalezienia w kufrach",

@@ -41,6 +41,12 @@ interface Node {
   y: number;
 }
 
+/** A wall between two points (rayTest moves the end it is given to the wall: each bot asks this of everyone, every tick). */
+function walled(map: Game['map'], from: Vec3, to: Vec3): boolean {
+  return map.rayTest(SIGHT.from.copy(from), SIGHT.to.copy(to), SIGHT.normal);
+}
+const SIGHT = { from: new Vec3(), to: new Vec3(), normal: new Vec3() };
+
 /** How many cells of way (straight steps) each of the map's cells is from `at`; Infinity: no way there. The crates block. */
 export function floodFrom(game: Game, at: Vec3): Float32Array {
   const [w, h] = game.map.size;
@@ -306,6 +312,29 @@ export class BotController {
     this.player.readyWeapon();
   }
 
+  /** The closest enemy in sight (the one it hunts counts closer: huntBias), or null. */
+  private closestSeen(): Player | null {
+    const p = this.player;
+    const { players, map, isTeamGame } = p.game;
+    const pos = p.currentCF.position;
+    let target: Player | null = null;
+    let bestScore = Infinity;
+    // (a plain counter: see Game.players)
+    for (let i = 0; i < players.length; i++) {
+      const o = players[i];
+      if (!o || o === p || !o.isAlive) continue;
+      if (isTeamGame && o.teamID === p.teamID) continue;
+      const d = distance(pos, o.currentCF.position);
+      // (the one it is on counts a little closer: two about as far, it went from one to the other and back)
+      const score = (o === this.hunt ? d : d * this.huntBias) * (o === this.lastTarget ? 0.85 : 1);
+      if (d > 14 || score >= bestScore) continue;
+      if (walled(map, pos, o.currentCF.position)) continue;
+      bestScore = score;
+      target = o;
+    }
+    return target;
+  }
+
   /** Fills player.input for the next tick. */
   think(delay: number): void {
     const p = this.player;
@@ -331,23 +360,9 @@ export class BotController {
     }
 
     const pos = p.currentCF.position;
-    // --- Target selection: closest visible enemy (the one it hunts counts closer: huntBias)
-    let target: Player | null = null;
-    let best = Infinity;
-    let bestScore = Infinity;
-    for (const o of game.players) {
-      if (!o || o === p || !o.isAlive) continue;
-      if (game.isTeamGame && o.teamID === p.teamID) continue;
-      const d = distance(pos, o.currentCF.position);
-      // (the one it is on counts a little closer: two about as far, it went from one to the other and back)
-      const score = (o === this.hunt ? d : d * this.huntBias) * (o === this.lastTarget ? 0.85 : 1);
-      if (d > 14 || score >= bestScore) continue;
-      const n = new Vec3();
-      if (game.map.rayTest(pos.clone(), o.currentCF.position.clone(), n)) continue;
-      best = d;
-      bestScore = score;
-      target = o;
-    }
+    // --- Target selection: closest visible enemy
+    let target = this.closestSeen();
+    const best = target ? distance(pos, target.currentCF.position) : Infinity;
     // (attacking the tech crate: nobody else matters to it, but for who stands in its way there)
     const raid = this.raid && this.raid.crate.life > 0 && (this.posted || best > SIEGE.wary) ? this.raid : null;
     if (raid) target = null;
@@ -369,7 +384,7 @@ export class BotController {
     // An escort with some slack fights whoever is in sight while it stays near the one it guards
     const freeToFight = !!this.escort && this.escortSlack > 0 && !!target && duel && distance(pos, this.escort.currentCF.position) < this.escortSlack;
     const charge = this.charge?.isAlive ? this.charge.currentCF.position : null;
-    const chargeInSight = !!charge && !game.map.rayTest(pos.clone(), charge.clone(), new Vec3());
+    const chargeInSight = !!charge && !walled(game.map, pos, charge);
     if (this.chargeRoute > 0) this.chargeRoute -= delay;
     const fleeing = !!this.flee?.isAlive;
     if (raid) {
@@ -552,7 +567,7 @@ export class BotController {
         let at = target;
         if (this.huntBias > 1 && prey?.isAlive && prey !== target) {
           const dp = distance(pos, prey.currentCF.position);
-          if (dp > 2 && dp < 7 && !game.map.rayTest(pos.clone(), prey.currentCF.position.clone(), new Vec3())) at = prey;
+          if (dp > 2 && dp < 7 && !walled(game.map, pos, prey.currentCF.position)) at = prey;
         }
         this.toss = { kind, at, left: BOT_AIM.tossWait };
       }
@@ -774,13 +789,15 @@ export const BOT_NAMES = [
   'Snowball', 'Fireball', 'Oddball', 'Screwball', 'Hairball', 'Goofball', 'Gumball', 'Cannonball', 'Eyeball',
 ];
 
-/** A bot's skin: one of the original 23 and random decal colours (the player picks theirs in the start screen). */
+/** The bots' skins: the original 23. */
+export const BOT_SKINS: readonly string[] = Array.from({ length: 23 }, (_, i) => `skin${String(i + 1).padStart(2, '0')}`).filter((s) => !(s in RETIRED_SKINS));
+
+/** A bot's skin: one of theirs and random decal colours (the player picks theirs in the start screen). */
 export function randomSkin(): SkinInfo {
-  const skins = Array.from({ length: 23 }, (_, i) => `skin${String(i + 1).padStart(2, '0')}`).filter((s) => !(s in RETIRED_SKINS));
   const c = (): [number, number, number] => [Math.random(), Math.random(), Math.random()];
   const base = c();
   return {
-    skin: skins[Math.floor(Math.random() * skins.length)],
+    skin: BOT_SKINS[Math.floor(Math.random() * BOT_SKINS.length)],
     redDecal: [Math.min(1, base[0] + 0.5), Math.min(1, base[1] + 0.5), Math.min(1, base[2] + 0.5)],
     greenDecal: base,
     blueDecal: [base[0] * 0.5, base[1] * 0.5, base[2] * 0.5],

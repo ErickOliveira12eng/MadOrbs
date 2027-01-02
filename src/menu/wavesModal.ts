@@ -6,7 +6,8 @@
 // the milestones' track. Since 15/11/2026 also the Horde's tab (src/client/hordeProgress.ts): the same upgrades bought
 // with its own Essence, its best and PLAY on the right.
 import { DEMO } from '../client/demo';
-import { prizeArt, prizeLook, prizeName, prizeText, weaponLook } from '../client/wavesPrize';
+import { prizeArt, prizeName, prizeText, weaponLook } from '../client/wavesPrize';
+import { ownLook } from '../client/skins';
 import { loadWavesRecord, WAVES } from '../client/waves';
 import { wavesPower } from '../client/wavesPower';
 import {
@@ -68,8 +69,6 @@ import { track } from '../client/analytics';
 import { achievePower } from '../client/achievements';
 import { uiBuy } from '../client/uiSounds';
 import { bigNum, num, t, type Key } from '../i18n';
-import { isFinish } from '../sim/finishes';
-import type { SkinInfo } from '../sim/player';
 import type { Account } from './account';
 import { icon, type IconName } from './icons';
 import type { OrbStudio } from './orbStudio';
@@ -291,8 +290,6 @@ export class WavesModal {
   constructor(
     private readonly account: Account,
     private readonly studio: OrbStudio,
-    /** The player's Orb as it is worn (the finishes won are drawn on it). */
-    private readonly worn: () => SkinInfo,
     private readonly onPlay: () => void,
     /** "Sign in": opens the account window. */
     private readonly onSignIn: () => void,
@@ -477,14 +474,11 @@ export class WavesModal {
     // (the Vesuvius's tab shows whether it is open)
     this.checkVesuvius();
     this.render();
-    // The Orbs and finishes won in the waves (the finishes on the Orb worn)
+    // The Orbs won in the waves
     for (const m of MILESTONES) {
-      const prize = 'skin' in m ? m.skin : 'finish' in m ? m.finish : '';
-      const key = prize && this.prizeKey(prize);
-      if (!key || this.orbPics.has(key)) continue;
-      const look = prizeLook(prize, this.worn());
-      void this.studio.picture(look, 96).then((src) => {
-        this.orbPics.set(key, src);
+      if (!('skin' in m) || this.orbPics.has(m.skin)) continue;
+      void this.studio.picture(ownLook(m.skin), 96).then((src) => {
+        this.orbPics.set(m.skin, src);
         if (this.isOpen) this.renderTrack();
       });
     }
@@ -1061,11 +1055,6 @@ export class WavesModal {
       (d.ready ? `<button type="button" class="wd-claim" data-claim>${coreIcon(15)}+${d.cores}</button>` : `<span class="wd-done">${icon('check', 18)}</span>`);
   }
 
-  /** The key of a prize's picture: a finish's changes with the skin worn. */
-  private prizeKey(prize: string): string {
-    return isFinish(prize) ? `${prize}|${this.worn().skin}` : prize;
-  }
-
   /** The milestones: what comes next, and a track with each prize and the record's progress on it. */
   private renderTrack(): void {
     const record = loadWavesRecord()?.wave ?? 0;
@@ -1085,9 +1074,8 @@ export class WavesModal {
       `<div class="wv-track-in"><span class="wv-rail"><i style="width:${Math.round(fill * 100)}%"></i></span>` +
       MILESTONES.map((m) => {
         const got = prizeOwned(m, record);
-        const prize = 'skin' in m ? m.skin : 'finish' in m ? m.finish : '';
-        const pic = this.orbPics.get(this.prizeKey(prize));
-        const art = prize && !pic ? '<i class="o"></i>' : prizeArt(m, pic);
+        const pic = 'skin' in m ? this.orbPics.get(m.skin) : undefined;
+        const art = 'skin' in m && !pic ? '<i class="o"></i>' : prizeArt(m, pic);
         // (in the demo, the full game's prizes: a lock and "Full game" where the wave was)
         const full = !demoGives(m);
         const at = full ? `<b class="full">${icon('lock', 11)}${t('demo.fullGame')}</b>` : `<b>${m.wave}</b>`;

@@ -16,7 +16,7 @@ import { bindings, keyLabel } from '../input';
 import { enabledPrimaries, enabledSecondaries, weaponInfo } from './weaponInfo';
 import { num, t } from '../../i18n';
 import { DEMO } from '../demo';
-import { crosshairPicker, pickCrosshair } from '../crosshair';
+import { crosshairPicker, setupCrosshairPicker } from '../crosshairPicker';
 
 /** A private room as its tab shows it (src/client/clientGame.ts roomView). */
 export interface RoomView {
@@ -96,6 +96,9 @@ export interface WeaponChoice {
 
 export type WeaponSlot = 'primary' | 'secondary';
 
+/** How much of the sensitivity's slider is filled. */
+const sensFill = (): string => `${((mouseSensitivity() - SENSITIVITY.min) / (SENSITIVITY.max - SENSITIVITY.min)) * 100}%`;
+
 export class WeaponPicker {
   readonly el: HTMLElement;
   visible = false;
@@ -157,9 +160,11 @@ export class WeaponPicker {
       const s = (e.target as HTMLElement).closest<HTMLInputElement>('[data-sens]');
       if (!s) return;
       setMouseSensitivity(+s.value);
+      s.style.setProperty('--fill', sensFill());
       const v = this.el.querySelector('[data-sens-v]');
       if (v) v.textContent = `${num(mouseSensitivity(), 2)}×`;
     });
+    setupCrosshairPicker(this.el);
     // The pause's cards: the one under the mouse tells what it does
     this.el.addEventListener('mouseover', (e) => {
       const b = (e.target as HTMLElement).closest<HTMLElement>('[data-act="pcard"]');
@@ -211,12 +216,6 @@ export class WeaponPicker {
         case 'xdone':
           this.crosshairView = false;
           this.render();
-          break;
-        case 'xshape':
-        case 'xcolor':
-        case 'xsize':
-        case 'xline':
-          if (pickCrosshair(b)) this.render();
           break;
         case 'trow': {
           const tools = this.tools;
@@ -416,20 +415,19 @@ export class WeaponPicker {
     return `<button type="button" class="h-ghost" data-act="xhair">${XHAIR_ICON}${t('xhair.title')}</button>`;
   }
 
-  /** The crosshair's look (crosshairPicker): every click saves it, and the HUD draws it from then on. */
+  /** The crosshair's page (crosshairPicker) in the pause's card: every click keeps it, and the HUD draws it from then on. */
   private renderCrosshair(): void {
     // (the pause's: no mode and map, the Waves' read "Team Deathmatch · CTF-Invaders"; the online menu's keeps them)
     const where = this.pauseOnly ? '' : [this.modeName, this.mapName].filter(Boolean).map(esc).join(' · ');
-    this.el.innerHTML =
-      `<div class="h-pickin xhair"><div class="h-xcard">` +
-      `${where ? `<span class="h-label">${where}</span>` : ''}<h2>${t('xhair.title')}</h2><p class="sub">${t('xhair.sub')}</p>${crosshairPicker()}` +
-      // The mouse's sensitivity, there too (Erick, 26/11/2026: in the game itself, not only in the desktop's Settings)
-      `<div class="h-sens"><span class="xh-label">${t('settings.sensitivity')}</span>` +
-      `<input type="range" data-sens min="${SENSITIVITY.min}" max="${SENSITIVITY.max}" step="${SENSITIVITY.step}" value="${mouseSensitivity()}" aria-label="${t('settings.sensitivity')}" />` +
-      `<b data-sens-v>${num(mouseSensitivity(), 2)}×</b></div>` +
-      `<div class="h-pfoot"><button type="button" class="h-ghost" data-act="xdone">${t('xhair.done')}</button>` +
-      `<button type="button" class="h-play" data-act="back">${t(this.pauseOnly || this.joined ? 'pick.back' : 'pick.join')} <span class="h-key">${keyLabel(bindings.pause)}</span></button></div>` +
-      `</div></div>`;
+    const head = `<div class="h-xhead">${where ? `<span class="h-label">${where}</span>` : ''}<h2>${t('xhair.title')}</h2><p>${t('xhair.sub')}</p></div>`;
+    // The mouse's sensitivity, there too (Erick, 26/11/2026: in the game itself, not only in the desktop's Settings)
+    const more =
+      `<div class="xh-set"><div class="xh-label"><span>${t('settings.sensitivity')}</span></div><div class="h-xsens">` +
+      `<input type="range" data-sens min="${SENSITIVITY.min}" max="${SENSITIVITY.max}" step="${SENSITIVITY.step}" value="${mouseSensitivity()}" style="--fill:${sensFill()}" aria-label="${t('settings.sensitivity')}" />` +
+      `<b data-sens-v>${num(mouseSensitivity(), 2)}×</b></div></div>` +
+      `<div class="xh-foot"><button type="button" class="h-ghost" data-act="xdone">${t('xhair.done')}</button>` +
+      `<button type="button" class="h-play" data-act="back">${t(this.pauseOnly || this.joined ? 'pick.back' : 'pick.join')} <span class="h-key">${keyLabel(bindings.pause)}</span></button></div>`;
+    this.el.innerHTML = `<div class="h-pickin pause b"><div class="h-pauseb xh-body">${crosshairPicker(head, more)}</div></div>`;
   }
 
   /** Every frame while the pause screen shows: its stats as they are now (a tester's tool changes them). */

@@ -230,6 +230,9 @@ export function makeGun(weaponID: number, onFloor = false): THREE.Mesh | null {
   return g && new THREE.Mesh(g, partMaterial(onFloor));
 }
 
+/** One of each, to draw them before the fight (src/client/rehearsal.ts). */
+export const gunSamples = (): THREE.Object3D[] => Object.keys(MAKERS).map((id) => makeGun(Number(id))!);
+
 /** How much past the original's muzzle the barrel ends (the flash goes there; the shots still start where they did). */
 const REACH: Partial<Record<number, V3>> = {
   [WEAPON_SMG]: [0, 6.6, 0],

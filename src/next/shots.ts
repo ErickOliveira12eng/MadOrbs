@@ -52,9 +52,11 @@ function closest(ax: number, ay: number, bx: number, by: number, c: Disc, r = c.
   const len = Math.hypot(ux, uy);
   if (len === 0) return Math.hypot(ax - c.x, ay - c.y) <= r ? { x: ax, y: ay, d: 0 } : null;
   const inv = 1 / len;
-  const [dx, dy] = [ux * inv, uy * inv];
+  const dx = ux * inv;
+  const dy = uy * inv;
   const along = (c.x - ax) * dx + (c.y - ay) * dy;
-  const [px, py] = along > len ? [bx, by] : along < 0 ? [ax, ay] : [ax + dx * along, ay + dy * along];
+  const px = along > len ? bx : along < 0 ? ax : ax + dx * along;
+  const py = along > len ? by : along < 0 ? ay : ay + dy * along;
   return (px - c.x) ** 2 + (py - c.y) ** 2 <= r * r ? { x: px, y: py, d: Math.sqrt((px - ax) ** 2 + (py - ay) ** 2) } : null;
 }
 

@@ -90,7 +90,7 @@ export const DEFAULT_SKIN: SkinInfo = {
 };
 
 /** Player::updateSkin: the decal colours of each team in team games. */
-const TEAM_DECALS: Record<number, Omit<SkinInfo, 'skin'>> = {
+export const TEAM_DECALS: Record<number, Omit<SkinInfo, 'skin'>> = {
   [PLAYER_TEAM_BLUE]: { redDecal: [0.5, 0.5, 1], greenDecal: [0, 0, 1], blueDecal: [0, 0, 0.5] },
   [PLAYER_TEAM_RED]: { redDecal: [1, 0.5, 0.5], greenDecal: [1, 0, 0], blueDecal: [0.5, 0, 0] },
 };

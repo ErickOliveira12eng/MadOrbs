@@ -1067,7 +1067,7 @@ export const ptPt: Partial<Record<Key, string>> = {
   'finish.gold': "Acabamento ouro",
   'finish.chrome': "Acabamento cromado",
   'finish.neon': "Acabamento néon",
-  'orb.finishHint': "Muda o material da Orb e mantém o desenho. Sai nos baús, para uma Orb; nas vagas 100, 150 e 200, para todas.",
+  'orb.finishHint': "Muda o material da Orb e mantém o desenho. Sai nos baús, para uma Orb de cada vez.",
   'orb.reach': "Chegue à vaga {n} para ganhar",
   'orb.wonAt': "Ganha na vaga {n}",
   'orb.fromChest': "Sai nos baús",

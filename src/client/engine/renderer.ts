@@ -15,6 +15,34 @@ export function createRenderer(opts: { antialias?: boolean; canvas?: HTMLCanvasE
   return renderer;
 }
 
+const plain = THREE.Object3D.prototype.updateMatrixWorld;
+
+function placeSeen(o: THREE.Object3D, force: boolean): void {
+  if (o.matrixAutoUpdate) o.updateMatrix();
+  if (o.matrixWorldNeedsUpdate || force) {
+    if (o.parent) o.matrixWorld.multiplyMatrices(o.parent.matrixWorld, o.matrix);
+    else o.matrixWorld.copy(o.matrix);
+    o.matrixWorldNeedsUpdate = false;
+    force = true;
+  }
+  for (const c of o.children) {
+    // (unseen: placed when it shows again)
+    if (!c.visible) c.matrixWorldNeedsUpdate ||= force;
+    else if (c.updateMatrixWorld === plain) placeSeen(c, force);
+    else c.updateMatrixWorld(force);
+  }
+}
+
+/**
+ * A scene that places only what shows. three.js's own goes through every object there is, every frame, seen or not: at wave
+ * 40 three in four were the knives the enemies had put away (02/01/2027).
+ */
+export class SeenScene extends THREE.Scene {
+  override updateMatrixWorld(force = false): void {
+    placeSeen(this, force);
+  }
+}
+
 /**
  * The game's only light: `dkglSetPointLight(1, -1000, 1000, 2000, 1, 1, 1)` (GameRender.cpp),
  * i.e. diffuse (1,1,1), ambient (1/6) per light, plus OpenGL's default global ambient (0.2).

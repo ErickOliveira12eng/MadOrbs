@@ -12,7 +12,7 @@ import {
 import type { Projectile } from '../../sim/projectile';
 import { Vec3, randRange } from '../../sim/vec';
 import { FX_RENDER_ORDER } from '../fx/effects';
-import { getTexture, TEXTURES } from '../assets';
+import type { Flats, Rgb } from './flats';
 import { makeGun } from './guns';
 import { makeProp, PROP_SCALE, type PropName } from './props';
 
@@ -25,36 +25,11 @@ const ITEM_BLINK_SECONDS = 5;
  */
 const ITEM_RENDER_ORDER = FX_RENDER_ORDER.floorMarks + 2;
 
-function quad(x0: number, y0: number, x1: number, y1: number): THREE.BufferGeometry {
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute([x0, y1, 0, x0, y0, 0, x1, y0, 0, x1, y1, 0], 3));
-  g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 1, 1], 2));
-  g.setIndex([0, 1, 2, 0, 2, 3]);
-  return g;
-}
-
-/** The rocket exhaust flame (two crossed quads, Projectile::render). */
-function rocketFlameGeometry(): THREE.BufferGeometry {
-  const g = new THREE.BufferGeometry();
-  g.setAttribute(
-    'position',
-    new THREE.Float32BufferAttribute([-0.25, 0, 0, -0.25, -1, 0, 0.25, -1, 0, 0.25, 0, 0, 0, 0, 0.25, 0, -1, 0.25, 0, -1, -0.25, 0, 0, -0.25], 3),
-  );
-  g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0, 1, 1, 1, 1, 0], 2));
-  g.setIndex([0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]);
-  return g;
-}
-
-const glow25 = quad(-2.5, -2.5, 2.5, 2.5);
-const glow10 = quad(-1, -1, 1, 1);
-const shadowGeom = quad(-0.25, -0.25, 0.25, 0.25);
-const flameGeom = rocketFlameGeometry();
-
-function additive(tex: THREE.Texture, color = 0xffffff, depthTest = true): THREE.MeshBasicMaterial {
-  return new THREE.MeshBasicMaterial({ map: tex, color, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest, side: THREE.DoubleSide, forceSinglePass: true });
-}
-
-let shadowMat: THREE.MeshBasicMaterial | null = null;
+/** The light of a flame, of the waves' card rockets (smaller, gold) and of the rest, and how dark a thing's shadow is. */
+const FLAME_LIGHT: Rgb = [1, 0xbf / 255, 0];
+const CARD_LIGHT: Rgb = [1, 0xc0 / 255, 0x40 / 255];
+const LIGHT: Rgb = [1, 1, 1];
+const SHADOW_ALPHA = 0.35;
 
 /** What each one is (props.ts); a dropped weapon is its own model (guns.ts). */
 const PROPS: Partial<Record<number, PropName>> = {
@@ -69,10 +44,6 @@ class ProjectileVisual {
   readonly root = new THREE.Group();
   private model: THREE.Object3D | null = null;
   private modelHolder = new THREE.Group();
-  private glow: THREE.Mesh | null = null;
-  private glowMat: THREE.MeshBasicMaterial | null = null;
-  private flame: THREE.Mesh | null = null;
-  private shadow: THREE.Mesh | null = null;
   private prev = new Vec3();
   private cur = new Vec3();
   private type: number;
@@ -89,27 +60,7 @@ class ProjectileVisual {
     this.type = p.projectileType;
     this.prev.copy(p.currentCF.position);
     this.cur.copy(p.currentCF.position);
-    const shotGlow = getTexture(TEXTURES.shotGlow);
-
-    // The bazooka's extra rockets of the waves' cards: smaller, with a gold glow
     this.size = p.size;
-    if (this.type === PROJECTILE_ROCKET || this.type === PROJECTILE_COCKTAIL_MOLOTOV) {
-      this.glowMat = additive(shotGlow, p.size < 1 ? 0xffc040 : 0xffffff, false);
-      this.glow = new THREE.Mesh(glow25, this.glowMat);
-      this.glow.renderOrder = 7;
-      this.root.add(this.glow);
-    }
-    if (this.type === PROJECTILE_FLAME) {
-      this.glowMat = additive(shotGlow, 0xffbf00, false);
-      this.glow = new THREE.Mesh(glow10, this.glowMat);
-      this.glow.renderOrder = 7;
-      this.root.add(this.glow);
-    }
-    if (this.type === PROJECTILE_ROCKET) {
-      this.flame = new THREE.Mesh(flameGeom, additive(getTexture(TEXTURES.nuzzleFlash)));
-      this.flame.renderOrder = 8;
-      this.root.add(this.flame);
-    }
 
     const prop = PROPS[this.type];
     const onFloor = this.type === PROJECTILE_LIFE_PACK || this.type === PROJECTILE_DROPED_WEAPON || this.type === PROJECTILE_DROPED_GRENADE;
@@ -131,16 +82,8 @@ class ProjectileVisual {
         const box = new THREE.Box3().setFromObject(this.modelHolder);
         if (Number.isFinite(box.min.z)) this.floorLift = 0.005 - box.min.z;
       }
+      scene.add(this.root);
     }
-    if (this.type !== PROJECTILE_FLAME) {
-      if (!shadowMat) {
-        shadowMat = new THREE.MeshBasicMaterial({ map: getTexture(TEXTURES.baboShadow), color: 0x000000, transparent: true, opacity: 0.35, depthWrite: false });
-      }
-      this.shadow = new THREE.Mesh(shadowGeom, shadowMat);
-      this.shadow.renderOrder = -950; // floor decal layer (see MAP_RENDER_ORDER)
-      this.root.add(this.shadow);
-    }
-    scene.add(this.root);
   }
 
   tick(p: Projectile): void {
@@ -148,24 +91,17 @@ class ProjectileVisual {
     this.cur.copy(p.currentCF.position);
   }
 
-  render(p: Projectile, alpha: number): void {
+  render(p: Projectile, alpha: number, flats: Flats): void {
     const x = this.prev.x + (this.cur.x - this.prev.x) * alpha;
     const y = this.prev.y + (this.cur.y - this.prev.y) * alpha;
     const z = this.prev.z + (this.cur.z - this.prev.z) * alpha;
     const cf = p.currentCF;
-    if (this.glow && this.glowMat) {
-      this.glow.position.set(x, y, 0.03);
-      if (this.type === PROJECTILE_FLAME) this.glowMat.opacity = randRange(0.1, 0.15) * (1 - z);
-      else this.glowMat.opacity = randRange(0.05, 0.25);
+    if (this.type === PROJECTILE_FLAME) {
+      flats.glow(x, y, 1, FLAME_LIGHT, randRange(0.1, 0.15) * (1 - z));
+      return;
     }
-    if (this.flame) {
-      this.flame.position.set(x, y, z);
-      this.flame.rotation.set(0, 0, 0);
-      this.flame.rotateZ((cf.angle * Math.PI) / 180);
-      this.flame.rotateY((randRange(0, 360) * Math.PI) / 180);
-      this.flame.scale.setScalar(0.5 * this.size);
-    }
-    if (this.shadow) this.shadow.position.set(x + 0.1, y - 0.1, 0.025);
+    if (this.type === PROJECTILE_ROCKET) flats.flash(x, y, z, (cf.angle * Math.PI) / 180, randRange(0, 2 * Math.PI), 0.125 * this.size, -0.5 * this.size, 1);
+    if (this.type === PROJECTILE_ROCKET || this.type === PROJECTILE_COCKTAIL_MOLOTOV) flats.glow(x, y, 2.5, this.size < 1 ? CARD_LIGHT : LIGHT, randRange(0.05, 0.25));
 
     const h = this.modelHolder;
     h.position.set(x, y, z);
@@ -195,10 +131,9 @@ class ProjectileVisual {
     // they go, faster at the end: they used to vanish without warning
     if (this.type === PROJECTILE_LIFE_PACK || this.type === PROJECTILE_DROPED_WEAPON || this.type === PROJECTILE_DROPED_GRENADE) {
       const left = p.duration;
-      const on = !(left < ITEM_BLINK_SECONDS) || Math.floor(performance.now() / (left < 2 ? 70 : 140)) % 2 === 0;
-      h.visible = on;
-      if (this.shadow) this.shadow.visible = on;
+      h.visible = !(left < ITEM_BLINK_SECONDS) || Math.floor(performance.now() / (left < 2 ? 70 : 140)) % 2 === 0;
     }
+    if (h.visible) flats.shadow(x + 0.1, y - 0.1, 0.25, SHADOW_ALPHA, true);
   }
 
   dispose(): void {
@@ -233,8 +168,8 @@ export class ProjectileRenderer {
     }
   }
 
-  render(projectiles: Projectile[], alpha: number): void {
-    for (const p of projectiles) this.visuals.get(p.uniqueID)?.render(p, alpha);
+  render(projectiles: Projectile[], alpha: number, flats: Flats): void {
+    for (const p of projectiles) this.visuals.get(p.uniqueID)?.render(p, alpha, flats);
   }
 
   clear(): void {

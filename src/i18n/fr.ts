@@ -1067,7 +1067,7 @@ export const fr: Partial<Record<Key, string>> = {
   'finish.gold': "Finition or",
   'finish.chrome': "Finition chrome",
   'finish.neon': "Finition néon",
-  'orb.finishHint': "Change la matière de l'Orb et garde le dessin. Dans les coffres, pour une Orb ; aux vagues 100, 150 et 200, pour toutes.",
+  'orb.finishHint': "Change la matière de l'Orb et garde le dessin. Se trouve dans les coffres, pour une Orb à la fois.",
   'orb.reach': "Atteignez la vague {n} pour l'obtenir",
   'orb.wonAt': "Obtenue à la vague {n}",
   'orb.fromChest': "Se trouve dans les coffres",

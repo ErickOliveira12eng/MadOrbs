@@ -3,9 +3,7 @@ import { t } from '../i18n';
 import { CAMPAIGN } from './campaign';
 import type { Milestone } from './wavesProgress';
 import type { CrownTier } from '../sim/crowns';
-import { isFinish, type Finish } from '../sim/finishes';
-import type { SkinInfo } from '../sim/player';
-import { ownLook } from './skins';
+import type { Finish } from '../sim/finishes';
 
 /** Raise it when the weapons' pictures change (tools/make-guide.mjs): browsers keep the ones they have for a day. */
 const PICTURES = 3;
@@ -28,11 +26,10 @@ export const crownPicture = (tier: CrownTier): string => `/menu/crown-${tier}.pn
 /** A finish's name ("Gold finish"). */
 export const finishName = (finish: Finish): string => t(`finish.${finish}`);
 
-/** A milestone's prize, short: the weapon, the Orb, the crown or the finish. */
+/** A milestone's prize, short: the weapon, the Orb or the crown. */
 export function prizeName(m: Milestone): string {
   if ('weapon' in m) return weaponLook(m.weapon).name;
   if ('crown' in m) return crownName(m.crown);
-  if ('finish' in m) return finishName(m.finish);
   return t('workshop.orbNamed', { name: orbName(m.skin) });
 }
 
@@ -40,19 +37,15 @@ export function prizeName(m: Milestone): string {
 export function prizeText(m: Milestone): string {
   if ('weapon' in m) return t('workshop.prizeWeapon', { weapon: weaponLook(m.weapon).name });
   if ('crown' in m) return crownName(m.crown);
-  if ('finish' in m) return finishName(m.finish);
   return t('workshop.prizeOrb', { name: orbName(m.skin) });
 }
 
 /**
- * A milestone's picture: the weapon's, the crown's, or an Orb to draw (its `data-orb`, filled by the caller with
- * prizeLook's; `orb` when it already has the picture).
+ * A milestone's picture: the weapon's, the crown's, or an Orb to draw (its `data-orb`, filled by the caller with that skin
+ * in its own colours, ownLook; `orb` when it already has the picture).
  */
 export function prizeArt(m: Milestone, orb?: string): string {
   if ('weapon' in m) return `<img class="w" src="${weaponLook(m.weapon).picture}" alt="" />`;
   if ('crown' in m) return `<img class="c" src="${crownPicture(m.crown)}" alt="" />`;
-  return orb ? `<img class="o" src="${orb}" alt="" />` : `<img class="o" data-orb="${'finish' in m ? m.finish : m.skin}" alt="" />`;
+  return orb ? `<img class="o" src="${orb}" alt="" />` : `<img class="o" data-orb="${m.skin}" alt="" />`;
 }
-
-/** The Orb a prize's picture shows (`prize`: a style or a finish, prizeArt's data-orb): the style in its own colours, or the Orb worn (`worn`) in that finish. */
-export const prizeLook = (prize: string, worn: SkinInfo): SkinInfo => (isFinish(prize) ? { ...worn, finish: prize } : ownLook(prize));

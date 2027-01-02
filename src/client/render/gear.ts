@@ -52,6 +52,10 @@ export function prepareGear(): void {
   for (const [key, make] of [...Object.entries({ soldier: soldierShape, bomber: bomberShape, tank: tankShape, glass: glassShape, runner: runnerShape, collector: collectorShape }), ...foeShapes]) kept(key, make);
 }
 
+const KINDS: GearKind[] = ['soldier', 'bomber', 'tank', 'glass', 'runner', 'collector', 'guard', 'healer', 'nest', 'leech', 'dasher', 'drone', 'bubble', 'thief', 'raider'];
+/** One of each, to draw them before the fight (src/client/rehearsal.ts). */
+export const gearSamples = (): THREE.Object3D[] => KINDS.flatMap((kind) => makeGear(kind)?.group ?? []);
+
 // ------------------------------------------------------------------ the tank
 
 /** Steel armour on its shoulders, two plates each side, bolted, and an engine's grille behind. */

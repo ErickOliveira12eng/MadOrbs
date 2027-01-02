@@ -38,6 +38,21 @@ export interface RayHit {
   inside: boolean;
 }
 
+/** The segment from a along (dx, dy, dz), `t` of it, on a face with this normal. */
+const faceAt = (a: Point3, dx: number, dy: number, dz: number, t: number, nx: number, ny: number, nz: number, inside = false): RayHit => ({
+  x: a.x + dx * t,
+  y: a.y + dy * t,
+  z: a.z + dz * t,
+  nx,
+  ny,
+  nz,
+  inside,
+});
+/** `t` of the segment over cell (i, j). */
+const over = (a: Point3, dx: number, dy: number, t: number, i: number, j: number): boolean =>
+  a.x + dx * t >= i && a.x + dx * t <= i + 1 && a.y + dy * t >= j && a.y + dy * t <= j + 1;
+const outside = (space: Space, x: number, y: number): boolean => x < 0 || y < 0 || x >= space.width || y >= space.height;
+
 /** The first face from a to b, or null. */
 export function rayHit(space: Space, a: Point3, b: Point3): RayHit | null {
   const dx = b.x - a.x;
@@ -47,10 +62,8 @@ export function rayHit(space: Space, a: Point3, b: Point3): RayHit | null {
   // over its border wall is stopped there)
   let i = Math.trunc(a.x);
   let j = Math.trunc(a.y);
-  const out = (x: number, y: number): boolean => x < 0 || y < 0 || x >= space.width || y >= space.height;
-  if (out(i, j)) return null;
-  const at = (t: number, nx: number, ny: number, nz: number, inside = false): RayHit => ({ x: a.x + dx * t, y: a.y + dy * t, z: a.z + dz * t, nx, ny, nz, inside });
-  if (space.solid(i, j) && a.z < space.wallHeight(i, j)) return at(0, 0, 0, 0, true);
+  if (outside(space, i, j)) return null;
+  if (space.solid(i, j) && a.z < space.wallHeight(i, j)) return faceAt(a, dx, dy, dz, 0, 0, 0, 0, true);
 
   const stepX = Math.sign(dx);
   const stepY = Math.sign(dy);
@@ -64,20 +77,19 @@ export function rayHit(space: Space, a: Point3, b: Point3): RayHit | null {
   let ny = 0;
   // Started past the edge: a face counts only where the segment is over its cell (part of it is outside the map)
   const past = a.x < 0 || a.y < 0;
-  const over = (t: number): boolean => !past || (a.x + dx * t >= i && a.x + dx * t <= i + 1 && a.y + dy * t >= j && a.y + dy * t <= j + 1);
   for (;;) {
     const leave = Math.min(nextX, nextY, 1);
     if (space.solid(i, j)) {
       const top = space.wallHeight(i, j);
-      if (a.z + dz * enter < top && over(enter)) return at(enter, nx, ny, 0);
+      if (a.z + dz * enter < top && (!past || over(a, dx, dy, enter, i, j))) return faceAt(a, dx, dy, dz, enter, nx, ny, 0);
       // Coming down onto its top
       if (dz < 0) {
         const t = (top - a.z) / dz;
-        if (t <= leave && over(t)) return at(t, 0, 0, 1);
+        if (t <= leave && (!past || over(a, dx, dy, t, i, j))) return faceAt(a, dx, dy, dz, t, 0, 0, 1);
       }
     } else if (dz < 0 && a.z > 0) {
       const t = -a.z / dz;
-      if (t >= enter && t <= leave && over(t)) return at(t, 0, 0, 1);
+      if (t >= enter && t <= leave && (!past || over(a, dx, dy, t, i, j))) return faceAt(a, dx, dy, dz, t, 0, 0, 1);
     }
     if (leave >= 1) return null;
     if (nextX === nextY) {
@@ -88,7 +100,7 @@ export function rayHit(space: Space, a: Point3, b: Point3): RayHit | null {
         [i + stepX, j, -stepX, 0],
         [i, j + stepY, 0, -stepY],
       ] as const) {
-        if (!out(ci, cj) && space.solid(ci, cj) && z < space.wallHeight(ci, cj)) return at(t, fx, fy, 0);
+        if (!outside(space, ci, cj) && space.solid(ci, cj) && z < space.wallHeight(ci, cj)) return faceAt(a, dx, dy, dz, t, fx, fy, 0);
       }
       i += stepX;
       j += stepY;
@@ -110,6 +122,6 @@ export function rayHit(space: Space, a: Point3, b: Point3): RayHit | null {
       nx = 0;
       ny = -stepY;
     }
-    if (out(i, j)) return null;
+    if (outside(space, i, j)) return null;
   }
 }

@@ -6,7 +6,7 @@ import type { OrbType } from '../sim/orbTypes';
 import type { CrownTier } from '../sim/crowns';
 import * as THREE from 'three';
 import '../client/engine/renderer'; // colour management off, like the game
-import { createGluSphere, loadSkinBase, recolorSkin, recolorSkinHD, skinKey } from '../client/render/baboRenderer';
+import { GAME_SKIN_SCALE, createGluSphere, loadSkinBase, recolorSkin, recolorSkinLater, skinKey } from '../client/render/baboRenderer';
 import { finishMaterial, setFinish } from '../client/render/finish';
 import { neonHalo, setNeonTime } from '../client/render/neon';
 import type { Finish } from '../sim/finishes';
@@ -134,21 +134,42 @@ export class OrbStudio {
     this.scene.add(this.halo, this.sphere);
   }
 
+  /** The ones being worked out. */
+  private readonly making = new Map<string, Promise<THREE.DataTexture>>();
+
+  /** A texture kept, now the last used. */
+  private kept(key: string): THREE.DataTexture | undefined {
+    const tex = this.textures.get(key);
+    if (tex) {
+      this.textures.delete(key);
+      this.textures.set(key, tex);
+    }
+    return tex;
+  }
+
   /**
-   * The skin recoloured with its three decal colours (Player::updateSkin); `hd` for the big orbs
-   * (the pedestal, the picker's preview): bigger (hdScale), with sharp edges (src/client/render/skinUpscale.ts).
+   * The skin recoloured with its three decal colours (Player::updateSkin). `hd` for a big orb: made bigger (hdScale), with
+   * sharp edges (src/client/render/skinUpscale.ts), which takes a while, in the page's worker; a number: that many times
+   * bigger, with the edges rounded, for a big still picture.
    */
-  /** `hd`: the skin upscaled for a big orb (hdScale; a number: that many times, with the edges rounded, for a big still picture). */
   async texture(info: SkinInfo, hd: boolean | number = false): Promise<THREE.DataTexture> {
     const key = `${skinKey(info)}|${hd}`;
-    const cached = this.textures.get(key);
-    if (cached) {
-      this.textures.delete(key);
-      this.textures.set(key, cached);
-      return cached;
+    const kept = this.kept(key);
+    if (kept) return kept;
+    let making = this.making.get(key);
+    if (!making) {
+      making = this.make(key, info, hd).finally(() => this.making.delete(key));
+      this.making.set(key, making);
     }
+    return making;
+  }
+
+  private async make(key: string, info: SkinInfo, hd: boolean | number): Promise<THREE.DataTexture> {
     const base = await loadSkinBase(info.skin);
-    const tex = hd ? recolorSkinHD(base, info, hd === true ? hdScale(info.finish) : hd, this.renderer.capabilities.getMaxAnisotropy(), hd !== true) : recolorSkin(base, info);
+    const most = this.renderer.capabilities.getMaxAnisotropy();
+    // (a small neon's light is worked out on the match's size)
+    const scale = hd === true ? hdScale(info.finish) : hd || (info.finish === 'neon' ? GAME_SKIN_SCALE : 0);
+    const tex = scale ? await recolorSkinLater(base, info, scale, hd ? most : undefined, typeof hd === 'number') : recolorSkin(base, info);
     this.textures.set(key, tex);
     if (info.finish) this.finishes.set(tex, info.finish);
     let big = [...this.textures.keys()].filter((k) => k.endsWith('|true')).length;
@@ -160,6 +181,51 @@ export class OrbStudio {
       this.textures.delete(k);
     }
     return tex;
+  }
+
+  /** The big Orb's look asked for last, not worked out yet; and whether one is being worked out. */
+  private wanted: SkinInfo | null = null;
+  private sharpening = false;
+  /** What each canvas with a big Orb shows: its look, and which texture. */
+  private readonly showing = new WeakMap<HTMLCanvasElement, { info: SkinInfo; key: string }>();
+
+  /**
+   * The best skin there is now for the big Orb moving on `canvas`, asked for at each frame (null: none yet): the sharp one
+   * once it is worked out, until then the small one, so that the Orb changes as soon as it is clicked; while only its
+   * colours change, the last one (nothing blurred as a colour is dragged). One sharp skin at a time, and only the last asked
+   * for: going through the styles fast, the ones passed by are never worked out.
+   */
+  big(canvas: HTMLCanvasElement, info: SkinInfo): THREE.DataTexture | null {
+    let key = `${skinKey(info)}|true`;
+    if (!this.kept(key)) {
+      const small = `${skinKey(info)}|false`;
+      const ready = !!this.kept(small);
+      // (the small one first: a neon's is worked out in the worker too)
+      if (!ready) this.texture(info).catch(() => {});
+      this.wanted = info;
+      if (!this.sharpening) void this.sharpen();
+      const last = this.showing.get(canvas);
+      const old = last && this.textures.get(last.key);
+      const painted = old && last.key.endsWith('|true') && last.info.skin === info.skin && last.info.finish === info.finish;
+      if (painted || !ready) return old ?? null;
+      key = small;
+    }
+    this.showing.set(canvas, { info, key });
+    return this.textures.get(key)!;
+  }
+
+  private async sharpen(): Promise<void> {
+    this.sharpening = true;
+    try {
+      for (let info = this.wanted; info; info = this.wanted) {
+        this.wanted = null;
+        await this.texture(info, true);
+      }
+    } catch {
+      /* (the skin's file didn't come: the next frame asks again) */
+    } finally {
+      this.sharpening = false;
+    }
   }
 
   /** The weapons held (the prepare screen), made when first asked for. */

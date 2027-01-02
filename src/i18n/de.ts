@@ -1067,7 +1067,7 @@ export const de: Partial<Record<Key, string>> = {
   'finish.gold': "Gold-Finish",
   'finish.chrome': "Chrom-Finish",
   'finish.neon': "Neon-Finish",
-  'orb.finishHint': "Ändert das Material des Orbs, das Muster bleibt. Aus Truhen für einen Orb, bei den Wellen 100, 150 und 200 für alle.",
+  'orb.finishHint': "Ändert das Material des Orbs, das Muster bleibt. Kommt aus Truhen, immer für einen Orb.",
   'orb.reach': "Gibt es bei Welle {n}",
   'orb.wonAt': "Bei Welle {n} erhalten",
   'orb.fromChest': "Kommt aus Truhen",

@@ -7,7 +7,7 @@
 // Kept in this browser (madorbs.chest) and, signed in, in the account (profiles.look: src/menu/account.ts saveChest); in the
 // desktop program with its save and the Steam Cloud, as every madorbs.* key (desktop/preload.cjs). Its opening is scene.ts,
 // loaded only when it opens; its band on the start screen and at a run's end, band.ts.
-import { FINISHES, FINISH_WAVES, type Finish } from '../../sim/finishes';
+import { FINISHES, type Finish } from '../../sim/finishes';
 
 const KEY = 'madorbs.chest';
 /** More than anyone ever picks up (the save's numbers are only sane ones). */
@@ -124,16 +124,16 @@ export const chestWon = (finish: Finish, skin: string): boolean => loadChest().w
 
 // ------------------------------------------------------------------ the draw
 
-/** What is left to win in each material: the player's Orbs (`skins`) not won in it; none in one the waves already give to all of them (`record`). */
-export function leftToWin(won: ChestSave['won'], skins: string[], record: number): Record<Finish, string[]> {
+/** What is left to win in each material: the player's Orbs (`skins`) not won in it. */
+export function leftToWin(won: ChestSave['won'], skins: string[]): Record<Finish, string[]> {
   const left = none();
-  for (const f of FINISHES) if (record < FINISH_WAVES[f]) left[f] = skins.filter((s) => !won[f].includes(s));
+  for (const f of FINISHES) left[f] = skins.filter((s) => !won[f].includes(s));
   return left;
 }
 
 /** What comes out of the next chest (null: nothing left to win, its Cores). */
-export function drawChest(save: Pick<ChestSave, 'opened' | 'won'>, skins: string[], record: number, random: () => number = Math.random): ChestDraw | null {
-  const left = leftToWin(save.won, skins, record);
+export function drawChest(save: Pick<ChestSave, 'opened' | 'won'>, skins: string[], random: () => number = Math.random): ChestDraw | null {
+  const left = leftToWin(save.won, skins);
   const open = FINISHES.filter((f) => left[f].length);
   if (!open.length) return null;
   let finish = open[open.length - 1];
@@ -155,11 +155,11 @@ export function drawChest(save: Pick<ChestSave, 'opened' | 'won'>, skins: string
 }
 
 /** The next chest's prizes: the ones drawn before, or drawn now and kept. Null: nothing left to win. */
-export function nextDraw(skins: string[], record: number): ChestDraw | null {
+export function nextDraw(skins: string[]): ChestDraw | null {
   const save = loadChest();
-  // (won in the waves since, or no longer one of the player's: drawn again)
-  if (save.draw && save.draw.skins.every((s) => skins.includes(s)) && record < FINISH_WAVES[save.draw.finish]) return save.draw;
-  const draw = drawChest(save, skins, record);
+  // (one of them no longer the player's, another account in this browser: drawn again)
+  if (save.draw && save.draw.skins.every((s) => skins.includes(s))) return save.draw;
+  const draw = drawChest(save, skins);
   store({ ...save, draw });
   return draw;
 }

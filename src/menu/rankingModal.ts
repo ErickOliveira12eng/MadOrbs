@@ -5,6 +5,7 @@
 // (supabase/migrations/..._waves_and_leaderboard.sql).
 // Since 01/01/2027 the Waves' window (the Steam screen's, the only one on the site) is made around everybody's Orb: big on the
 // podium, in each row, and the one touched turning beside the list, with its name and what it is made of (orbBody).
+import type * as THREE from 'three';
 import { DEMO, DEMO_LAST_WAVE } from '../client/demo';
 import { crownFor } from '../sim/crowns';
 import { isFinish, type Finish } from '../sim/finishes';
@@ -324,13 +325,18 @@ export class RankingModal {
 
   private async turn(canvas: HTMLCanvasElement, r: RankingRow): Promise<void> {
     const look = lookOfRow(r);
-    const tex = await this.studio.texture(look, true).catch(() => null);
-    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const draw = (tex: THREE.Texture, t: number) => this.studio.draw(canvas, tex, turning(look.skin, t, SHOWN_SPIN));
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const tex = await this.studio.texture(look, true).catch(() => null);
+      if (tex && canvas.isConnected) draw(tex, 0);
+      return;
+    }
     const from = performance.now();
     const frame = () => {
-      if (!tex || !canvas.isConnected || !this.isOpen) return;
-      this.studio.draw(canvas, tex, turning(look.skin, still ? 0 : (performance.now() - from) / 1000, SHOWN_SPIN));
-      if (!still) requestAnimationFrame(frame);
+      if (!canvas.isConnected || !this.isOpen) return;
+      const tex = this.studio.big(canvas, look);
+      if (tex) draw(tex, (performance.now() - from) / 1000);
+      requestAnimationFrame(frame);
     };
     frame();
   }

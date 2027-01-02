@@ -10,7 +10,6 @@ import { prepareProps } from './render/props';
 
 // What is still drawn from the original's files (the other weapons and things are made in code: render/guns.ts, props.ts)
 const MODEL_WEAPONS = [WEAPON_KNIVES, WEAPON_SHIELD, WEAPON_MINIBOT];
-export const MODEL_GIB = 'main/models/Gib.DKO';
 export const MODEL_SHIELD_MAGNET = 'main/models/ShieldMagnet.DKO';
 /** CTF (Map::dko_flag / dko_flagPod): [blue, red]. */
 export const MODEL_FLAGS = ['main/models/BlueFlag.DKO', 'main/models/RedFlag.DKO'] as const;
@@ -40,14 +39,17 @@ export function getTexture(path: string): THREE.Texture {
 }
 
 export async function preloadAssets(onProgress?: (done: number, total: number) => void): Promise<void> {
-  const modelPaths = new Set<string>([MODEL_GIB, MODEL_SHIELD_MAGNET, ...MODEL_FLAGS, ...MODEL_FLAG_PODS, ...MODEL_WEAPONS.map((id) => weaponDefs[id].model)]);
+  const modelPaths = new Set<string>([MODEL_SHIELD_MAGNET, ...MODEL_FLAGS, ...MODEL_FLAG_PODS, ...MODEL_WEAPONS.map((id) => weaponDefs[id].model)]);
   const texPaths = Object.values(TEXTURES);
   const total = modelPaths.size + texPaths.length;
   let done = 0;
   const step = () => onProgress?.(++done, total);
   await Promise.all([
     ...[...modelPaths].map(async (p) => {
-      models.set(p, await loadDko(p));
+      const model = await loadDko(p);
+      models.set(p, model);
+      // (its pictures too: one that arrives after the match began is sent to the video card in the middle of a fight)
+      await Promise.all(model.materials.map((m) => m.texDiffuse && loadTextureAsync(m.texDiffuse).catch(() => null)));
       step();
     }),
     ...texPaths.map(async (p) => {

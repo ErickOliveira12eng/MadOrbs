@@ -1067,7 +1067,7 @@ export const zhTw: Partial<Record<Key, string>> = {
   'finish.gold': "黃金材質",
   'finish.chrome': "鍍鉻材質",
   'finish.neon': "霓虹材質",
-  'orb.finishHint': "改變球球的材質,保留圖案。寶箱給一顆球球;第 100、150 和 200 波給所有球球。",
+  'orb.finishHint': "改變球球的材質,保留圖案。從寶箱中取得,每次給一顆球球。",
   'orb.reach': "到達第 {n} 波即可取得",
   'orb.wonAt': "第 {n} 波取得",
   'orb.fromChest': "從寶箱中取得",

@@ -4,7 +4,6 @@
 // Kept in this browser (madorbs.wavesProgress) and, signed in, in the account (waves_progress).
 import { DEMO, DEMO_ABILITY_LEVELS, DEMO_LAST_WAVE } from './demo';
 import type { CrownTier } from '../sim/crowns';
-import type { Finish } from '../sim/finishes';
 import { DEMO_TYPES, ORB_TYPE_PRICE, isOrbType, type OrbType } from '../sim/orbTypes';
 import { WEAPON_BAZOOKA, WEAPON_CHAIN_GUN, WEAPON_DUAL_MACHINE_GUN, WEAPON_FLAME_THROWER, WEAPON_SMG } from '../sim/constants';
 import { FINAL, PERM_KINDS, expectedLevel, waveSpec, type PermKind } from './waves';
@@ -201,11 +200,11 @@ export const SHOCK = { radius: 3.5, lives: 1.6, push: 7 };
 
 // ------------------------------------------------------------------ milestones and checkpoints
 
-export type Milestone = { wave: number; weapon: number } | { wave: number; skin: string } | { wave: number; crown: CrownTier } | { wave: number; finish: Finish };
+export type Milestone = { wave: number; weapon: number } | { wave: number; skin: string } | { wave: number; crown: CrownTier };
 
 /**
- * Reach the wave once and the prize stays: a weapon to start with, an Orb style, a crown (src/sim/crowns.ts) or a finish
- * (src/sim/finishes.ts). Since 31/12/2026 (Erick, the skins gone over) the prizes are the striking styles and the simple
+ * Reach the wave once and the prize stays: a weapon to start with, an Orb style or a crown (src/sim/crowns.ts); what an Orb
+ * is made of comes out of the chest (src/client/chest/rules.ts). Since 31/12/2026 (Erick, the skins gone over) the prizes are the striking styles and the simple
  * ones are free, the other way round until then (stripes and bricks were won, the skull and the world map free): whoever
  * played before keeps the three that stopped being free (KEPT_SKINS), and no style is won later than it was. Wave 20's
  * is the demo's last, wave 90's the full game's last (the ALL_SKINS achievement, src/client/achievements.ts).
@@ -238,11 +237,8 @@ export const MILESTONES: Milestone[] = [
   { wave: 80, skin: 'skin33' },
   { wave: 90, skin: 'skin14' },
   { wave: 100, crown: 'gold' },
-  { wave: 100, finish: 'gold' },
-  { wave: 150, finish: 'chrome' },
   // (Erick, 02/11/2026: a little bigger than the others)
   { wave: 200, crown: 'platinum' },
-  { wave: 200, finish: 'neon' },
 ];
 
 /** The styles that were free until 31/12/2026 and are won now: whoever played before that keeps them (isVeteran). */

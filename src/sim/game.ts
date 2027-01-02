@@ -47,9 +47,9 @@ import {
   WEAPON_DUAL_MACHINE_GUN,
 } from './constants';
 import { EventQueue } from './events';
-import { nextSim, type NextFire, type NextFlag, type NextGrid, type NextGunSpec } from './hooks';
+import { nextSim, type NextCircle, type NextFire, type NextFlag, type NextGrid, type NextGunSpec } from './hooks';
 import { bazookaDamage, sv, weaponDefs } from './gameVar';
-import { distanceToSegment, segmentToSphere } from './helpers';
+import { distanceToSegment, putCircle, segmentToSphere } from './helpers';
 import { CRATE_RADIUS, Crate, type CrateTier } from './crate';
 import type { GameMap } from './map';
 import { Player } from './player';
@@ -138,6 +138,11 @@ export const CLUSTER = { speed: 2.6, up: 2.2, fuse: 0.5, stagger: 0.07, size: 0.
 
 export class Game {
   map: GameMap;
+  /**
+   * Everybody, each in the place of its ID. The waves have 256 places, mostly empty: what walks them for every bot, every
+   * bullet or every frame does it with a plain counter (`for...of` makes an object a step until the browser has compiled
+   * the loop in full: with 40 enemies, a tenth of what a frame threw away).
+   */
   players: (Player | null)[] = new Array(MAX_PLAYER).fill(null);
   /** The waves mode's crates (src/sim/crate.ts); none elsewhere. */
   crates: Crate[] = [];
@@ -594,15 +599,18 @@ export class Game {
       this.updateClient(delay);
       return;
     }
+    const { players } = this;
     if (this.roundState === GAME_PLAYING) {
-      for (const p of this.players) {
+      for (let i = 0; i < players.length; i++) {
+        const p = players[i];
         if (!p) continue;
         p.update(delay);
         this.updatePhotonBeam(p);
       }
 
       // Nuke bot collisions with walls
-      for (const p of this.players) {
+      for (let i = 0; i < players.length; i++) {
+        const p = players[i];
         if (p && p.isAlive && p.minibot) {
           this.map.performCollision(p.minibot.lastCF, p.minibot.currentCF, 0.15);
           this.map.collisionClip(p.minibot.currentCF, 0.15);
@@ -610,7 +618,8 @@ export class Game {
       }
 
       // Collisions of the babos driven here (the original did this for its own player only)
-      for (const p of this.players) {
+      for (let i = 0; i < players.length; i++) {
+        const p = players[i];
         if (p && p.isAlive && p.locallyControlled) this.performPlayerCollisions(p);
       }
       if (this.nextFires.length) this.updateNextFires(delay);
@@ -703,7 +712,9 @@ export class Game {
   /** Babo vs babo and babo vs map collisions (Game::update, client part). */
   private performPlayerCollisions(p: Player): void {
     const map = this.map;
-    for (const other of this.players) {
+    const { players } = this;
+    for (let i = 0; i < players.length; i++) {
+      const other = players[i];
       if (!other || other === p || !other.isAlive) continue;
       // Bots pass through each other: two bots pushing into each other got stuck (training, campaign)
       if (p.isBot && other.isBot) continue;
@@ -1210,6 +1221,9 @@ export class Game {
     return other.teamID !== player.teamID || this.gameType === GAME_TYPE_DM || this.gameType === GAME_TYPE_SND || sv.sv_friendlyFire || sv.sv_reflectedDamage;
   }
 
+  /** The Orbs a bullet may touch, and their circles and the crates' (kept lists: putCircle). */
+  private readonly inTheWay: { orbs: Player[]; circles: NextCircle[]; boxes: NextCircle[] } = { orbs: [], circles: [], boxes: [] };
+
   /** Which babos a bullet touches, with everybody where this game has them (end of Game::shootSV). */
   private traceBabos(player: Player, weaponID: number, b: Bullet): void {
     b.hits = [];
@@ -1218,13 +1232,22 @@ export class Game {
     if (this.usesNext) {
       // The installed simulation's: which babos and crates the bullet touches, and where it ends
       const through = weaponID === WEAPON_PHOTON_RIFLE ? 'beam' : weaponID === WEAPON_FLAME_THROWER ? 'flame' : undefined;
-      const orbs = this.players.filter(
-        (o): o is Player => !!o && o !== player && o.isAlive && !this.passesThrough(player, o) && (!through || this.canPierce(player, o)),
-      );
+      const { orbs, circles, boxes } = this.inTheWay;
+      const { players } = this;
+      let n = 0;
+      for (let i = 0; i < players.length; i++) {
+        const o = players[i];
+        if (!o || o === player || !o.isAlive || this.passesThrough(player, o) || (through && !this.canPierce(player, o))) continue;
+        putCircle(circles, n, o.currentCF.position, o.radius);
+        orbs[n++] = o;
+      }
+      orbs.length = circles.length = n;
+      for (let i = 0; i < crates.length; i++) putCircle(boxes, i, crates[i].position, CRATE_RADIUS);
+      boxes.length = crates.length;
       const t = nextSim!.touched(
         { ax: b.p1.x, ay: b.p1.y, bx: b.p2.x, by: b.p2.y },
-        orbs.map((o) => ({ x: o.currentCF.position.x, y: o.currentCF.position.y, r: o.radius })),
-        crates.map((c) => ({ x: c.position.x, y: c.position.y, r: CRATE_RADIUS })),
+        circles,
+        boxes,
         { through, pierce: through ? 0 : player.pierce },
       );
       b.hits = t.orbs.map((i) => orbs[i]);
@@ -1427,6 +1450,7 @@ export class Game {
   private updateNextFires(delay: number): void {
     const alive = this.players.filter((p): p is Player => !!p && p.isAlive);
     for (const p of alive) p.syncCircle();
+    const circles = alive.map((p) => p.circle);
     // (one flame for each Orb on fire, however many fires burn it: in a late wave's crowd every fire put its own on every
     // Orb in it, hundreds of flames in the same places, and the frames fell)
     const lit = new Set<Player>();
@@ -1434,7 +1458,7 @@ export class Game {
     for (const f of [...this.nextFires]) {
       // (a fire that spares its owner: the Fire Trail's, with the owner's side, the Shadow and the risen, left out too)
       const inIt = f.spare ? alive.filter((p) => p.teamID !== f.owner.teamID) : alive;
-      for (const [victim, damage] of f.fire.step(delay, inIt.map((p) => p.circle))) {
+      for (const [victim, damage] of f.fire.step(delay, f.spare ? inIt.map((p) => p.circle) : circles)) {
         const p = alive.find((q) => q.circle === victim);
         if (!p) continue;
         f.owner.nextShot = true;

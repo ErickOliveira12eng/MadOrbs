@@ -122,7 +122,7 @@ export class PrepareModal {
       if (this.root.hidden) return;
       this.spin += Math.min(0.05, (now - this.last) / 1000);
       this.last = now;
-      void this.drawBig();
+      this.drawBig();
       this.raf = requestAnimationFrame(frame);
     };
     cancelAnimationFrame(this.raf);
@@ -292,9 +292,10 @@ export class PrepareModal {
     }
   }
 
-  private async drawBig(): Promise<void> {
+  private drawBig(): void {
     const info = wornLook(this.settings);
-    const tex = await this.studio.texture(info, true);
+    const tex = this.studio.big(this.big, info);
+    if (!tex) return;
     // As many pixels as the screen shows (a scaled Windows desktop blurred and jagged a fixed canvas)
     const px = Math.round(this.big.clientWidth * Math.min(2, window.devicePixelRatio || 1));
     if (px > 0 && this.big.width !== px) this.big.width = this.big.height = px;

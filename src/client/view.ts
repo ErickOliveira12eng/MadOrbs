@@ -6,6 +6,9 @@ export const VIEW_ASPECT = 16 / 9;
 /** The original's aspect ratio: the camera limits and the HUD layout were made for it. */
 export const ORIGINAL_ASPECT = 4 / 3;
 
+/** The HUD's stage is so many pixels tall, whatever the window: it is scaled to the view (HudLayer.setView). */
+export const STAGE_H = 900;
+
 export interface ViewRect {
   x: number;
   y: number;

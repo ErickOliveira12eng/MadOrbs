@@ -60,8 +60,6 @@ export const GAME_TYPE_SND = 3;
 
 export const MAX_FLOOR_MARK = 500; // Game.h
 export const NUZZLE_DELAY = 0.1; // Weapon.h
-export const DOUILLE_TYPE_DOUILLE = 0; // Game.h
-export const DOUILLE_TYPE_GIB = 1;
 
 /**
  * renderOrder of each effect layer, in the order GameRender.cpp draws them. All effect meshes are
@@ -336,25 +334,17 @@ export class FloorMark {
   }
 }
 
-/** Game.h Douille (shell casing / gib), client only physics. */
+/** Game.h Douille: an empty case, client only physics (nothing ever threw the original's other kind, a bit of Orb). */
 export class Douille {
   position: Vec3;
   lastPosition: Vec3;
   vel: Vec3;
-  delay = 2;
+  delay = 2; // ça dure 2sec
   soundPlayed = false;
-  type: number;
-  object: THREE.Object3D | null = null;
-  constructor(pPosition: Vec3, pDirection: Vec3, right: Vec3, inType = DOUILLE_TYPE_DOUILLE) {
-    this.type = inType;
+  constructor(pPosition: Vec3, pDirection: Vec3, right: Vec3) {
     this.vel = pDirection.mul(1.5);
-    if (this.type === DOUILLE_TYPE_DOUILLE) {
-      this.delay = 2; // ça dure 2sec
-      this.vel = rotateAboutAxis(this.vel, randRange(-30, 30), right);
-      this.vel = rotateAboutAxis(this.vel, randRange(0, 360), pDirection);
-    } else if (this.type === DOUILLE_TYPE_GIB) {
-      this.delay = 2;
-    }
+    this.vel = rotateAboutAxis(this.vel, randRange(-30, 30), right);
+    this.vel = rotateAboutAxis(this.vel, randRange(0, 360), pDirection);
     this.position = pPosition.clone();
     this.lastPosition = pPosition.clone();
   }
@@ -570,9 +560,8 @@ export class Effects {
   private readonly trailBatch: QuadBatch;
   private readonly bulletBatch: QuadBatch;
   private readonly nukeBatch: QuadBatch;
-  private readonly douilleGroup = new THREE.Group();
-  private douilleTemplates: (THREE.Object3D | null)[] = [null, null];
-  private douillePools: THREE.Object3D[][] = [[], []];
+  /** The empty cases on the floor, drawn together (an automatic leaves some two hundred: each had been a draw call). */
+  private casings: THREE.InstancedMesh | null = null;
 
   constructor(scene: THREE.Object3D | null = null, options: EffectsOptions = {}) {
     this.options = {
@@ -644,8 +633,7 @@ export class Effects {
     this.nukeBatch = new QuadBatch(T, { renderOrder: FX_RENDER_ORDER.nukeFlash, depthTest: false, name: 'fxNukeFlash', initialCapacity: 4 });
     this.dkp = new ParticleEngine(T, { renderOrder: FX_RENDER_ORDER.particles });
     this.dkp.dkpSetSorting(false); // Game::Game
-    this.douilleGroup.name = 'douilles';
-    this.group.add(this.dripBatch.mesh, this.markBatch.mesh, this.trailBatch.mesh, this.bulletBatch.mesh, this.nukeBatch.mesh, this.dkp.object, this.douilleGroup);
+    this.group.add(this.dripBatch.mesh, this.markBatch.mesh, this.trailBatch.mesh, this.bulletBatch.mesh, this.nukeBatch.mesh, this.dkp.object);
     if (scene) scene.add(this.group);
   }
 
@@ -658,20 +646,33 @@ export class Effects {
   }
 
   /**
-   * Model used to draw casings (gameVar.dko_douille, type 0) and gibs (gameVar.dko_gib, type 1).
-   * The template is cloned per casing and drawn with glScalef(.005) like Douille::render.
-   * Until one is given a small procedural stand-in is used.
+   * What an empty case looks like (gameVar.dko_douille), drawn with glScalef(.005) like Douille::render; nothing until it
+   * is given. The material is theirs alone: with one that other things wear too, three.js sets its shader up again at
+   * every turn between them.
    */
-  setDouilleModel(type: number, template: THREE.Object3D | null): void {
-    this.douilleTemplates[type] = template;
-    for (const o of this.douillePools[type]) o.removeFromParent();
-    this.douillePools[type] = [];
-    for (const d of this.douilles) {
-      if (d.type === type && d.object) {
-        d.object.removeFromParent();
-        d.object = null;
-      }
-    }
+  setCasing(shape: THREE.BufferGeometry, material: THREE.Material): void {
+    this.dropCasings();
+    this.holdCasings(shape, material, 256);
+  }
+
+  private holdCasings(shape: THREE.BufferGeometry, material: THREE.Material, room: number): THREE.InstancedMesh {
+    this.casings?.removeFromParent();
+    this.casings?.dispose();
+    const m = new THREE.InstancedMesh(shape, material, room);
+    m.name = 'casings';
+    m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    m.frustumCulled = false;
+    m.count = 0;
+    this.group.add(m);
+    return (this.casings = m);
+  }
+
+  private dropCasings(): void {
+    if (!this.casings) return;
+    (this.casings.material as THREE.Material).dispose();
+    this.casings.removeFromParent();
+    this.casings.dispose();
+    this.casings = null;
   }
 
   /** Creates the map weather (Map::reloadWeather: CRain / CSnow / CLava) or removes it (null / WEATHER_NONE). */
@@ -686,7 +687,7 @@ export class Effects {
   }
 
   /** The effect meshes, e.g. to adjust renderOrder against the map's own transparent meshes. */
-  get meshes(): { drips: THREE.Mesh; floorMarks: THREE.Mesh; trails: THREE.Mesh; bullets: THREE.Mesh; nukeFlash: THREE.Mesh; particles: THREE.Object3D; douilles: THREE.Object3D } {
+  get meshes(): { drips: THREE.Mesh; floorMarks: THREE.Mesh; trails: THREE.Mesh; bullets: THREE.Mesh; nukeFlash: THREE.Mesh; particles: THREE.Object3D } {
     return {
       drips: this.dripBatch.mesh,
       floorMarks: this.markBatch.mesh,
@@ -694,7 +695,6 @@ export class Effects {
       bullets: this.bulletBatch.mesh,
       nukeFlash: this.nukeBatch.mesh,
       particles: this.dkp.object,
-      douilles: this.douilleGroup,
     };
   }
 
@@ -782,9 +782,9 @@ export class Effects {
     return t;
   }
 
-  /** douilles.push_back(new Douille(position, direction, right, type)) */
-  addDouille(position: Vec3, direction: Vec3, right: Vec3, type = DOUILLE_TYPE_DOUILLE): Douille {
-    const d = new Douille(position, direction, right, type);
+  /** douilles.push_back(new Douille(position, direction, right)) */
+  addDouille(position: Vec3, direction: Vec3, right: Vec3): Douille {
+    const d = new Douille(position, direction, right);
     this.douilles.push(d);
     return d;
   }
@@ -1247,11 +1247,7 @@ export class Effects {
     // douilles
     this.douilles = this.douilles.filter((d) => {
       this.updateDouille(d, delay);
-      if (d.delay <= 0) {
-        this.releaseDouille(d);
-        return false;
-      }
-      return true;
+      return d.delay > 0;
     });
     // weather (Map::update)
     this.weather?.update(delay, this.camPos);
@@ -1273,10 +1269,7 @@ export class Effects {
       const normal = new Vec3();
       if (fxRayTest(this.map, p1, p2, normal)) {
         if (!d.soundPlayed) {
-          if (d.type === DOUILLE_TYPE_DOUILLE) {
-            if (audio.ready('shell', SOUND_GAP.shell)) this.play3D(this.sfx_douille[crand() % 3], 1, d.position, 255, SOUND_VARY.shell);
-          }
-          else if (d.type === DOUILLE_TYPE_GIB) this.spawnBlood(d.position, 0.1);
+          if (audio.ready('shell', SOUND_GAP.shell)) this.play3D(this.sfx_douille[crand() % 3], 1, d.position, 255, SOUND_VARY.shell);
           d.soundPlayed = true;
         }
         d.position = p2.add(normal.mul(0.1));
@@ -1285,32 +1278,52 @@ export class Effects {
     }
   }
 
-  private acquireDouilleObject(type: number): THREE.Object3D {
-    const pool = this.douillePools[type];
-    const o = pool.pop();
-    if (o) return o;
-    const tpl = this.douilleTemplates[type];
-    if (tpl) return tpl.clone(true);
-    return makeFallbackDouille(type);
+  /** Douille::render: translate, glRotatef(delay*90, vel.x, vel.y, 0), scale .005 */
+  private renderCasings(t: number): void {
+    const list = this.douilles;
+    let m = this.casings;
+    if (!m) return;
+    if (list.length > m.instanceMatrix.count) m = this.holdCasings(m.geometry, m.material as THREE.Material, list.length * 2);
+    const out = m.instanceMatrix.array;
+    const [at, turn, size] = [new THREE.Vector3(), new THREE.Quaternion(), new THREE.Vector3(0.005, 0.005, 0.005)];
+    const [axis, matrix] = [new THREE.Vector3(), new THREE.Matrix4()];
+    for (let i = 0; i < list.length; i++) {
+      const { lastPosition: a, position: b, vel, delay } = list[i];
+      at.set(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t);
+      axis.set(vel.x, vel.y, 0);
+      if (axis.lengthSq() > 0) turn.setFromAxisAngle(axis.normalize(), (delay * 90 * Math.PI) / 180);
+      else turn.identity();
+      matrix.compose(at, turn, size).toArray(out, i * 16);
+    }
+    m.count = list.length;
+    m.visible = m.count > 0;
+    if (!m.visible) return;
+    m.instanceMatrix.addUpdateRange(0, m.count * 16);
+    m.instanceMatrix.needsUpdate = true;
   }
 
-  private releaseDouille(d: Douille): void {
-    if (!d.object) return;
-    d.object.visible = false;
-    this.douillePools[d.type]?.push(d.object);
-    d.object = null;
-  }
-
-  /** Once per rendered frame, before renderer.render(). alpha = interpolation between the last two ticks. */
+  /**
+   * Once per rendered frame, before renderer.render(). alpha = interpolation between the last two ticks.
+   * (A method for each sort: in one piece the browser left QuadBatch.push a call, and made an object of each of its
+   * eighteen numbers for every mark on the floor, every frame.)
+   */
   render(camera: THREE.Camera, alpha = 1): void {
     camera.updateMatrixWorld();
-    const t = alpha;
-    const showMarks = this.options.showGroundMark;
+    this.drawDrips(alpha);
+    this.drawMarks();
+    this.drawTrails(alpha);
+    this.drawBullets(alpha);
+    this.drawNukes();
+    this.renderCasings(alpha);
+    this.weather?.render(camera, alpha);
+    this.dkp.dkpRender(camera, alpha);
+  }
 
-    // Drips (GameRender: tex_drip, SRC_ALPHA/ONE_MINUS_SRC_ALPHA)
+  /** GameRender: tex_drip, SRC_ALPHA/ONE_MINUS_SRC_ALPHA */
+  private drawDrips(t: number): void {
     const db = this.dripBatch;
     db.begin();
-    if (showMarks) {
+    if (this.options.showGroundMark) {
       for (const d of this.drips) {
         if (d.life <= 0) continue;
         const life = d.lastLife + (d.life - d.lastLife) * t;
@@ -1319,11 +1332,13 @@ export class Effects {
       }
     }
     db.end();
+  }
 
-    // Floor marks (FloorMark::render, index order)
+  /** FloorMark::render, index order */
+  private drawMarks(): void {
     const mb = this.markBatch;
     mb.begin();
-    if (showMarks) {
+    if (this.options.showGroundMark) {
       for (const m of this.floorMarks) {
         if (m.delay <= 0 || m.startDelay > 0) continue;
         const a = (m.angle * Math.PI) / 180;
@@ -1334,25 +1349,29 @@ export class Effects {
       }
     }
     mb.end();
+  }
 
-    // Trails (Trail::render), then bullets (Trail::renderBullet) for trailType 0
+  /** Trail::render */
+  private drawTrails(t: number): void {
     const tb = this.trailBatch;
-    const bb = this.bulletBatch;
     tb.begin();
-    bb.begin();
     for (const tr of this.trails) {
       const delay = tr.lastDelay + (tr.delay - tr.lastDelay) * t;
       const w = delay * tr.size;
       const cx = (tr.p1.x + tr.p2.x) * 0.5, cy = (tr.p1.y + tr.p2.y) * 0.5, cz = (tr.p1.z + tr.p2.z) * 0.5;
       const hx = (tr.p2.x - tr.p1.x) * 0.5, hy = (tr.p2.y - tr.p1.y) * 0.5, hz = (tr.p2.z - tr.p1.z) * 0.5;
       const R = tr.right;
-      if (tr.trailType === 0) {
-        const s = tr.smoke;
-        tb.push(cx, cy, cz, R.x * w, R.y * w, R.z * w, hx, hy, hz, s[0], s[1], s[2], (1 - delay) * 0.5 * tr.alpha, this.tex_smokeTrail, tr.dis, DKP_SRC_ALPHA, DKP_ONE_MINUS_SRC_ALPHA);
-      } else {
-        tb.push(cx, cy, cz, R.x * w, R.y * w, R.z * w, hx, hy, hz, tr.color[0], tr.color[1], tr.color[2], (1 - delay) * tr.alpha, this.tex_glowTrail, tr.dis, DKP_SRC_ALPHA, DKP_ONE);
-      }
+      const smoke = tr.trailType === 0;
+      const c = smoke ? tr.smoke : tr.color;
+      tb.push(cx, cy, cz, R.x * w, R.y * w, R.z * w, hx, hy, hz, c[0], c[1], c[2], (1 - delay) * (smoke ? 0.5 : 1) * tr.alpha, smoke ? this.tex_smokeTrail : this.tex_glowTrail, tr.dis, DKP_SRC_ALPHA, smoke ? DKP_ONE_MINUS_SRC_ALPHA : DKP_ONE);
     }
+    tb.end();
+  }
+
+  /** Trail::renderBullet, for trailType 0 */
+  private drawBullets(t: number): void {
+    const bb = this.bulletBatch;
+    bb.begin();
     for (const tr of this.trails) {
       if (tr.trailType !== 0) continue;
       const delay = tr.lastDelay + (tr.delay - tr.lastDelay) * t;
@@ -1367,50 +1386,27 @@ export class Effects {
       const inv = 1 / tr.dis;
       const R = tr.right;
       bb.push(
-        tr.p1.x + dx * progress + dx * inv * 0.5, tr.p1.y + dy * progress + dy * inv * 0.5, tr.p1.z + dz * progress + dz * inv * 0.5,
+        x + dx * inv * 0.5, y + dy * inv * 0.5, tr.p1.z + dz * progress + dz * inv * 0.5,
         R.x * 0.05, R.y * 0.05, R.z * 0.05, dx * inv * 0.5, dy * inv * 0.5, dz * inv * 0.5,
         col[0], col[1], col[2], tr.alpha, this.tex_shotGlow, 1, DKP_SRC_ALPHA, DKP_ONE,
       );
     }
-    tb.end();
     bb.end();
+  }
 
-    // Nuke flashes (no depth test, additive shotGlow)
+  /** The nuke's flashes (no depth test, additive shotGlow) */
+  private drawNukes(): void {
     const nb = this.nukeBatch;
     nb.begin();
     for (const n of this.nikeFlashes) {
       nb.push(n.position.x, n.position.y, n.position.z, n.radius, 0, 0, 0, n.radius, 0, 1, 1, 1, n.density * n.life, this.tex_shotGlow, 1, DKP_SRC_ALPHA, DKP_ONE);
     }
     nb.end();
-
-    // Douilles (Douille::render: translate, glRotatef(delay*90, vel.x, vel.y, 0), scale .005)
-    const axis = new THREE.Vector3();
-    for (const d of this.douilles) {
-      if (!d.object) {
-        d.object = this.acquireDouilleObject(d.type);
-        this.douilleGroup.add(d.object);
-      }
-      const o = d.object;
-      o.visible = true;
-      o.position.set(
-        d.lastPosition.x + (d.position.x - d.lastPosition.x) * t,
-        d.lastPosition.y + (d.position.y - d.lastPosition.y) * t,
-        d.lastPosition.z + (d.position.z - d.lastPosition.z) * t,
-      );
-      axis.set(d.vel.x, d.vel.y, 0);
-      if (axis.lengthSq() > 0) o.quaternion.setFromAxisAngle(axis.normalize(), (d.delay * 90 * Math.PI) / 180);
-      else o.quaternion.identity();
-      o.scale.setScalar(0.005);
-    }
-
-    this.weather?.render(camera, alpha);
-    this.dkp.dkpRender(camera, alpha);
   }
 
   /** Game::resetRound effect part: clears trails, casings, nuke flashes, floor marks, drips, particles. */
   clear(): void {
     this.trails = [];
-    for (const d of this.douilles) this.releaseDouille(d);
     this.douilles = [];
     this.nikeFlashes = [];
     for (const m of this.floorMarks) m.delay = 0;
@@ -1430,25 +1426,9 @@ export class Effects {
     this.trailBatch.dispose();
     this.bulletBatch.dispose();
     this.nukeBatch.dispose();
+    this.dropCasings();
     this.dkp.dispose();
     this.textures.dispose();
     this.group.removeFromParent();
   }
-}
-
-// Stand-ins until the DKO models are wired (setDouilleModel). Sizes in DKO units (drawn at .005).
-let fallbackGeo: THREE.BufferGeometry[] | null = null;
-let fallbackMat: THREE.Material[] | null = null;
-function makeFallbackDouille(type: number): THREE.Object3D {
-  if (!fallbackGeo || !fallbackMat) {
-    fallbackGeo = [new THREE.CylinderGeometry(2.5, 2.5, 9, 8), new THREE.IcosahedronGeometry(6, 0)];
-    fallbackMat = [
-      new THREE.MeshLambertMaterial({ color: new THREE.Color(0.85, 0.65, 0.2) }),
-      new THREE.MeshLambertMaterial({ color: new THREE.Color(0.6, 0.05, 0.05) }),
-    ];
-  }
-  const t = type === DOUILLE_TYPE_GIB ? 1 : 0;
-  const m = new THREE.Mesh(fallbackGeo[t], fallbackMat[t]);
-  m.name = t ? 'gibFallback' : 'douilleFallback';
-  return m;
 }

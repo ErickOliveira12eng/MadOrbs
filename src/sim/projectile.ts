@@ -16,7 +16,7 @@ import {
 } from './constants';
 import { CoordFrame } from './coordFrame';
 import { sv } from './gameVar';
-import { angleFromDir, reflect } from './helpers';
+import { angleFromDir, putCircle, reflect } from './helpers';
 import { Vec3, randRange, randVec } from './vec';
 import type { Game } from './game';
 import type { Player } from './player';
@@ -65,7 +65,29 @@ const FLY_KIND: Partial<Record<number, 'rocket' | 'molotov' | 'flame' | 'grenade
   [PROJECTILE_FLAME]: 'flame',
   [PROJECTILE_GRENADE]: 'grenade',
 };
-const xyz = (v: Vec3): { x: number; y: number; z: number } => ({ x: v.x, y: v.y, z: v.z });
+
+/** Every Orb as the installed simulation's flight takes them, and the circles in the way of a shot (kept lists: putCircle). */
+const ORBS: { id: number; x: number; y: number; z: number; r: number; alive: boolean; dead: boolean }[] = [];
+const OTHERS: NextCircle[] = [];
+function orbsNow(game: Game): typeof ORBS {
+  let n = 0;
+  const { players } = game;
+  for (let i = 0; i < players.length; i++) {
+    const q = players[i];
+    if (!q) continue;
+    const o = (ORBS[n++] ??= { id: 0, x: 0, y: 0, z: 0, r: 0, alive: false, dead: false });
+    const at = q.currentCF.position;
+    o.id = q.playerID;
+    o.x = at.x;
+    o.y = at.y;
+    o.z = at.z;
+    o.r = q.radius;
+    o.alive = q.isAlive;
+    o.dead = q.isDead;
+  }
+  ORBS.length = n;
+  return ORBS;
+}
 
 export class Projectile {
   readonly uniqueID: number;
@@ -315,7 +337,7 @@ export class Projectile {
     const grid = game.nextGrid;
     const acts = sim.flyStep(f, delay, {
       ray: (a, b) => sim.rayHit(grid, a, b),
-      orbs: game.players.filter((q): q is Player => !!q).map((q) => ({ id: q.playerID, ...xyz(q.currentCF.position), r: q.radius, alive: q.isAlive, dead: q.isDead })),
+      orbs: orbsNow(game),
       crateNear: (x, y, z, r) => !!game.crateInRadius(new Vec3(x, y, z), r, owner?.teamID),
       passes: (_from, id) => !!owner && !!game.players[id] && game.passesThrough(owner, game.players[id]!),
       detonate: !!owner?.detonateRocket,
@@ -373,19 +395,22 @@ export class Projectile {
       }
     }
     const owner = game.players[this.fromID];
-    const others: (NextCircle & { p?: unknown })[] = [];
-    for (const p of game.players) {
+    let n = 0;
+    const { players } = game;
+    for (let i = 0; i < players.length; i++) {
+      const p = players[i];
       if (!p || !p.isAlive || p.playerID === this.fromID || (owner && game.passesThrough(owner, p))) continue;
-      others.push({ x: p.currentCF.position.x, y: p.currentCF.position.y, r: p.radius, p });
+      putCircle(OTHERS, n++, p.currentCF.position, p.radius);
     }
     // (the waves' crates stop them too)
-    for (const c of game.crates) others.push({ x: c.position.x, y: c.position.y, r: 0.3 });
+    for (const c of game.crates) putCircle(OTHERS, n++, c.position, 0.3);
+    OTHERS.length = n;
     const grid = game.nextGrid;
     if ('vz' in this.next) {
       const th = this.next;
       const vx = th.vx;
       const vz = th.vz;
-      const end = th.step(delay, grid, others);
+      const end = th.step(delay, grid, OTHERS);
       cf.position.set(th.x, th.y, th.z);
       cf.vel.set(th.vx, th.vy, th.vz);
       // A bounce off the floor or a wall: its sound
@@ -408,7 +433,7 @@ export class Projectile {
       return;
     }
     const rocket = this.next;
-    const end = rocket.step(delay, grid, others, !!owner && owner.detonateRocket);
+    const end = rocket.step(delay, grid, OTHERS, !!owner && owner.detonateRocket);
     cf.position.set(rocket.x, rocket.y, cf.position.z);
     cf.vel.set(rocket.vx, rocket.vy, 0);
     cf.angle = angleFromDir(cf.vel);

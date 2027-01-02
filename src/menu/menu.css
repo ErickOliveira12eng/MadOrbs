@@ -1364,7 +1364,7 @@ select:focus-visible {
   margin: 0;
 }
 
-/* The logo: a picture (public/brand/logo-wide.webp, made by tools/make-icons.mjs from brand/logo-full.png) */
+/* The logo: a picture (public/brand/logo-wide.webp, made by tools/make-icons.mjs from tools/brand/logo.svg) */
 .logo {
   margin: 0 0 0 -6px;
   line-height: 0;
@@ -3362,8 +3362,8 @@ input[type='range'] {
   display: none;
 }
 
-/* The crosshair's choices (src/client/crosshair.ts crosshairPicker): the account window's and the Esc menu's (hud.css
-   puts them in its card) */
+/* The crosshair's page (src/client/crosshairPicker.ts), in the account window, in the desktop's Settings and in the Esc
+   menu (hud.css puts it in the pause's card): the scenes on top, side by side, the choices under them */
 .account-xhair {
   margin-top: 18px;
   padding-top: 16px;
@@ -3376,105 +3376,47 @@ input[type='range'] {
   letter-spacing: 0.5px;
 }
 
-/* The account window is narrow: the two previews side by side on top, the choices under them, each row on one line */
-.account-xhair .xh-body {
-  grid-template-columns: minmax(0, 1fr);
-  gap: 12px;
-}
-
-.account-xhair .xh-prev {
-  grid-template-rows: none;
-  grid-template-columns: 1fr 1fr;
-}
-
-.account-xhair .xh-prev .floor {
-  min-height: 84px;
-}
-
-.account-xhair .xh-opts {
-  gap: 6px;
-}
-
-.account-xhair .xh-row {
-  flex-wrap: nowrap;
-  margin-bottom: 4px;
-}
-
-.account-xhair .xh-opt {
-  flex: 1;
-  min-width: 0;
-  height: 46px;
-  padding: 0 4px;
-}
-
-.account-xhair .xh-opt svg {
-  width: 38px;
-  height: 38px;
-}
-
-.account-xhair .xh-opt i {
-  width: 22px;
-  height: 22px;
-}
-
-.account-xhair .xh-row.sizes .xh-opt {
-  height: 38px;
-}
-
-/* A short window: lower previews and buttons, so the window fits without scrolling (it scrolls past that) */
-@media (max-height: 760px) {
-  .account-xhair {
-    margin-top: 12px;
-    padding-top: 12px;
-  }
-  .account-xhair h3 {
-    margin-bottom: 8px;
-  }
-  .account-xhair .xh-body {
-    gap: 8px;
-  }
-  .account-xhair .xh-prev .floor {
-    min-height: 58px;
-  }
-  .account-xhair .xh-opt {
-    height: 40px;
-  }
-  .account-xhair .xh-opt svg {
-    width: 32px;
-    height: 32px;
-  }
-  .account-xhair .xh-row.sizes .xh-opt {
-    height: 34px;
-  }
-}
-
 .xh-body {
-  display: grid;
-  grid-template-columns: 170px minmax(0, 1fr);
-  gap: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
   text-align: left;
 }
 
 .xh-prev {
   display: grid;
-  grid-template-rows: 1fr 1fr;
+  grid-template-columns: 1fr 1fr;
   gap: 10px;
 }
 
-.xh-prev .floor {
-  display: grid;
-  place-items: center;
-  min-height: 100px;
+/* (the mouse over a scene is its crosshair) */
+.xh-scene {
+  position: relative;
+  aspect-ratio: 480 / 226;
+  overflow: hidden;
   border-radius: 14px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: #6f5743;
+  cursor: none;
 }
 
-/* The aim line in the crosshair's previews (crosshair.ts aimLinePreview), drawn as in the game (hud.css .h-aim) */
-.xh-aim {
+.xh-scene::after {
+  content: '';
   position: absolute;
   inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+  pointer-events: none;
+}
+
+.xh-scene svg {
+  display: block;
   width: 100%;
   height: 100%;
+}
+
+/* (drawn as in the game: src/client/ui/aimLine.ts) */
+.xh-aim[data-off] {
+  display: none;
 }
 
 .xh-aim line {
@@ -3483,93 +3425,213 @@ input[type='range'] {
 }
 
 .xh-aim .u {
+  stroke: #000;
   stroke-opacity: 0.28;
   stroke-width: 4;
 }
 
 .xh-aim .c {
+  stroke: var(--c);
   stroke-opacity: 0.62;
   stroke-width: 2;
 }
 
-.xh-prev .floor,
-.set-xh-scene {
-  position: relative;
-  overflow: hidden;
-}
-
-/* (the maps' sand and stone, and a dark one) */
-.xh-prev .light {
-  background: radial-gradient(circle at 30% 25%, #dcc394, #a98a5b 75%);
-}
-
-.xh-prev .dark {
-  background: radial-gradient(circle at 30% 25%, #3c4354, #191d28 75%);
+.xh-hint {
+  grid-column: 1 / -1;
+  margin: -2px 0 0;
+  color: #a3acd0;
+  font: 700 13px/1.3 var(--font-ui);
 }
 
 .xh-opts {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 16px;
   min-width: 0;
 }
 
 .xh-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 24px;
+  margin-bottom: 8px;
   color: #a3acd0;
-  font: 900 11.5px var(--font-ui);
-  letter-spacing: 0.12em;
+  font: 900 12px/1 var(--font-ui);
+  letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 
-.xh-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 6px;
+/* The shapes: each drawn in the colour chosen, its name under it */
+.xh-shapes {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
 }
 
-.xh-opt {
-  display: grid;
-  place-items: center;
-  min-width: 52px;
-  height: 52px;
-  padding: 0 10px;
-  border-radius: 12px;
-  border: 2px solid rgba(255, 255, 255, 0.12);
-  background: rgba(255, 255, 255, 0.05);
-  color: #eef2ff;
-  font: 800 14px var(--font-ui);
+.xh-shape {
+  min-width: 0;
+  padding: 10px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  border-radius: 14px;
+  border: 2px solid rgba(255, 255, 255, 0.1);
+  background: rgba(0, 0, 0, 0.28);
+  color: #c3cbe6;
+  font: 800 13.5px/1.15 var(--font-ui);
+  text-align: center;
   cursor: pointer;
 }
 
-.xh-opt:hover {
-  background: rgba(255, 255, 255, 0.1);
+.xh-shape svg {
+  flex: none;
+  width: 54px;
+  height: 54px;
 }
 
-.xh-opt.on {
-  border-color: #ffd34d;
-  background: rgba(255, 211, 77, 0.14);
-}
-
-.xh-opt i {
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.55);
-}
-
-.xh-row.sizes .xh-opt {
+.xh-shape span {
   flex: 1;
+  display: grid;
+  place-items: center;
+}
+
+.xh-shape:hover,
+.xh-seg button:hover {
+  border-color: rgba(255, 194, 58, 0.55);
+}
+
+.xh-shape.on {
+  border-color: #ffc23a;
+  background: rgba(255, 194, 58, 0.14);
+  color: #ffd877;
+}
+
+/* The colours: round swatches, the chosen one ticked and ringed */
+.xh-colors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 3px;
+}
+
+.xh-color {
+  width: 42px;
   height: 42px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 0;
+  background: var(--c);
+  color: #10122a;
+  cursor: pointer;
+}
+
+.xh-color svg {
+  opacity: 0;
+}
+
+.xh-color:hover {
+  transform: scale(1.08);
+}
+
+.xh-color.on {
+  box-shadow: 0 0 0 3px #151d3c, 0 0 0 6px var(--c);
+}
+
+.xh-color.on svg {
+  opacity: 1;
+}
+
+/* The sizes and the aim line, a pair of rows of choices side by side */
+.xh-two {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 16px 20px;
+}
+
+.xh-seg {
+  display: flex;
+  gap: 6px;
+}
+
+.xh-seg button {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 42px;
+  padding: 0 8px;
+  border-radius: 12px;
+  border: 2px solid rgba(255, 255, 255, 0.1);
+  background: rgba(0, 0, 0, 0.28);
+  color: #eef2ff;
+  font: 800 14px/1.1 var(--font-ui);
+  cursor: pointer;
+}
+
+.xh-seg button.on {
+  border-color: #ffc23a;
+  background: rgba(255, 194, 58, 0.14);
+  color: #ffd877;
+}
+
+.xh-reset {
+  margin: -3px 0;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: none;
+  color: #c3cbe6;
+  font: 800 13px/1.2 var(--font-ui);
+  letter-spacing: 0;
+  text-transform: none;
+  cursor: pointer;
+}
+
+.xh-reset:hover {
+  border-color: rgba(255, 255, 255, 0.45);
+  color: #fff;
+}
+
+.xh-reset[hidden] {
+  display: none;
+}
+
+/* Narrow (the account window, a phone): smaller shapes, the two rows one over the other when they don't fit */
+.account-xhair .xh-body,
+.account-xhair .xh-opts {
+  gap: 14px;
+}
+
+.account-xhair .xh-shapes {
+  gap: 8px;
+}
+
+.account-xhair .xh-shape {
+  font-size: 12.5px;
+}
+
+.account-xhair .xh-shape svg {
+  width: 44px;
+  height: 44px;
 }
 
 @media (max-width: 560px) {
-  .xh-body {
+  .xh-two {
     grid-template-columns: minmax(0, 1fr);
   }
-  .xh-prev {
-    grid-template-rows: none;
-    grid-template-columns: 1fr 1fr;
+  .xh-colors {
+    justify-content: space-between;
+    gap: 8px;
+  }
+}
+
+/* (no mouse to try it with) */
+@media (hover: none) {
+  .xh-hint {
+    display: none;
   }
 }
 
@@ -8496,98 +8558,6 @@ html.itch.next-ui #start.steam .lobby-side > .demo-card {
   }
 }
 
-/* The crosshair: two real scenes of the game with it in the middle, then the shapes (drawn in the colour chosen), the
-   colours as round swatches and the sizes */
-.set-xh-prev {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-}
-
-.set-xh-scene {
-  height: 150px;
-  display: grid;
-  place-items: center;
-  border-radius: 14px;
-  background-size: cover;
-  background-position: 62% 45%;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
-}
-
-.set-xh-scene:last-child {
-  background-position: 50% 55%;
-}
-
-.set-xh-shapes {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.set-xh-shapes button {
-  padding: 10px 6px 8px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  border-radius: 14px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(0, 0, 0, 0.28);
-  color: #c3cbe6;
-  font: 800 13px var(--font-ui);
-  cursor: pointer;
-}
-
-.set-xh-shapes button:hover {
-  border-color: rgba(255, 194, 58, 0.55);
-}
-
-.set-xh-shapes button.on {
-  border-color: #ffc23a;
-  background: rgba(255, 194, 58, 0.14);
-  color: #ffd877;
-}
-
-.set-xh-colors {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-
-.set-xh-colors button {
-  width: 40px;
-  height: 40px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  border: 3px solid rgba(255, 255, 255, 0.12);
-  background: var(--c);
-  color: #10122a;
-  cursor: pointer;
-}
-
-.set-xh-colors button:hover {
-  transform: scale(1.08);
-}
-
-.set-xh-colors button.on {
-  border-color: #fff;
-  box-shadow: 0 0 0 3px var(--c), 0 0 14px var(--c);
-}
-
-/* The sizes and the aim line on one row: the panel fits without scrolling */
-.set-xh-two {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 32px;
-}
-
-.set-xh-two > div {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
 /* The languages: a grid of buttons, the one in use ticked */
 .set-langs {
   display: grid;
@@ -9142,8 +9112,8 @@ html.next-ui #start.steam .lobby-grid {
 html.next-ui #start.steam .steam-menu, html.next-ui #start.steam .lobby-side { align-self: stretch; margin-bottom: 34px; }
 html.next-ui #start.steam .hero { grid-row: 1 / 3; justify-content: flex-start; gap: 4px; }
 /* (15% smaller, Erick: 540 -> 460) */
-/* (the one-line logo, 16/12/2026: as wide as PLAY) */
-html.next-ui .sm-logo { width: 560px; max-width: none; margin: -6px -60px 16px; top: 0; }
+/* (the logo of 02/01/2027, an aim as its O: taller for its width than the one before, so narrower than PLAY) */
+html.next-ui .sm-logo { width: 440px; max-width: none; margin: -12px 0 14px; top: 0; }
 html.next-ui #start.steam .hero .orb-row .orb-stage { zoom: 0.96; }
 html.next-ui #start.steam .hero-id { margin-top: -6px; }
 html.next-ui #smRun { margin-top: auto; width: 100%; max-width: 560px; align-items: stretch; }
@@ -9279,6 +9249,10 @@ html.next-ui #start.steam.narrow .topbar-right { flex-wrap: wrap; gap: 8px; marg
 .prep-type.on { border-color: var(--gold-1); background: #262e59; }
 /* (drawn in the view GEAR_ROOM 1.5 times wider, like .geared: the gear sticks out of its little square) */
 .prep-type canvas { width: 62px; height: 62px; flex: none; scale: 1.5; pointer-events: none; }
+/* (what hangs below the Orb inside the card too, the whole of it in its middle: the turbines' flames crossed its border; Erick, 02/01/2027) */
+.prep-type canvas[data-pic="runner"] { scale: 1.38; translate: 0 -13%; }
+.prep-type canvas[data-pic="collector"] { scale: 1.42; translate: 0 -11.5%; }
+.prep-type canvas[data-pic="bomber"] { translate: 0 -7.5%; }
 .prep-type span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .prep-type b { font-size: 18px; font-weight: 900; }
 .prep-type small { font-size: 12.5px; font-weight: 800; color: #8a91c0; }

@@ -82,20 +82,21 @@ import {
   type ServerMessage,
 } from '../net/protocol';
 import { SOUND_GAP, SOUND_VARY, audio } from './audio/audio';
-import { preloadAssets, getModel, MODEL_GIB } from './assets';
+import { preloadAssets } from './assets';
 import { GameCamera, LENS_HEIGHT } from './camera';
-import { createDkoObject3D } from './engine/dko';
-import { addGameLights, createRenderer } from './engine/renderer';
-import { crosshair } from './crosshair';
+import { addGameLights, createRenderer, SeenScene } from './engine/renderer';
+import { crosshair, CROSSHAIR_COLORS } from './crosshair';
 import { Effects, type BrassEjection, type ShotRole } from './fx/effects';
 import { bindings, Input, isTyping } from './input';
 import { Connection, defaultServerUrl, privateRoomUrl, type WelcomeMessage } from './net/connection';
 import { MapRenderer } from './render/mapRender';
-import { BaboVisual } from './render/baboRenderer';
+import { BaboVisual, prepareSkins } from './render/baboRenderer';
 import { FlagRenderer } from './render/flagRenderer';
 import { ProjectileRenderer } from './render/projectileRenderer';
+import { Flats } from './render/flats';
+import { ownMaterial } from './render/parts';
 import { gunPort } from './render/guns';
-import { crateWear, makeProp } from './render/props';
+import { crateWear, propShape } from './render/props';
 import { gameSounds } from './sounds';
 import { barShare, dangerOf } from './danger';
 import { desktop } from './desktop';
@@ -106,6 +107,8 @@ import { weaponInfo } from './hud/weaponInfo';
 import type { RoomView } from './hud/weaponPicker';
 import { WavesRun, type DemoFinale, type WavesEnd } from './wavesRun';
 import { PHOENIX, cardDef, type CardID } from './wavesCards';
+import { enemyLooks } from './wavesFoes';
+import { rehearse } from './rehearsal';
 import { FINAL, POWERS, WAVES, bossKind, coreBossWave, type PermKind, type PowerKind } from './waves';
 import type { CheckpointBuild, Levels, UpgradeID } from './wavesProgress';
 import type { Ascension } from './ascension';
@@ -116,7 +119,8 @@ import { reportVesuviusRun } from './vesuviusReport';
 import { endWavesRun, keepWavesRun, newRunId, reportWavesRun } from './wavesReport';
 import { PvpTutorial, WavesTutorial, type Tutorial, type TutorialCard, type TutorialHost, type TutorialKind } from './tutorial';
 import { ViewOverlay, scopeAlpha } from './ui/viewOverlay';
-import { VIEW_ASPECT, fitView, type ViewRect } from './view';
+import { AimLine } from './ui/aimLine';
+import { STAGE_H, VIEW_ASPECT, fitView, type ViewRect } from './view';
 import { modeName, modeOfGameType, teamName } from './modes';
 import { track } from './analytics';
 import { t, type Key } from '../i18n';
@@ -224,13 +228,15 @@ const BOSS_SCENE = { slow: 0.2, slowIn: 0.3, zoom: 0.8, zoomIn: 1.2, chainFrom: 
 export class ClientGame {
   private readonly container: HTMLElement;
   private readonly renderer: THREE.WebGLRenderer;
-  private readonly scene = new THREE.Scene();
+  private readonly scene = new SeenScene();
   private readonly cam = new GameCamera();
   private readonly input: Input;
   private readonly hud: HudLayer;
   private readonly overlay: ViewOverlay;
+  private readonly aim: AimLine;
   private readonly effects: Effects;
   private readonly projectileRenderer: ProjectileRenderer;
+  private readonly flats: Flats;
   private readonly flagRenderer: FlagRenderer;
   private readonly opts: ClientGameOptions;
   private readonly sounds = gameSounds();
@@ -284,12 +290,12 @@ export class ClientGame {
     this.input = new Input(this.renderer.domElement);
     addGameLights(this.scene);
     this.effects = new Effects(this.scene, { showCasing: true, showGroundMark: true });
-    this.effects.setDouilleModel(0, makeProp('casing'));
-    // (DKO roots use a fixed model matrix: wrapped, so the effects can place/scale the clones)
-    this.effects.setDouilleModel(1, new THREE.Group().add(createDkoObject3D(getModel(MODEL_GIB), 0)));
+    this.effects.setCasing(propShape('casing'), ownMaterial());
+    this.flats = new Flats(this.scene, this.effects.textures);
     this.projectileRenderer = new ProjectileRenderer(this.scene);
     this.flagRenderer = new FlagRenderer(this.scene);
     this.overlay = new ViewOverlay(this.renderer.domElement, VIEW_ASPECT);
+    this.aim = new AimLine(this.scene);
     this.hud = new HudLayer(container, { orbPicture: opts.orbPicture, online });
     // The banner of the death screen and the Esc menu loads now (the campaign has its own, at its end)
     if (!opts.campaign) this.hud.preloadSideAd();
@@ -456,6 +462,9 @@ export class ClientGame {
     this.me.damageScale = this.opts.tutorial ? 0 : WAVES.playerDamage;
     this.me.nextSpawnWeapon = setup.startWeapon;
     this.me.nextMeleeWeapon = WEAPON_KNIVES;
+    prepareSkins([this.me.displaySkin, ...enemyLooks()], (tex) => {
+      if (!this.renderer.getContext().isContextLost()) this.renderer.initTexture(tex);
+    });
     const banner = (c1: string, c2: string) => ({ c1, c2, glow: `${c2}77` });
     this.waves = new WavesRun({
       game: this.game,
@@ -1209,9 +1218,25 @@ export class ClientGame {
     if (!this.online || this.game.gameTimeLeft > sv.sv_gameTimeLimit - 5) setTimeout(() => this.announceStart(), 600);
     // Like the original, the weapon menu opens when joining
     this.hud.picker.show();
+    this.rehearse();
     this.running = true;
     this.lastTime = performance.now();
     this.rafId = requestAnimationFrame((t) => this.frame(t));
+  }
+
+  /** The samples of what the fight brings in, kept until it ends (rehearsal.ts). */
+  private samples: THREE.Object3D | null = null;
+  /** Still under the loading screen: what the fight brings in drawn once, the HUD's WebGL parts too. */
+  private rehearse(): void {
+    const { renderer, view } = this;
+    const { labels } = this.hud;
+    this.samples = rehearse(renderer, this.scene, this.cam.camera);
+    this.overlay.render(renderer, { scope: 1, mouseX: 0, mouseY: 0, screenHit: 1, danger: 1, menuOpen: false });
+    labels.begin((view.h / STAGE_H) * renderer.getPixelRatio());
+    labels.light = { x: 0, y: 0, clear: 1, dark: 2 };
+    labels.bar(0, 0, false, 1, 1, 'hi', '');
+    labels.render(renderer, view, view.w, view.h);
+    labels.light = null;
   }
 
   /** What our 'client' game sends to the server. */
@@ -1408,9 +1433,12 @@ export class ClientGame {
     this.flagRenderer.dispose();
     this.waves?.dispose();
     this.vesuvius?.dispose();
+    this.flats.dispose();
     this.effects.dispose();
     this.hud.dispose();
     this.overlay.dispose();
+    this.aim.dispose();
+    this.samples = null;
     this.input.dispose();
     this.renderer.dispose();
     // (the browser keeps 16 contexts at most and drops the oldest, the start screen's: this one goes now, with all it holds)
@@ -1826,15 +1854,15 @@ export class ClientGame {
     const menuOpen = this.hud.picker.visible;
     if (this.me.isAlive && !menuOpen) this.me.currentCF.mousePosOnMap.copy(this.mouseWorld);
 
-    for (const p of this.game.players) {
-      if (p) this.babos.get(p.playerID)?.render(p, alpha);
+    this.flats.begin();
+    const { players } = this.game;
+    for (let i = 0; i < players.length; i++) {
+      const p = players[i];
+      // (the demo's finale: the player blown up, gone until the summary is left)
+      if (p) this.babos.get(p.playerID)?.render(p, alpha, this.flats, this.blownUp && p === this.me);
     }
-    // (the demo's finale: the player blown up, gone until the summary is left)
-    if (this.blownUp) {
-      const v = this.babos.get(this.me.playerID);
-      if (v) v.root.visible = false;
-    }
-    this.projectileRenderer.render(this.shownProjectiles(), alpha);
+    this.projectileRenderer.render(this.shownProjectiles(), alpha, this.flats);
+    this.flats.end();
     this.flagRenderer.render(this.game, dt, (id) => {
       const carrier = this.game.players[id];
       const v = this.babos.get(id);
@@ -1843,12 +1871,13 @@ export class ClientGame {
     this.waves?.render(dt, now / 1000, this.me.isAlive ? this.babos.get(this.me.playerID)?.renderPosition : undefined, alpha);
     this.vesuvius?.render(dt, now / 1000);
     this.effects.render(this.cam.camera, alpha);
+    const me = this.me;
+    const scope = me.isAlive && me.weapon?.weaponID === WEAPON_SNIPER ? scopeAlpha(this.cam.renderHeight) : 0;
+    this.aim.show(this.hud.aiming && !menuOpen && !this.cinema ? this.aimLine() : null, view, this.renderer.getPixelRatio(), CROSSHAIR_COLORS[crosshair().color], 1 - scope);
     this.renderer.setViewport(view.x, h - view.y - view.h, view.w, view.h);
     this.renderer.render(this.scene, this.cam.camera);
     this.renderer.setViewport(0, 0, w, h);
 
-    const me = this.me;
-    const scope = me.isAlive && me.weapon?.weaponID === WEAPON_SNIPER ? scopeAlpha(this.cam.renderHeight) : 0;
     // Low life: the sounds muffled and the heart beating (audio.setDanger), the red edges stronger (the overlay's `danger`)
     const danger = this.dangerNow(menuOpen);
     // (the Core's scene: the game muffled while it's slowed, the sirens clean over it)
@@ -1856,7 +1885,10 @@ export class ClientGame {
     if (ci) audio.setDanger(CORE_INTRO.muffle * (1 - ci.scale) / (1 - CORE_INTRO.slow), null);
     else audio.setDanger(danger, this.sounds.heartbeat);
     this.overlay.render(this.renderer, { scope, mouseX: this.input.mouseX, mouseY: this.input.mouseY, screenHit: me.screenHit, danger, menuOpen });
+    const { labels } = this.hud;
+    labels.begin((view.h / STAGE_H) * this.renderer.getPixelRatio());
     this.hud.update(dt, this.hudFrame(scope));
+    labels.render(this.renderer, view, w, h);
   }
 
   /** How close to death we are for the heartbeat and the edges (src/client/danger.ts): none when dead, paused, in a menu or at the finale. */
@@ -1944,7 +1976,8 @@ export class ClientGame {
     }
 
     // --- Visual state after the tick
-    for (const p of game.players) {
+    for (let i = 0; i < game.players.length; i++) {
+      const p = game.players[i];
       if (!p) continue;
       let v = this.babos.get(p.playerID);
       if (!v) {
@@ -2583,7 +2616,7 @@ export class ClientGame {
    * would: the first wall, the first enemy (not for the photon rifle and the flames, which go through them) and the
    * flames' reach. Null: nothing to draw.
    */
-  private aimLine(): HudFrame['aim'] {
+  private aimLine(): { x1: number; y1: number; x2: number; y2: number } | null {
     const me = this.me;
     const weapon = me.weapon;
     if (!crosshair().line || !me.isAlive || !weapon) return null;
@@ -2602,7 +2635,9 @@ export class ClientGame {
     const flames = weapon.weaponID === WEAPON_FLAME_THROWER;
     if (flames) end = Math.min(end, start + sv.sv_ftMaxRange);
     if (!flames && weapon.weaponID !== WEAPON_PHOTON_RIFLE) {
-      for (const p of this.game.players) {
+      const { players } = this.game;
+      for (let i = 0; i < players.length; i++) {
+        const p = players[i];
         if (!p || p === me || !p.isAlive || this.shotRole(p) !== 'enemy') continue;
         const foe = this.babos.get(p.playerID)?.renderPosition ?? p.currentCF.position;
         const along = (foe.x - from.x) * ux + (foe.y - from.y) * uy;
@@ -2611,7 +2646,7 @@ export class ClientGame {
       }
     }
     const at = (d: number) => new Vec3(from.x + ux * d, from.y + uy * d, from.z + ((to.z - from.z) * d) / far);
-    // The HUD draws it over the arena: where a wall's top hides the floor, the line ends at the top's edge
+    // It is drawn over the arena: where a wall's top hides the floor, the line ends at the top's edge
     const eye = this.cam.camera.position;
     const hidden = (d: number) => this.game.map.rayTest(at(d), new Vec3(eye.x, eye.y, eye.z), new Vec3());
     if (end > start && hidden(end - 0.02)) {
@@ -2657,7 +2692,6 @@ export class ClientGame {
       vsPeople: this.online && !this.room && this.matchBots ? { kills: Math.max(0, this.peopleKills) } : null,
       chatInput: this.chat.active ? this.chat.text : null,
       scope,
-      aim: this.aimLine(),
       crate: over?.visible ? { x: over.x + view.x, y: over.y + view.y } : null,
       // Player::renderName: where a babo is on the screen (its drawn position), and just above it
       project: (p) => {

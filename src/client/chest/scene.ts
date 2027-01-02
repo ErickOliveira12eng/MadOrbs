@@ -12,11 +12,12 @@ import { addGameLights, createRenderer } from '../engine/renderer';
 import { loadTextureAsync } from '../engine/textures';
 import { Effects, NuzzleFlashFx, WEAPON_DUAL_MACHINE_GUN, WEAPON_SNIPER } from '../fx/effects';
 import { DKP_ONE, DKP_ONE_MINUS_SRC_ALPHA, DKP_SRC_ALPHA } from '../fx/particles';
-import { createGluSphere, loadSkinBase, recolorSkinHD } from '../render/baboRenderer';
+import { createGluSphere, loadSkinBase, recolorSkinLater } from '../render/baboRenderer';
 import { finishMaterial, setFinish } from '../render/finish';
 import { gunPort, gunReach, makeGun } from '../render/guns';
 import { neonFloorLight, neonHalo, setNeonTime } from '../render/neon';
-import { makeProp } from '../render/props';
+import { ownMaterial } from '../render/parts';
+import { propShape } from '../render/props';
 import { CHEST, Chest, beamTexture, coreTexture, cutBox, glowTexture, rayTexture, roomLight, waveTexture, type Piece } from './model';
 import { ChestSounds } from './sound';
 
@@ -81,7 +82,7 @@ class OrbView {
     this.root.add(this.ball, this.halo);
   }
   async wear(look: SkinInfo): Promise<void> {
-    const tex = recolorSkinHD(await loadSkinBase(look.skin), look, 8, 8);
+    const tex = await recolorSkinLater(await loadSkinBase(look.skin), look, 8, 8);
     this.finish = look.finish;
     if (look.finish) setFinish(this.fine, look.finish, tex);
     else this.shows(tex, 0);
@@ -334,7 +335,7 @@ export class Opening {
     const o = new Opening(canvas, shadow, floor, wall, number);
     o.hold.scale.setScalar(0.005);
     o.hold.add(makeGun(GUN)!);
-    o.fx.setDouilleModel(0, makeProp('casing'));
+    o.fx.setCasing(propShape('casing'), ownMaterial());
     const reach = gunReach(GUN);
     o.flashes = weaponDummies[GUN].flashes.map((f) => o.fx.createNuzzleFlash(new Vec3(f.position[0] + reach[0], f.position[1] + reach[1], f.position[2] + reach[2])));
     for (const f of o.flashes) o.hold.add(f.object);

@@ -2,7 +2,7 @@
 // name, the player ID, sign out and delete the account. The stats have their own window (statsModal.ts). For
 // everyone, the crosshair's look (src/client/crosshair.ts, the same choices as the Esc menu).
 import { clickAt } from '../client/chest/band';
-import { crosshairPicker, pickCrosshair } from '../client/crosshair';
+import { crosshairPicker, setupCrosshairPicker } from '../client/crosshairPicker';
 import { DEMO_BUILD, FULL_GAME_TEST_KEY } from '../client/demo';
 import { desktop } from '../client/desktop';
 import { t } from '../i18n';
@@ -138,9 +138,7 @@ export class AccountModal {
       });
     }
     $('accountDelete').addEventListener('click', () => void this.deleteAccount());
-    $('accountXhair').addEventListener('click', (e) => {
-      if (pickCrosshair(e.target)) $('accountXhair').innerHTML = crosshairPicker();
-    });
+    setupCrosshairPicker($('accountXhair'));
     account.onChange(() => this.render());
   }
 

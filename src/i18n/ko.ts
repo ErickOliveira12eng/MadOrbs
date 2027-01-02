@@ -1067,7 +1067,7 @@ export const ko: Partial<Record<Key, string>> = {
   'finish.gold': "골드 재질",
   'finish.chrome': "크롬 재질",
   'finish.neon': "네온 재질",
-  'orb.finishHint': "무늬는 그대로 두고 오브의 재질만 바꿔요. 보물 상자에서는 오브 하나에, 웨이브 100, 150, 200에서는 모든 오브에 적용돼요.",
+  'orb.finishHint': "무늬는 그대로 두고 오브의 재질만 바꿔요. 보물 상자에서 나오고, 한 번에 오브 하나에 적용돼요.",
   'orb.reach': "웨이브 {n}에 도달하면 얻어요",
   'orb.wonAt': "웨이브 {n}에서 획득",
   'orb.fromChest': "보물 상자에서 나와요",

@@ -90,7 +90,7 @@ img {
 }
 .bar .home img {
   display: block;
-  width: 176px;
+  width: 148px;
   height: auto;
 }
 .bar .langs {
@@ -166,7 +166,7 @@ img {
 }
 .hero h1 img {
   display: block;
-  width: min(620px, 92%);
+  width: min(500px, 88%);
   height: auto;
   margin: 0 auto;
   filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.6));
@@ -487,7 +487,7 @@ main > section.creators {
     padding-bottom: 40px;
   }
   .bar .home img {
-    width: 138px;
+    width: 116px;
   }
   .clips,
   .shots,

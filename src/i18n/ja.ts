@@ -1067,7 +1067,7 @@ export const ja: Partial<Record<Key, string>> = {
   'finish.gold': "ゴールド仕上げ",
   'finish.chrome': "クローム仕上げ",
   'finish.neon': "ネオン仕上げ",
-  'orb.finishHint': "模様はそのままで、オーブの素材が変わります。宝箱からは 1 つのオーブに、ウェーブ 100、150、200 ではすべてのオーブに。",
+  'orb.finishHint': "模様はそのままで、オーブの素材が変わります。宝箱から、1 回につき 1 つのオーブに出ます。",
   'orb.reach': "ウェーブ {n} 到達で獲得",
   'orb.wonAt': "ウェーブ {n} で獲得",
   'orb.fromChest': "宝箱から出ます",

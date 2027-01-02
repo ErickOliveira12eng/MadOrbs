@@ -267,7 +267,7 @@ export class ParticleEngine {
 
   private readonly textures: FxTextureArray;
   private readonly main: QuadBatch;
-  private readonly straight = new Map<string, QuadBatch>();
+  private readonly straight = new Map<number, QuadBatch>();
   private readonly renderOrder: number;
 
   constructor(textures: FxTextureArray, opts: ParticleEngineOptions = {}) {
@@ -581,13 +581,13 @@ export class ParticleEngine {
 
   private batchFor(src: number, dst: number): QuadBatch {
     if (isPremultipliable(src, dst)) return this.main;
-    const key = `${src},${dst}`;
+    const key = src * 65536 + dst;
     let b = this.straight.get(key);
     if (!b) {
       b = new QuadBatch(this.textures, {
         renderOrder: this.renderOrder + 0.5,
         straightBlend: { src, dst },
-        name: `dkpParticles(${key})`,
+        name: `dkpParticles(${src},${dst})`,
       });
       this.straight.set(key, b);
       this.object.add(b.mesh);

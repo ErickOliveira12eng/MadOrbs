@@ -3,7 +3,9 @@
    colours and buttons are the start screen's (src/menu/menu.css). */
 
 .mo-hud {
-  --h-panel: rgba(9, 12, 30, 0.66);
+  /* (no blur behind the panels seen in a fight, just a darker back: the video card blurred the view under each of them
+     again every frame, 02/01/2027) */
+  --h-panel: rgba(9, 12, 30, 0.74);
   --h-panel-strong: rgba(12, 14, 34, 0.88);
   --h-card: rgba(18, 22, 46, 0.9);
   --h-line: rgba(255, 255, 255, 0.11);
@@ -66,8 +68,6 @@
   background: var(--h-panel);
   border: 1px solid var(--h-line);
   border-radius: 14px;
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
 }
 
@@ -125,50 +125,6 @@
 }
 
 /* ------------------------------------------------------------------ world labels, cursors */
-
-/* Damage numbers over the orbs (HudLayer.damage): ours on the others; a crit, poison, fire and a dodge each their look */
-.h-dmg {
-  position: absolute;
-  left: 0;
-  top: 0;
-  white-space: nowrap;
-  pointer-events: none;
-  color: #fff;
-  font: 400 19px/1 var(--h-display);
-  letter-spacing: 0.5px;
-  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.55), 0 0 6px rgba(0, 0, 0, 0.6);
-  will-change: transform, opacity;
-}
-
-.h-dmg.crit {
-  color: #ffd24a;
-  font-size: 27px;
-  text-shadow: 0 2px 0 rgba(90, 50, 0, 0.75), 0 0 10px rgba(255, 190, 60, 0.75);
-}
-
-/* (purple, like its ripples: green looked like life) */
-.h-dmg.poison {
-  color: #c99bff;
-}
-
-.h-dmg.burn {
-  color: #ff9a3c;
-}
-
-.h-dmg.dodge {
-  color: #8fe9ff;
-  font: 900 15px/1 var(--h-ui);
-  letter-spacing: 1px;
-  text-transform: uppercase;
-}
-
-/* A tutorial's target our weapon can't hurt */
-.h-dmg.immune {
-  color: #c9cfe6;
-  font: 900 14px/1 var(--h-ui);
-  letter-spacing: 1px;
-  text-transform: uppercase;
-}
 
 /* The shooting range (src/client/tutorial.ts): under each target, the damage of the last burst and its DPS */
 .h-meter {
@@ -564,63 +520,6 @@
   margin-top: -13px;
 }
 
-/*
- * Our own Orb's bar, over it (HudLayer.updateOwnBar; Erick, 02/12/2026): one bar, the life in green (red when low) and, right
- * after it, the Workshop's energy shield in grey, each as long as its points. Only once hurt.
- */
-.h-mybar {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 74px;
-  height: 9px;
-  /* (a thin dark frame: 2px and a black ring read too heavy, Erick 06/12/2026) */
-  padding: 1px;
-  box-sizing: content-box;
-  border-radius: 5px;
-  background: rgba(8, 10, 24, 0.6);
-  opacity: 0;
-  transition: opacity 0.35s;
-  pointer-events: none;
-  will-change: transform;
-}
-
-.h-mybar.on {
-  opacity: 1;
-}
-
-.h-mybar .in {
-  position: relative;
-  display: block;
-  height: 100%;
-  border-radius: 4px;
-  overflow: hidden;
-  background: rgba(255, 255, 255, 0.1);
-}
-
-.h-mybar i {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  transition: width 0.12s, left 0.12s;
-}
-
-.h-mybar .f {
-  background: #4be07a;
-  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.25);
-}
-
-.h-mybar .f.lo {
-  background: #ff4d5e;
-}
-
-/* the shield: grey, after the green */
-.h-mybar .s {
-  background: #c3c9d6;
-  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.35);
-}
-
 /* The waves' elites: their traits' icons before the name */
 .h-trait {
   width: 13px;
@@ -704,6 +603,7 @@
   height: 56px;
   margin: -28px 0 0 -28px;
   overflow: visible;
+  will-change: transform;
 }
 
 .h-arrow {
@@ -716,6 +616,7 @@
   height: 29.9px;
   overflow: visible;
   filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.6));
+  will-change: transform;
 }
 
 /* ------------------------------------------------------------------ top: kills, clock, scores */
@@ -829,8 +730,6 @@
 .h-board.waves {
   background: rgba(8, 10, 24, 0.28);
   border-color: rgba(255, 255, 255, 0.07);
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
   box-shadow: none;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
 }
@@ -1404,8 +1303,6 @@
   background: none;
   border: 0;
   box-shadow: none;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
 }
 
 .h-respawn.click .h-play {
@@ -2299,39 +2196,6 @@
   flex-wrap: wrap;
   justify-content: center;
 }
-
-/* The crosshair's look in the Esc menu (WeaponPicker.renderCrosshair; its choices, crosshairPicker, are styled in
-   menu.css, shared with the account window) */
-.h-pickin.xhair {
-  display: grid;
-  place-items: center;
-}
-
-.h-xcard {
-  width: 660px;
-  padding: 24px 30px 22px;
-  border-radius: 22px;
-  background: var(--h-panel-strong);
-  border: 1px solid var(--h-line-strong);
-  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
-}
-
-.h-xcard h2 {
-  margin: 6px 0 4px;
-  font: 400 44px/1 var(--h-display);
-  letter-spacing: 1.5px;
-}
-
-.h-xcard .sub {
-  margin: 0 0 18px;
-  color: var(--h-muted);
-  font: 700 15px var(--h-ui);
-}
-
-.h-xcard .xh-body {
-  margin-bottom: 20px;
-}
-
 
 /* With the waves' stats under it (WeaponPicker.pauseStats, the Tab's: HudLayer.wavesStats): one wide card, the title
    and the buttons on a row, the stats below */
@@ -5211,40 +5075,6 @@
   filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.7));
 }
 
-/* The aim line (HudLayer.updateAimLine): thin dashes from our Orb to the crosshair, over a faint dark line so it shows on
-   the light floors */
-.h-aim {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-  pointer-events: none;
-}
-
-.h-aim line {
-  stroke-dasharray: 12 8;
-  stroke-linecap: round;
-}
-
-.h-aim .u {
-  stroke: #000;
-  stroke-opacity: 0.28;
-  stroke-width: 4;
-}
-
-.h-aim .c {
-  stroke: currentColor;
-  stroke-opacity: 0.62;
-  stroke-width: 2;
-}
-
-.h-dark {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
 .h-trait.mini {
   color: #ff6b4e;
   width: 15px;
@@ -5278,33 +5108,6 @@
 
 .h-tag.bare.hurt {
   margin-top: -6px;
-}
-
-/* The mouse's sensitivity under the crosshair's choices (WeaponPicker.renderCrosshair, 26/11/2026) */
-.h-sens {
-  margin: 14px 0 16px;
-  padding-top: 12px;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.h-sens .xh-label {
-  flex: none;
-}
-
-.h-sens input {
-  flex: 1;
-  accent-color: #ffc23a;
-  cursor: pointer;
-}
-
-.h-sens b {
-  min-width: 52px;
-  color: #ffd877;
-  font: 400 20px var(--h-display);
-  text-align: right;
 }
 
 /* The testers' new simulation running the match (ClientGame.nextTag): at the view's bottom, in the middle */
@@ -5729,6 +5532,119 @@
   min-width: 0;
   padding: 24px 26px 22px;
   overflow-y: auto;
+}
+
+/* The crosshair's page in the Esc menu (WeaponPicker.renderCrosshair; the page itself, src/client/crosshairPicker.ts, is
+   styled in menu.css): the pause's card, the title and the scenes on its dark side, the choices, the mouse's sensitivity
+   and the buttons on the other (Erick, 02/01/2027: the small plain card of before looked poor beside the pause) */
+.h-pauseb.xh-body {
+  grid-template-columns: 530px minmax(0, 1fr);
+  gap: 0;
+}
+
+.h-pauseb .xh-prev {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  padding: 26px 24px 18px;
+  background: rgba(8, 12, 30, 0.75);
+  border-right: 1px solid var(--h-line);
+}
+
+.h-xhead {
+  margin-bottom: 2px;
+}
+
+.h-xhead h2 {
+  margin: 0;
+  font: 400 52px/1 var(--h-display);
+  letter-spacing: 1.5px;
+}
+
+.h-xhead .h-label + h2 {
+  margin-top: 6px;
+}
+
+.h-xhead p {
+  margin: 6px 0 0;
+  color: var(--h-muted);
+  font: 700 15px/1.35 var(--h-ui);
+}
+
+.h-pauseb .xh-opts {
+  gap: 28px;
+  padding: 26px 28px 24px;
+  overflow-y: auto;
+}
+
+.h-pauseb .xh-shape {
+  padding: 18px 6px 12px;
+  gap: 14px;
+}
+
+.h-pauseb .xh-shape svg {
+  width: 76px;
+  height: 76px;
+}
+
+.h-pauseb .xh-colors {
+  gap: 18px;
+}
+
+.h-pauseb .xh-color {
+  width: 46px;
+  height: 46px;
+}
+
+.h-pauseb .xh-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: auto;
+}
+
+.h-xsens {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.h-xsens input {
+  --fill: 50%;
+  flex: 1;
+  min-width: 0;
+  height: 8px;
+  appearance: none;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ffc23a var(--fill), rgba(255, 255, 255, 0.14) var(--fill));
+  cursor: pointer;
+}
+
+.h-xsens input::-webkit-slider-thumb {
+  width: 22px;
+  height: 22px;
+  appearance: none;
+  border-radius: 50%;
+  border: 3px solid #1a1440;
+  background: #ffd877;
+  box-shadow: 0 0 0 2px #ffc23a;
+}
+
+.h-xsens input::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 3px solid #1a1440;
+  background: #ffd877;
+  box-shadow: 0 0 0 2px #ffc23a;
+}
+
+.h-xsens b {
+  min-width: 64px;
+  color: #ffd877;
+  font: 400 24px/1 var(--h-display);
+  text-align: right;
 }
 
 .h-pbr h3 {

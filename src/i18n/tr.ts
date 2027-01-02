@@ -1067,7 +1067,7 @@ export const tr: Partial<Record<Key, string>> = {
   'finish.gold': "Altın kaplama",
   'finish.chrome': "Krom kaplama",
   'finish.neon': "Neon kaplama",
-  'orb.finishHint': "Orb'un malzemesini değiştirir, deseni korur. Kasalardan tek bir Orb için çıkar; 100, 150 ve 200. dalgalarda hepsi için.",
+  'orb.finishHint': "Orb'un malzemesini değiştirir, deseni korur. Kasalardan çıkar, her seferinde tek bir Orb için.",
   'orb.reach': "{n}. dalgaya ulaşınca kazanılır",
   'orb.wonAt': "{n}. dalgada kazanıldı",
   'orb.fromChest': "Kasalardan çıkar",

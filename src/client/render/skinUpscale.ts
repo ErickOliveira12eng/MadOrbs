@@ -50,40 +50,46 @@ export function upscaleSkinMix(src: SkinPixels, scale: number, still = false): S
       mix[i * 4 + 2] = b / sum;
     }
   }
-  const at = (x: number, y: number) => ((Math.min(h - 1, Math.max(0, y)) * w + (((x % w) + w) % w)) * 4);
+  // (round the Orb the columns go on from the last to the first; up and down they stop at the poles)
+  const col = (x: number) => ((x % w) + w) % w;
+  const line = (y: number) => Math.min(h - 1, Math.max(0, y)) * w;
 
   // A drawn edge goes from one pure colour to another in a single texel (at most one mixed texel
   // in between: the drawing's own antialiasing); a gradient has several mixed texels in a row.
   // Only the pure texels, and the mixed ones between two different pure colours, are sharpened
   const purity = new Float32Array(w * h);
   for (let i = 0; i < w * h; i++) purity[i] = smoothstep(0.8, 0.97, Math.max(mix[i * 4], mix[i * 4 + 1], mix[i * 4 + 2], mix[i * 4 + 3]));
-  const purityAt = (x: number, y: number) => purity[at(x, y) / 4];
   const diff = (a: number, b: number) =>
     (Math.abs(mix[a] - mix[b]) + Math.abs(mix[a + 1] - mix[b + 1]) + Math.abs(mix[a + 2] - mix[b + 2]) + Math.abs(mix[a + 3] - mix[b + 3])) / 2;
   const pure = new Float32Array(w * h);
   for (let y = 0; y < h; y++) {
+    const [up, here, down] = [line(y - 1), line(y), line(y + 1)];
     for (let x = 0; x < w; x++) {
-      let p = purityAt(x, y);
-      for (const [dx, dy] of [[1, 0], [0, 1], [1, 1], [1, -1]]) {
-        const a = at(x - dx, y - dy);
-        const b = at(x + dx, y + dy);
-        p = Math.max(p, Math.min(purity[a / 4], purity[b / 4]) * smoothstep(0.5, 0.9, diff(a, b)));
+      const [left, right] = [col(x - 1), col(x + 1)];
+      let p = purity[here + x];
+      // (two texels on opposite sides of this one: both pure and of two colours)
+      for (let k = 0; k < 4; k++) {
+        const a = k === 0 ? here + left : k === 1 ? up + x : k === 2 ? up + left : down + left;
+        const b = k === 0 ? here + right : k === 1 ? down + x : k === 2 ? down + right : up + right;
+        const both = Math.min(purity[a], purity[b]);
+        if (both > p) p = Math.max(p, both * smoothstep(0.5, 0.9, diff(a * 4, b * 4)));
       }
-      pure[y * w + x] = p;
+      pure[here + x] = p;
     }
   }
-  const pureAt = (x: number, y: number) => pure[at(x, y) / 4];
 
   // The texels whose 4x4 around (the ones the curve below takes) are all of one pure colour, most of a drawn skin: that
   // colour, nothing to work out
   const flat = new Uint8Array(w * h);
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
-      const p = at(x, y);
-      let same = Math.max(mix[p], mix[p + 1], mix[p + 2], mix[p + 3]) === 1 ? 1 : 0;
+      const p = (y * w + x) * 4;
+      if (Math.max(mix[p], mix[p + 1], mix[p + 2], mix[p + 3]) !== 1) continue;
+      let same = 1;
       for (let j = -1; j < 3 && same; j++) {
+        const row = line(y + j);
         for (let i = -1; i < 3 && same; i++) {
-          const q = at(x + i, y + j);
+          const q = (row + col(x + i)) * 4;
           if (mix[q] !== mix[p] || mix[q + 1] !== mix[p + 1] || mix[q + 2] !== mix[p + 2] || mix[q + 3] !== mix[p + 3]) same = 0;
         }
       }
@@ -108,17 +114,28 @@ export function upscaleSkinMix(src: SkinPixels, scale: number, still = false): S
   const sharpness = (smooth ? SHARPNESS.bSpline : SHARPNESS.catmullRom) * scale;
   const W = w * scale;
   const H = h * scale;
+  // Each new column's place in the skin: the texels around it (-1 to 2, as their first number in `mix`) and how far into the first
+  const around = new Int32Array(W * 4);
+  const into = new Float64Array(W);
+  for (let X = 0; X < W; X++) {
+    const x0 = Math.floor(X / scale) + offsets[X % scale];
+    for (let i = 0; i < 4; i++) around[X * 4 + i] = col(x0 - 1 + i);
+    into[X] = (X + 0.5) / scale - 0.5 - x0;
+  }
   // The curve across, each row of the skin made `scale` times wider; the loop below takes it down
   const across = (k: number[][]) => {
     const rows = new Float32Array(W * h * 4);
     for (let y = 0; y < h; y++) {
       for (let X = 0; X < W; X++) {
-        const x0 = Math.floor(X / scale) + offsets[X % scale];
         const o = (y * W + X) * 4;
+        const by = k[X % scale];
         for (let i = 0; i < 4; i++) {
-          const p = at(x0 - 1 + i, y);
-          const by = k[X % scale][i];
-          for (let c = 0; c < 4; c++) rows[o + c] += by * mix[p + c];
+          const p = (y * w + around[X * 4 + i]) * 4;
+          const much = by[i];
+          rows[o] += much * mix[p];
+          rows[o + 1] += much * mix[p + 1];
+          rows[o + 2] += much * mix[p + 2];
+          rows[o + 3] += much * mix[p + 3];
         }
       }
     }
@@ -130,34 +147,29 @@ export function upscaleSkinMix(src: SkinPixels, scale: number, still = false): S
   // How drawn (hard-edged) each pixel is: the pole's smoothing leaves those alone
   const drawn = new Float32Array(W * H);
   const m = [0, 0, 0, 0];
-  const e = [0, 0, 0, 0];
   const sharp = [0, 0, 0, 0];
+  /** One column of `from` down its four rows around, by `k`, into `into4`. */
+  const down = (from: Float32Array, k: number[], q0: number, q1: number, q2: number, q3: number, into4: number[]) => {
+    for (let c = 0; c < 4; c++) into4[c] = 0 + k[0] * from[q0 + c] + k[1] * from[q1 + c] + k[2] * from[q2 + c] + k[3] * from[q3 + c];
+  };
   for (let Y = 0; Y < H; Y++) {
-    const ty = Math.floor(Y / scale);
-    const y0 = ty + offsets[Y % scale];
+    const y0 = Math.floor(Y / scale) + offsets[Y % scale];
     const ky = kernels[Y % scale];
     const ey = edgeKernels[Y % scale];
     const fy = (Y + 0.5) / scale - 0.5 - y0;
+    const [here, next] = [line(y0), line(y0 + 1)];
+    const [r0, r1, r2, r3] = [line(y0 - 1) * scale, here * scale, next * scale, line(y0 + 2) * scale];
     for (let X = 0; X < W; X++) {
-      const tx = Math.floor(X / scale);
-      const x0 = tx + offsets[X % scale];
-      const fx = (X + 0.5) / scale - 0.5 - x0;
-      const p0 = at(x0, y0);
-      if (flat[p0 / 4]) {
-        const o = (Y * W + X) * 4;
-        for (let c = 0; c < 4; c++) out[o + c] = mix[p0 + c] * 255;
-        drawn[Y * W + X] = 1;
+      const x0 = around[X * 4 + 1];
+      const at = Y * W + X;
+      const o = at * 4;
+      if (flat[here + x0]) {
+        const p = (here + x0) * 4;
+        for (let c = 0; c < 4; c++) out[o + c] = mix[p + c] * 255;
+        drawn[at] = 1;
         continue;
       }
-      m[0] = m[1] = m[2] = m[3] = 0;
-      e[0] = e[1] = e[2] = e[3] = 0;
-      for (let j = 0; j < 4; j++) {
-        const q = (Math.min(h - 1, Math.max(0, y0 - 1 + j)) * W + X) * 4;
-        for (let c = 0; c < 4; c++) {
-          m[c] += ky[j] * wide[q + c];
-          if (smooth) e[c] += ey[j] * wideEdges[q + c];
-        }
-      }
+      down(wide, ky, (r0 + X) * 4, (r1 + X) * 4, (r2 + X) * 4, (r3 + X) * 4, m);
       // The curve overshoots a little next to edges
       let sum = 0;
       for (let c = 0; c < 4; c++) sum += m[c] = Math.max(0, m[c]);
@@ -165,17 +177,20 @@ export function upscaleSkinMix(src: SkinPixels, scale: number, still = false): S
         m[3] = sum = 1;
       }
       // How pure the texels around are (bilinear, so the sharpening fades in without seams)
-      const s =
-        (pureAt(x0, y0) * (1 - fx) + pureAt(x0 + 1, y0) * fx) * (1 - fy) + (pureAt(x0, y0 + 1) * (1 - fx) + pureAt(x0 + 1, y0 + 1) * fx) * fy;
+      const fx = into[X];
+      const x1 = around[X * 4 + 2];
+      const s = (pure[here + x0] * (1 - fx) + pure[here + x1] * fx) * (1 - fy) + (pure[next + x0] * (1 - fx) + pure[next + x1] * fx) * fy;
       let sharpSum = 0;
       if (s > 0) {
         // (the B-spline's weights are never negative: no overshoot to clip)
-        const src2 = smooth ? e : m;
-        const sum2 = smooth ? e[0] + e[1] + e[2] + e[3] || 1 : sum;
-        for (let c = 0; c < 4; c++) sharpSum += sharp[c] = (src2[c] / sum2) ** sharpness;
+        let sum2 = sum;
+        if (smooth) {
+          down(wideEdges, ey, (r0 + X) * 4, (r1 + X) * 4, (r2 + X) * 4, (r3 + X) * 4, sharp);
+          sum2 = sharp[0] + sharp[1] + sharp[2] + sharp[3] || 1;
+        } else for (let c = 0; c < 4; c++) sharp[c] = m[c];
+        for (let c = 0; c < 4; c++) sharpSum += sharp[c] = sharp[c] === 0 ? 0 : (sharp[c] / sum2) ** sharpness;
       }
-      drawn[Y * W + X] = s;
-      const o = (Y * W + X) * 4;
+      drawn[at] = s;
       for (let c = 0; c < 4; c++) {
         const weight = (m[c] / sum) * (1 - s) + (sharpSum > 0 ? (sharp[c] / sharpSum) * s : (m[c] / sum) * s);
         out[o + c] = Math.round(weight * 255);
@@ -228,6 +243,10 @@ function polarSmooth(out: Uint8Array, drawn: Float32Array, soft: number, W: numb
     // The box's width in pixels: a texel's height over its width there, less the texel itself
     const box = Math.min(W, Math.round(POLAR_SMOOTH * scale * (1 / Math.max(shrink, 1e-3) - 1)));
     if (box < 2) continue;
+    // (a row wholly drawn stays as it is)
+    let keeps = soft === 0;
+    for (let X = 0; X < W && keeps; X++) keeps = drawn[Y * W + X] === 1;
+    if (keeps) continue;
     const half = box >> 1;
     for (let i = 0; i < W * 4; i++) row[i] = out[Y * W * 4 + i];
     // Twice a box (near a Gaussian), wrapping around the orb
@@ -235,9 +254,13 @@ function polarSmooth(out: Uint8Array, drawn: Float32Array, soft: number, W: numb
       for (let c = 0; c < 4; c++) {
         let sum = 0;
         for (let k = -half; k <= half; k++) sum += row[(((k % W) + W) % W) * 4 + c];
-        for (let X = 0; X < W; X++) {
-          acc[X * 4 + c] = sum / (2 * half + 1);
-          sum += row[(((X + half + 1) % W) * 4) + c] - row[(((X - half) % W + W) % W) * 4 + c];
+        let comes = ((half + 1) % W) * 4 + c;
+        let goes = (((-half % W) + W) % W) * 4 + c;
+        for (let i = c; i < W * 4; i += 4) {
+          acc[i] = sum / (2 * half + 1);
+          sum += row[comes] - row[goes];
+          comes = comes + 4 >= W * 4 ? c : comes + 4;
+          goes = goes + 4 >= W * 4 ? c : goes + 4;
         }
       }
       row.set(acc);

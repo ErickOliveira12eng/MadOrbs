@@ -327,6 +327,9 @@ export function prepareProps(): void {
   for (const wear of [1, 2]) crateShape(5, wear);
 }
 
+/** One of each, to draw them before the fight (src/client/rehearsal.ts); the materials: in the air, and lying on the floor. */
+export const propSamples = (): THREE.Object3D[] => [...[...shapes.values()].map((g) => new THREE.Mesh(g, partMaterial())), makeProp('life', true)];
+
 // ------------------------------------------------------------------ the turret's two parts, placed
 
 /** The turret's two meshes at the map's scale: the legs, and the head (turn it around z; it looks to +x). */

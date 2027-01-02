@@ -23,11 +23,12 @@
 //   strapped on its back, no gun. It comes until the player sees it, then runs away from him round the corners and
 //   vanishes with the crate after a while (the seconds left over it); brought down, the crate is his. One a wave at
 //   most, on its own roll (THIEF_WAVES), never in the way of the wave's end.
-import { rollPerm, type PermKind, type PowerKind } from './waves';
+import { BOSSES, ELITE, FINAL, rollPerm, type PermKind, type PowerKind } from './waves';
 import { PLAYER_TEAM_RED, TICK, WEAPON_KNIVES, WEAPON_SMG } from '../sim/constants';
+import { BOT_SKINS } from '../sim/bot';
 import type { Game } from '../sim/game';
 import { angleFromDir } from '../sim/helpers';
-import type { FoeKind, Player, SkinInfo } from '../sim/player';
+import { TEAM_DECALS, type FoeKind, type Player, type SkinInfo } from '../sim/player';
 import { Vec3 } from '../sim/vec';
 
 export const FOES = {
@@ -149,6 +150,13 @@ export const FOE_TINT: Record<FoeKind, Omit<SkinInfo, 'skin'>> = {
 
 /** Their Orbs (one each, so they read the same every time). */
 export const FOE_SKIN: Record<FoeKind, string> = { guard: 'skin21', healer: 'skin02', nest: 'skin09', leech: 'skin02', dasher: 'skin03', drone: 'skin08', bubble: 'skin22', thief: 'skin08' };
+
+/** The looks the waves' enemies come in, the commonest first: worked out while the run loads (baboRenderer.ts, prepareSkins). */
+export const enemyLooks = (): SkinInfo[] => [
+  ...[TEAM_DECALS[PLAYER_TEAM_RED], ELITE.tint].flatMap((tint) => BOT_SKINS.map((skin) => ({ skin, ...tint }))),
+  ...(Object.keys(FOE_SKIN) as FoeKind[]).map((kind) => ({ skin: FOE_SKIN[kind], ...FOE_TINT[kind] })),
+  ...[...Object.values(BOSSES), FINAL.tower, FINAL.core].map(({ skin, tint }) => ({ skin, ...(tint ?? TEAM_DECALS[PLAYER_TEAM_RED]) })),
+];
 
 /** An ordinary bot of a wave with `plan` turned into one of its kinds, maybe (the Nests have their own slots). */
 export function rollFoe(plan: FoePlan | null, up: (kind: FoeKind) => number): FoeKind | null {
