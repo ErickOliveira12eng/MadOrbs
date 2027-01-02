@@ -9182,7 +9182,8 @@ html.next-ui #start.steam.narrow .lobby-grid {
 html.next-ui #start.steam.narrow .hero { grid-area: hero; padding: 0; }
 html.next-ui #start.steam.narrow .steam-menu { grid-area: menu; }
 html.next-ui #start.steam.narrow .lobby-side { grid-area: side; }
-html.next-ui #start.steam.narrow .sm-logo { width: 100%; margin: 0 0 14px; }
+/* (the logo of 02/01/2027 is taller than the one before for the same width) */
+html.next-ui #start.steam.narrow .sm-logo { width: 84%; margin: 0 0 14px; }
 html.next-ui #start.steam.narrow #smRun { margin-top: 16px; max-width: none; }
 html.next-ui #start.steam.narrow :is(.steam-menu, .lobby-side) { margin-bottom: 0; }
 html.next-ui #start.steam.narrow .steam-menu { grid-template-rows: auto; grid-auto-rows: 84px; }

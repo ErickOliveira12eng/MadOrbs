@@ -141,12 +141,14 @@ models or textures change (they live in the private repository with the other br
 
 The skins' chest (since 01/01/2027) has no model file: `src/client/chest/model.ts` builds and paints it in code, and five of its
 sounds are made in the page (`src/client/chest/sound.ts`; the others are the game's own). Its pictures on the start screen
-(`public/menu/chest-filling.webp`, `chest-full.webp`) are rendered from that model by `tools/make-chest-pics.mjs`; the face on
-its plate (`public/menu/chest-face.webp`) is the logo's head, below.
+(`public/menu/chest-filling.webp`, `chest-full.webp`) are rendered from that model by `tools/make-chest-pics.mjs`; the aim on
+its plate is the logo's, below. The scene behind the crosshair's page (`public/menu/aim-scene.webp`) is rendered by the game too
+(`tools/make-aim-scene.mjs`).
 
 The site icon (`public/brand/icon.png`: the camouflaged Orb's head with its red bandana) and the logo
-(`public/brand/logo-full.png`, one line, and `logo-stacked.png`, two lines: "MAD ORBS" with that head as the O) are not
-from the original game. Since 16/12/2026 the logo is drawn in code by `tools/make-logo.mjs` (the Lilita One font, OFL, and
-the head, `tools/brand/orb-head.png`, flat art made with OpenAI's GPT Image 2.5, as are the characters of the store
-pictures, `public/press/` and `public/og-image*.jpg`). `tools/make-icons.mjs` makes the favicons
+(`public/brand/logo-full.png`: "MAD ORBS" in one line, white letters with a golden aim as the O) are not from the original
+game. Since 02/01/2027 the logo is a drawing of our own, `tools/brand/logo.svg` (its letters are outlines of the Anton font, SIL
+Open Font License; the aim is ours), made into pictures by `tools/make-logo.mjs`. The head (`tools/brand/orb-head.png`) is flat
+art made with OpenAI's GPT Image 2.5, as are the characters of the store pictures, `public/press/` and
+`public/og-image*.jpg`. `tools/make-icons.mjs` makes the favicons
 (`public/favicon-*.png`, `favicon.ico`, `icon-192.png`, `apple-touch-icon.png`) and the other logos (`public/brand/`) from them.

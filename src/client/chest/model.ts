@@ -4,7 +4,6 @@
 // here, and a small room of lamps for the metal to mirror.
 import * as THREE from 'three';
 import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { versioned } from '../../sim/assetVersion';
 
 export const CHEST = { w: 1.34, d: 0.94, h: 0.86 };
 const BODY = 0.5;
@@ -103,12 +102,32 @@ function strapOver(half: number, top: number, r: number, thick: number, width: n
   return out;
 }
 
-/** The brand's face, round. */
-async function faceTexture(): Promise<THREE.Texture> {
-  const t = await new THREE.TextureLoader().loadAsync(versioned('/menu/chest-face.webp'));
-  t.colorSpace = THREE.NoColorSpace;
-  t.anisotropy = 8;
-  return t;
+/** The logo's aim (tools/brand/logo.svg: its O), `r` its radius: a thick ring and four marks grown out of it both ways. */
+function aimRing(r: number, depth: number): THREE.BufferGeometry {
+  const s = new THREE.Shape();
+  const hole = new THREE.Path();
+  // (half a mark's width; the ring's inside; how far the marks go, out and in)
+  const [m, inner, far, near] = [r * 0.115, r * 0.583, r * 1.2, r * 0.414];
+  for (const [path, edge, tip, first] of [[s, r, far, 1], [hole, inner, near, -1]] as const) {
+    const a = Math.asin(m / edge);
+    for (let i = 0; i < 4; i++) {
+      // (the outline goes round one way and the hole the other)
+      const at = (i * first * Math.PI) / 2;
+      const [x, y] = [Math.cos(at), Math.sin(at)];
+      const [tx, ty] = [-y * m * first, x * m * first];
+      if (i === 0) path.moveTo(x * tip - tx, y * tip - ty);
+      else path.lineTo(x * tip - tx, y * tip - ty);
+      path.lineTo(x * tip + tx, y * tip + ty);
+      path.absarc(0, 0, edge, at + a * first, at + (Math.PI / 2 - a) * first, first < 0);
+    }
+    path.closePath();
+  }
+  s.holes.push(hole);
+  const t = Math.min(depth * 0.4, r * 0.05);
+  const g = new THREE.ExtrudeGeometry(s, { depth: depth - t, bevelEnabled: true, bevelThickness: t, bevelSize: t, bevelOffset: -t, bevelSegments: 2, curveSegments: 20 });
+  const out = toCreasedNormals(g.rotateX(Math.PI / 2), 0.5);
+  boxUV(out);
+  return out;
 }
 
 let steelTex: THREE.CanvasTexture | null = null;
@@ -423,16 +442,12 @@ export class Chest {
     plate.add(trim(0.155), trim(-0.185));
     const stripes = mesh(new THREE.PlaneGeometry(0.94, 0.07).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ map: hazard(), metalness: 0.25, roughness: 0.6 }), 0, -0.0265, -0.112);
     plate.add(stripes);
-    // The emblem: a round shield with an Orb's band
-    const emblem = new THREE.Group();
-    emblem.add(mesh(new THREE.CylinderGeometry(0.158, 0.148, 0.05, 36), bare, 0, -0.03, 0.02));
-    emblem.add(mesh(new THREE.CylinderGeometry(0.136, 0.136, 0.056, 36), dark, 0, -0.03, 0.02));
-    // (the game's own face)
-    const face = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, color: 0xe8ecff });
-    void faceTexture().then((map) => ((face.map = map), (face.needsUpdate = true)), () => undefined);
-    emblem.add(mesh(new THREE.PlaneGeometry(0.285, 0.285).rotateX(Math.PI / 2), face, 0, -0.0605, 0.024));
-    plate.add(emblem);
-    for (const [x, t] of [[-0.31, number ? 'MO' : 'MAD'], [0.31, number ? String(number).padStart(2, '0') : 'ORBS']] as const) {
+    // The emblem: the logo's golden aim, its white dot in the middle. With the letters beside it, it's the O: MAD O RBS
+    // (on a dark disc of its own: gold on the yellow stripes would be lost)
+    plate.add(mesh(new THREE.CylinderGeometry(0.158, 0.164, 0.014, 48), dark, 0, -0.03, 0.022));
+    plate.add(mesh(aimRing(0.126, 0.03), paint(0xffb927, 0.12, 0.5), 0, -0.034, 0.022));
+    plate.add(mesh(new THREE.CylinderGeometry(0.026, 0.028, 0.03, 24), paint(0xffffff, 0.1, 0.5), 0, -0.048, 0.022));
+    for (const [x, t] of [[-0.3, number ? 'MO' : 'MAD'], [0.3, number ? String(number).padStart(2, '0') : 'RBS']] as const) {
       const s = mesh(new THREE.PlaneGeometry(0.27, 0.135).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ map: stencil(t), transparent: true, depthWrite: false, color: 0xcfd6ff }), x, -0.0268, 0.035);
       plate.add(s);
     }
