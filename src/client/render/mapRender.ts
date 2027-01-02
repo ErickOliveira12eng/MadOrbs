@@ -31,7 +31,7 @@
 
 import * as THREE from 'three';
 import { GameMap, THEME_SNOW, WEATHER_RAIN } from '../../sim/map';
-import { loadTexture } from '../engine/textures';
+import { loadTexture, loadTextureAsync } from '../engine/textures';
 
 /** Render settings, mirroring the original gameVar values (defaults = shipped main/bv2.cfg). */
 export interface MapRenderOptions {
@@ -109,6 +109,12 @@ class MeshBuilder {
 
 type Vert = [number, number, number];
 
+/** What a map is covered with (Map::reloadTheme): its floor, the dirt over it, its walls. */
+const themePictures = (map: GameMap): string[] => ['tex_floor', 'tex_floor_dirt', 'tex_wall_center'].map((name) => `main/textures/themes/${map.themeName}/${name}.tga`);
+
+/** Those pictures, asked for before the map is shown: they came in after it, over a black floor. (The map asks again for one that failed.) */
+export const loadMapPictures = (map: GameMap): Promise<unknown> => Promise.all(themePictures(map).map((path) => loadTextureAsync(path).catch(() => null)));
+
 // ---------------------------------------------------------------------------------------------
 // MapRenderer
 // ---------------------------------------------------------------------------------------------
@@ -149,11 +155,7 @@ export class MapRenderer {
     };
     this.group.name = `map:${map.name}`;
 
-    // Map::reloadTheme — themed textures (map.themeName already falls back to "grass").
-    const theme = map.themeName;
-    this.texFloor = loadTexture(`main/textures/themes/${theme}/tex_floor.tga`);
-    this.texFloorDirt = loadTexture(`main/textures/themes/${theme}/tex_floor_dirt.tga`);
-    this.texWall = loadTexture(`main/textures/themes/${theme}/tex_wall_center.tga`);
+    [this.texFloor, this.texFloorDirt, this.texWall] = themePictures(map).map((path) => loadTexture(path));
 
     // Game::render: if (gameVar.r_reflection && (map->weather == WEATHER_RAIN || map->theme == THEME_SNOW))
     this.reflection = this.opts.reflection && (map.weather === WEATHER_RAIN || map.theme === THEME_SNOW);

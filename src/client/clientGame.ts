@@ -89,8 +89,8 @@ import { crosshair, CROSSHAIR_COLORS } from './crosshair';
 import { Effects, type BrassEjection, type ShotRole } from './fx/effects';
 import { bindings, Input, isTyping } from './input';
 import { Connection, defaultServerUrl, privateRoomUrl, type WelcomeMessage } from './net/connection';
-import { MapRenderer } from './render/mapRender';
-import { BaboVisual, prepareSkins } from './render/baboRenderer';
+import { loadMapPictures, MapRenderer } from './render/mapRender';
+import { BaboVisual, prepareSkins, skinReady } from './render/baboRenderer';
 import { FlagRenderer } from './render/flagRenderer';
 import { ProjectileRenderer } from './render/projectileRenderer';
 import { Flats } from './render/flats';
@@ -225,6 +225,10 @@ const FINALE = { slow: 0.22, slowIn: 0.5, zoom: 0.6, zoomIn: 1.8, chainFrom: 0.7
 /** Wave 50's Core falling (DemoFinale.scene 'boss'): the same slow motion, shorter, the camera a little closer, the HUD on. */
 const BOSS_SCENE = { slow: 0.2, slowIn: 0.3, zoom: 0.8, zoomIn: 1.2, chainFrom: 0.9, chainTo: 2.8, player: Infinity, banner: Infinity, end: 4.2, booms: [0.1, 0.8] };
 
+/** What the match's first picture shows, brought under the loading screen: the floor came in black, and our Orb bare. (3 s at most: a picture that hangs never holds a match.) */
+const firstSight = (map: GameMap, skin: SkinInfo): Promise<unknown> =>
+  Promise.race([Promise.all([loadMapPictures(map), skinReady(skin)]), new Promise((done) => setTimeout(done, 3000))]);
+
 export class ClientGame {
   private readonly container: HTMLElement;
   private readonly renderer: THREE.WebGLRenderer;
@@ -354,7 +358,7 @@ export class ClientGame {
     const name = opts.mapName ?? 'DM-Arena';
     const map = await loadMap(name);
     const cg = new ClientGame(container, opts, false);
-    await cg.hud.ready;
+    await Promise.all([cg.hud.ready, firstSight(map, opts.skin)]);
     cg.startOffline(map);
     return cg;
   }
@@ -370,7 +374,7 @@ export class ClientGame {
       onProgress?.(t('loading.mapName', { map: welcome.map }));
       const map = await loadMap(welcome.map);
       const cg = new ClientGame(container, opts, true);
-      await cg.hud.ready;
+      await Promise.all([cg.hud.ready, firstSight(map, opts.skin)]);
       cg.startOnline(map, conn, welcome);
       return cg;
     } catch (e) {
@@ -1220,8 +1224,10 @@ export class ClientGame {
     this.hud.picker.show();
     this.rehearse();
     this.running = true;
-    this.lastTime = performance.now();
-    this.rafId = requestAnimationFrame((t) => this.frame(t));
+    // One tick already due: the Orbs are in the very first picture. And the real time for it, not the browser's: after the
+    // rehearsal it hands over one from before it, and the match stood still, with no Orb of ours, until its clock caught up (0.4 s)
+    this.lastTime = performance.now() - TICK * 1000 - 1;
+    this.rafId = requestAnimationFrame(() => this.frame(performance.now()));
   }
 
   /** The samples of what the fight brings in, kept until it ends (rehearsal.ts). */
@@ -1237,6 +1243,9 @@ export class ClientGame {
     labels.bar(0, 0, false, 1, 1, 'hi', '');
     labels.render(renderer, view, view.w, view.h);
     labels.light = null;
+    // (reading a pixel back waits for the card to finish all of it: else it held the match's first second instead)
+    const gl = renderer.getContext();
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
   }
 
   /** What our 'client' game sends to the server. */
@@ -1812,6 +1821,8 @@ export class ClientGame {
   private frame(now: number): void {
     if (!this.running) return;
     this.rafId = requestAnimationFrame((t) => this.frame(t));
+    // (the clock never goes back: a page that was held can be handed a time from before)
+    now = Math.max(now, this.lastTime);
     // (the skins' chest being opened over the run's end: nothing of the game shows)
     if (chestIsOpen()) {
       this.lastTime = now;

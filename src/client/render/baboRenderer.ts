@@ -104,6 +104,9 @@ export function prepareSkins(infos: readonly SkinInfo[], ready: (tex: THREE.Text
   for (const info of infos) lookOf(info).wait.then(ready, () => {});
 }
 
+/** One look, ready (or its file didn't come): the player's own, before the match is shown. */
+export const skinReady = (info: SkinInfo): Promise<unknown> => lookOf(info).wait.catch(() => null);
+
 /** What skinPaint.ts needs for `info` at `scale` times the 64x32 skins (a bigger picture, 256 wide, is made less bigger: the same size). */
 function paintJob(src: THREE.Texture, info: SkinInfo, scale: number, still: boolean): PaintJob {
   const base = src.image as SkinPixels;
